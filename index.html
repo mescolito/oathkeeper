@@ -1011,6 +1011,10 @@ body.sglrun .nav{display:none}
 .ringwrap.sglwrap{width:clamp(120px, calc(100vh - 600px), min(70vw, 270px));width:clamp(120px, calc(100dvh - 600px), min(70vw, 270px))}
 .sglbloom{position:absolute;left:-8%;top:-8%;width:116%;height:116%;pointer-events:none}
 .sgltop{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* seagull2-v1 */
+.sglpause{position:absolute;left:19%;top:19%;width:62%;height:62%;border:0;padding:0;margin:0;border-radius:50%;background:rgba(11,10,10,.58);display:flex;align-items:center;justify-content:center;gap:9%;opacity:0;pointer-events:none;transition:opacity .2s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sglpause.on{opacity:1;pointer-events:auto}
+.sglpause i{display:block;width:12%;height:36%;border-radius:999px;background:#f1eee4}
 .sglphase{display:flex;align-items:baseline;justify-content:center;gap:14px;min-height:58px;margin-top:2px}
 .sglword{font-size:40px;font-weight:600;letter-spacing:-.01em;line-height:1.1}
 .sglt{font-size:40px;font-weight:300;font-variant-numeric:tabular-nums;color:#bdb6c8;min-width:1.2em;text-align:left;line-height:1.1}
@@ -1234,7 +1238,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd7473303e9';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '526b270075';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15019,7 +15023,7 @@ const SGL_DEF = {
   pulses: {name: 'Pulses', how: 'On, off, on, off: one with each tick.', s: [10, 12, 14, 16, 18, 20, 22, 25, 28, 30], sl: 'Seconds'},
   elevator: {name: 'Elevator', how: 'Up a floor at a time, hold at the top, then down a floor at a time.', n: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5]},
   waves: {name: 'Waves', how: 'Keep a medium squeeze and flick it to full with each tick.', n: [3, 3, 3, 4, 4, 4, 4, 5, 5, 5], s: [6, 6, 7, 8, 8, 9, 10, 10, 11, 12], sl: 'Wave'},
-  letgo: {name: 'Let Go', how: 'Breathe in slowly, then soften and let everything go.', s: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60], sl: 'Seconds'}};
+  letgo: {name: 'Rest', how: '', s: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60], sl: 'Seconds'}};   /* seagull2-v1 */ // Let Go is a plain rest now; the id stays, so old routines and logs still load and count
 const SGL_PRESETS = [
   {id: 'p:starter', name: 'Starter', rest: 10, rows: [{ex: 'hold', n: 5, s: 5}, {ex: 'quick', n: 10}, {ex: 'letgo'}]},
   {id: 'p:daily', name: 'Daily', rest: 10, rows: [{ex: 'pulses'}, {ex: 'hold'}, {ex: 'quick'}, {ex: 'release', n: 5}, {ex: 'letgo'}]},
@@ -15051,13 +15055,13 @@ function sglSegs(row, L){
     P('Hold', 2, 1, 1, 'step', '', r, n, 'Top floor'); P('Release', 2, 1, 2 / 3, 'step', 'down', r, n, 'Floor 2'); P('Release', 2, 2 / 3, 1 / 3, 'step', 'down', r, n, 'Floor 1'); P('Release', 2, 1 / 3, 0, 'step', 'down', r, n, 'Ground');
     if (r < n - 1) P('Rest', 4, 0, 0, 'step', '', r, n); }
   if (ex === 'waves') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 0.6, 'step', 'up', r, n); P('Hold', s, 0.6, 0.6, 'wave', '', r, n, 'Flick with each tick'); P('Release', 1, 0.6, 0, 'step', 'down', r, n); if (r < n - 1) P('Rest', s, 0, 0, 'step', '', r, n); }
-  if (ex === 'letgo'){ const c = Math.max(1, Math.round(s / 10)); for (let r = 0; r < c; r++){ P('Breathe in', 4, 0, 0.3, 'ramp', '', r, c); P('Let go', 6, 0.3, 0, 'ramp', 'down', r, c, 'Soften everything'); } }
+  if (ex === 'letgo') P('Rest', s, 0, 0, 'step', '', 0, 0);   /* seagull2-v1 */ // a plain rest: the disc at rest, the time arc, no tones
   return out;
 }
 // a routine at a level: every exercise's phases, a rest between exercises; at = the ms each phase starts
 function sglPlan(t, L){
   const plan = []; let at = 0;
-  t.rows.forEach((row, x) => { if (x && t.rest){ plan.push({w: 'Rest', s: t.rest, a: 0, b: 0, e: 'step', cue: '', x, gap: true, rep: 0, N: 0, sub: 'Next · ' + SGL_DEF[row.ex].name, at}); at += t.rest * 1000; }
+  t.rows.forEach((row, x) => { if (x && t.rest && row.ex !== 'letgo' && t.rows[x - 1].ex !== 'letgo'){ plan.push({w: 'Rest', s: t.rest, a: 0, b: 0, e: 'step', cue: '', x, gap: true, rep: 0, N: 0, sub: 'Next · ' + SGL_DEF[row.ex].name, at}); at += t.rest * 1000; }
     for (const g of sglSegs(row, L)){ g.x = x; g.ex = row.ex; g.at = at; plan.push(g); at += g.s * 1000; } });
   return {plan, total: at};
 }
@@ -15076,13 +15080,13 @@ function sglLevelAt(g, t){
   if (still) return g.b;
   return g.a + (g.b - g.a) * sglSm(t / Math.min(250, g.s * 450));
 }
-// how much a phase wobbles t ms in (0-1, smooth): a held level above 0 (Hold, Elevator floors, the Waves base): it fades in over 0.7 s once
-// the level has settled and out over the last 0.4 s, so it never cuts off; never while ramping, at rest, on Let Go, in quick squeezes and
-// pulses, or with Reduce Motion
+// how much a phase wobbles t ms in (the target; 1 = the subtle base): a held level above 0 (Hold, Elevator floors, the Waves base) fades in
+// over 0.7 s once the level has settled, then builds on an ease-in curve through the hold to about 2.8x at its end ("almost there"); never
+// while ramping, at rest, on Let Go, in quick squeezes and pulses, or with Reduce Motion. /* seagull2-v1 */
 function sglWobble(g, t){
   if ((typeof motionOK !== 'undefined' && !motionOK) || g.ex === 'letgo') return 0;
   const st = g.e === 'wave' ? 0 : g.e === 'step' && g.b > 0 && g.s >= 1.5 ? 250 : -1; if (st < 0) return 0;
-  return sglSm((t - st) / 700) * sglSm((g.s * 1000 - t) / 400);
+  const p = Math.min(1, Math.max(0, t / (g.s * 1000))); return sglSm((t - st) / 700) * (1 + 1.8 * p * p);
 }
 // the disc's level: a critically damped spring toward the target, stepped exactly for any frame time, so size and speed stay continuous
 // through phase changes, pause and resume, skip and back
@@ -15091,6 +15095,16 @@ function sglSpring(target, now){
   const sp = sglSp, dt = sp.at ? Math.min(0.1, Math.max(0, (now - sp.at) / 1000)) : 0; sp.at = now; if (!dt) return sp.x;
   const w = 22, y = sp.x - target, c = sp.v + w * y, e = Math.exp(-w * dt);
   sp.x = target + (y + c * dt) * e; sp.v = (sp.v - w * c * dt) * e; return sp.x;
+}
+// the wobble's size follows its target through a spring of its own (so it builds and, after a hold, dies away over about 0.3 s as the release
+// shrinks the disc, never with a kink), and its phases are accumulated frame by frame, so speeding up as it builds never jumps   /* seagull2-v1 */
+const sglWb = {x: 0, v: 0, at: 0, p1: 0, p2: 1.7, p3: 0, r1: 0, r2: 0.8};
+function sglWobStep(target, now){
+  const s = sglWb, dt = s.at ? Math.min(0.1, Math.max(0, (now - s.at) / 1000)) : 0; s.at = now; if (!dt) return s.x;
+  const w = 12, y = s.x - target, c = s.v + w * y, e = Math.exp(-w * dt); s.x = target + (y + c * dt) * e; s.v = (s.v - w * c * dt) * e;
+  const k = Math.min(1, Math.max(0, (s.x - 1) / 1.8)), T = 6.283185307179586;
+  s.p1 += T * (0.57 + 0.3 * k * k) * dt; s.p2 += T * (0.89 + 0.2 * k * k) * dt; s.p3 += T * 0.31 * dt; s.r1 += T * (0.1 + 0.04 * k) * dt; s.r2 += T * dt / 13;
+  return s.x;
 }
 // sounds: a rising glide when a squeeze starts, a falling one when a release starts, a soft tick, the Stopwatch's chime at the end
 function sglCue(kind){ try {
@@ -15115,9 +15129,9 @@ function sglGo(id){
   if (typeof stwBusy === 'function' && stwBusy()){ qmCtx = {kind: 'sglask', id}; renderQuick(); return; }
   const L = sglLv().level, {plan, total} = sglPlan(t, L);
   sglRun = {id: t.id, name: t.name, L, n: t.rows.length, names: t.rows.map(r => SGL_DEF[r.ex].name), plan, total, base: 0, anchor: Date.now(), seg: 0, backAt: 0, flick: -1, started: Date.now()};
-  sglSp.x = 0; sglSp.v = 0; sglSp.at = 0;
+  sglSp.x = 0; sglSp.v = 0; sglSp.at = 0; sglWb.x = 0; sglWb.v = 0; sglWb.at = 0;   /* seagull2-v1 */
   sglView = null; sglDone = null; if (!PAGE_TABS.includes(tab)) prevTab = tab; tab = 'seagull'; closeQuick(); render(); window.scrollTo(0, 0);
-  sglCue(plan[0].cue || 'up'); sglAwake(true); sglLoop();
+  sglCue(plan[0].cue || (plan[0].b > 0 ? 'up' : '')); sglAwake(true); sglLoop();
 }
 function sglHalt(){ sglRun = null; sglAwake(false); if (sglRaf){ cancelAnimationFrame(sglRaf); sglRaf = 0; } }
 // the end: a session in the log (Stop: kept as unfinished if it ran 5 s or more; it never counts for the level), then the finish screen
@@ -15154,7 +15168,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const SGL_REPW = {pulses: 'Pulse', letgo: 'Breath', elevator: 'Ride', waves: 'Wave'};
 function sglNow(r){
   const el = Math.min(sglEl(r, Date.now()), r.total - 1), g = r.plan[r.seg], into = el - g.at, lv = Math.min(1, Math.max(0, sglLevelAt(g, into)));
-  const rep = (g.gap ? g.sub : `${SGL_REPW[g.ex] || 'Rep'} ${g.rep + 1} of ${g.N}${g.sub ? ' · ' + g.sub : ''}`) + (r.anchor ? '' : ' · Paused');
+  const rep = (g.gap ? g.sub : g.N ? `${SGL_REPW[g.ex] || 'Rep'} ${g.rep + 1} of ${g.N}${g.sub ? ' · ' + g.sub : ''}` : '') + (r.anchor ? '' : (g.gap || g.N ? ' · ' : '') + 'Paused');   /* seagull2-v1 */
   return {lv, g, word: g.w, time: String(Math.max(1, Math.ceil((g.s * 1000 - into) / 1000))), rep, left: stwLeft(r.total - el) + ' left'};
 }
 // the bloom: a disc behind the centre circle that grows from it out to 1.6x its radius with the squeeze, a radial gradient fixed in space
@@ -15177,7 +15191,7 @@ function sglBloom(lv, wob, el, paused){
   if (lv < 0.003) return;
   const R = (r0 + (Rm - r0) * lv) / Rm, s = el / 1000;
   c.beginPath();
-  if (wob > 0.001){ const TAU = 6.283185307179586, sw = 0.0135 * (0.62 * Math.sin(TAU * 0.57 * s) + 0.38 * Math.sin(TAU * 0.89 * s + 1.7)), rot = TAU * s / 10, rot2 = TAU * s / 13, la = 0.009 * (0.75 + 0.25 * Math.sin(TAU * 0.31 * s));
+  if (wob > 0.001){ const TAU = 6.283185307179586, q = sglWb, sw = 0.0135 * (0.62 * Math.sin(q.p1) + 0.38 * Math.sin(q.p2)), rot = q.r1, rot2 = q.r2, la = 0.009 * (0.75 + 0.25 * Math.sin(q.p3));   /* seagull2-v1 */
     for (let i = 0; i <= 180; i++){ const th = i / 180 * TAU, rr = R * (1 + wob * (sw + la * Math.sin(3 * th + rot) + 0.004 * Math.sin(4 * th - rot2 + 0.8))); if (i) c.lineTo(rr * Math.cos(th), rr * Math.sin(th)); else c.moveTo(rr, 0); }
     c.closePath(); }
   else c.arc(0, 0, R, 0, 6.283185307179586);
@@ -15199,7 +15213,9 @@ function sglArc(frac){
 function sglPaint(){ const r = sglRun; if (!r || tab !== 'seagull') return;
   const el = Math.min(sglEl(r, Date.now()), r.total - 1), g = r.plan[r.seg], into = el - g.at < 0 ? 0 : el - g.at, tgt = Math.min(1, Math.max(0, sglLevelAt(g, into))), now = performance.now();
   let lv; if (typeof motionOK !== 'undefined' && !motionOK){ sglSp.x = lv = tgt; sglSp.v = 0; sglSp.at = now; } else lv = sglSpring(tgt, now);
-  sglBloom(lv, sglWobble(g, into), el, !r.anchor); sglArc(Math.min(1, into / (g.s * 1000)));
+  let wob; if (typeof motionOK !== 'undefined' && !motionOK){ sglWb.x = wob = 0; sglWb.v = 0; sglWb.at = now; } else wob = sglWobStep(sglWobble(g, into), now);   /* seagull2-v1 */
+  sglBloom(lv, wob, el, !r.anchor); sglArc(Math.min(1, into / (g.s * 1000)));
+  const pz = !r.anchor; if (r.pv !== pz){ const pb = document.querySelector('#sglCvWrap .sglpause'); if (pb){ void pb.offsetWidth; pb.classList.toggle('on', pz); } r.pv = pz; }   // the pause veil, only when it changes
   const ti = Math.max(1, Math.ceil((g.s * 1000 - into) / 1000)), li = Math.ceil(Math.max(0, r.total - el) / 1000), pa = r.anchor ? 1 : 0, w = document.getElementById('sglWord');
   if (r._ps === r.seg && r._pt === ti && r._pl === li && r._pa === pa && w && w._ok) return;
   r._ps = r.seg; r._pt = ti; r._pl = li; r._pa = pa; if (w) w._ok = true;
@@ -15222,7 +15238,7 @@ function renderSeagull(){
     <div class="brrows">${SGL_PRESETS.map(t => row(t, true)).join('')}${mine.map(t => row(t, true)).join('')}</div>
     <button type="button" class="stwnew" data-sgl="new">${svg('plus', 16, 2.6)} New routine</button>
     <h3 class="brh">Exercises</h3>
-    <div class="brrows">${SGL_EX.map(exRow).join('')}</div>
+    <div class="brrows">${SGL_EX.filter(ex => ex !== 'letgo').map(exRow).join('')}</div>
     <div class="stwcard sglsnd"><label class="sglsrow" for="sglSound"><span>Sound</span><input type="checkbox" class="tog" id="sglSound" ${sglSoundOn() ? 'checked' : ''}></label>
       <label class="sglsrow" for="sglVol"><span>Volume</span><input type="range" id="sglVol" min="0" max="100" step="5" value="${vol}" ${sglSoundOn() ? '' : 'disabled'} aria-label="Volume"></label></div>
   </section>`;
@@ -15238,8 +15254,8 @@ function sglIntroHtml(){
   return `<section class="stwpage sglpage sglintro">
     <h2 class="ptitle stwh">${esc(t.name)}</h2>
     <div class="psub sglmeta">${sglMin(sglLen(t, L))} at Level ${L}</div>
-    ${one ? `<p class="sglhow">${esc(one.how)}</p>` : ''}
-    <div class="brrows">${t.rows.map((row, i) => `<div class="brline sglirow"><span class="stwnm"><b>${i + 1}. ${esc(SGL_DEF[row.ex].name)}</b><small>${sglRowTxt(row, L)}${one ? '' : ' · ' + esc(SGL_DEF[row.ex].how)}</small></span></div>`).join('')}</div>
+    ${one && one.how ? `<p class="sglhow">${esc(one.how)}</p>` : ''}
+    <div class="brrows">${t.rows.map((row, i) => `<div class="brline sglirow"><span class="stwnm"><b>${i + 1}. ${esc(SGL_DEF[row.ex].name)}</b><small>${sglRowTxt(row, L)}${one || !SGL_DEF[row.ex].how ? '' : ' · ' + esc(SGL_DEF[row.ex].how)}</small></span></div>`).join('')}</div>
     ${t.rest && !t.single ? `<div class="stwof">${t.rest} s rest between exercises</div>` : ''}
     <button class="btn primary sglstart" data-sgl="start|${esc(t.id)}">Start</button>
   </section>`;
@@ -15255,7 +15271,7 @@ function sglRunHtml(){
     <div class="psub" id="sglRep">${esc(N.rep)}</div>
     <div class="ringwrap sglwrap" id="sglCvWrap"><canvas id="sglBloom" class="sglbloom" aria-hidden="true"></canvas>
       <canvas id="sglCv" width="38" height="38" role="img" aria-label="${esc(S.petName)}"></canvas>
-      <canvas id="sglTop" class="sgltop" aria-hidden="true"></canvas></div>
+      <canvas id="sglTop" class="sgltop" aria-hidden="true"></canvas><button type="button" class="sglpause${r.pv ? ' on' : ''}" data-sgl="resume" aria-label="Paused: tap to resume"${r.anchor ? ' tabindex="-1" aria-hidden="true"' : ''}><i></i><i></i></button></div>
     <div class="sglphase"><span class="sglword" id="sglWord" aria-live="polite">${esc(N.word)}</span><span class="sglt" id="sglTime" aria-live="off">${N.time}</span></div>
     <div class="stwnext"><span>${nxt}</span><span id="sglLeft">${N.left}</span></div>
     ${prog}
@@ -15277,7 +15293,7 @@ function sglDoneHtml(){
     <button class="btn primary sglstart" data-sgl="finish">Done</button>
   </section>`;
 }
-function sglDrawCv(cv){ if (heroOn()) drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK, state: sglRun && !sglRun.anchor ? 'paused' : ''}); else drawSpace(cv); sglPaint(); }
+function sglDrawCv(cv){ if (heroOn()) drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK && !(sglRun && !sglRun.anchor), state: ''}); else drawSpace(cv); sglPaint(); }   /* seagull2-v1 */ // paused: the hero holds still under the veil (its own small pause mark would double the big one)
 // the half menus: a routine's actions, an editor row's, or "stop the one running?"
 function sglQuickHtml(){
   const c = qmCtx, item = (act, icon, label, cls = '') => `<button class="qmitem ${cls}" data-qmact="${act}" role="menuitem">${svg(icon, 19, 2)}<span>${label}</span></button>`;
