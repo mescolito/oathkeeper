@@ -1238,7 +1238,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '9ad0ffd113';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '9c976e92e3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15300,7 +15300,7 @@ function sglQuickHtml(){
   if (c.kind === 'sglask'){ const cur = stwRun ? stwRun.name : 'the Stopwatch';
     return `<div class="qmhead">Stop ${esc(cur)}?</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">One timer runs at a time.</span></div></div>` + item('swap', 'seagull', 'Stop it and start this one') + item('keep', 'x', 'Keep it running'); }
   if (c.kind === 'sglrow'){ const rows = sglDraft && sglDraft.rows, i = rows ? rows.findIndex(x => x.id === c.rid) : -1; if (i < 0){ qmCtx = null; return ''; } const row = rows[i], D0 = SGL_DEF[row.ex], L = sglLv().level;
-    const v = (k, unit) => row[k] != null ? `${row[k]}${unit}` : `Level (${sglVal(row, k, L)}${unit})`;
+    const v = (k, unit) => row[k] != null ? `${row[k]}${unit}` : row.ex === 'letgo' ? `${sglVal(row, k, L)}${unit}` : `Level (${sglVal(row, k, L)}${unit})`;
     return `<div class="qmhead">${esc(D0.name)}</div>` + item('ex', 'list', `Exercise · ${esc(D0.name)}`) + (D0.n ? item('n', 'reroll', `Reps · ${v('n', '')}`) : '') + (D0.s ? item('s', 'clock', `${D0.sl} · ${v('s', ' s')}`) : '')
       + item('dup', 'copy', 'Duplicate') + (rows.length > 1 ? item('del', 'trash', c.del ? 'Tap again to delete' : 'Delete', 'danger') : ''); }
   const t = sglFind(c.id); if (!t){ qmCtx = null; return ''; } const mine = !t.id.startsWith('p:'), L = sglLv().level;
@@ -15355,7 +15355,7 @@ function sglOpenEditor(id){
 }
 function sglRead(){ if (!sglDraft || document.getElementById('sheet').hidden) return; const n = document.getElementById('sglName'); if (n) sglDraft.name = n.value; }
 function sglRenderEditor(){
-  const t = sglDraft, L = sglLv().level, pill = (row, k, unit) => `<button type="button" class="stwpill${row[k] == null ? ' sgllvp' : ''}" data-pk="sgl.${k}~${esc(row.id)}" aria-label="${k === 'n' ? 'Reps' : 'Seconds'}: ${row[k] == null ? 'follows the level' : row[k]}">${row[k] == null ? 'Lv · ' : ''}${sglVal(row, k, L)}${unit}</button>`;
+  const t = sglDraft, L = sglLv().level, pill = (row, k, unit) => { const lv = row[k] == null && row.ex !== 'letgo'; return `<button type="button" class="stwpill${lv ? ' sgllvp' : ''}" data-pk="sgl.${k}~${esc(row.id)}" aria-label="${k === 'n' ? 'Reps' : 'Seconds'}: ${lv ? 'follows the level' : sglVal(row, k, L)}">${lv ? 'Lv · ' : ''}${sglVal(row, k, L)}${unit}</button>`; };   /* seagull7-v1 */ // a Rest row's seconds don't follow the level
   document.getElementById('sheetBody').innerHTML = `
     <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? 'New routine' : 'Edit routine'}</b><button class="edok" data-sgl="save" aria-label="Save">${svg('check',20,2.8)}</button></div>
     <div class="ednamewrap"><input class="edname" type="text" id="sglName" maxlength="40" value="${esc(t.name)}" placeholder="Name this routine" aria-label="Name"></div>
