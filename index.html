@@ -1238,7 +1238,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '9c976e92e3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '8e6e68a0bd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15180,6 +15180,19 @@ var sglGrad = null, sglCvs = {b: null, t: null};
 function sglCanvas(id, k){ let cv = sglCvs[k]; if (!cv || !cv.isConnected){ cv = sglCvs[k] = document.getElementById(id); if (cv) cv._w = 0; } if (!cv) return null;
   const dpr = window.devicePixelRatio || 1, W = Math.round((cv._cw || (cv._cw = cv.clientWidth)) * dpr); if (!W) return null; if (cv.width !== W){ cv.width = W; cv.height = W; if (k === 'b') sglGrad = null; } return cv; }
 window.addEventListener('resize', () => { for (const k in sglCvs) if (sglCvs[k]) sglCvs[k]._cw = 0; });
+// Elevator's floors: three faint pale rings where the disc stops on each floor, the floor it is on a little brighter (the wobbling
+// edge touches it); the colour covers the ones below. They fade in and out with the exercise (about 0.25 s), and so does the brighter ring.   /* elevring-v1 */
+const sglFl = {a: 0, n: [0, 0, 0], at: 0};
+function sglFloorRings(c, r0, Rm, lv){
+  const r = sglRun, g = r && r.plan[r.seg], on = !!g && g.ex === 'elevator', now = performance.now(), F = [1 / 3, 2 / 3, 1];
+  const dt = sglFl.at ? Math.min(0.1, Math.max(0, (now - sglFl.at) / 1000)) : 0; sglFl.at = now;
+  const snap = typeof motionOK !== 'undefined' && !motionOK, ease = (x, to) => snap ? to : x + (to - x) * (1 - Math.exp(-dt / 0.25));
+  sglFl.a = ease(sglFl.a, on ? 1 : 0); F.forEach((f, i) => { sglFl.n[i] = ease(sglFl.n[i], on && g.b > 0 && Math.abs(g.b - f) < 0.01 ? 1 : 0); });
+  if (sglFl.a < 0.01) return;
+  const px = (window.devicePixelRatio || 1) / (c.canvas.width * Rm); c.strokeStyle = '#f1eee4'; c.lineWidth = 1.2 * px;
+  F.forEach((f, i) => { c.globalAlpha = sglFl.a * (0.11 + 0.11 * sglFl.n[i]); c.beginPath(); c.arc(0, 0, (r0 + (Rm - r0) * f) / Rm, 0, 6.283185307179586); c.stroke(); });
+  c.globalAlpha = 1;
+}
 function sglBloom(lv, wob, el, paused){
   const cv = sglCanvas('sglBloom', 'b'); if (!cv) return;
   const W = cv.width, c = cv.getContext('2d'), key = paused ? 'p' : popId();
@@ -15188,6 +15201,7 @@ function sglBloom(lv, wob, el, paused){
     gr.addColorStop(0, '#141312'); gr.addColorStop(r0 / Rm, '#141312'); gr.addColorStop(0.74, A[0]); gr.addColorStop(0.88, A[1]); gr.addColorStop(1, A[2]); sglGrad = {c, key, gr, halo: A[0]}; }
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W); c.setTransform(W * Rm, 0, 0, W * Rm, W / 2, W / 2);
   c.globalAlpha = 0.5; c.fillStyle = sglGrad.halo; c.beginPath(); c.arc(0, 0, (r0 / Rm) * 1.07, 0, 6.283185307179586); c.fill(); c.globalAlpha = 1;   // the faint halo at rest
+  sglFloorRings(c, r0, Rm, lv);   // Elevator: the floors, under the colour   /* elevring-v1 */
   if (lv < 0.003) return;
   const R = (r0 + (Rm - r0) * lv) / Rm, s = el / 1000;
   c.beginPath();
