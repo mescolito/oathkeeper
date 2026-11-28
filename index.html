@@ -1238,7 +1238,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '056ca4f8f0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ba8477360a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15192,7 +15192,7 @@ function sglBloom(lv, wob, el, paused){
   const R = (r0 + (Rm - r0) * lv) / Rm, s = el / 1000;
   c.beginPath();
   if (wob > 0.001){ const TAU = 6.283185307179586, q = sglWb, sw = 0.009 * (0.62 * Math.sin(q.p1) + 0.38 * Math.sin(q.p2)), rot = q.r1, rot2 = q.r2, la = 0.006 * (0.75 + 0.25 * Math.sin(q.p3));   /* seagull4-v1 */ // tighter: a smaller swell and finer ripples (6, 9, 12 lobes)   /* seagull2-v1 */
-    for (let i = 0; i <= 180; i++){ const th = i / 180 * TAU, rr = R * (1 + wob * (sw + la * Math.sin(6 * th + rot) + 0.003 * Math.sin(9 * th - rot2 + 0.8) + 0.003 * q.k * q.k * Math.sin(12 * th + q.r3))); if (i) c.lineTo(rr * Math.cos(th), rr * Math.sin(th)); else c.moveTo(rr, 0); }
+    for (let i = 0; i <= 180; i++){ const th = i / 180 * TAU, rr = R * (1 + wob * (sw + la * Math.sin(5 * th + rot) + 0.003 * Math.sin(7 * th - rot2 + 0.8) + 0.0025 * q.k * q.k * Math.sin(9 * th + q.r3))); if (i) c.lineTo(rr * Math.cos(th), rr * Math.sin(th)); else c.moveTo(rr, 0); }   /* seagull5-v1 */
     c.closePath(); }
   else c.arc(0, 0, R, 0, 6.283185307179586);
   c.fillStyle = sglGrad.gr; c.fill();
