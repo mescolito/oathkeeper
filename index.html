@@ -1259,7 +1259,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'dcad9fc734';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0cdba8fa76';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2488,6 +2488,8 @@ function sirenDayOf(wk){ if (!S.sirenFrom || roll('sirenwk|' + wk) >= 1 - SIREN_
 const sirenBlessed = (tid, d, ts) => (S.siren || []).some(x => x.res === 'bless' && x.tid === tid && x.wk === weekKey(d) && ts >= x.drawn);
 const sirenCursed = (tid, d) => (S.siren || []).some(x => x.res === 'curse' && x.kind === 'daily' && x.tid === tid && x.wk === weekKey(d) && d >= todayKeyAt(x.drawn));
 const MOOD_BOOST = {great:1.2, good:1.15, meh:1, bad:1, awful:1};
+/* streakx-v1 */  // the daily streak grows the check-in bonus 10% a day, up to double at 10 days (Sean: reward logging in every day); earlier days keep what they paid
+const STREAK_BONUS_FROM = '2026-11-30', streakX = n => 1 + Math.min(Math.max(n || 0, 0), 10) / 10, xTxt = x => '×' + (+x.toFixed(1));
 const MOOD_HURT  = {great:1, good:1, meh:1, bad:1.15, awful:1.2};
 const BOSS_REWARD = b => b.final ? 3000 : b.rite ? 700 : b.titan ? 400 : b.seasonal ? 300 : 150;
 const meetsReq = (it, statLv) => (!it.lvl || (typeof D !== 'undefined' && D && D.lv.level >= it.lvl)) && (!it.req || Object.entries(it.req).every(([k,v]) => statLv[k] >= v));
@@ -2755,7 +2757,8 @@ function derive(){
       // a check-in earlier on a day you then spent at the Inn still carries the streak
       streak = lastCheck && lastCheck >= prevActiveD(d) ? streak + 1 : 1; lastCheck = d;
       const h = hash('mystery|' + d);
-      if (h % 2){ const v = 10 + (h >>> 4) % 31; xp += v; mystery[d] = {xp: v}; lvUp(fx); } else { const v = 5 + (h >>> 4) % 21; gold += v; mystery[d] = {gold: v}; }
+      const sx = d >= STREAK_BONUS_FROM ? streakX(streak) : 1, sxr = sx > 1 ? {x: sx, n: streak} : {};   /* streakx-v1 */
+      if (h % 2){ const v = Math.round((10 + (h >>> 4) % 31) * sx); xp += v; mystery[d] = {xp: v, ...sxr}; lvUp(fx); } else { const v = Math.round((5 + (h >>> 4) % 21) * sx); gold += v; mystery[d] = {gold: v, ...sxr}; }
     };
     for (const e of (ev[d] || []).sort((a,b) => a.ts - b.ts)){
       const fx = fxAt(e.ts, d);
@@ -12664,7 +12667,8 @@ function sirenCard(){
 function pillCard(key){
   const [t, a] = String(key).split(':'), left = n => n <= 1 ? 'Ends today' : `${n} days left`;
   if (t === 'streak'){ const n = D.streak; if (!n) return null;
-    return {title: `${n}-day streak`, what: `${n} day${n === 1 ? '' : 's'} in a row with at least one task done`, when: D.checkedToday ? `Today counts. Tomorrow makes it ${n + 1}.` : 'Finish something today to keep it going.', note: 'Days at the Inn don’t break it.'}; }
+    return {title: `${n}-day streak`, what: `${n} day${n === 1 ? '' : 's'} in a row with at least one task done`, when: D.checkedToday ? `Today counts. Tomorrow makes it ${n + 1}.` : 'Finish something today to keep it going.',
+      note: (D.today >= STREAK_BONUS_FROM ? `Daily check-in bonus ${xTxt(streakX(D.checkedToday ? n : n + 1))}${(D.checkedToday ? n : n + 1) < 10 ? ', up to ×2 at 10 days' : ''}. ` : '') + 'Days at the Inn don’t break it.'}; }   /* streakx-v1 */
   if (t === 'status'){ const s = STATUS[a], v = D.status[a]; if (!s || !v) return null; const cure = s.cure && POTION_BY[s.cure];
     return {title: s.name, what: s.text, when: left(v.left), note: cure ? `${cure.name} cures it.` : ''}; }
   if (t === 'rune'){ const r = D.activeRunes[+a], it = r && RUNE_BY[r.id]; if (!it) return null;
@@ -12906,7 +12910,7 @@ function todayPopList(){
   const a = D.lastAttack;
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
   else if (a && a.dmg > 0 && !D.inn) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: `${a.boss} hit you for ${a.dmg} HP`, sub: `${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.status ? ` · you're ${STATUS[a.status].name.toLowerCase()}` : ''}.`, go: 'battle'});
-  const myst = D.mystery[today]; if (myst) add('myst', today, {icon: 'gift', kicker: 'Daily check-in', title: `+${myst.xp ? myst.xp + ' XP' : myst.gold + ' G'}`, sub: 'A bonus for showing up today.', go: ''});
+  const myst = D.mystery[today]; if (myst) add('myst', today, {icon: 'gift', kicker: 'Daily check-in', title: `+${myst.xp ? myst.xp + ' XP' : myst.gold + ' G'}`, sub: myst.x ? `${myst.n}-day streak: ${xTxt(myst.x)}` : 'A bonus for showing up today.', go: ''});   /* streakx-v1 */
   const sl = D.slump; if (sl && !D.inn){ if (sl.on) add('popslump', today, {icon: 'moon', kicker: 'The Slump', title: 'A Slump has hold of you', sub: `Finish something ${SLUMP_BACK} days in a row to lose it.`, go: 'battle'});
     else if (sl.emptyRun >= SLUMP_DAYS - 1 && !sl.todayActive) add('popslump', today, {icon: 'moon', kicker: 'Careful', title: `${sl.emptyRun} days with nothing finished`, sub: 'Finish one thing today or a Slump attaches tonight.', go: 'battle'}); }
   const sm = D.smog; if (sm && sm.pts && !D.inn) add('popsmog', today, {icon: 'wave', kicker: 'Toxic air', title: `The air is at ${sm.pts}`, sub: 'Each finished daily or to-do clears 1. The Weather Machine clears it all.', go: 'shop'});
