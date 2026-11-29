@@ -1058,7 +1058,8 @@ body.focusmode.sglmode .sheet{color:var(--ink)}
 .qm[hidden]{display:none}
 .qmcard{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));margin:0 auto;max-width:460px;background:var(--card);border-radius:28px;padding:8px 8px 10px;box-shadow:0 -6px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;animation:qmup .32s cubic-bezier(.2,.9,.25,1)}
 html[data-mode="dark"] .qmcard{background:#242220;box-shadow:0 -6px 40px rgba(0,0,0,.6)}
-/* qmscroll-v1 */ .qmcard{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.qmcard>*{flex-shrink:0}
+/* qmscroll-v1 */ .qmcard{max-height:calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.qmcard>*{flex-shrink:0}
+/* qmswipe-v1 */ .qmcard.qmsnap{transition:transform .22s cubic-bezier(.2,.9,.25,1)}
 .qm.closing{animation:qmfadeout .2s ease forwards;pointer-events:none}
 .qm.closing .qmcard{animation:qmdown .2s ease-in forwards}
 @keyframes qmfade{from{opacity:0}to{opacity:1}}
@@ -1260,7 +1261,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '89a9fc0d9a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '68cb86734b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16412,6 +16413,19 @@ document.getElementById('sheet').addEventListener('click', e => { if (e.target.i
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('drawer').hidden){ closeDrawer(); return; } if (pkCtx){ closePick(); return; } if (qmCtx){ closeQuick(); return; } if (qaCtx){ closeQuickAdd(); return; } if (draft || tdraft || mdraft) closeEditor(); });
 // tapping the dimmed backdrop closes the quick menu or the quick-add bar
 document.getElementById('qm').addEventListener('click', e => { if (e.target.id === 'qm') closeQuick(); });
+/* qmswipe-v1 */ // pull the half menu down (from its top) to close it
+{ const card = document.getElementById('qmcard'); let y0 = null, dy = 0, on = false, t0 = 0;
+  const reset = () => { card.classList.remove('qmsnap'); card.style.transform = ''; };
+  card.addEventListener('touchstart', e => { const t = e.target; y0 = null; on = false; dy = 0;
+    if (e.touches.length !== 1 || sdrag || (t.closest && (t.closest('textarea, select, [data-sdrag]') || (t === document.activeElement && t.matches('input'))))) return;
+    if (card.scrollTop > 2) return; y0 = e.touches[0].clientY; t0 = Date.now(); card.classList.remove('qmsnap'); }, {passive: true});
+  card.addEventListener('touchmove', e => { if (y0 == null) return; const d = e.touches[0].clientY - y0;
+    if (!on){ if (d < -4 || card.scrollTop > 2){ y0 = null; return; } if (d < 8) return; on = true; }
+    dy = Math.max(0, d - 8); card.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }, {passive: false});
+  const end = () => { if (y0 == null) return; y0 = null; if (!on) return; on = false;
+    const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.5;
+    if (dy > 90 || fast){ closeQuick(); setTimeout(reset, 220); } else { card.classList.add('qmsnap'); card.style.transform = ''; setTimeout(() => card.classList.remove('qmsnap'), 240); } };
+  card.addEventListener('touchend', end, {passive: true}); card.addEventListener('touchcancel', end, {passive: true}); }
 document.getElementById('qa').addEventListener('click', e => { if (e.target.id === 'qa' && !pkCtx) closeQuickAdd(); });
 document.getElementById('pk').addEventListener('click', e => { if (e.target.id === 'pk') closePick(); });
 document.getElementById('drawer').addEventListener('click', e => { if (e.target.id === 'drawer') closeDrawer(); });
