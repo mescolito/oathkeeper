@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '39e3b217fc';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7332975970';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13452,7 +13452,7 @@ function renderInventory(){
     list = mine.map(r => { const rs = runeState(r); return row({...r, name: runeName(r), kind:'rune'}, esc(runeText(r)), `<button class="btn gold sm" data-userune="${r.id}" ${rs.canUse ? '' : 'disabled'}>${rs.canUse ? 'Activate' : esc(rs.why)}</button>`, D.bag[r.id]); }).join('');
     if (!mine.length && !D.tokens && !legends) list = `<p class="how">No runes.</p>`;
   } else {
-    const kinds = invTab === 'hat' ? ['hat'] : ['bg','color'];
+    const kinds = invTab === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color'];   /* looksbag-v1 */ // the old pet's scenes and patterns stay out of the Bag with the new hero (kept, not deleted)
     const mine = ITEMS.filter(i => kinds.includes(i.kind) && owns(i.id));
     list = mine.map(i => { const eq = S.equip[i.kind] === i.id; const what = i.kind === 'hat' ? 'Helmet' : i.kind === 'bg' ? 'Scene' : 'Pattern';
       if (OUT && i.kind === 'hat'){ const on = (S.outfit || {}).hat === i.id; return row(i, `${what} · Looks only`, `<button class="btn ${on ? 'ghost' : 'primary'} sm" data-outfit="${i.id}">${on ? 'Take off' : 'Wear'}</button>` + sellBtn(i, eq), 0, on, 'In outfit'); }
@@ -13462,7 +13462,7 @@ function renderInventory(){
       for (const it of [{id: 'none', name: 'No background', kind: 'hbg'}, ...hbgs]){ const on = it.id === cur; row(it, 'Background', `<button class="btn ${on ? 'ghost' : 'primary'} sm" data-hbguse="${it.id}" ${on ? 'disabled' : ''}>${on ? 'In use' : 'Use'}</button>`, 0, on, 'In use'); } }
     if (!mine.length && !hbgs.length) list = `<p class="how">${invTab === 'hat' ? 'No hats yet.' : 'Nothing here yet.'}</p>`;
   }
-  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
+  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
   <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div></div></section>
   <section class="invbag"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>
