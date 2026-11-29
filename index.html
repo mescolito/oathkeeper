@@ -1239,7 +1239,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '3953477535';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '4be4f9b007';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13275,7 +13275,7 @@ function renderRiff(){
   const hero = `<div class="riffhero"><canvas id="riffCv" width="128" height="128" role="img" aria-label="Riff the hound playing a lute"></canvas><div><b>Riff</b><span>${here ? 'Plays every other Sunday when your pet’s in a good mood.' : `Riff has moved on. Next visit ${fmtShort(riffNext(addDays(D.today, 1)))}.`}</span></div></div>`;
   if (!here) return hero;
   const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([, st]) => st.price), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
-    const pr = riffSongPrice(), btn = `<button class="btn" data-songprev="${k}" aria-pressed="${!!prev}">${prev ? 'Stop' : 'Listen'}</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>`);
+    const pr = riffSongPrice(), btn = `<button class="btn" data-listen="${k}" data-listenbuy="1">Listen</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>`);
     return {key: 'm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? 'owned' : (D.balance < pr ? 'locked' : ''),
       foot: prev ? 'Playing' : own ? 'Owned' : `${pr} G`, detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn}}; }));
   // rifftiles-v1: the shop's tiles; tap for details, Try on (backgrounds) and Buy
@@ -13459,7 +13459,7 @@ function collLooksHtml(){
   const c = collLooks(), nS = c.songs.filter(([k]) => songOwned(k)).length, nB = c.bgs.filter(i => owns(i.id)).length;
   const songs = tileGrid(c.songs.map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;
     return {key: 'cm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? '' : 'locked', foot: prev ? 'Playing' : own ? 'Owned' : 'From Riff',
-      detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '<span class="tagtier">Riff sells it on some visits</span>', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn: `<button class="btn" data-songprev="${k}" aria-pressed="${!!prev}">${prev ? 'Stop' : 'Listen'}</button>`}}; }));
+      detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '<span class="tagtier">Riff sells it on some visits</span>', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn: `<button class="btn" data-listen="${k}">Listen</button>`}}; }));
   const bgs = c.bgs.length ? tileGrid(c.bgs.map(it => { const own = owns(it.id), on = own && S.equip.hbg === it.id;
     return {key: 'cb:' + it.id, art: itemArt(it), name: esc(it.name), cls: own ? (on ? 'eq' : '') : 'locked', foot: on ? 'Wearing' : own ? 'Owned' : 'From Riff',
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '<span class="tagtier">Riff sells it on some visits</span>', '<span class="qmnotetxt">A living background behind your hero</span>'],
@@ -13516,6 +13516,38 @@ function openTryOn(id){
   const step = () => { if (!cv.isConnected || !TRYON) return; drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK, state: ''}); if (motionOK) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
+// listen-v1: the Listen box: the record turning on the dark panel, music notes rising while it plays; Buy (when offered), Pause / Play, Done
+let LISTEN = null;
+const LNOTES = [['..#..', '..##.', '..#.#', '..#..', '.##..', '###..', '.#...'], ['.#####', '.#...#', '.#...#', '.#...#', '##..##', '##.###', '......']];
+function listenPlay(k){ clearTimeout(songPrevT); lofiPrev = {style: k, until: Date.now() + 20000}; songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff' || tab === 'beasts') render(); }, 20000); sfxInit(); musicSync(); }
+function listenStop(){ clearTimeout(songPrevT); lofiPrev = null; musicSync(); }
+function openListen(k, offerBuy){
+  const el = document.getElementById('award'), st = LOFI_STYLES[k]; if (!el || !st) return;
+  const own = songOwned(k), pr = riffSongPrice(), buy = own ? '<span class="ownedtag">Owned</span>' : offerBuy && riffHere() ? `<button class="btn gold" data-songbuy="${k}" data-listenoff ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>` : '';
+  el.innerHTML = `<div class="awardin chestbox listenbox" role="dialog" aria-modal="true" aria-label="Listening to ${esc(st.label)}">
+    <span class="kick">Listen</span>
+    <canvas class="chestbig lscv" width="128" height="128" role="img" aria-label="${esc(st.label)}, a record turning"></canvas>
+    <b class="awn">${esc(st.label)}</b>
+    <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${buy}<button class="btn" data-listentog>Pause</button><button class="btn" data-listenoff>Done</button></div>
+  </div>`;
+  el.hidden = false; document.querySelectorAll('.app, .nav').forEach(x => x.inert = true);
+  LISTEN = {k, t0: performance.now(), ang: 0, last: performance.now()}; listenPlay(k);
+  const cv = el.querySelector('.lscv'), g = cv.getContext('2d'), tog = el.querySelector('[data-listentog]'), rec = document.createElement('canvas'); rec.width = rec.height = 64;
+  const rg = rec.getContext('2d'), L = SONG_LABEL[k] || POP_RAMPS[popId()] || POP_RAMPS.blush;
+  const step = now => { if (!cv.isConnected || !LISTEN) return;
+    const on = !!(lofiPrev && lofiPrev.style === k), dt = Math.min(.1, (now - LISTEN.last) / 1000); LISTEN.last = now; if (on && motionOK) LISTEN.ang += dt * Math.PI * .5;
+    if (tog.textContent !== (on ? 'Pause' : 'Play')) tog.textContent = on ? 'Pause' : 'Play';
+    g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, 128, 128); g.drawImage(heroPanel(), 0, 0);
+    rg.setTransform(1, 0, 0, 1, 0, 0); rg.clearRect(0, 0, 64, 64); rg.imageSmoothingEnabled = false; rg.translate(32, 32); rg.rotate(Math.round(LISTEN.ang / (Math.PI / 32)) * (Math.PI / 32)); rg.drawImage(songIcon(k), -32, -32);
+    g.drawImage(rec, 32, 40);
+    if (on && motionOK){ const t = (now - LISTEN.t0) / 1000;
+      for (let i = 0; i < 6; i++){ const ph = ((t / 2.6) + i / 6) % 1, side = i % 2 ? 1 : -1, x = Math.round(64 + side * (18 + 16 * ph) + Math.sin(t * 2.2 + i) * 3), y = Math.round(54 - 46 * ph);
+        if (ph > .92) continue; const spr = LNOTES[i % 2], col = i % 3 === 0 ? PW : L[2]; g.fillStyle = col;
+        spr.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === '#') g.fillRect(x - 3 + rx, y - 3 + ry, 1, 1); }); } }
+    requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function closeListen(){ LISTEN = null; listenStop(); const aw = document.getElementById('award'); if (aw && aw.querySelector('.listenbox')){ aw.hidden = true; aw.innerHTML = ''; } document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); }
 // rifftiles-v1: Try on for a Riff background: the hero as it looks now (outfit, then gear) standing on it, with Buy and Done
 function openTryBg(id){
   const el = document.getElementById('award'), it = ITEM[id]; if (!el || !it) return; const s = itemState(it); TRYON = {};
@@ -14648,7 +14680,7 @@ function renderQuick(){
   else if (qmCtx.kind === 'i'){ const x = tileInfo[qmCtx.key]; if (!x || !x.detail){ qmCtx = null; qm.hidden = true; return; }
     // the item's own buttons (buy, sell, equip…) become menu lines; they keep their data so the usual handlers run
     const tmp = document.createElement('div'); tmp.innerHTML = x.detail.btn || '';
-    const ic = b => b.dataset.songprev ? 'music' : b.dataset.sell ? 'send' : b.dataset.buy || b.dataset.buygear || b.dataset.bagbuy || b.dataset.songbuy || 'weatherbuy' in b.dataset ? 'bag' : /take off/i.test(b.textContent) ? 'x' : b.dataset.usepot || b.dataset.userune ? 'bolt' : 'check';
+    const ic = b => b.dataset.songprev || b.dataset.listen ? 'music' : b.dataset.sell ? 'send' : b.dataset.buy || b.dataset.buygear || b.dataset.bagbuy || b.dataset.songbuy || 'weatherbuy' in b.dataset ? 'bag' : /take off/i.test(b.textContent) ? 'x' : b.dataset.usepot || b.dataset.userune ? 'bolt' : 'check';
     const acts = [...tmp.querySelectorAll('button')].map(b => { b.className = 'qmitem' + (b.dataset.sell ? ' danger' : ''); b.setAttribute('role', 'menuitem'); b.innerHTML = svg(ic(b), 19, 2) + `<span>${esc(b.textContent.trim())}</span>`; return b.outerHTML; }).join('');
     const secs = x.detail.secs.filter(Boolean);
     html = `<div class="qmhead">${esc(x.detail.title)}</div>` + (secs.length ? `<div class="qmsecs">${secs.map(v => `<div class="qmsec">${v}</div>`).join('')}</div>` : '') + acts; }
@@ -15879,6 +15911,9 @@ function onClick(e){
     // ticking the last step finishes the task (and gives its usual reward); unticking a step never undoes it
     if (allDone && !done(k, tid)){ toggle(tid, el); toast(`All steps done: ${t.name} complete`); return; }
     render(); return; }
+  if (el.dataset.listen){ closeQuick(); openListen(el.dataset.listen, !!el.dataset.listenbuy); return; }   // listen-v1
+  if ('listentog' in el.dataset && LISTEN){ if (lofiPrev && lofiPrev.style === LISTEN.k) listenStop(); else { listenPlay(LISTEN.k); LISTEN.t0 = performance.now(); } render(); return; }
+  if ('listenoff' in el.dataset){ closeListen(); if (!el.dataset.songbuy){ render(); return; } }
   if (el.dataset.songbuy){ const k = el.dataset.songbuy, st = LOFI_STYLES[k], pr = riffSongPrice(); if (!st || !st.price || !riffHere() || songOwned(k) || D.balance < pr) return;   // riffprice-v1
     S.buys.push({kind: 'song', id: k, ts: Date.now(), g: pr, date: D.today}); S.pomo.cfg.lofi = k; S.pomo.cfg.music = true; save(); render(); toast(`${st.label} is yours. It’s now your Focus music.`); return; }
   if (el.dataset.songprev){ const k = el.dataset.songprev; clearTimeout(songPrevT);
