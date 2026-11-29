@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '59ab00e602';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b21bff97f5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -11711,9 +11711,29 @@ const heroAuraK = () => typeof heroAuraKind === 'function' ? heroAuraKind() : ''
 const heroAcc = () => { const a = heroAuraK(); return a === 'bless' ? 'gold' : a === 'curse' ? 'curse' : popId(); };
 const AURA_GLYPHS = {
   bless: [["..###..",".#.#.#.","#..#..#","#######","#..#..#",".#.#.#.","..###.."], ["..#####..",".#.....#.","#...#...#",".#.....#.","..#####.."], ["...#...","..###..",".#.#.#.","#..#..#",".#.#.#.","..###..","...#..."], ["#.....#","##...##","#.#.#.#","#..#..#","#.#.#.#","##...##","#.....#"]],
-  curse: [["...#...",".#.#.#.","..###..","...#...","..###..",".#.#.#.","...#..."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["#..#..#",".#.#.#.","..###..","...#...","..###..",".#.#.#.","#..#..#"], ["...#...","..#.#..",".#...#.","#.....#",".#...#.","..#.#..","...#..."]]
+  curse: [["..##.##..",".#..#..#.","#...#...#",".#..#..#.","..##.##.."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["#######",".#...#.",".#.#.#.","..#.#..","...#..."], ["...#...","..#.#..",".#...#.","#.....#",".#...#.","..#.#..","...#..."]]   /* aura-v2 */ // a slit-pupil eye and a sinking triangle in place of the two snowflake-like marks
 };
 const AURA_LOOP = 80;   // ticks (100 ms) for a rune to rise and fade
+/* charge-v1 */  // charge lines (owner: "subtle straight lines moving upward from the circle, like charging up" for the good, shifting downward for the bad):
+// thin 1 px streaks behind the hero, rising off the power circle and speeding up as they climb, or sinking into it; faint. Siren's blessing rises gold
+// and her curse sinks red; otherwise a status effect sinks red and a rune or skill boost rises in the Pop colour (heroChargeKind in d_ui)
+const CHARGE_N = 10;
+function heroCharge(g, o, ox, oy){
+  const kind = typeof heroChargeKind === 'function' ? heroChargeKind() : heroAuraK(); if (!kind) return;   // 'bless' / 'up' rise, 'curse' / 'down' sink
+  const up = kind === 'bless' || kind === 'up', A = POP_RAMPS[kind === 'bless' ? 'gold' : kind === 'up' ? popId() : 'curse'], t = o.motion ? HERO.tick : 0, cx = 64 + ox, cy = 113 + oy;
+  g.save();
+  for (let i = 0; i < CHARGE_N; i++){
+    const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), L = 26 + Math.round(r * 14), rise = 34 + Math.round(((r * 7) % 1) * 18);
+    const p = ((t + i * 11) / L) % 1, e = up ? Math.pow(p, 1.6) : 1 - Math.pow(1 - p, 1.6);
+    const dx = (i % 2 ? 1 : -1) * Math.round(14 + ((i >> 1) / 4) * 9 + r * 3), len = 3 + Math.round(5 * e);   // mostly beside the legs, where they show
+    const head = Math.round(up ? cy - 2 - e * rise : cy - 2 - rise + e * rise), a = Math.min(1, p / 0.15, (1 - p) / 0.25) * 0.55;
+    for (let k = 0; k < len; k++){   // the head leads, the tail fades behind it (below when rising, above when sinking)
+      const y = up ? head + k : head - k; if (y > cy - 2) continue;
+      g.globalAlpha = a * (1 - k / len); g.fillStyle = k ? A[2] : A[3]; g.fillRect(cx + dx, y, 1, 1);
+    }
+  }
+  g.restore();
+}
 function heroAura(g, o, ox, oy){
   const kind = heroAuraK(); if (!kind) return;
   const A = POP_RAMPS[kind === 'bless' ? 'gold' : 'curse'], t = o.motion ? HERO.tick : 0, gl = AURA_GLYPHS[kind];
@@ -11721,16 +11741,17 @@ function heroAura(g, o, ox, oy){
   for (let i = 0; i < 4; i++){   // four runes, two each side, rising on staggered clocks
     const p = ((t / AURA_LOOP) + i / 4) % 1, a = (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1) * 0.55;
     const G = gl[i % gl.length], w = G[0].length, side = i % 2 ? 1 : -1;
-    const x = Math.round(64 + side * (36 + (i > 1 ? 6 : 0)) + Math.sin(p * Math.PI * 2 + i) * 2 - w / 2) + ox, y = Math.round(96 - p * 72) + oy;
+    const x = Math.round(64 + side * (36 + (i > 1 ? 6 : 0)) + Math.sin(p * Math.PI * 2 + i) * 2 - w / 2) + ox, y = Math.round(kind === 'curse' ? 24 + p * 72 : 96 - p * 72) + oy;   /* aura-v2 */ // cursed runes sink
     g.globalAlpha = a; g.fillStyle = A[2];
     G.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === '#') g.fillRect(x + rx, y + ry, 1, 1); });
     g.globalAlpha = a * 0.6; g.fillStyle = A[3]; g.fillRect(x + (w >> 1), y + (G.length >> 1), 1, 1);
   }
   for (let i = 0; i < 12; i++){   // dots on a slow ring round the hero, each twinkling on its own beat
     const ang = i / 12 * Math.PI * 2 + t * 0.012 * (i % 2 ? 1 : -1), tw = 0.5 + 0.5 * Math.sin(t * 0.25 + i * 1.7);
-    const x = Math.round(64 + Math.cos(ang) * (40 + (i % 3) * 4)) + ox, y = Math.round(62 + Math.sin(ang) * 38) + oy;
-    g.globalAlpha = 0.25 + 0.55 * tw; g.fillStyle = tw > 0.75 ? A[4] : A[3]; g.fillRect(x, y, 1, 1);
-    if (i % 4 === 0 && tw > 0.8){ g.globalAlpha = 0.35 * tw; g.fillStyle = A[2]; g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1); }
+    const q = ((t * (0.3 + (i % 3) * 0.06) + i * 6.3) % 76) / 76, fd = kind === 'curse' ? Math.min(1, q / 0.15, (1 - q) / 0.15) : 1;   /* aura-v2 */ // cursed dots drift down and fade in and out
+    const x = Math.round(kind === 'curse' ? 64 + (i % 2 ? 1 : -1) * (28 + ((i >> 1) % 6) * 3.4) : 64 + Math.cos(ang) * (40 + (i % 3) * 4)) + ox, y = Math.round(kind === 'curse' ? 24 + q * 76 : 62 + Math.sin(ang) * 38) + oy;
+    g.globalAlpha = (0.25 + 0.55 * tw) * fd; g.fillStyle = tw > 0.75 ? A[4] : A[3]; g.fillRect(x, y, 1, 1);
+    if (i % 4 === 0 && tw > 0.8){ g.globalAlpha = 0.35 * tw * fd; g.fillStyle = A[2]; g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1); }
   }
   g.restore();
 }
@@ -12430,6 +12451,7 @@ function drawHeroScene(canvas, o){
   const foot = HERO_FOOT - HERO_SQ_UP, ox = o.slump ? -HERO_SQ_SLUMP : 0;
   if (o.smog) heroSmogSq(g, o, (foot + 1) >> 1);
   const ho = {lv: o.lv, motion: o.motion, state: heroMood(o.mood, o.cheer)}, oy = -HERO_SQ_UP - (o.jump ? 2 : 0);
+  heroCharge(g, ho, ox, oy);   /* charge-v1 */ // behind the hero
   g.drawImage(heroFig(ho), ox, oy); heroFx(g, ho, ox, oy); heroMark(g, ho, ox, oy, PW);   // elements-v1: the held items' effects
   heroAura(g, ho, ox, oy);   /* aura-v1 */
   if (o.slump) drawSlumpAt(g, ox + 64, foot, o.motion ? HERO.tick : 0);
@@ -12643,6 +12665,8 @@ function pillCard(key){
 }
 /* aura-v1 */  // which Siren aura the hero wears: 'bless' while her blessing is in force, 'curse' under her curse, '' otherwise (drawn in c_pixel)
 function heroAuraKind(){ if (!D || recoveryMode || !heroOn()) return ''; try { const c = sirenCard(); return c ? (c.bless ? 'bless' : 'curse') : ''; } catch (e){ return ''; } }
+/* charge-v1 */  // which way the hero's charge lines run (drawn in c_pixel): the Siren first, then any status effect (sinking), then any rune or skill boost (rising)
+function heroChargeKind(){ const a = heroAuraKind(); if (a || !D) return a; try { return Object.keys(D.status || {}).length ? 'down' : (D.activeRunes || []).length || (D.activeBuffs || []).length ? 'up' : ''; } catch (e){ return ''; } }
 function sirenPill(){
   const c = sirenCard(); if (!c) return '';
   sirenFlip = false;   // her note card no longer follows the draw: the pill and its sheet carry it
