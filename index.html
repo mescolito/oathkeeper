@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7332975970';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '405aa279c0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12571,9 +12571,10 @@ const dismissed = k => dismissKeep(k, S.settings.dismissed[k]);
 const notice = (k, html) => `<div class="mystery">${svg('gift',18,2)} <span class="ntext">${html}</span><button class="nclose" data-dismiss="${k}" aria-label="Close">${svg('x',16,2.4)}</button></div>`;
 function vitals(compact){
   const lv = D.lv, C = D.C;
-  const st = Object.keys(D.status).map(k => `<span class="chip-status" title="${esc(STATUS[k].text)}">${esc(STATUS[k].name)} · ${D.status[k].left}d</span>`).join('');
-  const runes = D.activeRunes.map(r => `<span class="chip-rune">${esc(runeName(RUNE_BY[r.id]))} · ${dayIdx(runeUntil(r)) - dayIdx(D.today) + 1}d</span>`).join('')
-    + D.activeBuffs.map(u => `<span class="chip-rune chip-buff">${esc(SKILL_BY[u.id].name)} +${Object.values(u.buff.st)[0]} ${esc(STATS[Object.keys(u.buff.st)[0]].abbr)} · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d</span>`).join('');
+  const pb = (cls, key, label, aria) => `<button class="${cls} chip-siren" data-pill="${key}" aria-haspopup="menu" aria-label="${esc(aria)}. Show details"><span class="cst">${label}</span></button>`;   /* pills-v1 */
+  const st = Object.keys(D.status).map(k => pb('chip-status', 'status:' + k, `${esc(STATUS[k].name)} · ${D.status[k].left}d`, STATUS[k].name)).join('');
+  const runes = D.activeRunes.map((r, i) => pb('chip-rune', 'rune:' + i, `${esc(runeName(RUNE_BY[r.id]))} · ${dayIdx(runeUntil(r)) - dayIdx(D.today) + 1}d`, runeName(RUNE_BY[r.id]))).join('')
+    + D.activeBuffs.map((u, i) => pb('chip-rune chip-buff', 'buff:' + i, `${esc(SKILL_BY[u.id].name)} +${Object.values(u.buff.st)[0]} ${esc(STATS[Object.keys(u.buff.st)[0]].abbr)} · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d`, SKILL_BY[u.id].name)).join('');
   const sp = compact ? '' : sirenPill();
   if (S.settings.collapse.vitals) return `<div class="mini vmini"><button class="minimain" data-collapse="vitals" aria-expanded="false" aria-label="Show HP, XP and MP">
     <span class="vm"><i>HP</i>${bar(100*D.hp/C.maxHP, 'var(--hpc)', 'vbar')}</span><span class="vm"><i>XP</i>${bar(100*lv.into/lv.need, 'var(--yellow)', 'vbar')}</span><span class="vm"><i>MP</i>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}</span></button><button class="minitog" data-collapse="vitals" aria-expanded="false" aria-label="Show HP, XP and MP">${svg('back',16,2.6)}</button></div>`;
@@ -12581,7 +12582,7 @@ function vitals(compact){
     <div class="vrow"><span class="vlbl">HP</span>${bar(100*D.hp/C.maxHP, 'var(--hpc)', 'vbar')}<span class="vnum"><b>${D.hp}</b>/${C.maxHP}</span></div>
     <div class="vrow"><span class="vlbl">XP</span>${bar(100*lv.into/lv.need, 'var(--yellow)', 'vbar')}<span class="vnum"><b>${lv.into}</b>/${lv.need}</span></div>
     <div class="vrow"><span class="vlbl">MP</span>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}<span class="vnum"><b>${D.mp}</b>/${C.maxMP}</span></div>
-    ${!compact && (st || runes || D.streak || sp) ? `<div class="chips small">${D.streak ? `<span class="chip-streak">${D.streak}-day streak</span>` : ''}${sp}${st}${runes}</div>` : ''}
+    ${!compact && (st || runes || D.streak || sp) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}-day streak`, `${D.streak}-day streak`) : ''}${sp}${st}${runes}</div>` : ''}
   </section>`;
 }
 // the Siren's card while it is in force this week: a short pill in the vitals row (the streak chip's style; a curse the status chip's);
@@ -12595,10 +12596,23 @@ function sirenCard(){
   const L = S.todos.lists.find(l => l.id === x.lid), it = L && L.items.find(i => i.id === x.iid); if (!it || it.doneOn) return null;
   return {bless: false, title: "Siren's curse", what: `Finish ${it.text}, or lose 15% HP and 10% gold`, when: `By ${day} night`, note};
 }
+// what an effect pill does and how long it lasts, for its sheet   /* pills-v1 */
+function pillCard(key){
+  const [t, a] = String(key).split(':'), left = n => n <= 1 ? 'Ends today' : `${n} days left`;
+  if (t === 'streak'){ const n = D.streak; if (!n) return null;
+    return {title: `${n}-day streak`, what: `${n} day${n === 1 ? '' : 's'} in a row with at least one task done`, when: D.checkedToday ? `Today counts. Tomorrow makes it ${n + 1}.` : 'Finish something today to keep it going.', note: 'Days at the Inn don’t break it.'}; }
+  if (t === 'status'){ const s = STATUS[a], v = D.status[a]; if (!s || !v) return null; const cure = s.cure && POTION_BY[s.cure];
+    return {title: s.name, what: s.text, when: left(v.left), note: cure ? `${cure.name} cures it.` : ''}; }
+  if (t === 'rune'){ const r = D.activeRunes[+a], it = r && RUNE_BY[r.id]; if (!it) return null;
+    return {title: runeName(it), what: fxText(it.fx), when: left(dayIdx(runeUntil(r)) - dayIdx(D.today) + 1)}; }
+  if (t === 'buff'){ const u = D.activeBuffs[+a], sk = u && SKILL_BY[u.id]; if (!sk) return null;
+    return {title: sk.name, what: fxText(u.buff), when: left(dayIdx(buffUntil(u)) - dayIdx(D.today) + 1), note: 'From your skill.'}; }
+  return null;
+}
 function sirenPill(){
   const c = sirenCard(); if (!c) return '';
   sirenFlip = false;   // her note card no longer follows the draw: the pill and its sheet carry it
-  return `<button class="${c.bless ? 'chip-streak' : 'chip-status'} chip-siren" data-sirenpill aria-haspopup="menu" aria-label="${esc(c.title)}: ${esc(c.what)}, ${esc(c.when.toLowerCase())}. Show details">${svg(c.bless ? 'star' : 'flame', 12, 2.6)}<span class="cst">${esc(c.title)}</span></button>`;
+  return `<button class="${c.bless ? 'chip-streak' : 'chip-status'} chip-siren" data-sirenpill aria-haspopup="menu" aria-label="${esc(c.title)}: ${esc(c.what)}, ${esc(c.when.toLowerCase())}. Show details"><span class="cst">${esc(c.title)}</span></button>`;
 }
 function taskRow(t, k){
   const isPool = !!(t.pool && t.pool.length);
@@ -14759,8 +14773,10 @@ function renderQuick(){
     const acts = [...tmp.querySelectorAll('button')].map(b => { b.className = 'qmitem' + (b.dataset.sell ? ' danger' : ''); b.setAttribute('role', 'menuitem'); b.innerHTML = svg(ic(b), 19, 2) + `<span>${esc(b.textContent.trim())}</span>`; return b.outerHTML; }).join('');
     const secs = x.detail.secs.filter(Boolean);
     html = `<div class="qmhead">${esc(x.detail.title)}</div>` + (secs.length ? `<div class="qmsecs">${secs.map(v => `<div class="qmsec">${v}</div>`).join('')}</div>` : '') + acts; }
+  else if (qmCtx.kind === 'pill'){ const c = pillCard(qmCtx.key); if (!c){ qmCtx = null; qm.hidden = true; return; }   /* pills-v1 */
+    html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), c.note ? `<span class="qmnotetxt">${esc(c.note)}</span>` : ''].filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'siren'){ const c = sirenCard(); if (!c){ qmCtx = null; qm.hidden = true; return; }   // her card: title, then what / when / her note between the sheet's dividers (no actions)
-    html = `<div class="qmhead">${svg(c.bless ? 'star' : 'flame', 18, 2.2)} ${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), `<span class="qmnotetxt">${esc(c.note)}</span>`].map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
+    html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), `<span class="qmnotetxt">${esc(c.note)}</span>`].map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 't'){ const t = S.tasks.find(x => x.id === qmCtx.id), pk = vday === 'today' && !recoveryMode, k = D.today;
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
@@ -15795,6 +15811,7 @@ function onClick(e){
   if (el.dataset.qadd){ openQuickAdd(el.dataset.qadd); return; }
   if ('newtimer' in el.dataset){ openTimerEditor(null); return; }
   // the Siren's card: wave her off, or draw for a 50/50 blessing or curse (picked from this week's seed, so it can't be rerolled)
+  if (el.dataset.pill){ if (!pillCard(el.dataset.pill)) return; qmCtx = {kind: 'pill', key: el.dataset.pill}; renderQuick(); return; }   /* pills-v1 */
   if ('sirenpill' in el.dataset){ if (!sirenCard()) return; qmCtx = {kind: 'siren'}; renderQuick(); return; }   // the same half sheet a task opens
   if (el.dataset.siren){ const wk = sirenPending(); if (!wk) return; const now = Date.now(), day = sirenDayOf(wk);
     if (el.dataset.siren === 'off'){ const g = sirenOffPrice(D.lv.level); if (D.balance < g){ toast(`Waving her off costs ${g} G`); return; }
