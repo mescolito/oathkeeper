@@ -1008,8 +1008,9 @@ body.focusmode.stwmode .sheet{color:var(--ink)}
 body.focusmode.sglmode,body.focusmode.sglmode[data-pomo]{--g1:#23408a;--g2:#111a36}
 body.sglrun .nav{display:none}
 #sglCv{position:absolute;left:19%;top:19%;width:62%;height:62%;border-radius:50%;image-rendering:pixelated;background:#141312}
-.ringwrap.sglwrap{width:clamp(120px, calc(100vh - 600px), min(70vw, 270px));width:clamp(120px, calc(100dvh - 600px), min(70vw, 270px))}
-.sglbloom{position:absolute;left:-8%;top:-8%;width:116%;height:116%;pointer-events:none}
+.ringwrap.sglwrap{width:clamp(120px, calc(100vh - 600px), min(70vw, 270px));--sw:clamp(min(120px, calc(100dvh - 470px)), calc(100dvh - 600px), min(70vw, 270px));width:var(--sw);margin-top:calc(6px + var(--sw) * .22);margin-bottom:calc(2px + var(--sw) * .22)}
+body.sglrun .app{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.sglbloom{position:absolute;left:-28%;top:-28%;width:156%;height:156%;pointer-events:none}
 .sgltop{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* seagull2-v1 */
 .sglpause{position:absolute;left:19%;top:19%;width:62%;height:62%;border:0;padding:0;margin:0;border-radius:50%;background:rgba(11,10,10,.58);display:flex;align-items:center;justify-content:center;gap:9%;opacity:0;pointer-events:none;transition:opacity .2s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1238,7 +1239,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '8e6e68a0bd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'f48028682e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15196,9 +15197,9 @@ function sglFloorRings(c, r0, Rm, lv){
 function sglBloom(lv, wob, el, paused){
   const cv = sglCanvas('sglBloom', 'b'); if (!cv) return;
   const W = cv.width, c = cv.getContext('2d'), key = paused ? 'p' : popId();
-  const r0 = 0.31 / 1.16, Rm = 1.6 * r0;   // in units of the canvas width: the centre circle, the largest bloom
+  const r0 = 0.31 / 1.56, Rm = 0.72 / 1.56, s0 = r0 / Rm, sc = t => s0 + (t - 0.625) / 0.375 * (1 - s0);   // in units of the canvas width: the centre circle, the largest bloom; sc keeps the colour band's shape just outside the circle   /* sglbig-v1 */
   if (!sglGrad || sglGrad.c !== c || sglGrad.key !== key){ const A = paused ? ['#433e39', '#645e56', '#8e867b'] : sglRamp(), gr = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-    gr.addColorStop(0, '#141312'); gr.addColorStop(r0 / Rm, '#141312'); gr.addColorStop(0.74, A[0]); gr.addColorStop(0.88, A[1]); gr.addColorStop(1, A[2]); sglGrad = {c, key, gr, halo: A[0]}; }
+    gr.addColorStop(0, '#141312'); gr.addColorStop(s0, '#141312'); gr.addColorStop(sc(0.74), A[0]); gr.addColorStop(sc(0.88), A[1]); gr.addColorStop(1, A[2]); sglGrad = {c, key, gr, halo: A[0]}; }
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W); c.setTransform(W * Rm, 0, 0, W * Rm, W / 2, W / 2);
   c.globalAlpha = 0.5; c.fillStyle = sglGrad.halo; c.beginPath(); c.arc(0, 0, (r0 / Rm) * 1.07, 0, 6.283185307179586); c.fill(); c.globalAlpha = 1;   // the faint halo at rest
   sglFloorRings(c, r0, Rm, lv);   // Elevator: the floors, under the colour   /* elevring-v1 */
