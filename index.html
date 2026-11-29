@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'db941aeee0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '39e3b217fc';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14689,7 +14689,7 @@ function renderEditor(){
       </div>`).join('')}
       <button class="btn" data-oadd ${t.pool.length>=8?'disabled':''}>+ Add routine</button></div>` : ''}
     <div class="edcard">
-      ${t.pool ? '' : edRow('t.stat', 'Trains', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
+      ${t.pool ? '' : edRow('t.stat', 'Assigned Stat', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
       ${t.cad === 'week' ? '' : edRow('t.tod', 'Time of day', tod.label, tod.icon)}
       ${edRow('t.repeat', 'Repeat', repeatLabel(t), 'reroll')}
       ${t.cad === 'week' ? (() => { const hb = !t.isNew && D.habits.lv[t.id]; return `<div class="edrow"><span>Habit level</span><span class="edval plain">${hb ? `${HABIT_LV[hb.lv].name} · ${hb.shown} pt${hb.shown === 1 ? '' : 's'}` : HABIT_LV[0].name}</span></div>`; })() : ''}
@@ -14805,14 +14805,14 @@ function pickOpts(key){
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, c.tod === g.k, g.icon))};
     if (k === 'rep') return {title: 'Repeat', opts: QA_REP.map(([v, l]) => pkOpt(v, l, c.rep === v))};
     if (k === 'target') return {title: 'Weekly goal', opts: [1,2,3,4,5,6,7].map(n => pkOpt(n, `${n}× a week`, c.target === n))};
-    if (k === 'stat') return {title: 'Trains', opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, c.stat === s2, s2))}; }
+    if (k === 'stat') return {title: 'Assigned Stat', opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, c.stat === s2, s2))}; }
   if (ns === 'm' && qmCtx && qmCtx.kind === 'd'){ const {L, it} = todoFind(qmCtx.lid, qmCtx.iid); if (!it) return null;
     return {title: 'Move to list', opts: moveTargets(L, it).map(x => pkOpt(x.id, x.name, false, x.kind === 'plain' ? 'note' : 'list'))}; }
   if (ns === 'd' && tdraft){ const t = tdraft, from = S.todos.lists.find(x => x.id === t.lid);
     if (k === 'list') return {title: 'List', opts: S.todos.lists.filter(x => !x.hidden).map(x => pkOpt(x.id, x.name, x.id === t.toLid, x.kind === 'plain' ? 'note' : 'list', {sub: x.kind === 'plain' ? 'Simple list' : '', dis: t.done && (x.kind === 'plain') !== (from.kind === 'plain')}))};
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : l}`, t.pri === g))}; }
   if (ns === 't' && draft){ const t = draft;
-    if (k === 'stat') return {title: 'Trains: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
+    if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
     if (k === 'repeat'){ const rv = repeatOf(t); return {title: 'Repeat', opts: [pkOpt('day', 'Daily', rv === 'day', null, {sub: 'Pick which days under Days'}), {h: 'Habit'}, pkOpt('week', 'Times per week', rv === 'week', null, {sub: 'Lives on the Habits tab'}), {h: 'Every few'}, ...REPEAT_OPTS.slice(2).map(([v, l]) => pkOpt(v, l.replace('Every few ', '').replace(/^./, m => m.toUpperCase()), rv === v))]}; }
     if (k === 'days'){ const key = t.days.slice().sort().join('');
@@ -15762,7 +15762,7 @@ function renderQuickAdd(text){
     ph = `Add to ${L ? L.name : 'list'}`; chips = L && L.kind === 'plain' ? '' : chip('pri', null, `${p[2] ? p[2] + ' ' : ''}${p[0] === 'none' ? 'TO-DO' : p[1].toUpperCase()}`); }
   else { const g = TODS.find(x => x.k === c.tod);
     ph = c.cad === 'week' ? 'A habit to build' : "What's next?";
-    chips = (c.cad === 'day' ? chip('tod', g.icon, g.label.toUpperCase()) + chip('rep', 'reroll', ({day: 'DAILY', weekdays: 'WEEKDAYS', weekends: 'WEEKENDS'})[c.rep]) : chip('target', 'reroll', `${c.target}× A WEEK`)) + `<button type="button" class="qachip stat" data-pk="qa.stat" style="--sc:${STATS[c.stat].c}" aria-label="Trains ${esc(STATS[c.stat].name)}">${svg(c.stat, 16, 2.2)}</button>`; }
+    chips = (c.cad === 'day' ? chip('tod', g.icon, g.label.toUpperCase()) + chip('rep', 'reroll', ({day: 'DAILY', weekdays: 'WEEKDAYS', weekends: 'WEEKENDS'})[c.rep]) : chip('target', 'reroll', `${c.target}× A WEEK`)) + `<button type="button" class="qachip stat" data-pk="qa.stat" style="--sc:${STATS[c.stat].c}" aria-label="Assigned Stat: ${esc(STATS[c.stat].name)}">${svg(c.stat, 16, 2.2)}</button>`; }
   qa.innerHTML = `<form class="qabar" data-qasubmit autocomplete="off"><div class="qarow"><input type="text" id="qaText" maxlength="${c.kind === 'todo' ? 80 : 40}" placeholder="${esc(ph)}" value="${esc(text || '')}" aria-label="${esc(ph)}"><button type="submit" class="qasend" aria-label="Add" ${(text || '').trim() ? '' : 'disabled'}>${svg('send', 22, 2.4)}</button></div>
     <div class="qachips">${chips}<button type="button" class="qachip more" data-qamore aria-label="More settings">${svg('dots', 16, 2.4)}</button></div></form>`;
   qa.hidden = false; qaPlace();
