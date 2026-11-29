@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '405aa279c0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '59ab00e602';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -5746,6 +5746,7 @@ const POP_RAMPS = {
   gold:  ['#5c4114', '#a1772a', '#d9a948', '#f1d895', '#fdf7e6'],
   lilac: ['#352a63', '#6853a8', '#9a86dc', '#cdc2f2', '#f6f3fe'],
   coral: ['#5e2820', '#a84b3a', '#e07a62', '#f5b8a7', '#fff1ec'],
+  curse: ['#5e2820', '#7a1f26', '#cf3f3a', '#ff8a72', '#fff1ec'],   /* aura-v1 */ // the Siren's curse on the hero (existing reds only; never a Pop choice)
 };
 // draw one smooth shape on a scratch canvas and keep, in one flat colour, the pixels it mostly covers.
 // It tracks the shape's bounds so it only clears and reads back that small patch, not the whole canvas.
@@ -11703,8 +11704,38 @@ const heroCv = (k, w, h) => { let c = HERO[k]; if (!c){ c = HERO[k] = document.c
 const HERO_Z = [[0, 0, 3, 1], [1, 1, 1, 1], [0, 2, 3, 1]], HERO_PAUSE = [[0, 0, 1, 4], [3, 0, 1, 4]];   // the pet's own z and pause marks
 /* the figure alone on a clear 128 x 128 canvas. o.lv level; o.motion false = frame 0 (Reduce Motion);
    o.state: 'sleep' = dimmed, 'sad' = pop colour drained, 'cheer' = the bright top-of-breath frame, 'paused' = held on frame 0 */
+/* aura-v1 */  // the Siren on the hero: while her blessing is in force the hero's accents (eyes and the power circle under the feet) turn gold, and
+// under her curse an evil red; faint runes drift up around the hero with twinkling dots in the same colour, like a spell. Today's tile only.
+// heroAuraKind() (d_ui) says 'bless', 'curse' or ''. Looks only.
+const heroAuraK = () => typeof heroAuraKind === 'function' ? heroAuraKind() : '';
+const heroAcc = () => { const a = heroAuraK(); return a === 'bless' ? 'gold' : a === 'curse' ? 'curse' : popId(); };
+const AURA_GLYPHS = {
+  bless: [["..###..",".#.#.#.","#..#..#","#######","#..#..#",".#.#.#.","..###.."], ["..#####..",".#.....#.","#...#...#",".#.....#.","..#####.."], ["...#...","..###..",".#.#.#.","#..#..#",".#.#.#.","..###..","...#..."], ["#.....#","##...##","#.#.#.#","#..#..#","#.#.#.#","##...##","#.....#"]],
+  curse: [["...#...",".#.#.#.","..###..","...#...","..###..",".#.#.#.","...#..."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["#..#..#",".#.#.#.","..###..","...#...","..###..",".#.#.#.","#..#..#"], ["...#...","..#.#..",".#...#.","#.....#",".#...#.","..#.#..","...#..."]]
+};
+const AURA_LOOP = 80;   // ticks (100 ms) for a rune to rise and fade
+function heroAura(g, o, ox, oy){
+  const kind = heroAuraK(); if (!kind) return;
+  const A = POP_RAMPS[kind === 'bless' ? 'gold' : 'curse'], t = o.motion ? HERO.tick : 0, gl = AURA_GLYPHS[kind];
+  g.save();
+  for (let i = 0; i < 4; i++){   // four runes, two each side, rising on staggered clocks
+    const p = ((t / AURA_LOOP) + i / 4) % 1, a = (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1) * 0.55;
+    const G = gl[i % gl.length], w = G[0].length, side = i % 2 ? 1 : -1;
+    const x = Math.round(64 + side * (36 + (i > 1 ? 6 : 0)) + Math.sin(p * Math.PI * 2 + i) * 2 - w / 2) + ox, y = Math.round(96 - p * 72) + oy;
+    g.globalAlpha = a; g.fillStyle = A[2];
+    G.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === '#') g.fillRect(x + rx, y + ry, 1, 1); });
+    g.globalAlpha = a * 0.6; g.fillStyle = A[3]; g.fillRect(x + (w >> 1), y + (G.length >> 1), 1, 1);
+  }
+  for (let i = 0; i < 12; i++){   // dots on a slow ring round the hero, each twinkling on its own beat
+    const ang = i / 12 * Math.PI * 2 + t * 0.012 * (i % 2 ? 1 : -1), tw = 0.5 + 0.5 * Math.sin(t * 0.25 + i * 1.7);
+    const x = Math.round(64 + Math.cos(ang) * (40 + (i % 3) * 4)) + ox, y = Math.round(62 + Math.sin(ang) * 38) + oy;
+    g.globalAlpha = 0.25 + 0.55 * tw; g.fillStyle = tw > 0.75 ? A[4] : A[3]; g.fillRect(x, y, 1, 1);
+    if (i % 4 === 0 && tw > 0.8){ g.globalAlpha = 0.35 * tw; g.fillStyle = A[2]; g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1); }
+  }
+  g.restore();
+}
 function heroFig(o){
-  const N = 128, frames = heroFramesAll(heroBuild(), heroSt(o.lv), heroArm()), pal = heroPal(popId(), o.state === 'sad'), asleep = o.state === 'sleep';
+  const N = 128, frames = heroFramesAll(heroBuild(), heroSt(o.lv), heroArm()), pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK()), asleep = o.state === 'sleep';
   let f = !o.motion || o.state === 'paused' ? 0 : o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n;
   if (asleep) f = heroLidFrame(frames, f, o.lv);   // asleep: the blink is skipped (a blink frame shows the frame before it)
   const pc = heroCv('px', N, N), key = HERO.figKey + '|' + HERO.palKey + '|' + f + '|' + asleep;
@@ -12122,7 +12153,7 @@ function heroFxRun(id, build, k, fr, body){ const e = HERO_FX[id]; if (!e || !e.
 function heroFx(g, o, ox, oy){
   if (!o.motion || o.state === 'sleep' || o.state === 'paused') return;
   const ids = [S && S.equip && S.equip.color === 'cosmic' ? 'cosmic' : '', heroArm(), heroHat(), heroItem('offhand'), heroItem('weapon')].filter(id => id && HERO_FX[id]); if (!ids.length) return;   // legend-v1: the pet colour and the hat too
-  const b = heroBuild(), f = o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n, fr = heroFramesAll(b, heroSt(o.lv), heroArm())[f], pal = heroPal(popId(), o.state === 'sad'), P0 = 1 + HERO_DATA.grey.length;
+  const b = heroBuild(), f = o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n, fr = heroFramesAll(b, heroSt(o.lv), heroArm())[f], pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK()), P0 = 1 + HERO_DATA.grey.length;
   const cv = heroCv('fx', 128, 128), cg = cv.getContext('2d'); if (!HERO.fxImg) HERO.fxImg = cg.createImageData(128, 128);
   const d = new Uint32Array(HERO.fxImg.data.buffer); d.fill(0);
   for (const id of ids){ const C = heroFxRun(id, b, f, fr, id === 'cosmic' ? heroFxBody(b, f, fr) : id === heroArm() ? heroFxArm(b, f, fr, id) : null); if (!C) continue;
@@ -12400,6 +12431,7 @@ function drawHeroScene(canvas, o){
   if (o.smog) heroSmogSq(g, o, (foot + 1) >> 1);
   const ho = {lv: o.lv, motion: o.motion, state: heroMood(o.mood, o.cheer)}, oy = -HERO_SQ_UP - (o.jump ? 2 : 0);
   g.drawImage(heroFig(ho), ox, oy); heroFx(g, ho, ox, oy); heroMark(g, ho, ox, oy, PW);   // elements-v1: the held items' effects
+  heroAura(g, ho, ox, oy);   /* aura-v1 */
   if (o.slump) drawSlumpAt(g, ox + 64, foot, o.motion ? HERO.tick : 0);
 }
 // Focus and Sleep: the round badge shows the hero on the bosses' dark panel
@@ -12609,6 +12641,8 @@ function pillCard(key){
     return {title: sk.name, what: fxText(u.buff), when: left(dayIdx(buffUntil(u)) - dayIdx(D.today) + 1), note: 'From your skill.'}; }
   return null;
 }
+/* aura-v1 */  // which Siren aura the hero wears: 'bless' while her blessing is in force, 'curse' under her curse, '' otherwise (drawn in c_pixel)
+function heroAuraKind(){ if (!D || recoveryMode || !heroOn()) return ''; try { const c = sirenCard(); return c ? (c.bless ? 'bless' : 'curse') : ''; } catch (e){ return ''; } }
 function sirenPill(){
   const c = sirenCard(); if (!c) return '';
   sirenFlip = false;   // her note card no longer follows the draw: the pill and its sheet carry it
