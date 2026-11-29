@@ -454,6 +454,7 @@ html[data-mode="dark"] .awardin .btn.primary{color:var(--inv)}
 .checkrow.sm{font-size:14px;gap:6px}
 .tdmenu{display:flex;flex-direction:column;gap:8px}
 .tdmenu .row .btn{flex:1}
+/* secs-v1 */ .secedit{display:flex;flex-direction:column;gap:8px}.secrow{gap:6px}.secrow .iconbtn{flex:none}.secrow .sgrip{flex:none}.secrow .secmark{width:18px;flex:none;text-align:center;font-weight:700}.tdpill.bare{background:none;box-shadow:none;padding-left:2px;padding-right:2px}
 .tdgroups{display:flex;flex-direction:column;gap:16px}
 .tdgroup{display:flex;flex-direction:column;gap:10px}
 .tdgroup.empty{gap:0}
@@ -1258,7 +1259,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '0f9e6e1a58';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7f0462c85b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2179,15 +2180,18 @@ function sanitize(s, created){
   out.runeBuys = (Array.isArray(s.runeBuys) ? s.runeBuys : []).filter(r => obj(r) && RUNE_BY[r.id] && isDate(r.date)).map(r => { const o = {id: r.id, ts: num(r.ts, 0), date: r.date, g: int(r.g, 0, 100000, 0)}; if (r.token) o.token = true; if (r.bag){ o.bag = true; o.g = 0; delete o.token; } return o; });
   if (obj(s.todos) && Array.isArray(s.todos.lists)){
     // generous caps; finished items are never dropped, because their rewards are part of history
-    const cleanItem = it => { const o = {id: it.id.slice(0,40), text: it.text.slice(0,80)}; if (typeof it.note === 'string' && it.note.trim()) o.note = it.note.slice(0, 500); if (isDate(it.createdOn)) o.createdOn = it.createdOn; if (it.pri === 'high' || it.pri === 'med' || it.pri === 'low') o.pri = it.pri; if (isDate(it.doneOn)){ o.doneOn = it.doneOn; o.doneTs = num(it.doneTs, 0); }
+    const cleanItem = it => { const o = {id: it.id.slice(0,40), text: it.text.slice(0,80)}; if (typeof it.note === 'string' && it.note.trim()) o.note = it.note.slice(0, 500); if (isDate(it.createdOn)) o.createdOn = it.createdOn; if (it.pri === 'high' || it.pri === 'med' || it.pri === 'low') o.pri = it.pri; if (typeof it.sec === 'string' && it.sec) o.sec = it.sec.slice(0, 20);   /* secs-v1 */ if (isDate(it.doneOn)){ o.doneOn = it.doneOn; o.doneTs = num(it.doneTs, 0); }
       // optional sub-checklist; steps never give a reward of their own
       if (Array.isArray(it.steps)){ const st = it.steps.filter(obj).map(x => ({id: str(x.id, 20, ''), text: str(x.text, 60, '').trim(), ...(x.done ? {done: true} : {})})).filter((x, i, a) => x.id && x.text && a.findIndex(y => y.id === x.id) === i).slice(0, CHECK_MAX); if (st.length) o.steps = st; }
       return o; };
     const lists = s.todos.lists.filter(L => obj(L) && typeof L.id === 'string' && !PROTO_KEYS.has(L.id));
+    /* secs-v1 */ // a simple list's own sections (like aisles), and a to-do list's own names for its priority groups
+    const cleanSecs = v => (Array.isArray(v) ? v : []).filter(obj).map(x => ({id: str(x.id, 20, ''), name: str(x.name, 30, '').trim()})).filter((x, i, arr) => x.id && x.name && !PROTO_KEYS.has(x.id) && arr.findIndex(y => y.id === x.id) === i).slice(0, 20);
+    const cleanPN = v => { if (!obj(v)) return null; const r = {}; for (const k of ['high', 'med', 'low', 'none']){ const x = str(v[k], 20, '').trim(); if (x) r[k] = x; } return Object.keys(r).length ? r : null; };
     const keepL = lists.filter(L => L.hidden || (Array.isArray(L.items) && L.items.some(it => obj(it) && isDate(it.doneOn)))).concat(lists.filter(L => !L.hidden).slice(0, 1000));
     out.todos = {lists: lists.filter(L => keepL.includes(L)).map(L => { const raw = (Array.isArray(L.items) ? L.items : []).filter(it => obj(it) && typeof it.id === 'string' && typeof it.text === 'string');
       let open = 0; const items = raw.filter(it => isDate(it.doneOn) || open++ < 2000).map(cleanItem);
-      return {id: L.id.slice(0,40), name: str(L.name, 40, 'List').trim() || 'List', ...(L.hidden ? {hidden:true} : {}), ...(L.kind === 'plain' ? {kind:'plain'} : {}), items}; })};
+      return {id: L.id.slice(0,40), name: str(L.name, 40, 'List').trim() || 'List', ...(L.hidden ? {hidden:true} : {}), ...(L.kind === 'plain' ? {kind:'plain'} : {}), ...(L.kind === 'plain' && cleanSecs(L.secs).length ? {secs: cleanSecs(L.secs)} : {}), ...(L.kind !== 'plain' && cleanPN(L.priNames) ? {priNames: cleanPN(L.priNames)} : {}), items}; })};
   }
   out.bag = (Array.isArray(s.bag) ? s.bag : []).filter(b => obj(b) && (POTION_BY[b.id] || RUNE_BY[b.id]) && isDate(b.date)).map(b => { const o = {id: b.id, ts: num(b.ts, 0), date: b.date, g: int(b.g, 0, 100000, 0)}; if (b.token) o.token = true; return o; });
   if (isDate(s.combatFrom)) out.combatFrom = s.combatFrom;
@@ -13265,6 +13269,16 @@ function todoSteps(L, it){
 /* To-dos: lists are tabs; inside a list, items sit in priority groups you can drag between. */
 const PRI = [['high','High','▲'],['med','Medium','●'],['low','Low','▼'],['none','To-do','']];
 const priOf = it => it.pri === 'high' || it.pri === 'med' || it.pri === 'low' ? it.pri : 'none';
+/* secs-v1 */  // a to-do list can name its own priority groups; a simple list can have its own sections
+const priLabel = (L, g) => (L && L.priNames && L.priNames[g]) || (PRI.find(p => p[0] === g) || PRI[3])[1];
+const secOk = (L, id) => !!(L && L.kind === 'plain' && (L.secs || []).some(s => s.id === id));
+const secName = (L, id) => ((L && L.secs || []).find(s => s.id === id) || {}).name || '';
+let todoSecEdit = false, secDelArm = null;
+function secEditHtml(L){ const secs = L.secs || [];   // hold the grip and drag to reorder (no arrows, per Sean)
+  return `<div class="secedit"><div class="secedit" data-sdlist="secs|${esc(L.id)}">${secs.map(s => `<div class="addrow secrow" data-sid="${esc(s.id)}">${edGrip}<input type="text" maxlength="30" value="${esc(s.name)}" data-secname="${esc(L.id)}|${esc(s.id)}" aria-label="Section name">`
+      + (secDelArm === s.id ? `<button type="button" class="btn danger sm" data-secdel="${esc(L.id)}|${esc(s.id)}">Delete</button>` : `<button type="button" class="iconbtn" data-secdel="${esc(L.id)}|${esc(s.id)}" aria-label="Delete section">${svg('trash',16,2.2)}</button>`) + '</div>').join('')}</div>
+    ${secs.length < 20 ? `<form class="addrow" data-secadd="${esc(L.id)}"><input type="text" id="secAdd" maxlength="30" placeholder="${secs.length ? 'New section' : 'New section, like Produce'}" aria-label="New section"><button class="btn primary" type="submit">Add</button></form>` : ''}</div>`; }
+const priEditHtml = L => `<div class="secedit">${PRI.map(([g, l, m]) => `<div class="addrow secrow"><span class="secmark">${m || ''}</span><input type="text" maxlength="20" value="${esc((L.priNames || {})[g] || '')}" placeholder="${esc(l)}" data-priname="${esc(L.id)}|${g}" aria-label="Name for ${esc(l)}"></div>`).join('')}</div>`;
 let todoList = null, todoCollapsed = new Set(), todoMenu = false, todoRename = false, todoEdit = false, newListKind = 'pri';
 function curTodoList(){
   const vis = S.todos.lists.filter(L => !L.hidden);
@@ -13290,7 +13304,8 @@ function renderTodo(){
       <button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.text)}" ${isD && !canUndo ? 'disabled' : ''}>${svg('check',18,2.8)}</button>
       ${todoSteps(L, it)}
     </div>`; };
-  const groups = PRI.map(([g, label, mark]) => {
+  if (!todoMenu) todoSecEdit = false;   /* secs-v1 */
+  const groups = PRI.map(([g, label0, mark]) => { const label = priLabel(L, g);   /* secs-v1 */
     const all = L.items.filter(it => priOf(it) === g), items = hide ? all.filter(it => !it.doneOn) : all;
     const open = all.filter(it => !it.doneOn).length, col = todoCollapsed.has(g);
     if (!all.length && g !== 'none' && todoAdd !== g) return `<div class="tdgroup empty" data-group="${g}"><div class="tdhead"><span class="tdpill pri-${g}">${mark ? `<b>${mark}</b>` : ''}${label.toUpperCase()} (0)</span><button class="tdplus" data-qadd="todo|${esc(L.id)}|${g}" aria-label="Add a ${label.toLowerCase()} priority item">${svg('plus',16,2.4)}</button></div><div class="tdlist" data-group="${g}"></div></div>`;
@@ -13304,6 +13319,7 @@ function renderTodo(){
   const menu = todoMenu ? `<div class="card tdmenu">
       ${todoRename ? `<form class="addrow" data-renamelist="${esc(L.id)}"><input type="text" id="renameList" maxlength="40" value="${esc(L.name)}" aria-label="List name"><button class="btn primary" type="submit">Save</button></form>` : `<button class="btn" data-todorename>Rename list</button>`}
       <div class="row" style="gap:8px"><button class="btn" data-todomove="-1" ${vis[0] === L ? 'disabled' : ''}>Move left</button><button class="btn" data-todomove="1" ${vis[vis.length-1] === L ? 'disabled' : ''}>Move right</button></div>
+      <button class="btn" data-secedit aria-expanded="${todoSecEdit}">${todoSecEdit ? 'Done renaming' : 'Rename sections'}</button>${todoSecEdit ? priEditHtml(L) : ''}<!-- secs-v1 -->
       <button class="btn danger" data-dellist="${esc(L.id)}">${todoDelArm === L.id ? 'Tap again to delete this list' : 'Delete list'}</button>
     </div>` : '';
   return `${tabs}${newList}
@@ -13315,6 +13331,8 @@ function renderTodo(){
 // a simple list: no priorities, no rewards; checked items move to Done, where they can be unchecked or deleted
 function plainList(L, vis){
   const open = L.items.filter(it => !it.doneOn), done = L.items.filter(it => it.doneOn);
+  if (!todoMenu) todoSecEdit = false;   /* secs-v1 */ // with sections: items without one stay under List (shown only while it has some), then each section, then Done
+  const secs = L.secs || [], uns = secs.length ? open.filter(it => !secOk(L, it.sec)) : open;
   const row = it => `<div class="tditem plain ${it.doneOn ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-none" ${it.doneOn ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="tbody"><span class="tname">${esc(it.text)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span></span>
@@ -13324,16 +13342,20 @@ function plainList(L, vis){
       ${todoRename ? `<form class="addrow" data-renamelist="${esc(L.id)}"><input type="text" id="renameList" maxlength="40" value="${esc(L.name)}" aria-label="List name"><button class="btn primary" type="submit">Save</button></form>` : `<button class="btn" data-todorename>Rename list</button>`}
       <button class="btn" data-clearchecked="${esc(L.id)}" ${done.length ? '' : 'disabled'}>Delete done items (${done.length})</button>
       <div class="row" style="gap:8px"><button class="btn" data-todomove="-1" ${vis[0] === L ? 'disabled' : ''}>Move left</button><button class="btn" data-todomove="1" ${vis[vis.length-1] === L ? 'disabled' : ''}>Move right</button></div>
+      <button class="btn" data-secedit aria-expanded="${todoSecEdit}">${todoSecEdit ? 'Done with sections' : 'Edit sections'}</button>${todoSecEdit ? secEditHtml(L) : ''}<!-- secs-v1 -->
       <button class="btn danger" data-dellist="${esc(L.id)}">${todoDelArm === L.id ? 'Tap again to delete this list' : 'Delete list'}</button>
     </div>` : '';
   // two groups: what's left (with the same + and quick add as other lists) and what's checked, which you can uncheck
   const colL = todoCollapsed.has('p:list'), colD = todoCollapsed.has('p:done');
+  const secGroups = secs.map(s => { const k = 's:' + s.id, its = open.filter(it => it.sec === s.id), col = todoCollapsed.has(k), nm = esc(s.name.toUpperCase());   /* secs-v1 */
+    return `<div class="tdgroup ${its.length ? '' : 'empty'}" data-group="sec:${esc(s.id)}"><div class="tdhead">${its.length ? `<button class="tdpill pri-none bare" data-todocol="${esc(k)}" aria-expanded="${!col}">${nm} (${its.length})<span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button>` : `<span class="tdpill pri-none bare">${nm} (0)</span>`}<button class="tdplus" data-qadd="todo|${esc(L.id)}|sec:${esc(s.id)}" aria-label="Add to ${esc(s.name)}">${svg('plus',16,2.4)}</button></div>
+      <div class="tdlist" data-group="sec:${esc(s.id)}">${col ? '' : its.map(row).join('')}</div></div>`; }).join('');
   return `<div class="row between tdbar"><span class="count">${open.length} left</span><button class="iconbtn" data-todomenu aria-label="List options" aria-expanded="${todoMenu}">•••</button></div>
   ${menu}
   <div class="tdgroups">
-    <div class="tdgroup" data-group="none"><div class="tdhead"><button class="tdpill pri-none" data-todocol="p:list" aria-expanded="${!colL}">LIST (${open.length})<span class="chev ${colL ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-qadd="todo|${esc(L.id)}|none" aria-label="Add an item">${svg('plus',16,2.4)}</button></div>
-      <div class="tdlist" data-group="none">${colL ? '' : open.map(row).join('')}</div></div>
-    ${done.length ? `<div class="tdgroup" data-group="done"><div class="tdhead"><button class="tdpill tod-rest" data-todocol="p:done" aria-expanded="${!colD}">DONE (${done.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
+    ${secs.length && !uns.length ? '' : `<div class="tdgroup" data-group="none"><div class="tdhead"><button class="tdpill pri-none bare" data-todocol="p:list" aria-expanded="${!colL}">LIST (${uns.length})<span class="chev ${colL ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-qadd="todo|${esc(L.id)}|none" aria-label="Add an item">${svg('plus',16,2.4)}</button></div>
+      <div class="tdlist" data-group="none">${colL ? '' : uns.map(row).join('')}</div></div>`}${secGroups}
+    ${done.length ? `<div class="tdgroup" data-group="done"><div class="tdhead"><button class="tdpill tod-rest bare" data-todocol="p:done" aria-expanded="${!colD}">DONE (${done.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
       <div class="tdlist">${colD ? '' : done.map(row).join('')}</div></div>` : ''}
   </div>
   `;
@@ -14849,7 +14871,7 @@ function renderQuick(){
   else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance));
     html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${Math.ceil(D.C.maxHP * TIMER_RESET_HP)} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete timer', 'danger'); }
   else { const {L, it} = todoFind(qmCtx.lid, qmCtx.iid), plain = L.kind === 'plain';
-    html = qmTop(it.text, it.note, '', qmCtx.meta) + `${item('copy', 'copy', 'Make a copy')}${moveTargets(L, it).length ? item('move', 'move', 'Move to list') : ''}${item('edit', 'pencil', plain ? 'Edit item' : 'Edit to-do')}`
+    html = qmTop(it.text, it.note, '', qmCtx.meta) + `${item('copy', 'copy', 'Make a copy')}${moveTargets(L, it).length ? item('move', 'move', 'Move to list') : ''}${plain && (L.secs || []).length && !it.doneOn ? item('sec', 'list', 'Section') : ''}${item('edit', 'pencil', plain ? 'Edit item' : 'Edit to-do')}`
       + (todoDeletable(L, it) ? item('del', 'trash', qmCtx.del ? 'Tap again to delete' : (plain ? 'Delete item' : 'Delete to-do'), 'danger') : ''); }
   card.innerHTML = `<div class="qmgrab" aria-hidden="true"></div>${html}`;
   clearTimeout(qmHideT); qm.classList.remove('closing'); qm.hidden = false;
@@ -14882,16 +14904,19 @@ function pickOpts(key){
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
-    if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : l}`, c.pri === g))};
+    if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
+    if (k === 'sec'){ const L = S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, c.tod === g.k, g.icon))};
     if (k === 'rep') return {title: 'Repeat', opts: QA_REP.map(([v, l]) => pkOpt(v, l, c.rep === v))};
     if (k === 'target') return {title: 'Weekly goal', opts: [1,2,3,4,5,6,7].map(n => pkOpt(n, `${n}× a week`, c.target === n))};
     if (k === 'stat') return {title: 'Assigned Stat', opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, c.stat === s2, s2))}; }
   if (ns === 'm' && qmCtx && qmCtx.kind === 'd'){ const {L, it} = todoFind(qmCtx.lid, qmCtx.iid); if (!it) return null;
+    if (k === 'sec') return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, it.sec)), ...(L.secs || []).map(s => pkOpt(s.id, s.name, it.sec === s.id))]};   /* secs-v1 */
     return {title: 'Move to list', opts: moveTargets(L, it).map(x => pkOpt(x.id, x.name, false, x.kind === 'plain' ? 'note' : 'list'))}; }
   if (ns === 'd' && tdraft){ const t = tdraft, from = S.todos.lists.find(x => x.id === t.lid);
     if (k === 'list') return {title: 'List', opts: S.todos.lists.filter(x => !x.hidden).map(x => pkOpt(x.id, x.name, x.id === t.toLid, x.kind === 'plain' ? 'note' : 'list', {sub: x.kind === 'plain' ? 'Simple list' : '', dis: t.done && (x.kind === 'plain') !== (from.kind === 'plain')}))};
-    if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : l}`, t.pri === g))}; }
+    if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === t.toLid), g)}`, t.pri === g))};
+    if (k === 'sec'){ const to = S.todos.lists.find(x => x.id === t.toLid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(to, t.sec)), ...((to && to.secs) || []).map(s => pkOpt(s.id, s.name, t.sec === s.id))]}; } }   /* secs-v1 */
   if (ns === 't' && draft){ const t = draft;
     if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
@@ -14972,13 +14997,14 @@ function applyPick(key, v){
     if (k === 'target') qaCtx.target = clamp(parseInt(v) || 3, 1, 7); else qaCtx[k] = v;
     renderQuickAdd(txt); const i = document.getElementById('qaText'); if (i) i.focus(); return; }
   if (ns === 'm'){ const c = qmCtx; closePick(); if (!c) return; const {L, it} = todoFind(c.lid, c.iid), to = S.todos.lists.find(x => x.id === v); closeQuick();
+    if (k === 'sec'){ if (it){ if (secOk(L, v)) it.sec = v; else delete it.sec; save(); render(); } return; }   /* secs-v1 */
     if (it && to && moveTodo(it, L, to)){ save(); render(); toast(`Moved to ${to.name}`); } return; }
   if (ns === 'sl'){ closePick(); const c = S.pomo.cfg;
     if (k === 'snd' && SLEEP_SOUNDS[v]){ c.sleepSnd = v; save(); render(); sleepRetune(); return; }
     if (k === 'vol' && SLEEP_VOLS.includes(+v)){ c.sleepVol = +v; save(); render(); sleepRetune(); return; }
     if (k === 'hrs' && SLEEP_HRS.includes(+v)){ const h = +v; c.sleepHrs = h; if (sleepRun){ sleepRun.end = h ? (sleepRun.paused || Date.now()) + h * 3600000 : 0; if (sleepRun.fading){ sleepRun.fading = false; if (sleepCtx) sleepLevel(sleepGainOf(sleepCfg().vol), 1); } } save(); render(); }
     return; }
-  if (ns === 'd' && tdraft){ readTodoFields(); if (k === 'list' && S.todos.lists.some(x => x.id === v)) tdraft.toLid = v; if (k === 'pri' && PRI.some(p => p[0] === v)) tdraft.pri = v; closePick(); renderTodoEditor(); return; }
+  if (ns === 'd' && tdraft){ readTodoFields(); if (k === 'list' && S.todos.lists.some(x => x.id === v)) tdraft.toLid = v; if (k === 'pri' && PRI.some(p => p[0] === v)) tdraft.pri = v; if (k === 'sec') tdraft.sec = v === '-' ? '' : v; closePick(); renderTodoEditor(); return; }   /* secs-v1 */
   if (ns === 'tm' && mdraft){ readTimerFields();
     if (k === 'every'){ const n = parseInt(v) || 0; if (n > 0) mdraft.every = clamp(n, 1, 100000); else delete mdraft.every; }
     if (k === 'goal'){ const n = parseInt(v) || 0, past = Math.floor((Date.now() - mdraft.start) / DAY_MS); if (n > 0 && n <= past){ toast(`It's already at ${past} days. Pick more than that.`); return; } if (n > 0) mdraft.goal = clamp(n, 1, 100000); else delete mdraft.goal; }
@@ -15029,6 +15055,7 @@ function quickAct(act){
     if (act === 'edit'){ closeQuick(); openTodoEditor(L.id, it.id); return; }
     if (act === 'copy'){ closeQuick(); openTodoEditor(L.id, it.id, true); return; }
     if (act === 'move'){ const b = document.querySelector('#qmcard [data-qmact="move"]'); if (b) openPick('m.move', b); return; }
+    if (act === 'sec'){ const b = document.querySelector('#qmcard [data-qmact="sec"]'); if (b) openPick('m.sec', b); return; }   /* secs-v1 */
     if (act === 'del'){ if (!todoDeletable(L, it)) return closeQuick(); if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); L.items = L.items.filter(x => x.id !== it.id); save(); render(); toast('Deleted'); return; } }
 }
 /* ---------- stopwatch-v1: Stopwatch page: a quick timer, a count-up stopwatch and saved multi-step timers (yoga flows, home circuits) ----------
@@ -15776,6 +15803,7 @@ function openTodoEditor(lid, iid, copy, preset){
   tdraft = it ? {lid: L.id, iid: copy ? null : it.id, toLid: L.id, text: copy ? (it.text + ' copy').slice(0, 80) : it.text, pri: priOf(it), note: it.note || '',
       steps: (it.steps || []).map((x, i) => copy ? {id: 's' + n + i, text: x.text} : {...x}), isNew: !!copy, done: !copy && !!it.doneOn}
     : {lid: L.id, iid: null, toLid: L.id, text: '', pri: 'none', note: '', steps: [], isNew: true, done: false, ...(preset || {})};
+  if (it && it.sec) tdraft.sec = it.sec;   /* secs-v1 */
   tdDelArm = false; sheetMode = 'todo'; renderTodoEditor(); showSheet(tdraft.isNew ? 'New to-do' : 'Edit to-do'); sheetFull(true);
   setTimeout(() => { const nm = document.getElementById('tdName'); if (nm && tdraft.isNew){ nm.focus(); if (copy) nm.select(); } }, 30);
 }
@@ -15794,7 +15822,8 @@ function renderTodoEditor(){
     <input class="edname" type="text" id="tdName" maxlength="80" value="${esc(t.text)}" placeholder="${plain ? 'Item' : 'What needs doing?'}" aria-label="Name">
     <div class="edcard">
       ${edRow('d.list', 'List', esc(to.name), plain ? 'note' : 'list')}
-      ${plain ? '' : edRow('d.pri', 'Priority', `${p[2] ? p[2] + ' ' : ''}${p[0] === 'none' ? 'None' : p[1]}`)}
+      ${plain ? '' : edRow('d.pri', 'Priority', `${p[2] ? p[2] + ' ' : ''}${p[0] === 'none' ? 'None' : priLabel(to, p[0])}`)}
+      ${plain && (to.secs || []).length ? edRow('d.sec', 'Section', esc(secName(to, t.sec) || 'None')) : ''}<!-- secs-v1 -->
     </div>
     <div class="edcard"><div class="edhd row between"><span>Steps</span><span class="small muted" style="font-weight:500">${t.steps.length ? `${t.steps.filter(x => x.done).length}/${t.steps.length} done` : ''}</span></div>
       <div class="edsteps" data-sdlist="tded">${t.steps.map((x, i) => `<div class="edstep ${x.done ? 'on' : ''}" data-sid="${esc(x.id)}"><span class="edstepdot">${x.done ? svg('check',12,3) : ''}</span><input type="text" id="tdStep${i}" maxlength="60" value="${esc(x.text)}" placeholder="Step" aria-label="Step ${i + 1}">${edGrip}<button type="button" class="edtrash" data-tdedel="${i}" aria-label="Remove step ${i + 1}">${svg('trash',18,2)}</button></div>`).join('')}</div>
@@ -15813,6 +15842,7 @@ function saveTodoDraft(){
     if (to.items.filter(x => !x.doneOn).length >= TODO_OPEN){ toast(`${to.name} is full`); return; }
     it = {id: 'i' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), text, createdOn: D.today};
     if (!to.kind && ['high','med','low'].includes(t.pri)) it.pri = t.pri;
+    if (secOk(to, t.sec)) it.sec = t.sec;   /* secs-v1 */
     if (steps.length) it.steps = steps; if (t.note.trim()) it.note = t.note.slice(0, 500);
     insertTodo(to, it); todoList = to.id;
   } else {
@@ -15821,6 +15851,7 @@ function saveTodoDraft(){
     cur.text = text; if (t.note.trim()) cur.note = t.note.slice(0, 500); else delete cur.note;
     if (steps.length) cur.steps = steps; else delete cur.steps;
     if (to.kind === 'plain') delete cur.pri; else if (['high','med','low'].includes(t.pri)) cur.pri = t.pri; else delete cur.pri;
+    if (secOk(to, t.sec)) cur.sec = t.sec; else delete cur.sec;   /* secs-v1 */
     it = cur;
   }
   save(); closeEditor(); render(); toast(t.isNew ? `Added to ${to.name}` : 'Saved');
@@ -15832,7 +15863,8 @@ const QA_REP = [['day', 'Every day'], ['weekdays', 'Weekdays'], ['weekends', 'We
 const mainStatGuess = () => { const n = {}; for (const t of S.tasks) if (!t.archived && t.stats && t.stats[0]) n[t.stats[0]] = (n[t.stats[0]] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || 'MGT'; };
 function openQuickAdd(spec){
   const [kind, a, b] = spec.split('|');
-  qaCtx = kind === 'todo' ? {kind, lid: a, pri: PRI.some(p => p[0] === b) ? b : 'none'} : {kind, cad: a === 'week' ? 'week' : 'day', tod: TOD_KEYS.includes(b) ? b : 'any', rep: 'day', target: 3, stat: qaCtx && qaCtx.stat || mainStatGuess()};
+  qaCtx = kind === 'todo' ? {kind, lid: a, pri: PRI.some(p => p[0] === b) ? b : 'none', sec: b && b.startsWith('sec:') ? b.slice(4) : ''} :   /* secs-v1 */
+    {kind, cad: a === 'week' ? 'week' : 'day', tod: TOD_KEYS.includes(b) ? b : 'any', rep: 'day', target: 3, stat: qaCtx && qaCtx.stat || mainStatGuess()};
   renderQuickAdd(''); const i = document.getElementById('qaText'); if (i) i.focus({preventScroll: true});   // focus inside the tap so the keyboard comes up
 }
 function renderQuickAdd(text){
@@ -15840,7 +15872,7 @@ function renderQuickAdd(text){
   const c = qaCtx, chip = (k, icon, label) => `<button type="button" class="qachip" data-pk="qa.${k}">${icon ? svg(icon, 16, 2.2) : ''}<span>${label}</span></button>`;
   let chips = '', ph = '';
   if (c.kind === 'todo'){ const L = S.todos.lists.find(x => x.id === c.lid), p = PRI.find(x => x[0] === c.pri);
-    ph = `Add to ${L ? L.name : 'list'}`; chips = L && L.kind === 'plain' ? '' : chip('pri', null, `${p[2] ? p[2] + ' ' : ''}${p[0] === 'none' ? 'TO-DO' : p[1].toUpperCase()}`); }
+    ph = `Add to ${L ? L.name : 'list'}`; chips = L && L.kind === 'plain' ? ((L.secs || []).length ? chip('sec', null, esc((secName(L, c.sec) || 'No section').toUpperCase())) : '') : chip('pri', null, `${p[2] ? p[2] + ' ' : ''}${esc(priLabel(L, p[0]).toUpperCase())}`); }   /* secs-v1 */
   else { const g = TODS.find(x => x.k === c.tod);
     ph = c.cad === 'week' ? 'A habit to build' : "What's next?";
     chips = (c.cad === 'day' ? chip('tod', g.icon, g.label.toUpperCase()) + chip('rep', 'reroll', ({day: 'DAILY', weekdays: 'WEEKDAYS', weekends: 'WEEKENDS'})[c.rep]) : chip('target', 'reroll', `${c.target}× A WEEK`)) + `<button type="button" class="qachip stat" data-pk="qa.stat" style="--sc:${STATS[c.stat].c}" aria-label="Assigned Stat: ${esc(STATS[c.stat].name)}">${svg(c.stat, 16, 2.2)}</button>`; }
@@ -15997,6 +16029,10 @@ function onClick(e){
     floatAt(r.left + r.width/2, r.top, dx > 0 || dg > 0 ? `<span style="color:var(--accent)">+${dx} XP</span>  <span style="color:var(--gold)">+${dg} G</span>` : D.altar.keys.length > before.altar.keys.length ? `<span style="color:var(--gold)">+1 Keystone</span>` : 'Done');
     if (D.lv.level > before.lv.level) toast(`Level ${D.lv.level}!`); return; }
   if (el.dataset.newkind){ newListKind = el.dataset.newkind === 'plain' ? 'plain' : 'pri'; const v = (document.getElementById('newList') || {}).value || ''; render(); const inp = document.getElementById('newList'); if (inp){ inp.value = v; inp.focus(); } return; }
+/* secs-v1 */  // section editing in the list's ••• menu
+  if ('secedit' in el.dataset){ todoSecEdit = !todoSecEdit; secDelArm = null; render(); return; }
+  if (el.dataset.secdel){ const [lid, sid] = el.dataset.secdel.split('|'), L = S.todos.lists.find(x => x.id === lid); if (!L || !L.secs) return; if (secDelArm !== sid){ secDelArm = sid; render(); return; }
+    secDelArm = null; L.secs = L.secs.filter(s => s.id !== sid); if (!L.secs.length) delete L.secs; L.items.forEach(it => { if (it.sec === sid) delete it.sec; }); save(); render(); return; }   // its items go back under List
   if (el.dataset.clearchecked){ const L = S.todos.lists.find(x => x.id === el.dataset.clearchecked); if (!L || L.kind !== 'plain') return; const n = L.items.filter(it => it.doneOn).length; L.items = L.items.filter(it => !it.doneOn); save(); render(); toast(`Cleared ${n} checked item${n === 1 ? '' : 's'}`); return; }
   if (el.dataset.delitem){ const [lid, iid] = el.dataset.delitem.split('|'); const L = S.todos.lists.find(x => x.id === lid); if (!L) return; const it = L.items.find(x => x.id === iid); if (!it || (it.doneOn && L.kind !== 'plain')) return; L.items = L.items.filter(x => x.id !== iid); save(); render(); return; }
   if (el.dataset.collapse){ const k = el.dataset.collapse; if (k !== 'vitals' && k !== 'boss') return; S.settings.collapse[k] = !S.settings.collapse[k]; save(); render(); return; }
@@ -16425,10 +16461,12 @@ document.addEventListener('submit', e => {
   try {
     if ('qasubmit' in f.dataset){ const inp = document.getElementById('qaText'); const text = (inp.value || '').trim(); if (!text || !qaCtx) return; const c = qaCtx;
       if (c.kind === 'todo'){ const L = S.todos.lists.find(x => x.id === c.lid); if (!L) return closeQuickAdd(); if (L.items.filter(x => !x.doneOn).length >= TODO_OPEN){ toast(`${L.name} is full`); return; }
-        const it = {id: 'i' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), text: text.slice(0, 80), createdOn: D.today}; if (['high','med','low'].includes(c.pri) && !L.kind) it.pri = c.pri;
+        const it = {id: 'i' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), text: text.slice(0, 80), createdOn: D.today}; if (['high','med','low'].includes(c.pri) && !L.kind) it.pri = c.pri; if (secOk(L, c.sec)) it.sec = c.sec;   /* secs-v1 */
         insertTodo(L, it); save(); render(); renderQuickAdd(''); const n = document.getElementById('qaText'); if (n) n.focus(); return; }   // stays open for the next item
       draft = qaToDraft(text.slice(0, 40)); closeQuickAdd(); document.getElementById('sheetBody').innerHTML = ''; runAction({savetask: ''}); return; }
     if ('addlist' in f.dataset){ const inp = document.getElementById('newList'); const name = (inp.value || '').trim().slice(0,40); if (!name) return; if (S.todos.lists.filter(L => !L.hidden).length >= TODO_LISTS){ toast(`You can have up to ${TODO_LISTS} lists`); return; } const nid = 'l' + Date.now().toString(36); S.todos.lists.push({id:nid, name, items:[], ...(newListKind === 'plain' ? {kind:'plain'} : {})}); todoList = nid; todoAdd = null; newListKind = 'pri'; save(); render(); setTimeout(() => { const a = document.getElementById('add-' + nid); if (a && S.todos.lists.find(x => x.id === nid).kind === 'plain') a.focus(); }, 30); return; }
+    if (f.dataset.secadd){ const L = S.todos.lists.find(x => x.id === f.dataset.secadd && x.kind === 'plain'), inp = document.getElementById('secAdd'), name = ((inp && inp.value) || '').trim().slice(0, 30); if (!L || !name) return;   /* secs-v1 */
+      L.secs = L.secs || []; if (L.secs.length >= 20) return; L.secs.push({id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 100), name}); secDelArm = null; save(); render(); const n = document.getElementById('secAdd'); if (n) n.focus(); return; }
     if (f.dataset.renamelist){ const L = S.todos.lists.find(x => x.id === f.dataset.renamelist && !x.hidden); const name = (document.getElementById('renameList').value || '').trim().slice(0,40); if (!L || !name) return; L.name = name; todoRename = false; todoMenu = false; save(); render(); return; }
     if (f.dataset.addstep){ const [lid, iid] = f.dataset.addstep.split('|'); const L = S.todos.lists.find(x => x.id === lid); const it = L && L.items.find(x => x.id === iid); if (!it || it.doneOn) return;
       const inp = document.getElementById('step-' + iid); const text = (inp && inp.value || '').trim().slice(0, 60); if (!text) return;
@@ -16480,12 +16518,14 @@ function dragEnd(cancel){
   const L = curTodoList(); const it = L && L.items.find(x => x.id === d.id);
   if (cancel || !L || !it || !g){ render(); return; }
   L.items = L.items.filter(x => x !== it);
-  if (g === 'none') delete it.pri; else it.pri = g;
+  if (L.kind === 'plain'){ if (g.startsWith('sec:') && secOk(L, g.slice(4))) it.sec = g.slice(4); else delete it.sec; }   /* secs-v1 */ // a simple list's groups are its sections
+  else if (g === 'none') delete it.pri; else it.pri = g;
   let at;
   if (nextEl){ at = L.items.findIndex(x => x.id === nextEl.dataset.item); }
   if (at == null || at < 0){
     // end of the group: after its last item, or after the groups above it
     const order = PRI.map(p => p[0]); at = 0;
+    if (L.kind === 'plain') at = L.items.length; else   /* secs-v1 */
     L.items.forEach((x, i) => { if (order.indexOf(priOf(x)) <= order.indexOf(g)) at = i + 1; });
   }
   L.items.splice(at, 0, it); save(); render();
@@ -16521,6 +16561,7 @@ function sdragEnd(){
   if (kind === 'stw' && stwDraft){ stwRead(); stwDraft.steps = sortBy(stwDraft.steps); stwRenderEditor(); return; }   /* stopwatch-v1 */
   if (kind === 'sgl' && sglDraft){ sglRead(); sglDraft.rows = sortBy(sglDraft.rows); sglRenderEditor(); return; }   /* seagull-v1 */
   if (kind === 'tded' && tdraft){ readTodoFields(); tdraft.steps = sortBy(tdraft.steps); renderTodoEditor(); return; }
+  if (kind.startsWith('secs|')){ const L = S.todos.lists.find(x => x.id === kind.slice(5)); if (L && L.secs){ const next = sortBy(L.secs); if (next.some((x, i) => x !== L.secs[i])){ L.secs = next; save(); } } render(); return; }   /* secs-v1 */
   if (kind.startsWith('td|')){ const [, lid, iid] = kind.split('|'); const L = S.todos.lists.find(x => x.id === lid); const it = L && L.items.find(x => x.id === iid);
     if (it && it.steps && !it.doneOn && todoEdit){ const next = sortBy(it.steps); if (next.some((x, i) => x !== it.steps[i])){ it.steps = next; save(); } } render(); }
 }
@@ -17589,6 +17630,12 @@ document.addEventListener('change', e => { if (!e.target || e.target.id !== 'ofT
   addEventListener('resize', () => document.querySelectorAll('.eqdeck').forEach(d => { d.scrollLeft = eqPane === 'outfit' ? d.clientWidth : 0; fit(d); }));
 }
 /* ---------- OUTFIT deck end ---------- */
+
+/* secs-v1 */  // section and priority names save when you leave the field (or press return)
+document.addEventListener('change', ev => { const t = ev.target; if (!t || !t.dataset) return;
+  if (t.dataset.secname){ const [lid, sid] = t.dataset.secname.split('|'), L = S.todos.lists.find(x => x.id === lid), s = L && (L.secs || []).find(x => x.id === sid); if (!s) return; const v = t.value.trim().slice(0, 30); if (v && v !== s.name){ s.name = v; save(); } render(); }
+  if (t.dataset.priname){ const [lid, g] = t.dataset.priname.split('|'), L = S.todos.lists.find(x => x.id === lid); if (!L || L.kind === 'plain' || !PRI.some(p => p[0] === g)) return;
+    const v = t.value.trim().slice(0, 20), pn = {...(L.priNames || {})}; if (v && v !== PRI.find(p => p[0] === g)[1]) pn[g] = v; else delete pn[g]; if (Object.keys(pn).length) L.priNames = pn; else delete L.priNames; save(); render(); } });
 </script>
 </body>
 </html>
