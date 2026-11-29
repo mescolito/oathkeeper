@@ -1239,7 +1239,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '242105e784';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a61088d7df';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12510,7 +12510,7 @@ const DRAWER_ITEMS = [
     {tab: 'seagull', label: 'Seagull', icon: 'seagull', status: () => sglStatus()},   /* seagull-v1 */
   ],
   [   // your character
-    {tab: 'inv', label: 'Inventory', icon: 'bag'},
+    {tab: 'inv', label: 'Inventory', icon: 'bag', status: () => { const n = ((D.pomo && D.pomo.chests) || []).length + ((D.altar && D.altar.keys) || []).length; return n ? String(n) : ''; }},   /* invbadge-v1: chests to open + Keystones to use */
     {tab: 'beasts', label: 'Bestiary', icon: 'book', status: () => { const s = beastStats(); return `${beastAll().filter(x => s[x.key]).length}/${beastAll().length}`; }},
     {tab: 'stats', label: 'Stats', icon: 'bars'},
     {tab: 'skills', label: 'Skill tree', icon: 'bolt', status: () => D.points ? `${D.points} point${D.points === 1 ? '' : 's'}` : ''},
