@@ -1239,7 +1239,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'a61088d7df';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'bf962dec26';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12782,7 +12782,7 @@ function todayPopList(){
   if (D.mini){ const mm = D.mini; add('popmini', mm.from, {creature: 'boss', kicker: 'A mini-boss appears', title: mm.m.name, sub: popCut(mm.m.flavor) || `${mm.rem} HP. Runs off ${fmtDow(mm.flees)}.`, go: 'battle'}); }
   else if (f.status === 'now' && !D.inn){ const st = cycleStart(f.c); if (dayIdx(today) - dayIdx(st) < CYCLE) add('popboss', st, {creature: 'boss', kicker: f.boss.titan ? 'A titan arrives' : f.boss.seasonal ? 'A holiday boss arrives' : 'A new boss arrives', title: f.boss.name, sub: popCut(f.boss.flavor), go: 'battle'}); }
   if (sirenWaiting()) add('popsiren', weekKey(today), {creature: 'siren', kicker: 'A visitor', title: 'The Siren', sub: 'She holds out a card: a blessing or a curse.', go: 'battle'});
-  if (riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: 'Busking today: songs, patterns and scenes.', go: 'battle'});
+  if (riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: heroOn() ? 'Busking today: songs and backgrounds.' : 'Busking today: songs, patterns and scenes.', go: 'battle'});
   // daily notices
   const a = D.lastAttack;
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
@@ -13010,7 +13010,7 @@ function visitorPanel(){
   if (riffWaiting()) out += `
   <section class="game boss visitor" aria-label="Riff">
     <canvas class="visitorcv" data-visitor="riff" width="128" height="128" role="img" aria-label="Riff the hound, hooded, playing a lute"></canvas>
-    <div class="dlg"><div class="dlg-in"><div class="dlg-h"><span class="dlg-name">Riff</span>${vclose('riff', 'Riff')}</div><p>A hooded hound with a lute, busking in a ring of coins. Songs, patterns and scenes, today only.</p></div></div>
+    <div class="dlg"><div class="dlg-in"><div class="dlg-h"><span class="dlg-name">Riff</span>${vclose('riff', 'Riff')}</div><p>A hooded hound with a lute, busking in a ring of coins. ${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'}, today only.</p></div></div>
   </section>
   <div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is in town with his lute.</b> Songs and new looks, today only.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
   return out;
@@ -13045,8 +13045,9 @@ function innPausedCard(){
 function renderBattle(){
   if (!D.inn) return visitorPanel() + renderBattleMain();
   const m = renderBattleMain(), i = m.indexOf('<div class="tdtabs btabs"');
-  if (i < 0) return innPanel() + visitorPanel() + m;   // the boss block's layout changed: show it whole rather than guess
-  return innPanel() + visitorPanel() + (D.mini ? runRow() : inLull() ? altarPanel() : '') + m.slice(i);   // the Inn takes the boss's place; check out is in the Inn tab
+  const top = visitorWaiting() ? visitorPanel() : innPanel();   // a waiting visitor takes the Inn's tile until dismissed; you stay checked in   /* riffinn-v1 */
+  if (i < 0) return top + m;   // the boss block's layout changed: show it whole rather than guess
+  return top + (D.mini ? runRow() : inLull() ? altarPanel() : '') + m.slice(i);   // the Inn takes the boss's place; check out is in the Inn tab
 }
 // the Battle tabs: they sit right under the boss (or the Inn) and swipe like the to-do lists
 const BSECS = [['you','You'],['skills','Skills'],['info','Boss Info'],['inn','Inn']];
@@ -13254,9 +13255,9 @@ let shopStyle = 'all', sellArm = null;
 const riffHere = () => riffDay(D.today) && (D.moodKey === 'great' || D.moodKey === 'good');
 const fmtShort = d => parseKey(d).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
 function riffShopCard(){
-  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells songs, patterns and scenes.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
+  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells ${heroOn() ? 'songs and backgrounds' : 'songs, patterns and scenes'}.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
   const nx = riffDay(D.today) ? riffNext(addDays(D.today, 1)) : riffNext(D.today);
-  return `<div class="card riffcard">${svg('music',18,2)}<span>Songs, patterns and scenes come from Riff. Next visit ${fmtShort(nx)}, if your pet’s in a good mood.</span></div>`;
+  return `<div class="card riffcard">${svg('music',18,2)}<span>${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'} come from Riff. Next visit ${fmtShort(nx)}, if your pet’s in a good mood.</span></div>`;
 }
 function renderRiff(){
   const here = riffHere();
@@ -13264,14 +13265,19 @@ function renderRiff(){
   if (!here) return hero;
   const songs = Object.entries(LOFI_STYLES).filter(([, st]) => st.price).map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;
     return `<div class="riffsong"><span><b>${esc(st.label)}</b><span class="small muted">${esc(st.note)}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-songprev="${k}" aria-pressed="${!!prev}">${prev ? 'Stop' : 'Listen'}</button>${own ? '<span class="ownedtag">Owned</span>' : `<button class="btn sm gold" data-songbuy="${k}" ${D.balance >= st.price ? '' : 'disabled'}>${st.price} G</button>`}</span></div>`; }).join('');
-  const looks = kind => ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today)).map(it => { const st = itemState(it), lockd = !st.owned && (!st.ok || !st.afford);
-    const btn = st.owned ? `<span class="ownedtag">${st.eq ? 'Owned · equipped' : 'Owned'}</span>` : !st.ok ? `<button class="btn" disabled>Needs ${reqText(it)}</button>` : `<button class="btn gold" data-buy="${it.id}" ${st.afford ? '' : 'disabled'}>Buy · ${it.price} G</button>`;
-    return `<div class="item ${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}">${itemArt({...it, text: ''})}<b>${esc(it.name)}</b>${seasonTag(it)}${btn}</div>`; }).join('');
+  // rifftiles-v1: the shop's tiles; tap for details, Try on (backgrounds) and Buy
+  const LOOK_TXT = {color: 'Pet pattern', bg: 'Scene (changes with day and night)', hbg: 'A living background behind your hero'};
+  const looks = kind => { const cards = ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today)).map(it => { const st = itemState(it), lockd = !st.owned && (!st.ok || !st.afford);
+    let btn = st.owned ? '' : !st.ok ? `<button class="btn" disabled>Needs ${reqText(it)}</button>` : `<button class="btn gold" data-buy="${it.id}" ${st.afford ? '' : 'disabled'}>Buy · ${it.price} G</button>`;
+    if (kind === 'hbg' && heroOn()) btn = `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + btn;
+    return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}`, foot: st.owned ? (st.eq ? 'Equipped' : 'Owned') : `${it.price} G`,
+      detail: {title: it.name, secs: [`${st.owned ? `<span class="tagtier">${st.eq ? 'Equipped' : 'Owned'}</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${LOOK_TXT[kind] || ''}</span>`], btn}}; });
+    return tileGrid(cards); };
   return `${hero}
     <h3 class="riffh">Songs</h3><div class="card riffsongs">${songs}</div>
-    <h3 class="riffh">Patterns</h3><div class="shopgrid">${looks('color')}</div>
-    <h3 class="riffh">Scenes</h3><div class="shopgrid">${looks('bg')}</div>${heroOn() ? `
-    <h3 class="riffh">Backgrounds</h3><div class="shopgrid">${looks('hbg')}</div>` : ''}`;   /* backgrounds-v1 */
+    ${heroOn() ? '' : `<h3 class="riffh">Patterns</h3>${looks('color')}
+    <h3 class="riffh">Scenes</h3>${looks('bg')}`}${heroOn() ? `
+    <h3 class="riffh">Backgrounds</h3>${looks('hbg')}` : ''}`;   /* backgrounds-v1 */
 }
 function renderShop(){
   let items = shopItems().filter(it => (shopCat === 'all' || it.kind === shopCat) && (shopStyle === 'all' || it.style === shopStyle) && (shopTier === 'all' || it.tier === shopTier));
@@ -13464,6 +13470,7 @@ function openNextBoss(){
 
 /* ---------- Try on: the hero on the dark panel wearing a shop item over what it wears now (outfit, then gear). Looks only, never saved. ---------- */
 function openTryOn(id){
+  if (ITEM[id] && ITEM[id].kind === 'hbg') return openTryBg(id);   // rifftiles-v1
   const el = document.getElementById('award'), g = GEAR_BY[id], h = !g && ITEM[id] && ITEM[id].kind === 'hat' ? ITEM[id] : null; if (!el || !(g || h)) return;
   const k = g ? g.slot : 'hat', L = looks(); TRYON = {[k]: id};
   if (k === 'offhand' && L.weapon && offhandBlock(L.weapon, id)) TRYON.weapon = null;   // a shield you couldn't hold with that weapon: shown with the main hand empty
@@ -13480,6 +13487,23 @@ function openTryOn(id){
   document.querySelectorAll('.app, .nav').forEach(x => x.inert = true);
   const cv = el.querySelector('.tocv');
   const step = () => { if (!cv.isConnected || !TRYON) return; drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK, state: ''}); if (motionOK) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+// rifftiles-v1: Try on for a Riff background: the hero as it looks now (outfit, then gear) standing on it, with Buy and Done
+function openTryBg(id){
+  const el = document.getElementById('award'), it = ITEM[id]; if (!el || !it) return; const s = itemState(it); TRYON = {};
+  const buy = s.owned ? '<span class="ownedtag">Owned</span>' : `<button class="btn gold" data-buy="${id}" data-tryoff ${s.afford ? '' : 'disabled'}>Buy · ${it.price} G</button>`;
+  el.innerHTML = `<div class="awardin chestbox tryonbox" role="dialog" aria-modal="true" aria-label="Trying on ${esc(it.name)}">
+    <span class="kick">Try on</span>
+    <canvas class="chestbig tocv" width="128" height="128" role="img" aria-label="${esc(S.petName)} on ${esc(it.name)}"></canvas>
+    <b class="awn">${esc(it.name)}</b>
+    <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${buy}<button class="btn" data-tryoff>Done</button></div>
+  </div>`;
+  el.hidden = false; document.querySelectorAll('.app, .nav').forEach(x => x.inert = true);
+  const cv = el.querySelector('.tocv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const step = () => { if (!cv.isConnected || !TRYON) return; const o = {lv: D.lv.level, motion: motionOK, state: ''};
+    g.fillStyle = PB; g.fillRect(0, 0, 128, 128); g.drawImage(heroBgCanvas(id, heroBgK(o)), 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);
+    if (motionOK) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 /* backgrounds-v1: the Background picker (the Outfit panel's slot): the owned backgrounds and None, each the hero on it */
@@ -15809,6 +15833,7 @@ function onClick(e){
   if (el.dataset.songprev){ const k = el.dataset.songprev; clearTimeout(songPrevT);
     if (lofiPrev && lofiPrev.style === k) lofiPrev = null; else { lofiPrev = {style: k, until: Date.now() + 20000}; songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff') render(); }, 20000); }
     sfxInit(); musicSync(); render(); return; }
+  if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
   if (el.dataset.buy && ITEM[el.dataset.buy] && (ITEM[el.dataset.buy].kind === 'color' || ITEM[el.dataset.buy].kind === 'bg' || ITEM[el.dataset.buy].kind === 'hbg') && !riffHere()) return;   // looks come from Riff only
   if (el.dataset.buy){ const it = ITEM[el.dataset.buy]; if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= it.price && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); toast(`Bought ${it.name}. It's in your inventory.`); } return; }
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
