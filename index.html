@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'a686bc051d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'db941aeee0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2115,6 +2115,7 @@ function sglDerive(sessions, today, inn){
       d = addDays(d, 1); } }
   return {level, run, total, days: T.size, today: T.has(today), toNext: level >= 10 ? 0 : 3 - run % 3, best};
 }
+const LOOK_REFUND_TS = 1795968000000, LOOK_REFUND_DATE = '2026-11-29';   /* lookrefund-v1 */
 function sanitize(s, created){
   const out = {};
   out.created = isDate(s.created) ? s.created : created;
@@ -2255,6 +2256,17 @@ function sanitize(s, created){
   out.results = {};
   if (obj(s.results)) for (const [c, r] of Object.entries(s.results)){ if (!/^-?\d+$/.test(c) || !obj(r) || !(ALL_BOSSES.some(b => b.id === r.boss))) continue;
     out.results[c] = {boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {})}; }
+  /* lookrefund-v1 */  // with the new hero, the old pet's patterns and scenes are gone from Riff: any you bought are taken back for the full price,
+  // once each. Logged as a sale (cost = what it counted as, g = all of it back) with a fixed stamp, so both devices write the same record and sync
+  // counts it once; an item that already has a refund record isn't refunded again (if it was bought back with the old pet).
+  if (out.settings && out.settings.hero === true){
+    const done = new Set(out.sells.filter(x => x.ts === LOOK_REFUND_TS).map(x => x.id));
+    for (const id of out.owned.slice()){ const it = ITEM[id];
+      if (!it || (it.kind !== 'bg' && it.kind !== 'color') || !(it.price > 0) || it.boss || it.legendary || done.has(id)) continue;
+      const b = (out.buys || []).filter(x => x.kind === 'look' && x.id === id).pop(), paid = b ? b.g : null;
+      out.sells.push({id, ts: LOOK_REFUND_TS, date: LOOK_REFUND_DATE, cost: paid != null ? 0 : it.price, g: paid != null ? paid : it.price});
+      out.owned = out.owned.filter(x => x !== id);
+      if (out.equip && out.equip[it.kind] === id) out.equip[it.kind] = it.kind === 'bg' ? 'dawn' : 'axo'; } }
   out.statMeta = s.statMeta;
   out.petName = s.petName;
   return out;
