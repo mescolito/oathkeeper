@@ -578,6 +578,7 @@ body.focusmode.sleepmode,body.focusmode.sleepmode[data-pomo]{--g1:#1d2347;--g2:#
 .riffhero b{font-family:'Fraunces',Georgia,serif;font-size:26px;font-weight:500;display:block}
 .riffhero span{color:var(--muted);font-size:14px;line-height:1.4}
 .riffh{font-size:18px;margin:20px 0 10px}
+.riffdiv{margin:22px 0 10px}.riffleft{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:13px;margin:0 0 6px}.riffleft b{color:var(--ink);font-variant-numeric:tabular-nums}
 .riffsongs{display:flex;flex-direction:column;padding:4px 18px}
 .riffsong{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px}
 .riffsong + .riffsong{border-top:1px solid var(--line)}
@@ -1239,7 +1240,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '4be4f9b007';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd5e4f8c253';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1657,7 +1658,7 @@ const RITES = [
 const ALL_BOSSES = [...BOSSES, ...TITANS, ...SEASONAL, ...RITES];
 /* Mini-bosses: after a boss is beaten early, each day that starts with no boss or mini-boss live has a 1 in 5 chance of one.
    They take about 1-3 days of tasks to beat (scaled to your level), don't attack, and stop Keystones while they're around.
-   A win pays a little gold and XP plus 3 Keystones or 3 Focus chests. If the next boss arrives first, the mini-boss runs off.
+   A win pays a little gold and XP plus 3 Keystones or 3 Focus Chests. If the next boss arrives first, the mini-boss runs off.
    Only days after miniFrom (stamped the first time this build runs) can roll one, so the past never changes. */
 const MINI_ODDS = 0.2, MINI_CHEST0 = 10000000000;
 // running away from a mini-boss: one try a day; 1 in 20, 1 in 10 with a Rune of Agility active, 80% with an Agility Potion
@@ -1815,14 +1816,14 @@ function pomoDrops(){
   for (const p of [...S.pomoLog].sort((a,b) => a.ts - b.ts)){
     if (p.mins < POMO_MIN || p.ts > Date.now()) continue;
     const d = todayKeyAt(p.ts); perDay[d] = (perDay[d] || 0) + 1; if (perDay[d] > POMO_ROLLS) continue;
-    // from chestFrom on, each session drops a Focus chest instead, and its roll happens when you open it
+    // from chestFrom on, each session drops a Focus Chest instead, and its roll happens when you open it
     if (S.chestFrom && p.ts >= S.chestFrom && !(S.fchests || {})[p.ts]){ chests.push(p.ts); continue; }
     if (keptTs.has(p.ts)) continue;
     const left = LEGENDARY_GEAR.filter(id => !got.includes(id));
     if (left.length && u32('leg|' + p.ts) < 1 / LEG_GEAR_ODDS){ const id = left[hash('legpick|' + p.ts) % left.length]; got.push(id); rolls.push({ts:p.ts, id}); }
     if (!got.includes(LEGENDARY_PET) && u32('pet|' + p.ts) < 1 / LEG_PET_ODDS){ got.push(LEGENDARY_PET); rolls.push({ts:p.ts, id:LEGENDARY_PET}); }
   }
-  // Focus chests won from mini-bosses (their ids are 11 digits, never a session time): opened ones roll the same way
+  // Focus Chests won from mini-bosses (their ids are 11 digits, never a session time): opened ones roll the same way
   for (const [k, at] of Object.entries(S.fchests || {}).filter(([k]) => k.length === 11).sort((a, b) => a[1] - b[1])){
     const ts = +k; if (keptTs.has(ts) || at > Date.now()) continue;
     const left = LEGENDARY_GEAR.filter(id => !got.includes(id));
@@ -1831,7 +1832,7 @@ function pomoDrops(){
   }
   return {got, chests, rolls: [...Object.entries(L).map(([id, ts]) => ({ts, id, kept: true})), ...rolls], counted: Object.values(perDay).reduce((a,n) => a + Math.min(n, POMO_ROLLS), 0)};
 }
-/* Focus chests: the consolation prize when a chest isn't a legendary (almost always). Fixed by the session, so it
+/* Focus Chests: the consolation prize when a chest isn't a legendary (almost always). Fixed by the session, so it
    never changes: mostly 5-15 G, sometimes 8-12 XP, about 1 in 25 a Health or Mana Potion. */
 function chestPrize(ts){
   const u = u32('fchest|' + ts);
@@ -2610,7 +2611,7 @@ function derive(){
   const pomoInfo = pomoDrops(); pomoInfo.got.forEach(id => drops.add(id));
   const altarInfo = altarDrops();
   for (const [key, at] of Object.entries(S.altarUsed || {})){ if (altarInfo.won.has(key) || at > Date.now()) continue; add(todayKeyAt(at), {k:'altar', ts: at, pz: altarPrize(key)}); }
-  // opened Focus chests that weren't legendary pay their small prize the moment they're opened
+  // opened Focus Chests that weren't legendary pay their small prize the moment they're opened
   const legTs = new Set(pomoInfo.rolls.map(r => r.ts));
   for (const [ts, at] of Object.entries(S.fchests || {})){ if (legTs.has(+ts)) continue; const pz = chestPrize(+ts); if (pz.kind !== 'potion' && at <= Date.now()) add(todayKeyAt(at), {k:'fchest', ts: at, pz}); }
   // a mini-boss win that's already settled pays out at the moment it happened
@@ -2619,7 +2620,7 @@ function derive(){
   // the bag: what you bought minus what you used
   const bag = Object.create(null);
   for (const b of S.bag) bag[b.id] = (bag[b.id] || 0) + 1;
-  for (const ts of Object.keys(S.fchests || {})){ if (legTs.has(+ts)) continue; const pz = chestPrize(+ts); if (pz.kind === 'potion') bag[pz.id] = (bag[pz.id] || 0) + 1; }   // potions from Focus chests
+  for (const ts of Object.keys(S.fchests || {})){ if (legTs.has(+ts)) continue; const pz = chestPrize(+ts); if (pz.kind === 'potion') bag[pz.id] = (bag[pz.id] || 0) + 1; }   // potions from Focus Chests
   for (const p of S.potions) if (p.bag) bag[p.id] = (bag[p.id] || 0) - 1;
   for (const r of S.runeBuys) if (r.bag) bag[r.id] = (bag[r.id] || 0) - 1;
   for (const r of Object.values(S.slumpLog || {})) if (r.item && r.kind === 'bag') bag[r.item] = (bag[r.item] || 0) - 1;   // what the Slump ate
@@ -2851,7 +2852,7 @@ function derive(){
       else if (slump && slump.back >= SLUMP_BACK) slump = null;
     }
   }
-  // mini-bosses settled before yesterday are written down for good; Focus chests they gave join the ones to open
+  // mini-bosses settled before yesterday are written down for good; Focus Chests they gave join the ones to open
   for (const M of minis){
     if (M.frozen) continue;
     const res = M.wonOn ? {status: 'won', on: M.wonOn, ts: M.wonTs} : M.ranOn ? {status: 'ran', on: M.ranOn, ts: M.ranTs} : M.fledOn ? {status: 'fled', on: M.fledOn, ts: 0} : null;
@@ -12464,7 +12465,7 @@ function daysText(days){
   const run = idx.every((v,i) => i===0 || v === idx[i-1]+1);
   return run && s.length > 2 ? `${DOW[s[0]]}–${DOW[s[s.length-1]]}` : s.map(d => DOW[d]).join(', ');
 }
-const TITLES = {today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Collection'};
+const TITLES = {today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s Stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Collection'};
 const PAGE_TABS = ['settings', 'focus', 'sleep', 'breathe', 'stopwatch', 'seagull', 'stats', 'skills', 'inv', 'riff', 'beasts'];   // full pages opened from the side menu, with a back button
 function renderHeader(){
   const d = parseKey(D.today).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
@@ -12783,7 +12784,7 @@ function todayPopList(){
   if (D.mini){ const mm = D.mini; add('popmini', mm.from, {creature: 'boss', kicker: 'A mini-boss appears', title: mm.m.name, sub: popCut(mm.m.flavor) || `${mm.rem} HP. Runs off ${fmtDow(mm.flees)}.`, go: 'battle'}); }
   else if (f.status === 'now' && !D.inn){ const st = cycleStart(f.c); if (dayIdx(today) - dayIdx(st) < CYCLE) add('popboss', st, {creature: 'boss', kicker: f.boss.titan ? 'A titan arrives' : f.boss.seasonal ? 'A holiday boss arrives' : 'A new boss arrives', title: f.boss.name, sub: popCut(f.boss.flavor), go: 'battle'}); }
   if (sirenWaiting()) add('popsiren', weekKey(today), {creature: 'siren', kicker: 'A visitor', title: 'The Siren', sub: 'She holds out a card: a blessing or a curse.', go: 'battle'});
-  if (riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: heroOn() ? 'Busking today: songs and backgrounds.' : 'Busking today: songs, patterns and scenes.', go: 'battle'});
+  if (riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: heroOn() ? 'In town today with songs and backgrounds.' : 'In town today with songs, patterns and scenes.', go: 'battle'});
   // daily notices
   const a = D.lastAttack;
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
@@ -12800,7 +12801,7 @@ function todayPopList(){
     else if (last.status === 'fled') add('miniran-' + last.from, today, {icon: 'star', kicker: 'It ran off', title: `The ${last.m.name} fled`, sub: `${D.cur.boss.name} arrived.`, go: 'battle'}); }
   if (inLull() && !D.mini) add('lull', today, {icon: 'star', kicker: 'Victory', title: `${D.cur.boss.name} is defeated!`, sub: `Tasks give Keystones until ${fmtDow(addDays(D.cur.end, 1))}.`, go: 'battle'});
   const nk = D.altar.keys.length; if (nk) add('popaltar', today, {icon: 'gift', kicker: 'Rune Altar', title: `${nk} Keystone${nk === 1 ? '' : 's'}`, sub: 'Meditate at the altar for a legendary rune.', go: 'inv'});
-  const nc = D.pomo.chests.length; if (nc) add('popchest', today, {icon: 'gift', kicker: 'Focus', title: `${nc} Focus chest${nc === 1 ? '' : 's'} to open`, sub: 'They wait in your inventory.', go: 'inv'});
+  const nc = D.pomo.chests.length; if (nc) add('popchest', today, {icon: 'gift', kicker: 'Focus', title: `${nc} Focus Chest${nc === 1 ? '' : 's'} to open`, sub: 'They wait in your inventory.', go: 'inv'});
   if (D.partial[D.yest]) add('partial', today, {icon: 'check', kicker: 'Partial progress', title: `+${D.partial[D.yest].g} G`, sub: `For ${D.partial[D.yest].n} step${D.partial[D.yest].n === 1 ? '' : 's'} on unfinished tasks yesterday.`, go: ''});
   if (D.tokens) add('tokens', today, {icon: 'gift', kicker: 'Runes', title: `${D.tokens} free rune${D.tokens === 1 ? '' : 's'}`, sub: 'Waiting in your inventory.', go: 'inv'});
   return L;
@@ -12854,8 +12855,8 @@ function renderToday(){
   const a = assistMsg();
   const myst = D.mystery[D.today];
   return `
-  <section class="game" aria-label="Your pet">
-    <canvas id="scene" width="${heroOn() ? 128 : SW}" height="${heroOn() ? 128 : SH}"${heroOn() ? ' style="aspect-ratio:1"' : ''} role="img" aria-label="${esc(S.petName)}, your pixel pet"></canvas>
+  <section class="game" aria-label="${heroOn() ? 'You' : 'Your pet'}">
+    <canvas id="scene" width="${heroOn() ? 128 : SW}" height="${heroOn() ? 128 : SH}"${heroOn() ? ' style="aspect-ratio:1"' : ''} role="img" aria-label="${esc(S.petName)}${heroOn() ? '' : ', your pixel pet'}"></canvas>
     <div class="dlg"><div class="dlg-in">
       <div class="dlg-h"><span>${esc(S.petName)}</span><span>Lv ${lv.level} · ${PET_TITLE(st, petCls())}</span></div>
       <p>${esc(D.statusText)}</p>
@@ -13011,7 +13012,7 @@ function visitorPanel(){
   if (riffWaiting()) out += `
   <section class="game boss visitor" aria-label="Riff">
     <canvas class="visitorcv" data-visitor="riff" width="128" height="128" role="img" aria-label="Riff the hound, hooded, playing a lute"></canvas>
-    <div class="dlg"><div class="dlg-in"><div class="dlg-h"><span class="dlg-name">Riff</span>${vclose('riff', 'Riff')}</div><p>A hooded hound with a lute, busking in a ring of coins. ${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'}, today only.</p></div></div>
+    <div class="dlg"><div class="dlg-in"><div class="dlg-h"><span class="dlg-name">Riff</span>${vclose('riff', 'Riff')}</div><p>A hooded hound with a lute, playing in a ring of coins. ${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'}, today only.</p></div></div>
   </section>
   <div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is in town with his lute.</b> Songs and new looks, today only.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
   return out;
@@ -13257,6 +13258,10 @@ const riffHere = () => riffDay(D.today) && (D.moodKey === 'great' || D.moodKey =
 // riffprice-v1: Riff's prices grow with your level, one price per type; a look's paid price comes from its 'look' record (else the catalogue's)
 const riffLookPrice = () => 150 + 10 * D.lv.level, riffSongPrice = () => 250 + 15 * D.lv.level;
 const lookPaid = id => { const b = (S.buys || []).filter(x => x.kind === 'look' && x.id === id).pop(); return b ? b.g : null; };
+// riffwords-v1: time until Riff leaves: the next day rollover   /* riffwords-v1 */
+const riffLeaveTs = () => { const d = new Date(Date.now() - rolloverMs()); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() + rolloverMs(); };
+const riffLeftTxt = () => { const s = Math.max(0, Math.floor((riffLeaveTs() - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+setInterval(() => { const el = document.getElementById('riffLeft'); if (el) el.textContent = riffLeftTxt(); }, 1000);
 // collection-v1: what Riff brings on a visit: 3 of each kind, shuffled by the visit's date (the same on every device, all day)
 function riffPick(list, tag, n = 3){
   let h = 2166136261; for (const ch of D.today + '|' + tag){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -13268,11 +13273,11 @@ const fmtShort = d => parseKey(d).toLocaleDateString('en-US', {weekday: 'short',
 function riffShopCard(){
   if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells ${heroOn() ? 'songs and backgrounds' : 'songs, patterns and scenes'}.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
   const nx = riffDay(D.today) ? riffNext(addDays(D.today, 1)) : riffNext(D.today);
-  return `<div class="card riffcard">${svg('music',18,2)}<span>${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'} come from Riff. Next visit ${fmtShort(nx)}, if your pet’s in a good mood.</span></div>`;
+  return `<div class="card riffcard">${svg('music',18,2)}<span>${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'} come from Riff. Next visit ${fmtShort(nx)}, if ${heroOn() ? 'you’re' : 'your pet’s'} in a good mood.</span></div>`;
 }
 function renderRiff(){
   const here = riffHere();
-  const hero = `<div class="riffhero"><canvas id="riffCv" width="128" height="128" role="img" aria-label="Riff the hound playing a lute"></canvas><div><b>Riff</b><span>${here ? 'Plays every other Sunday when your pet’s in a good mood.' : `Riff has moved on. Next visit ${fmtShort(riffNext(addDays(D.today, 1)))}.`}</span></div></div>`;
+  const hero = `<div class="riffhero"><canvas id="riffCv" width="128" height="128" role="img" aria-label="Riff the hound playing a lute"></canvas><div><b>Riff</b><span>${here ? `Plays every other Sunday when ${heroOn() ? 'you’re' : 'your pet’s'} in a good mood.` : `Riff has moved on. Next visit ${fmtShort(riffNext(addDays(D.today, 1)))}.`}</span></div></div>`;
   if (!here) return hero;
   const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([, st]) => st.price), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
     const pr = riffSongPrice(), btn = `<button class="btn" data-listen="${k}" data-listenbuy="1">Listen</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>`);
@@ -13290,7 +13295,8 @@ function renderRiff(){
     <h3 class="riffh">Songs</h3>${songs}
     ${heroOn() ? '' : `<h3 class="riffh">Patterns</h3>${looks('color')}
     <h3 class="riffh">Scenes</h3>${looks('bg')}`}${heroOn() ? `
-    <h3 class="riffh">Backgrounds</h3>${looks('hbg')}` : ''}`;   /* backgrounds-v1 */
+    <h3 class="riffh">Backgrounds</h3>${looks('hbg')}` : ''}
+    <div class="bdiv riffdiv"></div><p class="riffleft">${svg('timer', 15, 2.2)} Riff packs up in <b id="riffLeft">${riffLeftTxt()}</b></p>`;   /* backgrounds-v1 */
 }
 function renderShop(){
   let items = shopItems().filter(it => (shopCat === 'all' || it.kind === shopCat) && (shopStyle === 'all' || it.style === shopStyle) && (shopTier === 'all' || it.tier === shopTier));
@@ -13585,7 +13591,7 @@ function runRow(){
 }
 // the pet's class look in its legendary form follows your build
 const petCls = () => { const L = buildLean(); return L && L.style === 'cast' ? 'mage' : L && L.style === 'rogue' ? 'rogue' : 'knight'; };
-const miniPrizeTxt = mm => mm.prize === 'keys' ? '3 Keystones' : '3 Focus chests';
+const miniPrizeTxt = mm => mm.prize === 'keys' ? '3 Keystones' : '3 Focus Chests';
 // the last mini-boss: beaten (today or yesterday) or ran off when the boss arrived
 function miniNote(){
   const last = D.minis[D.minis.length - 1]; if (!last || !last.on || last.on < D.yest) return '';
@@ -13657,12 +13663,12 @@ function openAltarUI(key, outcome){
   };
   requestAnimationFrame(step);
 }
-/* ---------- Focus chests ---------- */
+/* ---------- Focus Chests ---------- */
 function chestCard(){
   const n = D.pomo.chests.length; if (!n) return '';
-  return `<div class="mystery chestcard"><canvas class="chesticon" width="64" height="64" aria-hidden="true"></canvas><span class="ntext"><b>${n} Focus chest${n === 1 ? '' : 's'}</b> to open</span><button class="btn gold sm" data-openchest>Open</button></div>`;
+  return `<div class="mystery chestcard"><canvas class="chesticon" width="64" height="64" aria-hidden="true"></canvas><span class="ntext"><b>${n} Focus Chest${n === 1 ? '' : 's'}</b> to open</span><button class="btn gold sm" data-openchest>Open</button></div>`;
 }
-// draws the Focus chest (stage1-shaded-icons): the shaded pixel art, closed (gold lock, gold light at the seam) or open on a heap of gold coins
+// draws the Focus Chest (stage1-shaded-icons): the shaded pixel art, closed (gold lock, gold light at the seam) or open on a heap of gold coins
 function drawChest(cv, open, shake, glow){
   // the tile behind the chest comes from CSS, so in dark mode the big chest can sit straight on the card with no square
   const W = cv.width, k = Math.max(1, Math.round(W / 32)), g = cv.getContext('2d'); g.clearRect(0, 0, W, W);   // icons3-hd-v1: any multiple of 32 px
@@ -13676,8 +13682,8 @@ function openChestUI(ts, outcome){
   const prize = leg ? `<span class="kick legk">Legendary!</span><b class="awn">${esc((ITEM[outcome.id] || GEAR_BY[outcome.id] || {}).name || 'A legendary')}</b>`
     : outcome.kind === 'potion' ? `<span class="kick">You found</span>${itemArt({...POTION_BY[outcome.id], kind:'potion'})}<b class="awn">${esc(POTION_BY[outcome.id].name)}</b><p class="how">It’s in your bag.</p>`
     : `<span class="kick">You found</span><b class="awn chestgain">${outcome.kind === 'gold' ? '<i class="gdot"></i>' : ''}+${outcome.n} ${outcome.kind === 'gold' ? 'G' : 'XP'}</b>`;
-  el.innerHTML = `<div class="awardin chestbox" role="dialog" aria-modal="true" aria-label="Focus chest">
-    <span class="kick">Focus chest</span><canvas class="chestbig" width="64" height="64" aria-hidden="true"></canvas>
+  el.innerHTML = `<div class="awardin chestbox" role="dialog" aria-modal="true" aria-label="Focus Chest">
+    <span class="kick">Focus Chest</span><canvas class="chestbig" width="64" height="64" aria-hidden="true"></canvas>
     <div class="chestprize" hidden>${prize}
       <div class="row" style="gap:8px;justify-content:center;margin-top:6px">${leg ? `<button class="btn primary" data-chestdone="leg">See it</button>` : `<button class="btn" data-chestdone>Nice</button>${left ? `<button class="btn primary" data-openchest>Open next (${left})</button>` : ''}`}</div></div></div>`;
   el.hidden = false; drawIcons(el);
@@ -13739,7 +13745,7 @@ function renderFocus(){
   const main = !running ? `data-pomo="start" aria-label="Start focus"` : `data-pomo="${paused ? 'resume' : 'pause'}" aria-label="${paused ? 'Resume' : 'Pause'}"`;
   const step = (key, label2, lo, hi, d) => `<div class="pstep"><span>${label2}</span><span class="row" style="gap:6px"><button class="pbtn-sq" data-pcfg="${key}:-${d}" ${running || c[key] <= lo ? 'disabled' : ''} aria-label="Less ${label2}">−</button><b>${c[key]}${key === 'every' ? '' : ' min'}</b><button class="pbtn-sq" data-pcfg="${key}:${d}" ${running || c[key] >= hi ? 'disabled' : ''} aria-label="More ${label2}">+</button></span></div>`;
   const coll = [...LEGENDARY_GEAR, LEGENDARY_PET].map(id => { const it = ITEM[id] || {...GEAR_BY[id], gear:true}, have = D.drops.has(id);
-    return `<div class="legslot ${have ? 'have' : ''}">${have ? itemArt(it, true) : '<span class="legq">?</span>'}<span>${have ? esc(it.name) : id === LEGENDARY_PET ? 'Legendary pet' : SLOTS[it.slot] || 'Helmet'}</span></div>`; }).join('');
+    return `<div class="legslot ${have ? 'have' : ''}">${have ? itemArt(it, true) : '<span class="legq">?</span>'}<span>${have ? esc(it.name) : id === LEGENDARY_PET ? (heroOn() ? 'Legendary look' : 'Legendary pet') : SLOTS[it.slot] || 'Helmet'}</span></div>`; }).join('');
   return `${musicMenuHtml()}<section class="space" aria-label="Focus timer">
     <h2 class="ptitle">${title}</h2>
     <div class="psub">${sub}</div>
@@ -13752,7 +13758,7 @@ function renderFocus(){
       <button class="ptext" ${running ? `data-pomo="${phase === 'focus' ? 'stop' : 'skip'}"` : 'disabled'}>${running && phase !== 'focus' ? 'Skip' : 'Stop'}</button>
     </div>
     <div class="pstats"><span><b>${today}</b> today</span><span><b>${S.pomoLog.length}</b> all time</span><span><b>${D.pomo.chests.length}</b> chest${D.pomo.chests.length === 1 ? '' : 's'} to open</span></div>
-    ${D.pomo.chests.length ? `<button class="btn gold" data-openchest style="margin:6px auto 0">Open a Focus chest</button>` : ''}
+    ${D.pomo.chests.length ? `<button class="btn gold" data-openchest style="margin:6px auto 0">Open a Focus Chest</button>` : ''}
     <button class="psetbtn" data-clopen="pomoset" aria-expanded="${clOpen.has('pomoset')}">${svg('gear',16,2)} Focus settings<span class="clchev">${svg(clOpen.has('pomoset') ? 'up' : 'down',16,2.4)}</span></button>
   </section>
   ${!clOpen.has('pomoset') ? '' : `<section class="pbelow" id="pomoset">
@@ -13764,7 +13770,7 @@ function renderFocus(){
     <p class="phow">Vibration is Android only.</p>
     ${running ? '<p class="phow">Stop the timer to change these.</p>' : ''}
     <h3>Legendary drops</h3>
-    <p class="phow">Gear 1 in ${LEG_GEAR_ODDS.toLocaleString()} · pet 1 in ${LEG_PET_ODDS.toLocaleString()} per ${POMO_MIN}+ min block.</p>
+    <p class="phow">Gear 1 in ${LEG_GEAR_ODDS.toLocaleString()} · ${heroOn() ? 'look' : 'pet'} 1 in ${LEG_PET_ODDS.toLocaleString()} per ${POMO_MIN}+ min block.</p>
     <div class="leggrid">${coll}</div>
   </section>`}`;
 }
@@ -13967,8 +13973,8 @@ function renderSettings(){
     <p class="how">Until this time, it still counts as the previous day.${rolloverLocked() ? ' <b>You can change this after 6 AM</b>, so the day can’t jump while it’s changing over.' : ''}</p>
   </div>
   ${PREVIEW ? `<div class="sec-h"><h2>Preview tools</h2></div><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="how">Only in this preview: test gold for trying purchases. The real app never has this.</p><button class="btn gold" data-testgold>Add 2000 test gold</button></div>` : ''}
-  <div class="sec-h"><h2>Pet</h2></div>
-  <div class="card"><label class="f" for="petName">Pet name<input type="text" id="petName" maxlength="16" value="${esc(S.petName)}"></label></div>
+  <div class="sec-h"><h2>${heroOn() ? 'You' : 'Pet'}</h2></div>
+  <div class="card"><label class="f" for="petName">${heroOn() ? 'Name' : 'Pet name'}<input type="text" id="petName" maxlength="16" value="${esc(S.petName)}"></label></div>
   <div class="card" style="display:flex;flex-direction:column;gap:8px"><label class="checkrow" for="heroOn"><input type="checkbox" id="heroOn" ${heroOn() ? 'checked' : ''}> New hero (preview)</label>${heroOn() ? heroCharCard() : ''}</div>
   <div class="sec-h"><h2>Save data</h2></div>
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -14127,7 +14133,7 @@ function renderInner(){
   if (!S.habitFrom && !recoveryMode){ S.habitFrom = weekKey(D.today); S.habitWk = 1; save(true); D = derive(); }
   if (S.habitFrom && !S.habitWk && !recoveryMode){ S.habitFrom = weekKey(S.habitFrom); S.habitWk = 1; save(true); D = derive(); }
   if (!S.altarFrom && !recoveryMode){ S.altarFrom = Date.now(); save(true); D = derive(); }   // the Rune Altar opens only after bosses beaten from now on
-  if (D.altar.wins.length && !recoveryMode){ D.altar.wins.forEach(w => { if (!S.lrunes[w.id]) S.lrunes[w.id] = w.key; }); save(true); D = derive(); }   // legendary runes are kept for good   // Focus chests start with sessions finished from now on   // partial-progress pay starts the day this build first ran, never earlier
+  if (D.altar.wins.length && !recoveryMode){ D.altar.wins.forEach(w => { if (!S.lrunes[w.id]) S.lrunes[w.id] = w.key; }); save(true); D = derive(); }   // legendary runes are kept for good   // Focus Chests start with sessions finished from now on   // partial-progress pay starts the day this build first ran, never earlier
   if (S.seenInit === false){ S.seenDrops = Array.from(new Set([...S.seenDrops, ...[...D.drops].filter(id => ITEM[id] && ITEM[id].boss)])); S.seenInit = true; save(true); D = derive(); }
   for (const c of Object.keys(S.results)) if (+c >= D.freezeBefore) delete S.results[c];
   const nr = Object.keys(D.newResults || {}).filter(c => !S.results[c]);
@@ -14497,7 +14503,7 @@ function runAway(pot){
 // the message for a mini-boss beaten between two states, or ''
 function miniBeaten(before, after){
   if (!before.mini) return ''; const m = after.minis.find(x => x.from === before.mini.from && x.status === 'won');
-  return m ? `${m.m.name} beaten! +${m.g} G, +${m.xp} XP and ${m.prize === 'keys' ? '3 Keystones' : '3 Focus chests'}` : '';
+  return m ? `${m.m.name} beaten! +${m.g} G, +${m.xp} XP and ${m.prize === 'keys' ? '3 Keystones' : '3 Focus Chests'}` : '';
 }
 function cast(id, el){
   const sk = SKILL_BY[id], st = D.skills[id], k = D.today;
@@ -16477,7 +16483,7 @@ function pomoTick(){
       S.pomoLog.push({ts: end, mins: r.mins || S.pomo.cfg.focus});
       const n = r.n + 1;
       S.pomo.run = {phase: n % S.pomo.cfg.every === 0 ? 'long' : 'short', startTs: end, pausedMs: 0, pauseAt: null, n};
-      toast((r.mins || S.pomo.cfg.focus) >= POMO_MIN ? 'Focus session done! You earned a Focus chest.' : 'Focus session done! Break time.'); sfx('focusDone'); buzz([200, 100, 200, 100, 400]);
+      toast((r.mins || S.pomo.cfg.focus) >= POMO_MIN ? 'Focus session done! You earned a Focus Chest.' : 'Focus session done! Break time.'); sfx('focusDone'); buzz([200, 100, 200, 100, 400]);
     } else {
       // breaks end in a ready state: the next focus block never starts on its own
       S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.phase === 'long' ? 0 : r.n, idle:true};
