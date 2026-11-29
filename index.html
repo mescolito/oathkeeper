@@ -1225,6 +1225,9 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .invbag .tile b{font-size:11.5px}
 .invbag .tile .tfoot{font-size:9.5px}
 .invpage .slotgrid + .slotgrid.four{margin-top:18px}
+/* talkriff-v1 */
+.talkriff{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rchev{display:inline-flex;transform:rotate(-90deg)}
 </style>
 </head>
 <body>
@@ -1255,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'e55087fa65';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a686bc051d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13032,9 +13035,9 @@ function visitorPanel(){
   if (riffWaiting()) out += `
   <section class="game boss visitor" aria-label="Riff">
     <canvas class="visitorcv" data-visitor="riff" width="128" height="128" role="img" aria-label="Riff the hound, hooded, playing a lute"></canvas>
-    <div class="dlg"><div class="dlg-in"><div class="dlg-h"><span class="dlg-name">Riff</span>${vclose('riff', 'Riff')}</div><p>A hooded hound with a lute, playing in a ring of coins. ${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'}, today only.</p></div></div>
+    <div class="dlg"><div class="dlg-in"><div class="dlg-h"><span class="dlg-name">Riff</span></div><p>A hooded hound with a lute, playing in a ring of coins. ${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'}, today only.</p></div></div>
   </section>
-  <div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is in town with his lute.</b> Songs and new looks, today only.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
+  <div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is in town with his lute.</b> Songs and new looks, today only.</span><button class="btn sm primary talkriff" data-pk="riff.act" aria-haspopup="menu" style="margin-left:26px">Talk to Riff<span class="rchev" aria-hidden="true">${svg('back',13,2.6)}</span></button></div>`;
   return out;
 }
 // Today keeps one short tap-through line while a visitor waits (the dot on the Battle tab is easy to miss, and the Siren's offer ends with her week)
@@ -14810,6 +14813,7 @@ function pickOpts(key){
     if (k === 'dom' && t.rep) return {title: 'On the', opts: [...[...Array(31)].map((_, i) => pkOpt(i + 1, ordinal(i + 1), t.rep.dom === i + 1)), pkOpt('last', 'Last day', t.rep.dom === 'last')]};
     if (k === 'start') return {title: 'Starts on', cal: {sel: (t.rep ? t.rep.first : t.start) > D.today ? (t.rep ? t.rep.first : t.start) : D.today, min: D.today}};
     if (k === 'icon') return {title: 'Icon', grid: true}; }
+  if (ns === 'riff' && riffWaiting()) return {title: 'Riff', opts: [pkOpt('visit', 'Visit Riff', false, 'music'), pkOpt('dismiss', 'Dismiss Riff', false, 'x')]};   /* talkriff-v1 */
   if (ns === 'sl'){ const c = sleepCfg();
     if (k === 'snd') return {title: 'Sound', opts: Object.entries(SLEEP_SOUNDS).map(([v, sn]) => pkOpt(v, sn.label, c.snd === v, null, {sub: sn.note}))};
     if (k === 'hrs') return {title: 'Timer', opts: SLEEP_HRS.map(h => pkOpt(h, h ? `${h} hours` : 'No limit', c.hrs === h))};
@@ -14870,6 +14874,7 @@ function applyPick(key, v){
   const [ns, k] = key.split('.');
   if (ns === 'stw'){ stwApplyPick(k, v); return; }   /* stopwatch-v1 */
   if (ns === 'sgl'){ sglApplyPick(k, v); return; }   /* seagull-v1 */
+  if (ns === 'riff'){ closePick(); const b = document.createElement('button'); if (v === 'visit') b.dataset.tab = 'riff'; else if (v === 'dismiss') b.dataset.dismiss = 'riff'; else return; onClick({target: b}); return; }   /* talkriff-v1: the same as tapping Visit or the old × */
   if (ns === 'qa' && qaCtx){ const txt = (document.getElementById('qaText') || {}).value || ''; closePick();
     if (k === 'target') qaCtx.target = clamp(parseInt(v) || 3, 1, 7); else qaCtx[k] = v;
     renderQuickAdd(txt); const i = document.getElementById('qaText'); if (i) i.focus(); return; }
