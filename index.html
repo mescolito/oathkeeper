@@ -1239,7 +1239,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'ef6f2a5c5d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '294591c7d8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17169,20 +17169,17 @@ function sleepFFT(re, im){ const n = re.length;
 // random phases with the curve's loudness at every frequency, turned into sound with one inverse FFT (so the loop has no seam)
 function sleepMake(kind){
   if (sleepPcm[kind]) return sleepPcm[kind];
-  const snd = SLEEP_SOUNDS[kind], N = SLEEP_N, re = new Float64Array(N), im = new Float64Array(N), C = SLEEP_CURVE; let p = 0, P0 = 0, P1 = 0;   // P0: power before the sub-bass roll-off, P1: after   /* sleepbass-v1 */
+  const snd = SLEEP_SOUNDS[kind], N = SLEEP_N, re = new Float64Array(N), im = new Float64Array(N), C = SLEEP_CURVE; let p = 0;
   for (let k = 1; k < N / 2; k++){ const f = k * SLEEP_SR / N; let db;
     if (f <= C[0][0]) db = C[0][1] - 40 * Math.log2(C[0][0] / f);
     else { while (p < C.length - 2 && C[p + 1][0] < f) p++; const [f0, d0] = C[p], [f1, d1] = C[p + 1]; db = d0 + (d1 - d0) * Math.min(1, Math.log(f / f0) / Math.log(f1 / f0)); }
     if (snd.tilt && f > snd.from) db -= snd.tilt * Math.log2(f / snd.from);
-    const db0 = db; if (f < 40) db -= 24 * Math.log2(40 / f);   // roll off the sub-bass that only shakes the speaker
     if (db < -110) continue;
-    const ray = Math.sqrt(-2 * Math.log(Math.random() || 1e-12)), r = Math.pow(10, db / 20) * ray, ph = 2 * Math.PI * Math.random(); P0 += Math.pow(10, db0 / 10) * ray * ray; P1 += r * r;
+    const r = Math.pow(10, db / 20) * Math.sqrt(-2 * Math.log(Math.random() || 1e-12)), ph = 2 * Math.PI * Math.random();
     re[k] = r * Math.cos(ph); im[k] = r * Math.sin(ph); re[N - k] = re[k]; im[N - k] = -im[k]; }
   sleepFFT(re, im);
   let ss = 0; for (let i = 0; i < N; i++) ss += re[i] * re[i];
-  // the audible part keeps the recording's loudness (scaled as if the sub-bass were still there), and the peaks stay under 0.6
-  let pk = 0; for (let i = 0; i < N; i++){ const a = Math.abs(re[i]); if (a > pk) pk = a; }
-  const g = Math.min(0.2 / Math.sqrt(ss * (P0 / (P1 || 1)) / N), 0.6 / (pk || 1)), out = new Float32Array(N);
+  const g = 0.2 / Math.sqrt(ss / N), out = new Float32Array(N);   // the same loudness as the recording, with soft peaks
   for (let i = 0; i < N; i++){ const x = re[i] * g, ax = Math.abs(x); out[i] = ax < 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((ax - 0.8) / 0.19)); }
   return (sleepPcm[kind] = out); }
 // playback runs through Web Audio: the loop is sample-exact (an <audio loop> element re-buffers at the wrap and skips).
