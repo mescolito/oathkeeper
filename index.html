@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'c2cb15df70';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '305a35e84e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17461,7 +17461,7 @@ var sleepCtx = null, sleepOut = null, sleepSrc = null, sleepKeep = null, sleepBu
 const sleepGainOf = vol => Math.pow(vol / 100, 2);   // even-feeling steps: 20% is quiet, 100% is the recording's level
 function sleepGraph(){
   if (!sleepCtx || sleepCtx.state === 'closed'){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    try { sleepCtx = new AC({latencyHint: 'playback'}); } catch(e){ sleepCtx = new AC(); }   // playback: larger buffers, no crackle from running short   /* sleepsmooth-v1 */
+    sleepCtx = new AC();   /* sleepfree-v1 */ // the default buffers again: on iPhone every sound in the app shares one audio session, so Sleep's 'playback' buffers (v223) could change how Focus music plays; the crackle was the speaker's bass (fixed in v226)
     sleepBufs = {}; sleepSrc = null; sleepOut = sleepCtx.createGain(); sleepOut.gain.value = 0; sleepOut.connect(sleepCtx.destination); }
   return sleepCtx; }
 // a near-silent looping track: playing it makes the phone treat the page as media, so Web Audio keeps going with the screen locked
@@ -17524,7 +17524,7 @@ function sleepCmd(cmd){
   if (cmd === 'resume'){ if (!sleepRun.paused) return; if (sleepRun.end) sleepRun.end += Date.now() - sleepRun.paused; sleepRun.paused = 0;
     try { sleepCtx.resume(); } catch(e){} sleepQuiet(() => { const p = sleepKeeper().play(); if (p && p.catch) p.catch(() => {}); }); sleepMedia(cfg); sleepRefresh(); return; }
   if (cmd === 'stop'){ const src = sleepSrc; sleepSrc = null; sleepRun = null;
-    try { sleepLevel(0, 0.4); if (src) src.s.stop(sleepCtx.currentTime + 0.45); setTimeout(() => { if (!sleepRun && sleepCtx) sleepCtx.suspend(); }, 600); } catch(e){}
+    try { sleepLevel(0, 0.4); if (src) src.s.stop(sleepCtx.currentTime + 0.45); setTimeout(() => { if (!sleepRun && sleepCtx){ try { sleepCtx.close(); } catch(e){} } }, 600); } catch(e){}   /* sleepfree-v1 */ // stopped: let go of Sleep's audio entirely (it's rebuilt on the next start)
     try { sleepKeeper().pause(); } catch(e){} try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch(e){} sleepRefresh(); return; }
 }
 // a new sound crossfades in; a new volume glides there
