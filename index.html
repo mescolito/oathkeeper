@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '305a35e84e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0f9e6e1a58';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13637,7 +13637,8 @@ function openTryOn(id){
 // listen-v1: the Listen box: the record turning on the dark panel, music notes rising while it plays; Buy (when offered), Pause / Play, Done
 let LISTEN = null;
 const LNOTES = [['..#..', '..##.', '..#.#', '..#..', '.##..', '###..', '.#...'], ['.#####', '.#...#', '.#...#', '.#...#', '##..##', '##.###', '......']];
-function listenPlay(k){ clearTimeout(songPrevT); lofiPrev = {style: k, until: Date.now() + 20000}; songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff' || tab === 'beasts') render(); }, 20000); sfxInit(); musicSync(); }
+function listenPlay(k){ clearTimeout(songPrevT); lofiPrev = {style: k, until: Date.now() + 20000}; musicAsk();   /* onesound-v1 */
+  songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff' || tab === 'beasts') render(); }, 20000); sfxInit(); musicSync(); }
 function listenStop(){ clearTimeout(songPrevT); lofiPrev = null; musicSync(); }
 function openListen(k, offerBuy){
   const el = document.getElementById('award'), st = LOFI_STYLES[k]; if (!el || !st) return;
@@ -16012,9 +16013,10 @@ function onClick(e){
   if (el.dataset.breath){ breathCmd(el.dataset.breath); return; }
   if (el.dataset.sleep){ sleepCmd(el.dataset.sleep); return; }
   if (el.dataset.lofi){ const v = el.dataset.lofi; musicMenu = false; sfxInit();
-    if (v === 'off') S.pomo.cfg.music = false; else if (LOFI_STYLES[v]){ S.pomo.cfg.music = true; S.pomo.cfg.lofi = v; }
+    if (v === 'off') S.pomo.cfg.music = false; else if (LOFI_STYLES[v]){ S.pomo.cfg.music = true; S.pomo.cfg.lofi = v; musicAsk(); }   /* onesound-v1 */
     save(); render(); return; }
-  if (el.dataset.ptog){ const k = el.dataset.ptog; if (k !== 'sound' && k !== 'haptic' && k !== 'music') return; S.pomo.cfg[k] = !S.pomo.cfg[k]; if (k === 'music') sfxInit(); save(); render(); if (k === 'sound' && S.pomo.cfg.sound) sfx('resume'); if (k === 'haptic' && S.pomo.cfg.haptic) buzz(40); return; }
+  if (el.dataset.ptog){ const k = el.dataset.ptog; if (k !== 'sound' && k !== 'haptic' && k !== 'music') return; S.pomo.cfg[k] = !S.pomo.cfg[k]; if (k === 'music') sfxInit(); if (k === 'music' && S.pomo.cfg.music) musicAsk();   /* onesound-v1 */
+    save(); render(); if (k === 'sound' && S.pomo.cfg.sound) sfx('resume'); if (k === 'haptic' && S.pomo.cfg.haptic) buzz(40); return; }
   if (el.dataset.pomo){ const a = el.dataset.pomo, r = S.pomo.run, now = Date.now(); sfxInit();
     const cue = {start:['start',[30,40,60]], pause:['pause',30], resume:['resume',30], stop:['stop',[60]], skip:['stop',[40]], plus1:['tick',15]}[a]; if (cue){ sfx(cue[0]); buzz(cue[1]); }
     if (a === 'start'){ if (r && !r.idle) return; S.pomo.run = {phase:'focus', startTs: now, pausedMs: 0, pauseAt: null, n: r ? r.n : 0, mins: S.pomo.cfg.focus}; }
@@ -16023,6 +16025,7 @@ function onClick(e){
     else if (a === 'plus1'){ if (!r || r.idle) return; r.extra = Math.min(60*60000, (r.extra || 0) + 60000); }
     else if (a === 'stop'){ if (!r) return; S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.n, idle:true}; }
     else if (a === 'skip'){ if (!r || r.phase === 'focus') return; S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.phase === 'long' ? 0 : r.n, idle:true}; }
+    if (a === 'start' || a === 'resume') musicAsk();   /* onesound-v1 */ // starting the timer with music on stops Sleep
     save(); render(); return; }
   if (el.dataset.pcfg){ const r = S.pomo.run; if (r && !r.idle) return; const [k, dv] = el.dataset.pcfg.split(':'); const lim = {focus:[5,90], short:[1,30], long:[5,60], every:[2,8]}[k]; if (!lim) return;
     S.pomo.cfg[k] = Math.max(lim[0], Math.min(lim[1], S.pomo.cfg[k] + (+dv))); save(); render(); return; }
@@ -16073,9 +16076,9 @@ function onClick(e){
   if ('listentog' in el.dataset && LISTEN){ if (lofiPrev && lofiPrev.style === LISTEN.k) listenStop(); else { listenPlay(LISTEN.k); LISTEN.t0 = performance.now(); } render(); return; }
   if ('listenoff' in el.dataset){ closeListen(); if (!el.dataset.songbuy){ render(); return; } }
   if (el.dataset.songbuy){ const k = el.dataset.songbuy, st = LOFI_STYLES[k], pr = riffSongPrice(); if (!st || !st.price || !riffHere() || songOwned(k) || D.balance < pr) return;   // riffprice-v1
-    S.buys.push({kind: 'song', id: k, ts: Date.now(), g: pr, date: D.today}); S.pomo.cfg.lofi = k; S.pomo.cfg.music = true; save(); render(); toast(`${st.label} is yours. It’s now your Focus music.`); return; }
+    S.buys.push({kind: 'song', id: k, ts: Date.now(), g: pr, date: D.today}); S.pomo.cfg.lofi = k; S.pomo.cfg.music = true; musicAsk(); save(); render(); toast(`${st.label} is yours. It’s now your Focus music.`); return; }
   if (el.dataset.songprev){ const k = el.dataset.songprev; clearTimeout(songPrevT);
-    if (lofiPrev && lofiPrev.style === k) lofiPrev = null; else { lofiPrev = {style: k, until: Date.now() + 20000}; songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff') render(); }, 20000); }
+    if (lofiPrev && lofiPrev.style === k) lofiPrev = null; else { lofiPrev = {style: k, until: Date.now() + 20000}; musicAsk(); songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff') render(); }, 20000); }
     sfxInit(); musicSync(); render(); return; }
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
   if (el.dataset.buy && ITEM[el.dataset.buy] && (ITEM[el.dataset.buy].kind === 'color' || ITEM[el.dataset.buy].kind === 'bg' || ITEM[el.dataset.buy].kind === 'hbg') && !riffHere()) return;   // looks come from Riff only
@@ -16767,9 +16770,13 @@ const lofiStyle = () => LOFI_STYLES[lofiKey()];
 let lofi = null;
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
 const lofiPick = (mode, style) => { const ps = (LOFI_STYLES[style] && LOFI_STYLES[style].progs || LOFI_PROGS)[mode]; return ps[Math.floor(Math.random() * ps.length)]; };
+// one sound at a time (owner: Sleep's noise and Focus music shouldn't overlap): starting Sleep hushes the music until you ask for music again   /* onesound-v1 */
+var lofiHush = false;
+function musicAsk(){ lofiHush = false; if (sleepRun && lofiWanted()) sleepCmd('stop'); }   // asking for music stops Sleep, if music will actually play
 function lofiWanted(){
   const r = S.pomo && S.pomo.run;
   if (lofiPrev && Date.now() < lofiPrev.until && !recoveryMode) return 'focus';
+  if (lofiHush) return null;   /* onesound-v1 */
   if (S.pomo && S.pomo.cfg.music && r && r.idle && Date.now() < lofiIdleUntil && !recoveryMode) return 'break';
   if (!S.pomo || !S.pomo.cfg.music || !r || r.idle || r.pauseAt || recoveryMode) return null;
   return r.phase === 'focus' ? 'focus' : 'break';
@@ -17512,6 +17519,7 @@ function sleepCmd(cmd){
     const c = sleepGraph(); if (!c){ toast('Sound isn’t available here'); return; }
     // inside the tap: wake the audio and the media keeper (phones only allow this on a tap), then mix the noise
     sleepRun = {start: Date.now(), end: cfg.hrs ? Date.now() + cfg.hrs * 3600000 : 0, paused: 0, busy: true};
+    lofiHush = true; if (lofiPrev){ clearTimeout(songPrevT); lofiPrev = null; } musicSync();   /* onesound-v1 */ // Sleep starts: the Focus music (or a song preview) fades out
     try { c.resume(); } catch(e){} sleepQuiet(() => { const p = sleepKeeper().play(); if (p && p.catch) p.catch(() => {}); });
     sleepRefresh();
     setTimeout(() => { if (!sleepRun) return;
