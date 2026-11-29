@@ -1218,6 +1218,13 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .cmpup{color:var(--sage);font-weight:700;text-align:right} .cmpdn{color:var(--hpc);font-weight:700;text-align:right}
 .cmpnote{color:var(--muted);font-size:13px}
 .qmsec:has(.cmp){max-height:none}
+/* invbag-v1: the Bag four across (smaller tiles), and room between the gear slots and the rune slots */
+.invbag .tilegrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.invbag .tile{padding:6px 4px 10px;border-radius:16px}
+.invbag .tile canvas{border-radius:11px}
+.invbag .tile b{font-size:11.5px}
+.invbag .tile .tfoot{font-size:9.5px}
+.invpage .slotgrid + .slotgrid.four{margin-top:18px}
 </style>
 </head>
 <body>
@@ -1248,7 +1255,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd89a7b54de';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e55087fa65';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13443,7 +13450,7 @@ function renderInventory(){
   const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
   <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div></div></section>
-  <section><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>
+  <section class="invbag"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>
   <div class="catpills" role="group" aria-label="Inventory type">${INV_TABS.map(([v,l]) => `<button class="catpill ${invTab===v?'on':''}" data-invtab="${v}" aria-pressed="${invTab===v}">${l} (${nBag(v)})</button>`).join('')}</div>
   ${pre}${tiles.length ? tileGrid(tiles) : list}</section></div>`;
 }
