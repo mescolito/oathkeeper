@@ -1240,7 +1240,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '5a78ae501f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '63ca2b9c6c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13048,10 +13048,11 @@ function innPausedCard(){
     <canvas id="bossCv" width="128" height="128" aria-hidden="true"></canvas>
   </div>`;
 }
-function renderBattle(){
-  if (!D.inn) return visitorPanel() + renderBattleMain();
+function renderBattle(){   /* visover-v1 */  // a waiting visitor takes the boss tile (and the Inn tile) until dismissed
+  const vis = visitorWaiting();
+  if (!D.inn && !vis) return renderBattleMain();
   const m = renderBattleMain(), i = m.indexOf('<div class="tdtabs btabs"');
-  const top = visitorWaiting() ? visitorPanel() : innPanel();   // a waiting visitor takes the Inn's tile until dismissed; you stay checked in   /* riffinn-v1 */
+  const top = vis ? visitorPanel() : innPanel();   // a waiting visitor takes the Inn's tile until dismissed; you stay checked in   /* riffinn-v1 */
   if (i < 0) return top + m;   // the boss block's layout changed: show it whole rather than guess
   return top + (D.mini ? runRow() : inLull() ? altarPanel() : '') + m.slice(i);   // the Inn takes the boss's place; check out is in the Inn tab
 }
