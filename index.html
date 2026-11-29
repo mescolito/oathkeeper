@@ -1210,6 +1210,14 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 /* Battle tabs under the boss */
 .btabs{margin-top:6px}
 .sec-h.youline{justify-content:flex-start}
+.cmp{width:100%;display:flex;flex-direction:column;gap:8px}
+.cmph{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font-weight:700;cursor:pointer}
+.cmpvs{color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}
+.cmprows{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+.cmpab{color:var(--muted)} .cmpab b{color:var(--ink);font-weight:600}
+.cmpup{color:var(--sage);font-weight:700;text-align:right} .cmpdn{color:var(--hpc);font-weight:700;text-align:right}
+.cmpnote{color:var(--muted);font-size:13px}
+.qmsec:has(.cmp){max-height:none}
 </style>
 </head>
 <body>
@@ -1240,7 +1248,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '63ca2b9c6c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd117a18eba';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13330,7 +13338,7 @@ function renderShop(){
     const have = (it.potion || it.rune) && D.bag[it.id] || 0, own = s.owned && !it.potion && !it.rune;
     return {key: 's:' + it.id, art: itemArt(it), name: esc(it.name) + (have ? ` (${have})` : ''), cls: `${s.eq ? 'eq' : ''} ${own ? 'owned' : ''} ${lockd ? 'locked' : ''}`,
       foot: own ? (s.eq ? 'Equipped' : 'Owned') : `${it.price} G`,
-      detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${own ? `<span class="tagtier">${s.eq ? 'Equipped' : 'Owned'}</span>` : ''}${have ? `<span class="tagtier">${have} in bag</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${esc(it.text)}${(it.req || it.lvl) && !s.owned && !s.eq ? ` · needs ${reqText(it)}` : ''}</span>`], btn}};
+      detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${own ? `<span class="tagtier">${s.eq ? 'Equipped' : 'Owned'}</span>` : ''}${have ? `<span class="tagtier">${have} in bag</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${esc(it.text)}${(it.req || it.lvl) && !s.owned && !s.eq ? ` · needs ${reqText(it)}` : ''}</span>`, it.gear || it.kind === 'hat' ? gearCmpHtml(it) : ''], btn}};
   });
   // the Weather Machine is a shop item like any other: it sits with the potions
   const sm = D.smog;
@@ -13402,7 +13410,7 @@ function renderInventory(){
   let list = '', pre = '';
   const tiles = [];
   const row = (it, sub, btn, n, eq, lab = 'Equipped') => { tiles.push({key: 'i:' + it.id, art: itemArt(it), name: esc(it.name) + (n ? ` (${n})` : ''), cls: eq ? 'eq' : '', foot: eq ? lab : '',
-    detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${eq ? `<span class="tagtier">${lab}</span>` : ''}${n ? `<span class="tagtier">${n} in bag</span>` : ''}`, `<span class="qmnotetxt">${sub}</span>`], btn}}); return ''; };
+    detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${eq ? `<span class="tagtier">${lab}</span>` : ''}${n ? `<span class="tagtier">${n} in bag</span>` : ''}`, `<span class="qmnotetxt">${sub}</span>`, (GEAR_BY[it.id] || it.kind === 'hat') && !it.potion && !it.rune ? gearCmpHtml(GEAR_BY[it.id] ? {...GEAR_BY[it.id], gear: true} : it) : ''], btn}}); return ''; };
   if (invTab === 'gear'){
     const mine = GEAR.filter(x => owns(x.id));
     list = mine.map(x => { const it = {...x, gear:true}, eq = S.gear[x.slot] === x.id, ok = canWear(x, D.statLv);
@@ -14258,6 +14266,41 @@ function visitorStep(){ if (recoveryMode || !D || !motionOK || document.hidden) 
   visTick++; cs.forEach(c => drawVisitorTile(c, c.id === 'riffCv' ? 'riff' : c.dataset.visitor, visTick)); }
 setInterval(() => { drawNewBoss(); heroStep(); visitorStep(); }, 100);
 setInterval(() => { if (recoveryMode || !D) return; let nd; try { nd = derive(); } catch(e){ render(); return; } if (nd.today !== D.today || nd.mood !== D.mood) render(); }, 60000);
+
+/* gearcmp-v1 */ /* the item menu's Compare switch — what wearing this would do to your stats, against what you wear now */
+let cmpOn = false;   // off by default (compact); stays where you leave it until the app reloads
+function gearCmpRows(it){
+  const slot = it.kind === 'hat' ? 'hat' : it.slot; if (!slot) return null;
+  const g0 = {...S.gear, hat: S.equip.hat}; if (g0[slot] === it.id) return {eq: true};
+  if (slot === 'offhand'){ const why = offhandBlock(g0.weapon, it.id); if (why) return {block: why}; }
+  const g1 = {...g0, [slot]: it.id}, off = [];
+  if (slot === 'weapon' && g0.offhand && offhandBlock(it.id, g0.offhand)){ g1.offhand = null; off.push((GEAR_BY[g0.offhand] || {}).name); }
+  const now = Date.now(), rs = runesAt(now, D.today), bs = buffsAt(now, D.today), hf = habitFxAt(now);
+  const fxg = g => { const fx = fxOf(g, rs, bs, now); for (const h of hf) addFx(fx, h.fx); return fx; };
+  const f0 = fxg(g0), f1 = fxg(g1), C0 = combatOf(D.statLv, D.lv.level, f0), C1 = combatOf(D.statLv, D.lv.level, f1);
+  const e0 = effStats(D.statLv, f0), e1 = effStats(D.statLv, f1), rows = [], pc = v => Math.round(v * 100);
+  const add = (name, a, b, unit = '') => { if (a !== b) rows.push({name, a, b, d: b - a, unit}); };
+  for (const k of SK) add(STATS[k].name, e0[k], e1[k]);
+  add('Max HP', C0.maxHP, C1.maxHP); add('Max MP', C0.maxMP, C1.maxMP);
+  add('Crit', pc(C0.crit), pc(C1.crit), '%'); add('Dodge', pc(C0.dodge), pc(C1.dodge), '%'); add('Block', pc(C0.def), pc(C1.def), '%');
+  add('Hit damage', pc(f0.all), pc(f1.all), '%'); add('Damage per task', f0.flat, f1.flat); add('Skill damage', pc(f0.spell), pc(f1.spell), '%');
+  for (const k of SK) add(`${STATS[k].name} task damage`, pc(f0.pct[k] || 0), pc(f1.pct[k] || 0), '%');
+  add('MP per task', f0.mpTask, f1.mpTask); add('Gold', pc(f0.gold), pc(f1.gold), '%'); add('Level XP', pc(f0.xp), pc(f1.xp), '%');
+  add('Boss healing cut', pc(Math.min(1, f0.antiheal)), pc(Math.min(1, f1.antiheal)), '%');
+  const cur = g0[slot] && (GEAR_BY[g0[slot]] || ITEM[g0[slot]]);
+  return {rows, vs: cur ? cur.name : 'empty slot', off};
+}
+function gearCmpHtml(it){
+  const r = gearCmpRows(it); if (!r || r.eq) return '';
+  const head = `<label class="cmph" for="cmpTog"><span>Compare <span class="cmpvs">${r.block ? '' : 'vs ' + esc(r.vs)}</span></span><input type="checkbox" class="tog" id="cmpTog" ${cmpOn ? 'checked' : ''}></label>`;
+  if (!cmpOn) return `<div class="cmp">${head}</div>`;
+  if (r.block) return `<div class="cmp">${head}<span class="cmpnote">${esc(r.block)}</span></div>`;
+  const sg = n => (n > 0 ? '+' : '−') + Math.abs(n), ar = n => n > 0 ? '▲' : '▼';
+  const body = !r.rows.length ? '<span class="cmpnote">No change</span>'
+    : `<div class="cmprows">${r.rows.map(x => `<span>${esc(x.name)}</span><span class="cmpab">${x.a}${x.unit} → <b>${x.b}${x.unit}</b></span><span class="${x.d > 0 ? 'cmpup' : 'cmpdn'}">${ar(x.d)} ${sg(x.d)}${x.unit}</span>`).join('')}</div>`;
+  return `<div class="cmp">${head}${body}${r.off.length ? `<span class="cmpnote">Takes your ${esc(r.off[0])} off</span>` : ''}</div>`;
+}
+document.addEventListener('change', e => { if (!e.target || e.target.id !== 'cmpTog') return; cmpOn = !!e.target.checked; render(); if (qmCtx) renderQuick(); });   // the item menus are built with the page
 function floatAt(x, y, html){
   // keep it on screen; a zero rect means the button was re-rendered away, so use the middle
   if (!x && !y){ x = innerWidth/2; y = innerHeight*0.4; }
