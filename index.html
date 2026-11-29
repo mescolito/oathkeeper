@@ -1239,7 +1239,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '001d5213e8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '3953477535';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2150,7 +2150,7 @@ function sanitize(s, created){
   out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40);
     if (SKILL_BY[u.id].kind === 'buff' && obj(u.buff) && obj(u.buff.st)){ const st = {}; for (const k of SK) if (u.buff.st[k] != null) st[k] = int(u.buff.st[k], 0, 20, 0); o.buff = {st, days: int(u.buff.days, 1, 7, 2)}; }
     return o; });
-  out.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => obj(b) && (b.kind === 'reroll' || b.kind === 'skilleq' || b.kind === 'weather' || b.kind === 'weatherbuy' || b.kind === 'weatheruse' || b.kind === 'sirenoff' || b.kind === 'song' || b.kind === 'push')).map(b => { const o = {kind: b.kind, id: str(b.id, 40), ts: num(b.ts, 0), g: int(b.g, 0, 100000, 0)}; if (isDate(b.date)) o.date = b.date; return o; });
+  out.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => obj(b) && (b.kind === 'reroll' || b.kind === 'skilleq' || b.kind === 'weather' || b.kind === 'weatherbuy' || b.kind === 'weatheruse' || b.kind === 'sirenoff' || b.kind === 'song' || b.kind === 'push' || (b.kind === 'look' && ITEM[b.id]))).map(b => { const o = {kind: b.kind, id: str(b.id, 40), ts: num(b.ts, 0), g: int(b.g, 0, 100000, 0)}; if (isDate(b.date)) o.date = b.date; return o; });
   // pushed dailies (only there once one was pushed): known task, real dates, a later day within reach, one per task and day
   if ('pushes' in s){ const ids = new Set((out.tasks || [...DEFAULT_TASKS, ...ROULETTES]).map(t => t.id));
     out.pushes = (Array.isArray(s.pushes) ? s.pushes : []).filter(p => obj(p) && typeof p.id === 'string' && ids.has(p.id) && isDate(p.from) && isDate(p.to) && p.to > p.from && dayIdx(p.to) - dayIdx(p.from) <= 800)
@@ -2587,7 +2587,8 @@ function derive(){
   const prevActiveD = d => { let p = addDays(d,-1), g = 0; while (innOnD(p) && g++ < 400) p = addDays(p,-1); return p; };
   const ratio = k => { if (k < S.created) return 0.6; if (innOnD(k)) return ratio(prevActiveD(k)); const due = S.tasks.filter(t => dailyOn(t,k)); if (!due.length) return 1; return due.filter(t => covered(k,t.id)).length / due.length; };
   const moodOf = d => { const r = 0.6*ratio(addDays(d,-1)) + 0.4*ratio(addDays(d,-2)); return r >= 0.85 ? 'great' : r >= 0.6 ? 'good' : r >= 0.3 ? 'meh' : r >= 0.1 ? 'bad' : 'awful'; };
-  const staticSpent = S.owned.reduce((a,id) => a + ((ITEM[id] && ITEM[id].price) || (GEAR_BY[id] && GEAR_BY[id].price) || 0), 0);
+  const lookPaidIds = new Set((S.buys || []).filter(b => b.kind === 'look').map(b => b.id));   // riffprice-v1: looks logged with what was paid count there, not at the catalogue price
+  const staticSpent = S.owned.reduce((a,id) => a + (lookPaidIds.has(id) ? 0 : ((ITEM[id] && ITEM[id].price) || (GEAR_BY[id] && GEAR_BY[id].price) || 0)), 0);
   // every event, grouped by day
   const ev = Object.create(null); const add = (d, e) => { if (!d || d > today) return; (ev[d] || (ev[d] = [])).push(e); };
   for (const [d, ents] of Object.entries(S.log)) for (const [tid, ts] of Object.entries(ents)) add(d, {k:'task', ts, tid});
@@ -13253,6 +13254,9 @@ const tierTag = it => !it.tier ? '' : it.tier === 'novice' ? (it.spec ? '<span c
 let shopTier = 'all', shopMyLv = false;
 let shopStyle = 'all', sellArm = null;
 const riffHere = () => riffDay(D.today) && (D.moodKey === 'great' || D.moodKey === 'good');
+// riffprice-v1: Riff's prices grow with your level, one price per type; a look's paid price comes from its 'look' record (else the catalogue's)
+const riffLookPrice = () => 150 + 10 * D.lv.level, riffSongPrice = () => 250 + 15 * D.lv.level;
+const lookPaid = id => { const b = (S.buys || []).filter(x => x.kind === 'look' && x.id === id).pop(); return b ? b.g : null; };
 // collection-v1: what Riff brings on a visit: 3 of each kind, shuffled by the visit's date (the same on every device, all day)
 function riffPick(list, tag, n = 3){
   let h = 2166136261; for (const ch of D.today + '|' + tag){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -13271,15 +13275,15 @@ function renderRiff(){
   const hero = `<div class="riffhero"><canvas id="riffCv" width="128" height="128" role="img" aria-label="Riff the hound playing a lute"></canvas><div><b>Riff</b><span>${here ? 'Plays every other Sunday when your pet’s in a good mood.' : `Riff has moved on. Next visit ${fmtShort(riffNext(addDays(D.today, 1)))}.`}</span></div></div>`;
   if (!here) return hero;
   const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([, st]) => st.price), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
-    const btn = `<button class="btn" data-songprev="${k}" aria-pressed="${!!prev}">${prev ? 'Stop' : 'Listen'}</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= st.price ? '' : 'disabled'}>Buy · ${st.price} G</button>`);
-    return {key: 'm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? 'owned' : (D.balance < st.price ? 'locked' : ''),
-      foot: prev ? 'Playing' : own ? 'Owned' : `${st.price} G`, detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn}}; }));
+    const pr = riffSongPrice(), btn = `<button class="btn" data-songprev="${k}" aria-pressed="${!!prev}">${prev ? 'Stop' : 'Listen'}</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>`);
+    return {key: 'm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? 'owned' : (D.balance < pr ? 'locked' : ''),
+      foot: prev ? 'Playing' : own ? 'Owned' : `${pr} G`, detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn}}; }));
   // rifftiles-v1: the shop's tiles; tap for details, Try on (backgrounds) and Buy
   const LOOK_TXT = {color: 'Pet pattern', bg: 'Scene (changes with day and night)', hbg: 'A living background behind your hero'};
-  const looks = kind => { const cards = riffPick(ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today)), kind).map(it => { const st = itemState(it), lockd = !st.owned && (!st.ok || !st.afford);
-    let btn = st.owned ? '' : !st.ok ? `<button class="btn" disabled>Needs ${reqText(it)}</button>` : `<button class="btn gold" data-buy="${it.id}" ${st.afford ? '' : 'disabled'}>Buy · ${it.price} G</button>`;
+  const looks = kind => { const cards = riffPick(ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today)), kind).map(it => { const st = itemState(it), pr = riffLookPrice(), aff = D.balance >= pr, lockd = !st.owned && (!st.ok || !aff);
+    let btn = st.owned ? '' : !st.ok ? `<button class="btn" disabled>Needs ${reqText(it)}</button>` : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${pr} G</button>`;
     if (kind === 'hbg' && heroOn()) btn = `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + btn;
-    return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}`, foot: st.owned ? (st.eq ? 'Equipped' : 'Owned') : `${it.price} G`,
+    return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}`, foot: st.owned ? (st.eq ? 'Equipped' : 'Owned') : `${pr} G`,
       detail: {title: it.name, secs: [`${st.owned ? `<span class="tagtier">${st.eq ? 'Equipped' : 'Owned'}</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${LOOK_TXT[kind] || ''}</span>`], btn}}; });
     return tileGrid(cards); };
   return `${hero}
@@ -13355,7 +13359,7 @@ const invTabOf = it => it.potion ? 'potion' : it.rune ? 'rune' : it.gear ? 'gear
 /* ---------- inventory (third panel under the plus) ---------- */
 const handTxt = x => x.hands === 2 ? ' · Two-handed' : x.dual ? (GEAR_BY[x.id + '_2'] ? ' · Dual-wield: buy two, or pair with a blade' : ' · Pairs with an off-hand blade') : x.pair ? ' · Off hand' : x.blade ? ' · Off-hand blade' : '';
 // anything you bought can be sold back for half, at any level (two taps, like in the shop)
-const sellBtn = (it, eq) => S.owned.includes(it.id) && it.price > 0 && !it.boss && !it.legendary ? `<button class="btn sm sellbtn ${sellArm === it.id ? 'armed' : ''}" data-sell="${it.id}">${sellArm === it.id ? `Sell${eq ? ' (takes it off)' : ''}?` : `Sell · ${Math.floor(it.price / 2)} G`}</button>` : '';
+const sellBtn = (it, eq) => S.owned.includes(it.id) && it.price > 0 && !it.boss && !it.legendary ? `<button class="btn sm sellbtn ${sellArm === it.id ? 'armed' : ''}" data-sell="${it.id}">${sellArm === it.id ? `Sell${eq ? ' (takes it off)' : ''}?` : `Sell · ${Math.floor((lookPaid(it.id) ?? it.price) / 2)} G`}</button>` : '';   // riffprice-v1: half of what was paid
 let invTab = 'gear';
 let eqPane = 'gear';   // which panel the bag equips to: 'gear' (stats) or 'outfit' (looks only)
 const INV_TABS = [['gear','Gear'],['potion','Potions'],['rune','Runes'],['hat','Hats'],['looks','Looks']];
@@ -13515,7 +13519,7 @@ function openTryOn(id){
 // rifftiles-v1: Try on for a Riff background: the hero as it looks now (outfit, then gear) standing on it, with Buy and Done
 function openTryBg(id){
   const el = document.getElementById('award'), it = ITEM[id]; if (!el || !it) return; const s = itemState(it); TRYON = {};
-  const buy = s.owned ? '<span class="ownedtag">Owned</span>' : `<button class="btn gold" data-buy="${id}" data-tryoff ${s.afford ? '' : 'disabled'}>Buy · ${it.price} G</button>`;
+  const pr = riffLookPrice(), buy = s.owned ? '<span class="ownedtag">Owned</span>' : `<button class="btn gold" data-buy="${id}" data-tryoff ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>`;
   el.innerHTML = `<div class="awardin chestbox tryonbox" role="dialog" aria-modal="true" aria-label="Trying on ${esc(it.name)}">
     <span class="kick">Try on</span>
     <canvas class="chestbig tocv" width="128" height="128" role="img" aria-label="${esc(S.petName)} on ${esc(it.name)}"></canvas>
@@ -15738,13 +15742,14 @@ function onClick(e){
   if (el.dataset.sell){ const id = el.dataset.sell, it = GEAR_BY[id] || ITEM[id];
     if (!it || !(it.price > 0) || !S.owned.includes(id) || it.boss || it.legendary) return;
     if (sellArm !== id){ sellArm = id; render(); return; }
-    sellArm = null; const half = Math.floor(it.price / 2);
+    sellArm = null; const paid = lookPaid(id), half = Math.floor((paid ?? it.price) / 2);   // riffprice-v1: a logged look is already counted as spent; you get half of what you paid
     if (GEAR_BY[id]){ const sl = GEAR_BY[id].slot; if (S.gear[sl] === id){ S.gear[sl] = null; S.gearLog.push({ts: Date.now(), slot: sl, id: null}); } }
     else if (it.kind === 'hat'){ if (S.equip.hat === id) setHat(null); }
+    else if (it.kind === 'hbg'){ if (S.equip.hbg === id) delete S.equip.hbg; }
     else if (S.equip[it.kind] === id) S.equip[it.kind] = it.kind === 'bg' ? 'dawn' : 'axo';
     if (S.outfit) for (const k of Object.keys(S.outfit)) if (S.outfit[k] === id) S.outfit[k] = null;
     S.owned = S.owned.filter(x => x !== id);
-    S.sells.push({id, ts: Date.now(), date: D.today, cost: it.price, g: half});
+    S.sells.push({id, ts: Date.now(), date: D.today, cost: paid != null ? 0 : it.price, g: half});
     save(); render(); toast(`Sold ${GEAR_BY[id] ? gearName(it) : it.name} for ${half} G`); return; }
   if (el.dataset.bagbuy){ const id = el.dataset.bagbuy, it = POTION_BY[id] || RUNE_BY[id]; if (!it) return;
     if (!meetsReq(it, D.statLv)){ toast(`Needs ${reqText(it)}`); return; } if (D.balance < it.price){ toast('Not enough gold'); return; }
@@ -15874,14 +15879,15 @@ function onClick(e){
     // ticking the last step finishes the task (and gives its usual reward); unticking a step never undoes it
     if (allDone && !done(k, tid)){ toggle(tid, el); toast(`All steps done: ${t.name} complete`); return; }
     render(); return; }
-  if (el.dataset.songbuy){ const k = el.dataset.songbuy, st = LOFI_STYLES[k]; if (!st || !st.price || !riffHere() || songOwned(k) || D.balance < st.price) return;
-    S.buys.push({kind: 'song', id: k, ts: Date.now(), g: st.price, date: D.today}); S.pomo.cfg.lofi = k; S.pomo.cfg.music = true; save(); render(); toast(`${st.label} is yours. It’s now your Focus music.`); return; }
+  if (el.dataset.songbuy){ const k = el.dataset.songbuy, st = LOFI_STYLES[k], pr = riffSongPrice(); if (!st || !st.price || !riffHere() || songOwned(k) || D.balance < pr) return;   // riffprice-v1
+    S.buys.push({kind: 'song', id: k, ts: Date.now(), g: pr, date: D.today}); S.pomo.cfg.lofi = k; S.pomo.cfg.music = true; save(); render(); toast(`${st.label} is yours. It’s now your Focus music.`); return; }
   if (el.dataset.songprev){ const k = el.dataset.songprev; clearTimeout(songPrevT);
     if (lofiPrev && lofiPrev.style === k) lofiPrev = null; else { lofiPrev = {style: k, until: Date.now() + 20000}; songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff') render(); }, 20000); }
     sfxInit(); musicSync(); render(); return; }
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
   if (el.dataset.buy && ITEM[el.dataset.buy] && (ITEM[el.dataset.buy].kind === 'color' || ITEM[el.dataset.buy].kind === 'bg' || ITEM[el.dataset.buy].kind === 'hbg') && !riffHere()) return;   // looks come from Riff only
-  if (el.dataset.buy){ const it = ITEM[el.dataset.buy]; if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= it.price && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); toast(`Bought ${it.name}. It's in your inventory.`); } return; }
+  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // riffprice-v1: Riff's looks at his level price, logged with what was paid
+    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); toast(`Bought ${it.name}. It's in your inventory.`); } return; }
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
   if ('bgpickoff' in el.dataset){ closeBgPick(); render(); return; }
   if (el.dataset.hbguse){ const id = el.dataset.hbguse; if (id === 'none') delete S.equip.hbg; else if (ITEM[id] && ITEM[id].kind === 'hbg' && owns(id)) S.equip.hbg = id; else return; closeBgPick(); save(); render(); return; }   /* backgrounds-v1 */
