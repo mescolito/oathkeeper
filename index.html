@@ -1239,7 +1239,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'a9e4c8e2c5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '001d5213e8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12463,7 +12463,7 @@ function daysText(days){
   const run = idx.every((v,i) => i===0 || v === idx[i-1]+1);
   return run && s.length > 2 ? `${DOW[s[0]]}–${DOW[s[s.length-1]]}` : s.map(d => DOW[d]).join(', ');
 }
-const TITLES = {today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Bestiary'};
+const TITLES = {today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Collection'};
 const PAGE_TABS = ['settings', 'focus', 'sleep', 'breathe', 'stopwatch', 'seagull', 'stats', 'skills', 'inv', 'riff', 'beasts'];   // full pages opened from the side menu, with a back button
 function renderHeader(){
   const d = parseKey(D.today).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
@@ -12511,7 +12511,7 @@ const DRAWER_ITEMS = [
   ],
   [   // your character
     {tab: 'inv', label: 'Inventory', icon: 'bag', status: () => { const n = ((D.pomo && D.pomo.chests) || []).length + ((D.altar && D.altar.keys) || []).length; return n ? String(n) : ''; }},   /* invbadge-v1: chests to open + Keystones to use */
-    {tab: 'beasts', label: 'Bestiary', icon: 'book', status: () => { const s = beastStats(); return `${beastAll().filter(x => s[x.key]).length}/${beastAll().length}`; }},
+    {tab: 'beasts', label: 'Collection', icon: 'book', status: () => { const s = beastStats(), c = collLooks(); return `${beastAll().filter(x => s[x.key]).length + c.have}/${beastAll().length + c.all}`; }},   /* collection-v1 */
     {tab: 'stats', label: 'Stats', icon: 'bars'},
     {tab: 'skills', label: 'Skill tree', icon: 'bolt', status: () => D.points ? `${D.points} point${D.points === 1 ? '' : 's'}` : ''},
   ],
@@ -13253,6 +13253,13 @@ const tierTag = it => !it.tier ? '' : it.tier === 'novice' ? (it.spec ? '<span c
 let shopTier = 'all', shopMyLv = false;
 let shopStyle = 'all', sellArm = null;
 const riffHere = () => riffDay(D.today) && (D.moodKey === 'great' || D.moodKey === 'good');
+// collection-v1: what Riff brings on a visit: 3 of each kind, shuffled by the visit's date (the same on every device, all day)
+function riffPick(list, tag, n = 3){
+  let h = 2166136261; for (const ch of D.today + '|' + tag){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const rnd = () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const a = list.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  const keep = new Set(a.slice(0, n)); return list.filter(x => keep.has(x));   // shown in their usual order
+}
 const fmtShort = d => parseKey(d).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
 function riffShopCard(){
   if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells ${heroOn() ? 'songs and backgrounds' : 'songs, patterns and scenes'}.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
@@ -13263,13 +13270,13 @@ function renderRiff(){
   const here = riffHere();
   const hero = `<div class="riffhero"><canvas id="riffCv" width="128" height="128" role="img" aria-label="Riff the hound playing a lute"></canvas><div><b>Riff</b><span>${here ? 'Plays every other Sunday when your pet’s in a good mood.' : `Riff has moved on. Next visit ${fmtShort(riffNext(addDays(D.today, 1)))}.`}</span></div></div>`;
   if (!here) return hero;
-  const songs = tileGrid(Object.entries(LOFI_STYLES).filter(([, st]) => st.price).map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
+  const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([, st]) => st.price), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
     const btn = `<button class="btn" data-songprev="${k}" aria-pressed="${!!prev}">${prev ? 'Stop' : 'Listen'}</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= st.price ? '' : 'disabled'}>Buy · ${st.price} G</button>`);
     return {key: 'm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? 'owned' : (D.balance < st.price ? 'locked' : ''),
       foot: prev ? 'Playing' : own ? 'Owned' : `${st.price} G`, detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn}}; }));
   // rifftiles-v1: the shop's tiles; tap for details, Try on (backgrounds) and Buy
   const LOOK_TXT = {color: 'Pet pattern', bg: 'Scene (changes with day and night)', hbg: 'A living background behind your hero'};
-  const looks = kind => { const cards = ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today)).map(it => { const st = itemState(it), lockd = !st.owned && (!st.ok || !st.afford);
+  const looks = kind => { const cards = riffPick(ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today)), kind).map(it => { const st = itemState(it), lockd = !st.owned && (!st.ok || !st.afford);
     let btn = st.owned ? '' : !st.ok ? `<button class="btn" disabled>Needs ${reqText(it)}</button>` : `<button class="btn gold" data-buy="${it.id}" ${st.afford ? '' : 'disabled'}>Buy · ${it.price} G</button>`;
     if (kind === 'hbg' && heroOn()) btn = `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + btn;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}`, foot: st.owned ? (st.eq ? 'Equipped' : 'Owned') : `${it.price} G`,
@@ -13439,7 +13446,21 @@ function renderBeasts(){
           `<span class="qmnotetxt">${esc(s.won && b.beaten ? b.beaten : b.flavor)}</span>`,
           `<span class="qmnotetxt">Fought ${s.met} · Beaten ${s.won} · First met ${fmt(s.first)}${s.last !== s.first ? ` · Last met ${fmt(s.last)}` : ''}${prize ? ` · Prize: ${esc(prize.name)}` : ''}</span>`], btn: ''}}; }));
     return `<section><h2 class="eyebrow">${title} (${mine.filter(x => st[x.key]).length}/${mine.length})</h2>${grid}</section>`; }).join('');
-  return `<div class="invpage"><div class="beasttop"><div class="bignum"><b>${met}</b><span>of ${all.length} met</span></div><div class="bignum"><b>${won}</b><span>beaten</span></div></div>${groups}</div>`;
+  return `<div class="invpage"><div class="beasttop"><div class="bignum"><b>${met}</b><span>of ${all.length} met</span></div><div class="bignum"><b>${won}</b><span>beaten</span></div></div>${groups}${collLooksHtml()}</div>`;
+}
+// collection-v1: Riff's songs and the backgrounds (new hero only), owned in full and the rest dimmed; tap for details
+function collLooks(){ const songs = Object.entries(LOFI_STYLES).filter(([, st]) => st.price), bgs = heroOn() ? ITEMS.filter(i => i.kind === 'hbg') : [];
+  return {songs, bgs, have: songs.filter(([k]) => songOwned(k)).length + bgs.filter(i => owns(i.id)).length, all: songs.length + bgs.length}; }
+function collLooksHtml(){
+  const c = collLooks(), nS = c.songs.filter(([k]) => songOwned(k)).length, nB = c.bgs.filter(i => owns(i.id)).length;
+  const songs = tileGrid(c.songs.map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;
+    return {key: 'cm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? '' : 'locked', foot: prev ? 'Playing' : own ? 'Owned' : 'From Riff',
+      detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '<span class="tagtier">Riff sells it on some visits</span>', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn: `<button class="btn" data-songprev="${k}" aria-pressed="${!!prev}">${prev ? 'Stop' : 'Listen'}</button>`}}; }));
+  const bgs = c.bgs.length ? tileGrid(c.bgs.map(it => { const own = owns(it.id), on = own && S.equip.hbg === it.id;
+    return {key: 'cb:' + it.id, art: itemArt(it), name: esc(it.name), cls: own ? (on ? 'eq' : '') : 'locked', foot: on ? 'Wearing' : own ? 'Owned' : 'From Riff',
+      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '<span class="tagtier">Riff sells it on some visits</span>', '<span class="qmnotetxt">A living background behind your hero</span>'],
+        btn: own ? (on ? '<button class="btn" data-hbguse="none">Take off</button>' : `<button class="btn" data-hbguse="${it.id}">Wear</button>`) : ''}}; })) : '';
+  return `<section><h2 class="eyebrow">Songs (${nS}/${c.songs.length})</h2>${songs}</section>${bgs ? `<section><h2 class="eyebrow">Backgrounds (${nB}/${c.bgs.length})</h2>${bgs}</section>` : ''}`;
 }
 
 /* ---------- the next boss, so you can prepare ---------- */
