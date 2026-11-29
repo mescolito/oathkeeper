@@ -454,7 +454,7 @@ html[data-mode="dark"] .awardin .btn.primary{color:var(--inv)}
 .checkrow.sm{font-size:14px;gap:6px}
 .tdmenu{display:flex;flex-direction:column;gap:8px}
 .tdmenu .row .btn{flex:1}
-/* secs-v1 */ .secedit{display:flex;flex-direction:column;gap:8px}.secrow{gap:6px}.secrow .iconbtn{flex:none}.secrow .sgrip{flex:none}.secrow .secmark{width:18px;flex:none;text-align:center;font-weight:700}.tdpill.bare{background:none;box-shadow:none;padding-left:2px;padding-right:2px}
+/* secs-v1 */ .secedit{display:flex;flex-direction:column;gap:8px}.secrow{gap:6px}.secrow .iconbtn{flex:none}.secrow .sgrip{flex:none}.secrow .secmark{width:18px;flex:none;text-align:center;font-weight:700}.tdpill.bare{background:none;box-shadow:none;padding-left:2px;padding-right:2px}/* secs-v2 */.sechd{display:inline-flex;align-items:center}.tdfold{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border:0;background:none;color:var(--ink);cursor:pointer;padding:0}.tdfold .chev{display:inline-flex;transform:rotate(-90deg)}.tdfold .chev.up{transform:rotate(90deg)}.secgroups{display:flex;flex-direction:column;gap:16px}.qmsec.secedit{max-height:none;flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:8px}.qmsec.secedit>form.addrow{padding-left:32px}.secgroups.secmoving .tdlist{display:none}.secgroups .tdgroup.sdragging .tdhead{opacity:.85}[data-secmenu]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .tdgroups{display:flex;flex-direction:column;gap:16px}
 .tdgroup{display:flex;flex-direction:column;gap:10px}
 .tdgroup.empty{gap:0}
@@ -1259,7 +1259,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7f0462c85b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'dcad9fc734';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13274,6 +13274,7 @@ const priLabel = (L, g) => (L && L.priNames && L.priNames[g]) || (PRI.find(p => 
 const secOk = (L, id) => !!(L && L.kind === 'plain' && (L.secs || []).some(s => s.id === id));
 const secName = (L, id) => ((L && L.secs || []).find(s => s.id === id) || {}).name || '';
 let todoSecEdit = false, secDelArm = null;
+/* secs-v2 */ // the section editor in the ••• menu gave way to each title's own menu and press-and-hold (Sean)
 function secEditHtml(L){ const secs = L.secs || [];   // hold the grip and drag to reorder (no arrows, per Sean)
   return `<div class="secedit"><div class="secedit" data-sdlist="secs|${esc(L.id)}">${secs.map(s => `<div class="addrow secrow" data-sid="${esc(s.id)}">${edGrip}<input type="text" maxlength="30" value="${esc(s.name)}" data-secname="${esc(L.id)}|${esc(s.id)}" aria-label="Section name">`
       + (secDelArm === s.id ? `<button type="button" class="btn danger sm" data-secdel="${esc(L.id)}|${esc(s.id)}">Delete</button>` : `<button type="button" class="iconbtn" data-secdel="${esc(L.id)}|${esc(s.id)}" aria-label="Delete section">${svg('trash',16,2.2)}</button>`) + '</div>').join('')}</div>
@@ -13289,7 +13290,7 @@ function renderTodo(){
   const hide = S.settings.hideDone;
   const vis = S.todos.lists.filter(L => !L.hidden), L = curTodoList();
   const todoLeft = TODO_CAP - S.todos.lists.reduce((a,L2) => a + L2.items.filter(it => it.doneOn === D.today && D.todoPaid.has(it.id)).length, 0);
-  const tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(x => `<button role="tab" class="tdtab ${L && x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" aria-selected="${!!(L && x.id === L.id)}">${esc(x.name)}</button>`).join('')}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
+  const tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(x => `<button role="tab" class="tdtab ${L && x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" aria-selected="${!!(L && x.id === L.id)}"${L && x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}</button>`).join('')}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
   const newList = todoAdd === '__list' ? `<form class="card addlist" data-addlist>
       <div class="seg wide" role="group" aria-label="List type"><button type="button" class="${newListKind !== 'plain' ? 'on' : ''}" data-newkind="pri" aria-pressed="${newListKind !== 'plain'}">To-do list</button><button type="button" class="${newListKind === 'plain' ? 'on' : ''}" data-newkind="plain" aria-pressed="${newListKind === 'plain'}">Simple list</button></div>
       <p class="how small">${newListKind === 'plain' ? 'No priorities or rewards, like groceries.' : 'Priorities, steps and a finish bonus.'}</p>
@@ -13323,12 +13324,13 @@ function renderTodo(){
       <button class="btn danger" data-dellist="${esc(L.id)}">${todoDelArm === L.id ? 'Tap again to delete this list' : 'Delete list'}</button>
     </div>` : '';
   return `${tabs}${newList}
-  <div class="row between tdbar"><span class="row" style="gap:8px"><span class="count">${left} left</span>${todoEdit ? '<button class="btn primary sm" data-todoedit>Done editing</button>' : ''}</span><span class="row" style="gap:8px"><button class="iconbtn" data-todomenu aria-label="List options" aria-expanded="${todoMenu}">•••</button></span></div>
+  <div class="row between tdbar"><span class="row" style="gap:8px"><span class="count">${left} left</span>${todoEdit ? '<button class="btn primary sm" data-todoedit>Done editing</button>' : ''}</span><span class="row" style="gap:8px"><!-- listmenu-v1 --></span></div>
   ${menu}
   <div class="tdgroups">${groups}</div>
   `;
 }
 // a simple list: no priorities, no rewards; checked items move to Done, where they can be unchecked or deleted
+/* listmenu-v1 */ // list settings live in the half menu opened by tapping the list's name
 function plainList(L, vis){
   const open = L.items.filter(it => !it.doneOn), done = L.items.filter(it => it.doneOn);
   if (!todoMenu) todoSecEdit = false;   /* secs-v1 */ // with sections: items without one stay under List (shown only while it has some), then each section, then Done
@@ -13342,19 +13344,19 @@ function plainList(L, vis){
       ${todoRename ? `<form class="addrow" data-renamelist="${esc(L.id)}"><input type="text" id="renameList" maxlength="40" value="${esc(L.name)}" aria-label="List name"><button class="btn primary" type="submit">Save</button></form>` : `<button class="btn" data-todorename>Rename list</button>`}
       <button class="btn" data-clearchecked="${esc(L.id)}" ${done.length ? '' : 'disabled'}>Delete done items (${done.length})</button>
       <div class="row" style="gap:8px"><button class="btn" data-todomove="-1" ${vis[0] === L ? 'disabled' : ''}>Move left</button><button class="btn" data-todomove="1" ${vis[vis.length-1] === L ? 'disabled' : ''}>Move right</button></div>
-      <button class="btn" data-secedit aria-expanded="${todoSecEdit}">${todoSecEdit ? 'Done with sections' : 'Edit sections'}</button>${todoSecEdit ? secEditHtml(L) : ''}<!-- secs-v1 -->
+      ${(L.secs || []).length < 20 ? `<form class="addrow" data-secadd="${esc(L.id)}"><input type="text" id="secAdd" maxlength="30" placeholder="${(L.secs || []).length ? 'New section' : 'New section, like Produce'}" aria-label="New section"><button class="btn primary" type="submit">Add</button></form>` : ''}<!-- secs-v1 --><!-- secs-v2 -->
       <button class="btn danger" data-dellist="${esc(L.id)}">${todoDelArm === L.id ? 'Tap again to delete this list' : 'Delete list'}</button>
     </div>` : '';
   // two groups: what's left (with the same + and quick add as other lists) and what's checked, which you can uncheck
   const colL = todoCollapsed.has('p:list'), colD = todoCollapsed.has('p:done');
   const secGroups = secs.map(s => { const k = 's:' + s.id, its = open.filter(it => it.sec === s.id), col = todoCollapsed.has(k), nm = esc(s.name.toUpperCase());   /* secs-v1 */
-    return `<div class="tdgroup ${its.length ? '' : 'empty'}" data-group="sec:${esc(s.id)}"><div class="tdhead">${its.length ? `<button class="tdpill pri-none bare" data-todocol="${esc(k)}" aria-expanded="${!col}">${nm} (${its.length})<span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button>` : `<span class="tdpill pri-none bare">${nm} (0)</span>`}<button class="tdplus" data-qadd="todo|${esc(L.id)}|sec:${esc(s.id)}" aria-label="Add to ${esc(s.name)}">${svg('plus',16,2.4)}</button></div>
+    return `<div class="tdgroup ${its.length ? '' : 'empty'}" data-group="sec:${esc(s.id)}" data-sid="${esc(s.id)}"><div class="tdhead"><span class="sechd"><button class="tdpill pri-none bare" data-secmenu="${esc(L.id)}|${esc(s.id)}" aria-haspopup="menu" aria-label="${esc(s.name)}, ${its.length} items. Tap for options, press and hold to move">${nm} (${its.length})</button>${its.length ? `<button class="tdfold" data-todocol="${esc(k)}" aria-expanded="${!col}" aria-label="${col ? 'Open' : 'Fold'} ${esc(s.name)}"><span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button>` : ''}</span><button class="tdplus" data-qadd="todo|${esc(L.id)}|sec:${esc(s.id)}" aria-label="Add to ${esc(s.name)}">${svg('plus',16,2.4)}</button></div>
       <div class="tdlist" data-group="sec:${esc(s.id)}">${col ? '' : its.map(row).join('')}</div></div>`; }).join('');
-  return `<div class="row between tdbar"><span class="count">${open.length} left</span><button class="iconbtn" data-todomenu aria-label="List options" aria-expanded="${todoMenu}">•••</button></div>
+  return `<div class="row between tdbar"><span class="count">${open.length} left</span><!-- listmenu-v1 --></div>
   ${menu}
   <div class="tdgroups">
     ${secs.length && !uns.length ? '' : `<div class="tdgroup" data-group="none"><div class="tdhead"><button class="tdpill pri-none bare" data-todocol="p:list" aria-expanded="${!colL}">LIST (${uns.length})<span class="chev ${colL ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-qadd="todo|${esc(L.id)}|none" aria-label="Add an item">${svg('plus',16,2.4)}</button></div>
-      <div class="tdlist" data-group="none">${colL ? '' : uns.map(row).join('')}</div></div>`}${secGroups}
+      <div class="tdlist" data-group="none">${colL ? '' : uns.map(row).join('')}</div></div>`}${secs.length ? `<div class="secgroups" data-sdlist="secs|${esc(L.id)}">${secGroups}</div>` : ''}<!-- secs-v2 -->
     ${done.length ? `<div class="tdgroup" data-group="done"><div class="tdhead"><button class="tdpill tod-rest bare" data-todocol="p:done" aria-expanded="${!colD}">DONE (${done.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
       <div class="tdlist">${colD ? '' : done.map(row).join('')}</div></div>` : ''}
   </div>
@@ -14860,6 +14862,18 @@ function renderQuick(){
     const acts = [...tmp.querySelectorAll('button')].map(b => { b.className = 'qmitem' + (b.dataset.sell ? ' danger' : ''); b.setAttribute('role', 'menuitem'); b.innerHTML = svg(ic(b), 19, 2) + `<span>${esc(b.textContent.trim())}</span>`; return b.outerHTML; }).join('');
     const secs = x.detail.secs.filter(Boolean);
     html = `<div class="qmhead">${esc(x.detail.title)}</div>` + (secs.length ? `<div class="qmsecs">${secs.map(v => `<div class="qmsec">${v}</div>`).join('')}</div>` : '') + acts; }
+  else if (qmCtx.kind === 'list'){ const L = S.todos.lists.find(x => x.id === qmCtx.lid && !x.hidden); if (!L){ qmCtx = null; qm.hidden = true; return; }   /* listmenu-v1 */
+    const vis = S.todos.lists.filter(x => !x.hidden), i = vis.indexOf(L), plain = L.kind === 'plain', nd = L.items.filter(it => it.doneOn).length, ns = (L.secs || []).length;
+    html = `<div class="qmhead" id="listQHead">${esc(L.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="listQName" maxlength="40" value="${esc(L.name)}" placeholder="List name" aria-label="List name" autocomplete="off"></div>`
+      + (plain ? `<div class="qmsec secedit">${ns ? `<div class="secedit" data-sdlist="secs|${esc(L.id)}">${L.secs.map(s => `<div class="addrow secrow" data-sid="${esc(s.id)}">${edGrip}<input class="stwqin" type="text" maxlength="30" value="${esc(s.name)}" data-secname="${esc(L.id)}|${esc(s.id)}" aria-label="Section name" autocomplete="off"></div>`).join('')}</div>` : ''}` : '')
++ (plain && ns < 20 ? `<form class="addrow" data-secadd="${esc(L.id)}"><input class="stwqin" type="text" id="secAdd" maxlength="30" placeholder="${ns ? 'New section' : 'New section, like Produce'}" aria-label="New section" autocomplete="off"><button class="tdplus" type="submit" aria-label="Add section">${svg('plus',16,2.4)}</button></form>` : '') + (plain ? '</div>' : '')
+      + (!plain && qmCtx.pri ? `<div class="qmsec">${priEditHtml(L)}</div>` : '') + '</div>'
+      + (plain ? '' : item('lpri', 'pencil', qmCtx.pri ? 'Done renaming sections' : 'Rename sections')) + (plain && nd ? item('lclear', 'trash', `Delete done items (${nd})`) : '')
+      + (i > 0 ? item('lleft', 'back', 'Move left') : '') + (i < vis.length - 1 ? item('lright', 'move', 'Move right') : '')
+      + item('ldel', 'trash', qmCtx.del ? 'Tap again to delete this list' : 'Delete list', 'danger'); }
+  else if (qmCtx.kind === 'sec'){ const L = S.todos.lists.find(x => x.id === qmCtx.lid), s = L && (L.secs || []).find(x => x.id === qmCtx.sid); if (!s){ qmCtx = null; qm.hidden = true; return; }   /* secs-v2 */
+    html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
+      + item('secdel', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete section', 'danger'); }
   else if (qmCtx.kind === 'pill'){ const c = pillCard(qmCtx.key); if (!c){ qmCtx = null; qm.hidden = true; return; }   /* pills-v1 */
     html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), c.note ? `<span class="qmnotetxt">${esc(c.note)}</span>` : ''].filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'siren'){ const c = sirenCard(); if (!c){ qmCtx = null; qm.hidden = true; return; }   // her card: title, then what / when / her note between the sheet's dividers (no actions)
@@ -15051,6 +15065,13 @@ function quickAct(act){
     if (act === 'reset'){ if (!c.reset){ c.reset = true; c.del = false; renderQuick(); return; } closeQuick(); resetTimer(tm, true); return; }
     if (act === 'again'){ closeQuick(); resetTimer(tm, false); return; }
     if (act === 'del'){ if (!c.del){ c.del = true; c.reset = false; renderQuick(); return; } closeQuick(); tm.deleted = Date.now(); tm.edited = Date.now(); save(); render(); toast(`Deleted ${tm.name}`); return; } }
+  if (c.kind === 'list'){ const L = S.todos.lists.find(x => x.id === c.lid); if (!L) return closeQuick(); const fire = (k, v) => { const b = document.createElement('button'); b.dataset[k] = v; onClick({target: b}); };   /* listmenu-v1 */
+    if (act === 'lpri'){ c.pri = !c.pri; renderQuick(); return; }
+    if (act === 'lclear'){ fire('clearchecked', L.id); renderQuick(); return; }
+    if (act === 'lleft' || act === 'lright'){ todoList = L.id; fire('todomove', act === 'lleft' ? '-1' : '1'); renderQuick(); return; }
+    if (act === 'ldel'){ if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); todoDelArm = L.id; fire('dellist', L.id); return; } }
+  if (c.kind === 'sec' && act === 'secdel'){ const L = S.todos.lists.find(x => x.id === c.lid); if (!L || !L.secs) return closeQuick(); if (!c.del){ c.del = true; renderQuick(); return; }   /* secs-v2 */
+    closeQuick(); L.secs = L.secs.filter(s => s.id !== c.sid); if (!L.secs.length) delete L.secs; L.items.forEach(it => { if (it.sec === c.sid) delete it.sec; }); save(); render(); toast('Section deleted'); return; }   // its items go back under List
   if (c.kind === 'd'){ const {L, it} = todoFind(c.lid, c.iid); if (!it) return closeQuick();
     if (act === 'edit'){ closeQuick(); openTodoEditor(L.id, it.id); return; }
     if (act === 'copy'){ closeQuick(); openTodoEditor(L.id, it.id, true); return; }
@@ -15908,6 +15929,8 @@ function onClick(e){
   if (el.dataset.qadd){ openQuickAdd(el.dataset.qadd); return; }
   if ('newtimer' in el.dataset){ openTimerEditor(null); return; }
   // the Siren's card: wave her off, or draw for a 50/50 blessing or curse (picked from this week's seed, so it can't be rerolled)
+  if (el.dataset.secmenu){ if (secHeld){ secHeld = false; return; } const [lid, sid] = el.dataset.secmenu.split('|'), L = S.todos.lists.find(x => x.id === lid);   /* secs-v2 */
+    if (!secOk(L, sid)) return; qmCtx = {kind: 'sec', lid, sid, del: false}; renderQuick(); return; }
   if (el.dataset.pill){ if (!pillCard(el.dataset.pill)) return; qmCtx = {kind: 'pill', key: el.dataset.pill}; renderQuick(); return; }   /* pills-v1 */
   if ('sirenpill' in el.dataset){ if (!sirenCard()) return; qmCtx = {kind: 'siren'}; renderQuick(); return; }   // the same half sheet a task opens
   if (el.dataset.siren){ const wk = sirenPending(); if (!wk) return; const now = Date.now(), day = sirenDayOf(wk);
@@ -16066,6 +16089,7 @@ function onClick(e){
   if (el.dataset.pcfg){ const r = S.pomo.run; if (r && !r.idle) return; const [k, dv] = el.dataset.pcfg.split(':'); const lim = {focus:[5,90], short:[1,30], long:[5,60], every:[2,8]}[k]; if (!lim) return;
     S.pomo.cfg[k] = Math.max(lim[0], Math.min(lim[1], S.pomo.cfg[k] + (+dv))); save(); render(); return; }
   if ('testgold' in el.dataset && PREVIEW){ S.testGold.push({ts: Date.now(), g: 2000}); save(); render(); toast('Added 2000 test gold'); return; }
+  if (el.dataset.todolist && tab === 'todo' && curTodoList() && el.dataset.todolist === curTodoList().id){ qmCtx = {kind: 'list', lid: el.dataset.todolist, del: false, pri: false}; renderQuick(); return; }   /* listmenu-v1 */
   if (el.dataset.todolist){ todoList = el.dataset.todolist; todoMenu = false; todoRename = false; todoAdd = null; todoDelArm = null; render(); return; }
   if (el.dataset.todoadd){ todoAdd = todoAdd === el.dataset.todoadd ? null : el.dataset.todoadd; if (todoAdd && todoAdd !== '__list') todoCollapsed.delete(todoAdd); render(); const inp = todoAdd === '__list' ? document.getElementById('newList') : document.querySelector('.tdgroup form input'); if (inp) inp.focus(); return; }
   if (el.dataset.todocol){ const g = el.dataset.todocol; if (todoCollapsed.has(g)) todoCollapsed.delete(g); else todoCollapsed.add(g); render(); return; }
@@ -16466,7 +16490,7 @@ document.addEventListener('submit', e => {
       draft = qaToDraft(text.slice(0, 40)); closeQuickAdd(); document.getElementById('sheetBody').innerHTML = ''; runAction({savetask: ''}); return; }
     if ('addlist' in f.dataset){ const inp = document.getElementById('newList'); const name = (inp.value || '').trim().slice(0,40); if (!name) return; if (S.todos.lists.filter(L => !L.hidden).length >= TODO_LISTS){ toast(`You can have up to ${TODO_LISTS} lists`); return; } const nid = 'l' + Date.now().toString(36); S.todos.lists.push({id:nid, name, items:[], ...(newListKind === 'plain' ? {kind:'plain'} : {})}); todoList = nid; todoAdd = null; newListKind = 'pri'; save(); render(); setTimeout(() => { const a = document.getElementById('add-' + nid); if (a && S.todos.lists.find(x => x.id === nid).kind === 'plain') a.focus(); }, 30); return; }
     if (f.dataset.secadd){ const L = S.todos.lists.find(x => x.id === f.dataset.secadd && x.kind === 'plain'), inp = document.getElementById('secAdd'), name = ((inp && inp.value) || '').trim().slice(0, 30); if (!L || !name) return;   /* secs-v1 */
-      L.secs = L.secs || []; if (L.secs.length >= 20) return; L.secs.push({id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 100), name}); secDelArm = null; save(); render(); const n = document.getElementById('secAdd'); if (n) n.focus(); return; }
+      L.secs = L.secs || []; if (L.secs.length >= 20) return; L.secs.push({id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 100), name}); secDelArm = null; save(); render(); if (qmCtx && qmCtx.kind === 'list') renderQuick(); const n = document.getElementById('secAdd'); if (n) n.focus(); return; }   /* listmenu-v1 */
     if (f.dataset.renamelist){ const L = S.todos.lists.find(x => x.id === f.dataset.renamelist && !x.hidden); const name = (document.getElementById('renameList').value || '').trim().slice(0,40); if (!L || !name) return; L.name = name; todoRename = false; todoMenu = false; save(); render(); return; }
     if (f.dataset.addstep){ const [lid, iid] = f.dataset.addstep.split('|'); const L = S.todos.lists.find(x => x.id === lid); const it = L && L.items.find(x => x.id === iid); if (!it || it.doneOn) return;
       const inp = document.getElementById('step-' + iid); const text = (inp && inp.value || '').trim().slice(0, 60); if (!text) return;
@@ -16561,7 +16585,7 @@ function sdragEnd(){
   if (kind === 'stw' && stwDraft){ stwRead(); stwDraft.steps = sortBy(stwDraft.steps); stwRenderEditor(); return; }   /* stopwatch-v1 */
   if (kind === 'sgl' && sglDraft){ sglRead(); sglDraft.rows = sortBy(sglDraft.rows); sglRenderEditor(); return; }   /* seagull-v1 */
   if (kind === 'tded' && tdraft){ readTodoFields(); tdraft.steps = sortBy(tdraft.steps); renderTodoEditor(); return; }
-  if (kind.startsWith('secs|')){ const L = S.todos.lists.find(x => x.id === kind.slice(5)); if (L && L.secs){ const next = sortBy(L.secs); if (next.some((x, i) => x !== L.secs[i])){ L.secs = next; save(); } } render(); return; }   /* secs-v1 */
+  if (kind.startsWith('secs|')){ const L = S.todos.lists.find(x => x.id === kind.slice(5)); if (L && L.secs){ const next = sortBy(L.secs); if (next.some((x, i) => x !== L.secs[i])){ L.secs = next; save(); } } render(); if (qmCtx && qmCtx.kind === 'list') renderQuick(); return; }   /* listmenu-v1 */   /* secs-v1 */
   if (kind.startsWith('td|')){ const [, lid, iid] = kind.split('|'); const L = S.todos.lists.find(x => x.id === lid); const it = L && L.items.find(x => x.id === iid);
     if (it && it.steps && !it.doneOn && todoEdit){ const next = sortBy(it.steps); if (next.some((x, i) => x !== it.steps[i])){ it.steps = next; save(); } } render(); }
 }
@@ -17636,6 +17660,24 @@ document.addEventListener('change', ev => { const t = ev.target; if (!t || !t.da
   if (t.dataset.secname){ const [lid, sid] = t.dataset.secname.split('|'), L = S.todos.lists.find(x => x.id === lid), s = L && (L.secs || []).find(x => x.id === sid); if (!s) return; const v = t.value.trim().slice(0, 30); if (v && v !== s.name){ s.name = v; save(); } render(); }
   if (t.dataset.priname){ const [lid, g] = t.dataset.priname.split('|'), L = S.todos.lists.find(x => x.id === lid); if (!L || L.kind === 'plain' || !PRI.some(p => p[0] === g)) return;
     const v = t.value.trim().slice(0, 20), pn = {...(L.priNames || {})}; if (v && v !== PRI.find(p => p[0] === g)[1]) pn[g] = v; else delete pn[g]; if (Object.keys(pn).length) L.priNames = pn; else delete L.priNames; save(); render(); } });
+
+/* secs-v2 */  // a section's name in its half menu renames it as you type; press and hold a section's title, then drag, to move the section
+document.addEventListener('input', ev => { if (!ev.target || ev.target.id !== 'secQName' || !qmCtx || qmCtx.kind !== 'sec') return; const L = S.todos.lists.find(x => x.id === qmCtx.lid), s = L && (L.secs || []).find(x => x.id === qmCtx.sid); if (!s) return;
+  const v = ev.target.value.trim().slice(0, 30); if (!v) return; s.name = v; const hd = document.getElementById('secQHead'); if (hd) hd.textContent = v; save(); render(); });
+var secHold = null, secHeld = false;
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.secgroups [data-secmenu]'); if (!b || sdrag || drag || recoveryMode || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+  const row = b.closest('.tdgroup[data-sid]'), list = b.closest('[data-sdlist]'); if (!row || !list) return; secHeld = false; if (secHold) clearTimeout(secHold.t); const pid = ev.pointerId;
+  secHold = {pid, x: ev.clientX, y: ev.clientY, on: false, t: setTimeout(() => { if (!secHold || !row.isConnected) return; secHold.on = true; secHeld = true;
+    list.classList.add('secmoving'); row.classList.add('sdragging'); document.body.classList.add('dragmode'); sdrag = {row, list, pid}; try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};   // while moving, sections show just their titles
+}, true);
+document.addEventListener('pointermove', ev => { const h = secHold; if (!h || h.on || ev.pointerId !== h.pid) return; if (Math.abs(ev.clientX - h.x) + Math.abs(ev.clientY - h.y) > 8){ clearTimeout(h.t); secHold = null; } }, true);
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, ev => { const h = secHold; if (h && ev.pointerId === h.pid){ clearTimeout(h.t); secHold = null; } }, true));
+document.addEventListener('touchmove', ev => { if (secHeld && sdrag && ev.cancelable) ev.preventDefault(); }, {passive: false});
+document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('[data-secmenu]')) ev.preventDefault(); });
+
+/* listmenu-v1 */  // the list's name in its half menu renames it as you type
+document.addEventListener('input', ev => { if (!ev.target || ev.target.id !== 'listQName' || !qmCtx || qmCtx.kind !== 'list') return; const L = S.todos.lists.find(x => x.id === qmCtx.lid); if (!L) return;
+  const v = ev.target.value.trim().slice(0, 40); if (!v) return; L.name = v; const hd = document.getElementById('listQHead'); if (hd) hd.textContent = v; save(); render(); });
 </script>
 </body>
 </html>
