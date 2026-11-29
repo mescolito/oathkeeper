@@ -1258,7 +1258,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'b21bff97f5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '811fcaed4d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -11711,9 +11711,14 @@ const heroAuraK = () => typeof heroAuraKind === 'function' ? heroAuraKind() : ''
 const heroAcc = () => { const a = heroAuraK(); return a === 'bless' ? 'gold' : a === 'curse' ? 'curse' : popId(); };
 const AURA_GLYPHS = {
   bless: [["..###..",".#.#.#.","#..#..#","#######","#..#..#",".#.#.#.","..###.."], ["..#####..",".#.....#.","#...#...#",".#.....#.","..#####.."], ["...#...","..###..",".#.#.#.","#..#..#",".#.#.#.","..###..","...#..."], ["#.....#","##...##","#.#.#.#","#..#..#","#.#.#.#","##...##","#.....#"]],
-  curse: [["..##.##..",".#..#..#.","#...#...#",".#..#..#.","..##.##.."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["#######",".#...#.",".#.#.#.","..#.#..","...#..."], ["...#...","..#.#..",".#...#.","#.....#",".#...#.","..#.#..","...#..."]]   /* aura-v2 */ // a slit-pupil eye and a sinking triangle in place of the two snowflake-like marks
+  curse: [[".#####.","#######","#..#..#","#..#..#","###.###",".#####.",".#.#.#."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["#.....#","##...##",".#####.","##.#.##",".#####.","..#.#..","...#..."]]   /* aura-v2 */ /* aura-v3 */ // a skull, the need rune and a horned demon mask
 };
 const AURA_LOOP = 80;   // ticks (100 ms) for a rune to rise and fade
+/* aura-v3 */  // cursed (owner: the same marks on both sides, never two alike at once): one mark drops every third of a fall, so three are
+// falling at a time, always one skull, one need rune and one demon; the side alternates drop by drop, so each mark falls on both sides in turn,
+// each drop at its own distance out
+function auraDrop(t, j){ const SP = AURA_LOOP / 3, d = Math.floor(t / SP) - j, h = Math.sin(d * 78.233) * 43758.5453;
+  return {p: (t - d * SP) / AURA_LOOP, g: ((d % 3) + 3) % 3, side: ((d % 2) + 2) % 2 ? 1 : -1, dx: 35 + Math.floor((h - Math.floor(h)) * 10)}; }
 /* charge-v1 */  // charge lines (owner: "subtle straight lines moving upward from the circle, like charging up" for the good, shifting downward for the bad):
 // thin 1 px streaks behind the hero, rising off the power circle and speeding up as they climb, or sinking into it; faint. Siren's blessing rises gold
 // and her curse sinks red; otherwise a status effect sinks red and a rune or skill boost rises in the Pop colour (heroChargeKind in d_ui)
@@ -11738,10 +11743,11 @@ function heroAura(g, o, ox, oy){
   const kind = heroAuraK(); if (!kind) return;
   const A = POP_RAMPS[kind === 'bless' ? 'gold' : 'curse'], t = o.motion ? HERO.tick : 0, gl = AURA_GLYPHS[kind];
   g.save();
-  for (let i = 0; i < 4; i++){   // four runes, two each side, rising on staggered clocks
-    const p = ((t / AURA_LOOP) + i / 4) % 1, a = (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1) * 0.55;
-    const G = gl[i % gl.length], w = G[0].length, side = i % 2 ? 1 : -1;
-    const x = Math.round(64 + side * (36 + (i > 1 ? 6 : 0)) + Math.sin(p * Math.PI * 2 + i) * 2 - w / 2) + ox, y = Math.round(kind === 'curse' ? 24 + p * 72 : 96 - p * 72) + oy;   /* aura-v2 */ // cursed runes sink
+  const NR = kind === 'curse' ? 3 : 4;   /* aura-v3 */
+  for (let i = 0; i < NR; i++){   // four runes, two each side, rising on staggered clocks (cursed: three falling, see auraDrop)
+    const cr = kind === 'curse' ? auraDrop(t, i) : null, p = cr ? cr.p : ((t / AURA_LOOP) + i / 4) % 1, a = (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1) * 0.55;
+    const G = gl[cr ? cr.g : i % gl.length], w = G[0].length, side = cr ? cr.side : i % 2 ? 1 : -1;
+    const x = Math.round(64 + side * (cr ? cr.dx : 36 + (i > 1 ? 6 : 0)) + Math.sin(p * Math.PI * 2 + i) * 2 - w / 2) + ox, y = Math.round(kind === 'curse' ? 24 + p * 72 : 96 - p * 72) + oy;   /* aura-v2 */ // cursed runes sink
     g.globalAlpha = a; g.fillStyle = A[2];
     G.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === '#') g.fillRect(x + rx, y + ry, 1, 1); });
     g.globalAlpha = a * 0.6; g.fillStyle = A[3]; g.fillRect(x + (w >> 1), y + (G.length >> 1), 1, 1);
