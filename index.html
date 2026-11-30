@@ -599,6 +599,12 @@ body.sleepmode .pkcard{background:rgba(38,41,66,.96);box-shadow:0 14px 44px rgba
 /* the ring shrinks on shorter screens so the whole timer, its controls and the settings button fit on one screen */
 .ringwrap{position:relative;width:clamp(130px, calc(100vh - 530px), min(76vw, 300px));width:clamp(130px, calc(100dvh - 530px), min(76vw, 300px));aspect-ratio:1;margin:6px 0 2px}
 .ringwrap.haschest{width:clamp(120px, calc(100vh - 580px), min(76vw, 300px));width:clamp(120px, calc(100dvh - 580px), min(76vw, 300px))}
+/* ffull-v1 */ /* Focus fills the screen: the ring grows with the window (taller and wider than a phone too), the time with it, and with the settings
+   closed the timer sits in the middle of the space between the header and the bottom bar */
+.pfocus{--rw:clamp(130px, min(calc(100dvh - 534px), calc((100dvh - 405px) / 1.4), calc(100vw - 40px)), 560px)}
+.pfocus .ringwrap{width:var(--rw)}.pfocus .ringwrap.haschest{width:clamp(120px, calc(var(--rw) - 50px), 560px)}
+.pfocus .ptime{font-size:clamp(66px, calc(66px + (var(--rw) - 330px) * .4), 112px)}
+.pfocus.pfull{min-height:calc(100dvh - 204px - env(safe-area-inset-bottom));justify-content:center;box-sizing:border-box}
 .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .rtrack{fill:none;stroke:#5a5566;stroke-width:14}
 .rbar{fill:none;stroke:#a18aff;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .9s linear}
@@ -1265,7 +1271,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'b85ff32fae';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '4a96b8bfbe';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1832,8 +1838,8 @@ const isDrop = id => !!((ITEM[id] && (ITEM[id].boss || ITEM[id].legendary)) || (
 /* Focus sessions: each finished focus block of POMO_MIN+ minutes rolls for a legendary drop (up to POMO_ROLLS a day). */
 const POMO_MIN = 20, POMO_ROLLS = 12, LEG_GEAR_ODDS = 20000, LEG_PET_ODDS = 100000;
 /* restchest-v1 */ // from Dec 1, a finished Breath or Seagull session, or a saved Stopwatch timer of 5+ minutes run to its end, earns a Focus
-// Chest like a 20+ min Focus block, sharing the 12-a-day limit. They're kept in restLog ({ts, k, mins}); none count before REST_FROM.
-const REST_KINDS = ['breath', 'seagull', 'timer'], REST_FROM = '2026-12-01', REST_TIMER_MIN = 5;
+// Chest like a 20+ min Focus block, sharing the 12-a-day limit. They're kept in restLog ({ts, k, mins}); none count before REST_FROM (Sean: from Nov 30).
+const REST_KINDS = ['breath', 'seagull', 'timer'], REST_FROM = '2026-11-30', REST_TIMER_MIN = 5;
 const restTs = () => new Date(REST_FROM + 'T00:00:00').getTime();
 const chestSessions = () => [...S.pomoLog.filter(p => p.mins >= POMO_MIN), ...(S.restLog || []).filter(x => x.ts >= restTs() && (x.k !== 'timer' || x.mins >= REST_TIMER_MIN))].sort((a, b) => a.ts - b.ts);
 const chestsOnDay = d => Math.min(POMO_ROLLS, chestSessions().filter(p => todayKeyAt(p.ts) === d && p.ts <= Date.now()).length);
@@ -14029,7 +14035,7 @@ function renderFocus(){
   const step = (key, label2, lo, hi, d) => `<div class="pstep"><span>${label2}</span><span class="row" style="gap:6px"><button class="pbtn-sq" data-pcfg="${key}:-${d}" ${running || c[key] <= lo ? 'disabled' : ''} aria-label="Less ${label2}">−</button><b>${c[key]}${key === 'every' ? '' : ' min'}</b><button class="pbtn-sq" data-pcfg="${key}:${d}" ${running || c[key] >= hi ? 'disabled' : ''} aria-label="More ${label2}">+</button></span></div>`;
   const coll = [...LEGENDARY_GEAR, LEGENDARY_PET].map(id => { const it = ITEM[id] || {...GEAR_BY[id], gear:true}, have = D.drops.has(id);
     return `<div class="legslot ${have ? 'have' : ''}">${have ? itemArt(it, true) : '<span class="legq">?</span>'}<span>${have ? esc(it.name) : id === LEGENDARY_PET ? (heroOn() ? 'Legendary look' : 'Legendary pet') : SLOTS[it.slot] || 'Helmet'}</span></div>`; }).join('');
-  return `${musicMenuHtml()}<section class="space" aria-label="Focus timer">
+  return `${musicMenuHtml()}<section class="space pfocus ${clOpen.has('pomoset') ? '' : 'pfull'}" aria-label="Focus timer">
     <h2 class="ptitle">${title}</h2>
     <div class="psub">${sub}</div>
     <div class="ringwrap ${D.pomo.chests.length ? 'haschest' : ''}"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="rtrack"/><circle id="pRing" cx="50" cy="50" r="${R}" class="rbar st-${pomoState()} ${running ? '' : 'idle'}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${(circ * (1 - frac)).toFixed(2)}"/></svg>
