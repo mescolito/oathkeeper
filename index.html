@@ -1265,7 +1265,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '5607be1a95';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b85ff32fae';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1831,6 +1831,12 @@ const seasonEnd = (it, d) => { const [, b] = it.season; let y = +d.slice(0,4); i
 const isDrop = id => !!((ITEM[id] && (ITEM[id].boss || ITEM[id].legendary)) || (GEAR_BY[id] && (GEAR_BY[id].boss || GEAR_BY[id].legendary)));
 /* Focus sessions: each finished focus block of POMO_MIN+ minutes rolls for a legendary drop (up to POMO_ROLLS a day). */
 const POMO_MIN = 20, POMO_ROLLS = 12, LEG_GEAR_ODDS = 20000, LEG_PET_ODDS = 100000;
+/* restchest-v1 */ // from Dec 1, a finished Breath or Seagull session, or a saved Stopwatch timer of 5+ minutes run to its end, earns a Focus
+// Chest like a 20+ min Focus block, sharing the 12-a-day limit. They're kept in restLog ({ts, k, mins}); none count before REST_FROM.
+const REST_KINDS = ['breath', 'seagull', 'timer'], REST_FROM = '2026-12-01', REST_TIMER_MIN = 5;
+const restTs = () => new Date(REST_FROM + 'T00:00:00').getTime();
+const chestSessions = () => [...S.pomoLog.filter(p => p.mins >= POMO_MIN), ...(S.restLog || []).filter(x => x.ts >= restTs() && (x.k !== 'timer' || x.mins >= REST_TIMER_MIN))].sort((a, b) => a.ts - b.ts);
+const chestsOnDay = d => Math.min(POMO_ROLLS, chestSessions().filter(p => todayKeyAt(p.ts) === d && p.ts <= Date.now()).length);
 const LEGENDARY_GEAR = ['tidebreaker','aegis','leviathan','starcrown'], LEGENDARY_PET = 'cosmic';
 /* The Rune Altar: after you beat a boss early, until the next boss arrives, tasks and to-dos stop paying XP, gold and MP
    and give a Keystone instead (KEY_CAP a day). Each Keystone buys one meditation at the altar: 1 in 2,000 for a legendary
@@ -1865,8 +1871,8 @@ const u32 = key => hash(key) / 4294967296;
 function pomoDrops(){
   // anything already won stays won, and the session that won it doesn't roll again
   const L = S.legends || {}, keptTs = new Set(Object.values(L)), got = Object.keys(L), perDay = Object.create(null), rolls = [], chests = [];
-  for (const p of [...S.pomoLog].sort((a,b) => a.ts - b.ts)){
-    if (p.mins < POMO_MIN || p.ts > Date.now()) continue;
+  for (const p of chestSessions()){   // restchest-v1: Focus blocks, and from Dec 1 Breath, Seagull and saved timers
+    if (p.ts > Date.now()) continue;
     const d = todayKeyAt(p.ts); perDay[d] = (perDay[d] || 0) + 1; if (perDay[d] > POMO_ROLLS) continue;
     // from chestFrom on, each session drops a Focus Chest instead, and its roll happens when you open it
     if (S.chestFrom && p.ts >= S.chestFrom && !(S.fchests || {})[p.ts]){ chests.push(p.ts); continue; }
@@ -2238,6 +2244,7 @@ function sanitize(s, created){
   if ('seagull' in s) out.seagull = cleanSeagull(obj(s.seagull) ? s.seagull : {});   /* seagull-v1 */ // the Seagull trainer (absent until used)
   if ('stopwatch' in s) out.stopwatch = cleanStopwatch(obj(s.stopwatch) ? s.stopwatch : {});   /* stopwatch-v1 */ // saved multi-step timers (absent until one is saved)
   if ('breath' in s) out.breath = cleanBreath(obj(s.breath) ? s.breath : {});   // Breathe: settings and finished sessions (absent until it is used)
+  out.restLog = (Array.isArray(s.restLog) ? s.restLog : []).filter(x => obj(x) && REST_KINDS.includes(x.k)).map(x => ({ts: num(x.ts, 0), k: x.k, mins: int(x.mins, 0, 999, 0)})).filter(x => x.ts > 0);   /* restchest-v1 */
   out.pomoLog = (Array.isArray(s.pomoLog) ? s.pomoLog : []).filter(x => obj(x)).map(x => ({ts: num(x.ts, 0), mins: int(x.mins, 1, 90, 25)})).filter(x => x.ts > 0);
   out.testGold = PREVIEW && Array.isArray(s.testGold) ? s.testGold.filter(x => obj(x)).map(x => ({ts: num(x.ts, 0), g: int(x.g, 0, 100000, 0)})) : [];
   // which checklist steps are ticked, per day and task
@@ -3145,7 +3152,7 @@ function mergeSaves(a, b){
   if (o.gearRev && (!out.gearRev || o.gearRev < out.gearRev)) out.gearRev = o.gearRev;
   if (o.handRev && (!out.handRev || o.handRev < out.handRev)) out.handRev = o.handRev;   // katar2h-v1
   if (o.balRev && (!out.balRev || o.balRev < out.balRev)) out.balRev = o.balRev;
-  for (const k of ['potions','runeBuys','bag','buys','skillLog','gearLog','pomoLog','sells','inn','testGold','runs']){
+  for (const k of ['potions','runeBuys','bag','buys','skillLog','gearLog','pomoLog','restLog','sells','inn','testGold','runs']){
     if (!Array.isArray(o[k])) continue; if (!Array.isArray(out[k])) out[k] = [];
     const seen = new Set(out[k].map(x => JSON.stringify(x)));
     for (const x of o[k]){ const j = JSON.stringify(x); if (!seen.has(j)){ seen.add(j); out[k].push(x); } }
@@ -14046,7 +14053,7 @@ function renderFocus(){
     <p class="phow">Vibration is Android only.</p>
     ${running ? '<p class="phow">Stop the timer to change these.</p>' : ''}
     <h3>Legendary drops</h3>
-    <p class="phow">Gear 1 in ${LEG_GEAR_ODDS.toLocaleString()} · ${heroOn() ? 'look' : 'pet'} 1 in ${LEG_PET_ODDS.toLocaleString()} per ${POMO_MIN}+ min block.</p>
+    <p class="phow">Gear 1 in ${LEG_GEAR_ODDS.toLocaleString()} · ${heroOn() ? 'look' : 'pet'} 1 in ${LEG_PET_ODDS.toLocaleString()} per Focus Chest. Chests: Focus ${POMO_MIN}+ min, Breath, Seagull, saved timers ${REST_TIMER_MIN}+ min; ${POMO_ROLLS} a day.</p>
     <div class="leggrid">${coll}</div>
   </section>`}`;
 }
@@ -15278,13 +15285,15 @@ function stwGo(next){
   if (stwBusy() || sglBusy()) return stwAsk(next);   // seagull-v1: one timer at a time, Seagull too
   if (next.up){ stwUp = {base: 0, anchor: Date.now(), laps: []}; render(); return; }
   const t = next.timer, {plan, total} = stwPlan(t);
-  stwRun = {id: next.quick ? null : t.id, quick: !!next.quick, name: t.name || 'Quick timer', icon: t.icon, n: t.steps.length, plan, total, cfg: {speak: !!t.speak, chime: t.chime !== false, wait: !!t.wait}, base: 0, anchor: Date.now(), seg: 0, waiting: false, backAt: 0};
+  stwRun = {id: next.quick ? null : t.id, quick: !!next.quick, started: Date.now(), name: t.name || 'Quick timer', icon: t.icon, n: t.steps.length, plan, total, cfg: {speak: !!t.speak, chime: t.chime !== false, wait: !!t.wait}, base: 0, anchor: Date.now(), seg: 0, waiting: false, backAt: 0};
   if (!PAGE_TABS.includes(tab)) prevTab = tab; tab = 'stopwatch'; closeQuick(); render(); window.scrollTo(0, 0);
   stwChime('start'); stwSay(plan[0].name); stwAwake(true);
 }
 function stwStop(done){
   const r = stwRun; stwRun = null; stwAwake(false); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
-  if (done && r){ const keep = r.cfg; stwRun = {cfg: keep}; stwChime('done'); stwSay('Done'); stwRun = null; toast(`${r.name} done`); }
+  if (done && r){ const keep = r.cfg; stwRun = {cfg: keep}; stwChime('done'); stwSay('Done'); stwRun = null;
+    const mins = r.total / 60000, chest = !r.quick && r.id && mins >= REST_TIMER_MIN && Date.now() - (r.started || Date.now()) >= r.total * 0.8 && restEarn('timer', Math.round(mins));   // restchest-v1: saved timers of 5+ min, run through
+    if (chest) save(); toast(`${r.name} done${chest ? '. You earned a Focus Chest.' : ''}`); }
   render();
 }
 function stwSeek(i, say){ const r = stwRun; if (!r) return; if (i >= r.plan.length) return stwStop(true);
@@ -15618,7 +15627,9 @@ function sglStop(done){
   const r = sglRun; if (!r) return; const now = Date.now(), secs = Math.round(Math.min(sglEl(r, now), r.total) / 1000); sglHalt();
   if (done || secs >= 5){ const before = sglLv(), sg = sglEnsure();
     sg.sessions.push({id: 'q' + now.toString(36) + Math.floor(Math.random() * 1296).toString(36), day: todayKeyAt(now), ts: now, what: r.id, secs, done: !!done});
-    if (sg.sessions.length > SGL_SESS) sg.sessions = sg.sessions.slice(-SGL_SESS); save();
+    if (sg.sessions.length > SGL_SESS) sg.sessions = sg.sessions.slice(-SGL_SESS);
+    const chest = done && now - r.started >= r.total * 0.8 && restEarn('seagull', Math.round(secs / 60));   // restchest-v1: run through, not skipped through
+    save(); if (chest) toast('You earned a Focus Chest.');
     if (done){ sglCue('done'); sglDone = {name: r.name, secs, before, after: sglLv()}; } }
   render();
 }
@@ -17582,15 +17593,16 @@ function breathCmd(cmd){
 function breathPause(){ const r = breathRun; if (!r || r.pauseAt) return; r.pauseAt = Date.now(); breathHush(0.12, true); breathSleepAudio(); breathAwake(false); breathRefresh(); }
 function breathEnd(){ breathRun = null; breathChrome = false; clearTimeout(breathShow.t); breathHush(0.3, true); breathScape('off', 1.2); breathAwake(false);
   setTimeout(() => { if (!breathRun && !qmCtx) breathSleepAudio(); }, 3200); if (qmCtx && qmCtx.kind === 'breath') closeQuick(); }
+/* restchest-v1 */ function restEarn(k, mins){ const now = Date.now(); if (!Array.isArray(S.restLog)) S.restLog = [];
+  S.restLog.push({ts: now, k, mins}); return now >= restTs() && (k !== 'timer' || mins >= REST_TIMER_MIN) && chestSessions().filter(p => todayKeyAt(p.ts) === todayKeyAt(now) && p.ts <= now).length <= POMO_ROLLS; }
 function breathFinish(){
   const r = breathRun; if (!r) return;
   if (breathCfg().tone !== 'off') breathBell();
   breathEnd(); breathBuzz('end');
   if (!obj(S.breath)) S.breath = {cfg: {}, log: {}, total: 0}; if (!obj(S.breath.log)) S.breath.log = {};
   const d = todayKey(); S.breath.log[d] = (S.breath.log[d] || 0) + 1; S.breath.total = (S.breath.total || 0) + 1;
-  // REWARD HOOK (mock: nothing is granted). A finished session could pay out here: gold, XP, MP or HP, once a day or per
-  // session. That is an economy decision for the owner, so it is left empty. `r.ex`, `r.breaths` and `r.total` (ms) are at hand.
-  save();
+  const chest = restEarn('breath', Math.round((r.total || 0) / 60000));   // restchest-v1: a Focus Chest, like a Focus block
+  save(); if (chest) setTimeout(() => toast('You earned a Focus Chest.'), tab === 'breathe' ? 0 : 2600);
   breathDone = {ex: r.ex, breaths: r.breaths}; breathView = 'done';
   if (tab === 'breathe') render(); else { renderHeader(); toast(`Breathing done · ${r.breaths} breath${r.breaths === 1 ? '' : 's'}`); }
 }
