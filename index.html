@@ -1265,7 +1265,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '40f74b2c78';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '80eb657ab5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -5006,6 +5006,20 @@ const SHADEHD_ART = {
 const SHADEHD_N = {pot_hp: 64, pot_mp: 64, pot_anti: 64, pot_remedy: 64, pot_elixir: 64, pot_agi: 64, keystone: 64, fchest: 64, fchest_open: 64, altar: 64, altar_open: 64, altar_rune: 64, altar_rune_lit: 64, weather: 48};
 const ICONHD_N = 64, iconHdId = id => ICONHD_ART[id] ? id : (typeof GEAR_BY !== 'undefined' && GEAR_BY[id] && GEAR_BY[id].pair && ICONHD_ART[GEAR_BY[id].pair]) ? GEAR_BY[id].pair : '';
 const iconHdIx = {}, iconHdCv = {};
+/* seasonmark-v1 */ // seasonal items carry a corner badge like the element marks (owner's pick A, one mark per season): Fall leaf, October moon,
+// December holly, Winter snowflake (white), Spring blossom (Pop), Summer sun; the same dark disc in the top-right corner, existing colours only
+const SEASON_MARK = {Fall: ["...O...", ".O.O.O.", ".OOOOO.", "OOYOOOO", ".OOOOO.", "...R...", "...R..."], October: ["..PLL..", ".PL....", "PL.....", "PL.....", "PL.....", ".PL....", "..PLL.."],
+  December: ["G.....G", "GG...GG", ".GGRGG.", ".GRRRG.", "..GRG..", "...G...", "......."], Winter: ["...W...", ".W.W.W.", "..WWW..", "WWWWWWW", "..WWW..", ".W.W.W.", "...W..."],
+  Spring: ["...K...", "..KKK..", "KKKYKKK", ".KYYYK.", ".KKYKK.", ".KK.KK.", "......."], Summer: ["A..A..A", ".AAAAA.", ".AYYYA.", "AAYYYAA", ".AYYYA.", ".AAAAA.", "A..A..A"]};
+const SEASON_COL = {O: '#e08a24', R: '#cf3f3a', Y: '#ffc76c', L: '#cfa8ff', P: '#9160dc', G: '#3fae4c', W: '#fdf7e6', A: '#d9a948'};
+function seasonMark(g, id, A){
+  const it = typeof ITEM !== 'undefined' && ITEM[id], rows = it && it.season && SEASON_MARK[it.when]; if (!rows) return;
+  const cx = 57.5, cy = 6.5;
+  for (let y = 0; y < 14; y++) for (let x = 50; x < 64; x++){ const d = Math.hypot(x + .5 - cx, y + .5 - cy), ds = Math.hypot(x - .5 - cx, y - .5 - cy);
+    if (d <= 5.2){ g.fillStyle = d > 4.2 ? ((x + .5 - cx) + (y + .5 - cy) < 0 ? '#645e56' : '#433e39') : '#131211'; g.fillRect(x, y, 1, 1); }
+    else if (ds <= 5.2){ g.fillStyle = '#0b0a0a'; g.fillRect(x, y, 1, 1); } }
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; g.fillStyle = ch === 'K' ? A[2] : SEASON_COL[ch]; g.fillRect(54 + i, 3 + j, 1, 1); }));
+}
 function iconHd(id){
   const gid = iconHdId(id); if (!gid) return null;
   const pop = popId(), key = gid + '|' + pop; if (iconHdCv[key]) return iconHdCv[key];
@@ -5014,6 +5028,7 @@ function iconHd(id){
   const n = Math.round(Math.sqrt(ix.length)), cv = document.createElement('canvas'), A = POP_RAMPS[pop] || POP_RAMPS.blush; cv.width = n; cv.height = n; const g = cv.getContext('2d');
   if (ix.pal) iconfPaint(g, ix, n, A); else for (let i = 0; i < ix.length; i++){ const v = ix[i]; if (!v) continue; g.fillStyle = v <= 12 ? GEAR_ICON_FIX[v - 1] : v <= 17 ? A[v - 13] : GEAR_ICON_GOLD[v - 18]; g.fillRect(i % n, (i / n) | 0, 1, 1); }
   heroFxIcon(g, gid, A);   // elements-v1: the element hint
+  seasonMark(g, gid, A);   // seasonmark-v1
   return iconHdCv[key] = cv;
 }
 // a gear icon on the near-black plate, whole pixels only, centred (any canvas size); the 64x64 art on canvases of 64 px and up (icons3-hd-v1)
