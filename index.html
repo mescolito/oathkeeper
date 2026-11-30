@@ -1265,7 +1265,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '80eb657ab5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'cd8e69bf18';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1488,7 +1488,7 @@ const BAL_REV = {
 };
 for (const [id, fx] of Object.entries(BAL_REV)){ const it = GEAR_BY[id]; it.fxPre = it.fx; it.fx = fx; }
 // which numbers a piece of gear had at a given moment
-const fxPick = (it, ts) => it.fxHand && S.handRev && ts != null && ts >= S.handRev ? it.fxHand : it.fxOld && (!S.gearRev || ts == null || ts < S.gearRev) ? it.fxOld : it.fxPre && (!S.balRev || ts == null || ts < S.balRev) ? it.fxPre : it.fx;
+const fxPick = (it, ts) => it.fxBal && ts != null && ts >= balTs() ? it.fxBal : it.fxHand && S.handRev && ts != null && ts >= S.handRev ? it.fxHand : it.fxOld && (!S.gearRev || ts == null || ts < S.gearRev) ? it.fxOld : it.fxPre && (!S.balRev || ts == null || ts < S.balRev) ? it.fxPre : it.fx;
 // fewer knives: rogue weapons become katars and claws; the off-hand blades get distinct shapes
 const GEAR_RENAME = {stick:"Road-Worn Shortsword", potlid:"Road Buckler", journal:"Wayfarer’s Ledger", hoodie:"Road-Worn Tunic", driftsword:"Sellsword’s Blade", mace:"Bonebreaker Mace", wraps:"Sellsword’s Hand Wraps", jerkin:"Sellsword’s Jerkin", cleaver:"Titan Cleaver", warhammer:"Graveblade Warhammer", bracer:"Graveblade Spiked Bracer", plate:"Graveblade Harness", stormsplit:"Stormsplitter", maul:"Wyrmscar Maul", warbuckler:"Wyrmscar Buckler", dragonplate:"Wyrmscar Plate", trident:"Vigil Trident", shield:"Vigil Roundtop", buckler:"Palisade Buckler", vest:"Vigil Tunic", guards:"Palisade Brigandine", flail:"Penitent’s Flail", reefwall:"Penitent Kite", coralmail:"Penitent’s Hauberk", turtle:"Shellback Lamellar", halberd:"Reliquary Halberd", bastion:"Reliquary Pavise", mirror:"Truthglass Shield", abyssplate:"Reliquary Mail", whip:"Thornlash", dirk:"Cutpurse Dirk", hook:"Cutpurse Karambit", wetsuit:"Cutpurse Shroud", kris:"Nightswift Katar", grapple:"Nightswift Hookclaws", shiv:"Nightswift Claw", kelpcloak:"Nightswift Leathers", moonfang:"Moonfang Katar", stiletto:"Gloamstalker Stiletto", phantom:"Gloamstalker Garb", silkwraps:"Whisperbound Wraps", wand:"Hexbinder’s Crook", broom:"Hexbinder’s Censer", tome:"Hexbinder’s Tome", robe:"Hexbinder’s Mantle", staff:"Runescribe’s Staff", conch:"Echoing Horn", orb:"Orb of Stillness", tiderobe:"Runescribe’s Coat", maelstrom:"Nightglass Stave", deeprod:"Nightglass Battlestaff", grimoire:"Nightglass Grimoire", starrobe:"Nightglass Vestments", sunderblade:"Cinderwrought Sunderblade", quakeaxe:"Quake Axe", warbanner:"Cinderwrought War Banner", magmaplate:"Cinderwrought Warplate", worldsplit:"Worldsplitter", tidebane:"Tidebane", oathshield:"Ruinmarch Targe", titanplate:"Ruinmarch Warplate", ironwave:"Sepulchre Glaive", cliffwall:"Sepulchre Shrineshield", lighthouse:"Sepulchre Lantern", reefplate:"Sepulchre Bulwark", abyssglaive:"Abyss Glaive", worldwall:"Worldwall", oathplate:"Oathkeeper’s Aegis", mountainmail:"Stoneheart Mail", stormfangs:"Tempest Claws", chainwhip:"Tempest Chain-Sickle", smokepouch:"Tempest Chakram", stormcloak:"Tempest Runner’s Cloak", voidfangs:"Void Katar", tideknife:"Ghostsilk Sickle", ghostsilk:"Ghostsilk Shroud", mirage:"Mirage Bindings", stormstaff:"Umbral Sceptre-Staff", starchart:"Umbral Star Chart", hourglass:"Moon Hourglass", aurorarobe:"Umbral Canon", tidesong:"Tidesong Staff", eclipsewand:"Eclipse Staff", codex:"Eclipse Codex", cosmosrobe:"Eclipse Regalia", tidebreaker:"Tidebreaker", aegis:"The Aegis", leviathan:"Leviathan’s Hide", anchor:"Stillwater Chainplate", fang:"Undertow Fang", cloak:"Fogwalker Cloak"};   // gear-icons-v1: every gear item named after its new design (display names only; ids, stats, prices and history unchanged)
 for (const [id, nm] of Object.entries(GEAR_RENAME)) GEAR_BY[id].name = nm;
@@ -1506,6 +1506,18 @@ for (const id of PAIRABLE){ const w = GEAR_BY[id]; const c = {...w, id: id + '_2
 const dblFx = fx => { const o = {}; for (const [k, v] of Object.entries(fx || {})) o[k] = typeof v === 'number' ? v * 2 : v && typeof v === 'object' ? dblFx(v) : v; return o; };
 for (const id of PAIRABLE){ const w = GEAR_BY[id]; w.hands = 2; w.priceOld = w.price; w.price = w.price * 2; w.fxHand = dblFx(w.fx); GEAR_BY[id + '_2'].retired = true; }
 for (const it of GEAR) if (it.dual) it.dual = false;
+/* bal3-v1 */ // the Dec 1 balance (a designer's proposal plus an independent judge's five fixes; Sean approved): new item numbers count from
+// the first moment of Dec 1 (fxPick by time), so every earlier day keeps what it had; new prices apply from Dec 1, every buy is logged with the
+// gold paid and unlogged older buys count at the old price; Mana Potions give 20 MP and one Mana Potion or Elixir a day; boss HP grows for
+// fights that start on Dec 1 or later; Master of None loses its MP tax and gets +10% damage; Rogue perks need a Rogue item in a hand; crit
+// damage tops out at x2; "+N damage per task" counts in combat.
+const BAL_FROM = '2026-12-01', BAL = {"fx":{"flail":{"st":{"STA":4,"ARM":2},"pct":{"STA":0.65},"all":0.15},"halberd":{"st":{"STA":7,"ARM":3},"pct":{"STA":0.75},"all":0.15},"whip":{"st":{"MOB":2},"pct":{"MOB":0.4},"crit":0.05,"all":0.05},"dirk":{"st":{"MOB":2},"crit":0.08,"all":0.05},"hook":{"st":{"MOB":1},"dodge":0.03,"crit":0.03,"all":0.05},"kris":{"st":{"MOB":8,"MGT":4},"crit":0.24,"all":0.4},"grapple":{"st":{"MOB":5},"pct":{"MOB":0.4},"all":0.2},"shiv":{"st":{"MOB":3},"crit":0.09,"all":0.2},"moonfang":{"st":{"MOB":14,"MGT":6},"crit":0.36,"all":0.4},"stiletto":{"st":{"MOB":5},"crit":0.15,"all":0.2},"wand":{"st":{"HRT":3},"spell":0.06,"mpTask":1},"tome":{"st":{"HRT":2},"spell":0.08},"robe":{"st":{"HRT":3,"ARM":1},"mpTask":1},"staff":{"st":{"HRT":5},"spell":0.14,"mpTask":2},"conch":{"st":{"HRT":4},"spell":0.1},"tiderobe":{"st":{"HRT":5,"ARM":2},"mpTask":2},"maelstrom":{"st":{"HRT":8},"spell":0.18,"mpTask":2},"deeprod":{"st":{"HRT":6,"MGT":3},"pct":{"HRT":0.4},"spell":0.1},"grimoire":{"st":{"HRT":6},"spell":0.12},"starrobe":{"st":{"HRT":8,"ARM":3},"mpTask":2},"ironwave":{"st":{"STA":10,"ARM":5},"pct":{"STA":0.85},"all":0.15},"abyssglaive":{"st":{"STA":14,"ARM":7},"pct":{"STA":0.95},"all":0.15},"stormfangs":{"st":{"MOB":22,"MGT":10},"crit":0.48,"all":0.4},"chainwhip":{"st":{"MOB":12},"pct":{"MOB":0.6},"dodge":0.04,"all":0.05},"smokepouch":{"st":{"MOB":6},"dodge":0.08,"crit":0.08,"all":0.05},"voidfangs":{"st":{"MOB":30,"MGT":14},"crit":0.6,"all":0.4},"tideknife":{"st":{"MOB":9},"crit":0.21,"antiheal":0.25},"stormstaff":{"st":{"HRT":10},"spell":0.2,"mpTask":3},"starchart":{"st":{"HRT":8},"spell":0.14},"hourglass":{"st":{"HRT":6},"mpMax":30,"mpTask":2},"aurorarobe":{"st":{"HRT":11,"ARM":4},"mpTask":2},"tidesong":{"st":{"HRT":15},"spell":0.24,"mpTask":3},"eclipsewand":{"st":{"HRT":13,"MGT":5},"spell":0.16,"pct":{"HRT":0.5},"antiheal":0.3},"codex":{"st":{"HRT":11},"spell":0.16},"cosmosrobe":{"st":{"HRT":15,"ARM":6},"mpTask":3,"mpMax":20},"wizard":{"st":{"HRT":3},"spell":0.06},"gullmask":{"st":{"MOB":3},"crit":0.05},"circlet":{"st":{"HRT":4},"spell":0.06},"nighthood":{"st":{"MOB":5},"crit":0.08},"archcrown":{"st":{"HRT":6},"spell":0.08},"shadowcowl":{"st":{"MOB":7},"crit":0.12},"oraclehood":{"st":{"HRT":8},"spell":0.1},"phantommask":{"st":{"MOB":10},"crit":0.15},"astralcrown":{"st":{"HRT":10},"spell":0.1},"witch":{"st":{"HRT":2},"spell":0.04},"trident":{"st":{"STA":2},"pct":{"STA":0.4},"all":0.1}},"price":{"driftsword":200,"mace":350,"cleaver":1000,"warhammer":1050,"stormsplit":3000,"maul":2850,"sunderblade":5100,"quakeaxe":4950,"worldsplit":10500,"tidebane":10200}};
+let BAL_TS = null; const balTs = () => BAL_TS != null ? BAL_TS : (BAL_TS = parseKey(BAL_FROM).getTime() + rolloverMs());
+for (const [id, f] of Object.entries(BAL.fx)){ const it = GEAR_BY[id]; if (it) it.fxBal = f; }
+function balPrices(){ const on = todayKey() >= BAL_FROM; BAL_TS = null;
+  for (const [id, f] of Object.entries(BAL.fx)) if (ITEM[id] && !ITEM[id].fxBal) ITEM[id].fxBal = f;   // hats are defined further down
+  for (const [id, p] of Object.entries(BAL.price)){ const it = GEAR_BY[id]; if (!it) continue; if (it.priceOld == null) it.priceOld = it.price; it.price = on ? p : it.priceOld; }
+  const pm = POTION_BY.pot_mp; if (pm) pm.text = on ? 'Restores 20 MP. One Mana Potion or Elixir a day' : 'Restores 50% of your max MP'; }
 // what the off hand can hold with this main-hand weapon equipped ('' when it can)
 const offhandBlock = (weaponId, offId) => { const w = GEAR_BY[weaponId], o = GEAR_BY[offId]; if (!w || !o) return '';
   if (w.hands === 2) return `${w.name} takes both hands`;
@@ -1556,7 +1568,7 @@ function fxText(f){
   if (f.antiheal >= 1) p.push('Boss can’t heal'); else if (f.antiheal) p.push(`Boss heals ${Math.round(f.antiheal*100)}% less`);
   return p.join(' · ');
 }
-function gearText(it){ return fxText(it.fxHand || it.fx); }   // katar2h-v1: a katar lists both blades
+function gearText(it){ return fxText(fxPick(it, Date.now())); }   // bal3-v1: what it gives now   // katar2h-v1: a katar lists both blades
 function runeName(r){ return SK.includes(r.id.slice(5)) ? `Rune of ${STATS[r.id.slice(5)].name}` : r.name; }
 function runeText(r){ return `${fxText(r.fx)} for ${r.days} days`; }
 /* Skills spend from one shared MP pool. Tasks refill it; stronger skills cost more. */
@@ -2425,12 +2437,22 @@ function addFx(fx, f){
   for (const k in (f.sxp||{})) fx.sxp[k] = (fx.sxp[k]||0) + f.sxp[k];
   for (const k in (f.st||{})) fx.st[k] = (fx.st[k]||0) + f.st[k];
 }
+// bal3-v1: from Dec 1 a legendary's stat points grow with your level, x(1 + (level - 1)/30) up to x4 (judge: stat points only)
+let LEG_LVL_FN = null;
+function legScaled(it, f, ts){
+  if (!it.legendary || ts == null || ts < balTs() || !f.st) return f;
+  const L = LEG_LVL_FN ? LEG_LVL_FN() : 1, m = Math.min(4, 1 + (L - 1) / 30);
+  return {...f, st: Object.fromEntries(Object.entries(f.st).map(([k, v]) => [k, Math.round(v * m)]))}; }
 function fxOf(g, runes, buffs, ts){
   const fx = {flat:0, all:0, pct:{}, sxp:{}, st:{}, gold:0, xp:0, crit:0, def:0, dodge:0, mpMax:0, antiheal:0, spell:0, mpTask:0};
   const lean = {};
-  for (const id of Object.values(g)){ if (id == null) continue; const it = GEAR_BY[id] || LEGACY_RUNES[id] || LRUNE_BY[id] || (ITEM[id] && ITEM[id].kind === 'hat' && ITEM[id]); if (it && it.fx) addFx(fx, fxPick(it, ts)); if (it && it.style && (GEAR_BY[id] || ITEM[id])) lean[it.style] = (lean[it.style] || 0) + 1; }
+  for (const id of Object.values(g)){ if (id == null) continue; const it = GEAR_BY[id] || LEGACY_RUNES[id] || LRUNE_BY[id] || (ITEM[id] && ITEM[id].kind === 'hat' && ITEM[id]); if (it && it.fx) addFx(fx, legScaled(it, fxPick(it, ts), ts)); if (it && it.style && (GEAR_BY[id] || ITEM[id])) lean[it.style] = (lean[it.style] || 0) + 1; }
   // the build lean (2+ pieces of one style, no tie) unlocks the Guardian and Rogue perks, from the balance pass on
   if (S.balRev && ts != null && ts >= S.balRev){ const b = Object.entries(lean).sort((x, y) => y[1] - x[1]); if (b.length && b[0][1] >= 2 && !(b[1] && b[1][1] === b[0][1])) fx.lean = b[0][0]; }
+  if (ts != null && ts >= balTs()){ fx.bal = true;   // bal3-v1
+    fx.rogueHand = [g.weapon, g.offhand].some(id => id && GEAR_BY[id] && GEAR_BY[id].style === 'rogue');
+    const b = Object.entries(lean).filter(([k]) => BRANCH_STYLES.includes(k)).sort((x, y) => y[1] - x[1]);
+    if (b.length === 2 && b[0][1] === 2 && b[1][1] === 2 && Object.keys(lean).length === 2) fx.all += 0.10; }   // Master of None
   for (const r of (runes || [])){ const rr = RUNE_BY[r.id]; if (rr) addFx(fx, rr.fx); }
   for (const u of (buffs || [])) addFx(fx, u.buff);
   return fx;
@@ -2478,8 +2500,8 @@ function combatOf(statLv, level, fx){
     dodge: Math.min(0.5, rawDodge),
     def: Math.min(fx.lean === 'guard' ? 0.7 : 0.6, 0.03*(e.ARM-1) + (fx.def||0)),
     // Rogue build: crit past the cap adds crit damage (+2% per 1% over), dodge past the cap becomes a chance to hit back
-    critX: 1.5 + (fx.lean === 'rogue' ? Math.max(0, rawCrit - 0.5) * 2 : 0),
-    counter: fx.lean === 'rogue' ? Math.min(1, Math.max(0, rawDodge - 0.5) * 2) : 0,
+    critX: Math.min(fx.bal ? 2 : 99, 1.5 + (fx.lean === 'rogue' && (!fx.bal || fx.rogueHand) ? Math.max(0, rawCrit - 0.5) * 2 : 0)),   // bal3-v1
+    counter: fx.lean === 'rogue' && (!fx.bal || fx.rogueHand) ? Math.min(1, Math.max(0, rawDodge - 0.5) * 2) : 0,
     counterDmg: Math.round((10 + 2*e.MOB) * (1 + (fx.all||0)))
   };
 }
@@ -2618,11 +2640,16 @@ function habitInfo(innOn, today){
 const habitFxAt = ts => HAB.tl.filter(h => ts >= h.from && ts < h.to);
 // Boss HP. Fights that start on or after S.bossFrom (the day this balance arrived) use the tougher numbers: about double, and growing
 // faster with level, so a good pace takes about 8 days instead of 4–5. Earlier fights keep the old numbers, so the past never changes.
-const bossHp = (boss, lvl, c) => (c != null && S.bossFrom && cycleStart(c) >= S.bossFrom)
+const bossHp0 = (boss, lvl, c) => (c != null && S.bossFrom && cycleStart(c) >= S.bossFrom)
   ? (boss.final ? 11000 : boss.rite ? 4400 : boss.titan ? 2400 : boss.seasonal ? 1850 : 1200) + 85*(lvl-1)
   : (boss.final ? 6000 : boss.rite ? 2400 : boss.titan ? 1300 : boss.seasonal ? 1000 : 650) + 40*(lvl-1);
+// bal3-v1: fights that start on Dec 1 or later last about a week at 5 tasks a day (Sean's pick): x1.2 at level 5 up to x3.6 from 55;
+// rites stop at x2.25 and Leviathan at x3. Earlier fights keep their HP.
+const bossHpMul = (boss, L) => { const m = Math.min(3.6, 1.2 + 0.15 * Math.min(10, Math.max(0, L - 5)) + 0.0225 * Math.max(0, L - 15)); return boss.final ? Math.min(3, m) : boss.rite ? Math.min(2.25, m) : m; };
+const bossHp = (boss, lvl, c) => { const h = bossHp0(boss, lvl, c); return c != null && cycleStart(c) >= BAL_FROM ? Math.round(h * bossHpMul(boss, lvl)) : h; };
 
 function derive(){
+  balPrices(); let mpPotDay = null;   // bal3-v1
   const nowMs = Date.now(), today = todayKey(), yest = addDays(today,-1);
   const T = Object.create(null); for (const t of S.tasks) T[t.id] = t;
   // stays that ran out of gold end the day before the fee couldn't be paid
@@ -2679,7 +2706,7 @@ function derive(){
   let mini = null; const minis = [], newMinis = {}, miniChests = [];   // mini-bosses (see MINIS)
   // weekly-goal XP lands the moment a goal is hit, so the level here matches the level you see
   let chestXp = 0, chestG = 0; const chestGot = Object.create(null);   // chestG: weekly-chest gold so far (paid for real after the loop)
-  const lvlNow = () => levelInfo(xp + chestXp).level;
+  const lvlNow = () => levelInfo(xp + chestXp).level; LEG_LVL_FN = lvlNow;   // bal3-v1: legendaries grow with your level
   const lvlBase = () => levelInfo(xp).level;          // boss HP has always used this one
   const combatFrom = S.combatFrom && S.combatFrom > COMBAT_FROM ? S.combatFrom : COMBAT_FROM;
   const curWk = weekKey(today);
@@ -2786,7 +2813,7 @@ function derive(){
         const foe = bossAlive() ? F.boss : miniLive(e.ts) ? mini.m : null;
         if (foe && !innAtD(d, e.ts)){
           const weak = stats.some(x => foe.weak.includes(x));
-          let dmg = (10 + 2*(live ? sl[prim] + (fx.st[prim]||0) : sl[prim]) + (live ? C.atk : (fx.flat||0))) * (weak ? 2 : 1) * (1 + fx.all + (fx.pct[prim]||0)) * boost;
+          let dmg = (10 + 2*(live ? sl[prim] + (fx.st[prim]||0) : sl[prim]) + (live ? C.atk + (fx.bal ? fx.flat || 0 : 0) : (fx.flat||0))) * (weak ? 2 : 1) * (1 + fx.all + (fx.pct[prim]||0)) * boost;
           if (live && roll('crit|' + d + '|' + e.tid) < C.crit) dmg *= C.critX;
           if (statusOn('para', d)) dmg *= 0.5;
           if (hv !== 1) dmg *= hv;
@@ -2827,12 +2854,13 @@ function derive(){
         else if (e.u.dmg && miniLive(e.ts) && !innAtD(d, e.ts) && hitMini('skill:' + e.u.id, e.u.dmg, d, e.ts)) lvUp(fx);
       } else if (e.k === 'pot'){
         dyn += e.p.g || 0; C = combatOf(statLvNow(), lvlNow(), fx);
-        const id = e.p.id;
+        const id = e.p.id, lim = d >= BAL_FROM && (id === 'pot_mp' || id === 'pot_elixir'), spent = lim && mpPotDay === d;   // bal3-v1: one a day from Dec 1
+        if (lim) mpPotDay = d;
         if (id === 'pot_hp') hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * 0.4));
-        if (id === 'pot_mp') mp = Math.min(C.maxMP, mp + Math.round(C.maxMP * 0.5));
-        if (id === 'pot_anti' || id === 'pot_elixir') status.poison = null;
-        if (id === 'pot_remedy' || id === 'pot_elixir') status.para = null;
-        if (id === 'pot_elixir'){ hp = C.maxHP; mp = C.maxMP; }
+        if (id === 'pot_mp' && !spent) mp = Math.min(C.maxMP, mp + (d >= BAL_FROM ? 20 : Math.round(C.maxMP * 0.5)));
+        if (id === 'pot_anti' || (id === 'pot_elixir' && !spent)) status.poison = null;
+        if (id === 'pot_remedy' || (id === 'pot_elixir' && !spent)) status.para = null;
+        if (id === 'pot_elixir' && !spent){ hp = C.maxHP; mp = C.maxMP; }
       } else if (e.k === 'rune'){ dyn += e.r.g || 0; }
       else if (e.k === 'buy'){ if (e.b.kind !== 'push' || pushPaid(e.b)) dyn += e.b.g || 0; if (e.b.kind === 'weather' || e.b.kind === 'weatheruse') smog = 0; }
       else if (e.k === 'sell'){ dyn += e.x.cost; gold += e.x.g; }
@@ -2964,7 +2992,7 @@ function derive(){
   const weakLv = Math.max(...cur.boss.weak.map(k => statLv[k]));
   const skills = {};
   const effNowStats = effStats(statLv, fxNow);
-  const leanNow = buildLean(), monTax = leanNow && leanNow.style === 'mon';
+  const leanNow = buildLean(), monTax = leanNow && leanNow.style === 'mon' && today < BAL_FROM;   // bal3-v1: no MP tax from Dec 1
   for (const sk of SKILLS){ const l = S.skills[sk.id] || 0; if (!l){ skills[sk.id] = {l:0}; continue; } const cost = monTax && sk.branch && sk.branch !== 'core' ? Math.ceil(sk.cost(l) * (1 + MON_TAX)) : sk.cost(l); skills[sk.id] = {l, cost, mp, ready: mp >= cost, power: sk.power ? Math.round(sk.power(l, weakLv, effNowStats) * (1 + (fxNow.spell||0))) : 0}; }
   const readyCount = Object.entries(skills).filter(([id, x]) => x.ready && skillEqd(id)).length;
   const spent = staticSpent + dyn;
@@ -13129,6 +13157,7 @@ function potionState(p){
   if (p.id === 'pot_agi' && !D.mini){ useful = false; why = 'No mini-boss to run from'; }
   else if (p.id === 'pot_agi' && D.ranToday){ useful = false; why = 'Already tried to run today'; }
   if (p.id === 'pot_elixir' && D.hp >= D.C.maxHP && D.mp >= D.C.maxMP && !D.status.poison && !D.status.para){ useful = false; why = 'Nothing to restore'; }
+  if ((p.id === 'pot_mp' || p.id === 'pot_elixir') && D.today >= BAL_FROM && S.potions.some(x => x.date === D.today && (x.id === 'pot_mp' || x.id === 'pot_elixir'))){ useful = false; why = 'One Mana Potion or Elixir a day'; }   // bal3-v1
   // ok = can drink one from the bag right now; canBuy = can buy one in the shop
   return {ok: have > 0 && useful, have, canBuy: lvlOk && afford, lvlOk, afford, useful, why: !have ? 'None in bag' : why};
 }
