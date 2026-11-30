@@ -1271,7 +1271,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '4a96b8bfbe';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'f2956def64';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1646,17 +1646,20 @@ function timerDue(tm, now, lv){
   return out;
 }
 const skillEqd = id => (S.skillEq || []).includes(id);
+/* relieflv-v1 */ // Relief skills do more as they level (Sean, from Nov 30): Second Wind rests and Lighten the Load lowers by 1/1/2/2/3 a cast;
+// Sanctuary also heals 10% of max HP per level above 1. Casts keep what they did then (waives, lightens and the cast's own heal are saved).
+const reliefN = l => [1, 1, 2, 2, 3][Math.max(1, Math.min(5, l || 1)) - 1];
 const SKILLS = [
   {id:'strike',  branch:'core', name:'Power Strike',     kind:'dmg',    unlock:1,  cost:l => 25 - 2*(l-1),   power:l => 30 + 12*(l-1),
     text:l => `Hit the boss for ${30 + 12*(l-1)} damage.`},
   {id:'wind',    branch:'core', name:'Second Wind',      kind:'relief', unlock:1,  cost:l => 45 - 4*(l-1),
-    text:l => `Rest one of today's dailies. Your streak holds, the boss doesn't heal from it, and it can't hit you for it.`},
+    text:l => `Rest ${reliefN(l) === 1 ? 'one' : reliefN(l)} of today's dailies. Your streak holds, the boss doesn't heal from ${reliefN(l) === 1 ? 'it' : 'them'}, and it can't hit you for ${reliefN(l) === 1 ? 'it' : 'them'}.`},
   {id:'expose',  branch:'rogue', needStat:{MOB:4}, name:'Expose Weakness',  kind:'dmg',    unlock:3,  cost:l => 40 - 3*(l-1),  power:(l, lv) => Math.round((10 + 8*lv) * (1 + 0.25*(l-1))),
     text:(l, lv) => `Damage grows with your weakness stat. Right now: ${Math.round((10 + 8*lv) * (1 + 0.25*(l-1)))} damage.`},
   {id:'lighten', branch:'core', name:'Lighten the Load', kind:'relief', unlock:4,  cost:l => 60 - 5*(l-1),
-    text:l => `Drop one weekly goal's target by 1 for this week (minimum 1).`},
+    text:l => `Drop one weekly goal's target by ${reliefN(l)} for this week (minimum 1).`},
   {id:'sanct',   branch:'core', name:'Sanctuary',        kind:'relief', unlock:8,  cost:l => 100 - 8*(l-1),
-    text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you.`},
+    text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you.${l > 1 ? ` Heals ${10 * (l - 1)}% of your max HP.` : ''}`},
   // boosts: temporary stat points, like a short rune you cast with MP
   {id:'bulwark', branch:'guard', name:'Bulwark',          kind:'buff',   unlock:2,  cost:l => 30 - 2*(l-1),  stat:'ARM', amt:l => 1 + l, days:2,
     text:l => `+${1 + l} ${STATS.ARM.name} for 2 days.`},
@@ -2213,7 +2216,7 @@ function sanitize(s, created){
   out.skills = {}; if (obj(s.skills)) for (const k of Object.keys(s.skills)) if (SKILL_BY[k]){ const l = int(s.skills[k], 0, SKILL_MAX, 0); if (l) out.skills[k] = l; }
   if (Array.isArray(s.skillEq)) out.skillEq = Array.from(new Set(s.skillEq.filter(id => typeof id === 'string' && SKILL_BY[id] && out.skills[id]))).slice(0, SKILL_SLOTS);
   out.skillUnlock = {}; if (obj(s.skillUnlock)) for (const k of Object.keys(s.skillUnlock)) if (SKILL_BY[k]) out.skillUnlock[k] = num(s.skillUnlock[k], 0);
-  out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40);
+  out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40); if (Array.isArray(u.tasks)) o.tasks = u.tasks.filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 40)); if (u.heal != null) o.heal = Math.max(0, Math.min(1, num(u.heal, 0)));   /* relieflv-v1 */
     if (SKILL_BY[u.id].kind === 'buff' && obj(u.buff) && obj(u.buff.st)){ const st = {}; for (const k of SK) if (u.buff.st[k] != null) st[k] = int(u.buff.st[k], 0, 20, 0); o.buff = {st, days: int(u.buff.days, 1, 7, 2)}; }
     return o; });
   out.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => obj(b) && (b.kind === 'reroll' || b.kind === 'skilleq' || b.kind === 'weather' || b.kind === 'weatherbuy' || b.kind === 'weatheruse' || b.kind === 'sirenoff' || b.kind === 'song' || b.kind === 'push' || (b.kind === 'look' && ITEM[b.id]) || (b.kind === 'gear' && GEAR_BY[b.id]))).map(b => { const o = {kind: b.kind, id: str(b.id, 40), ts: num(b.ts, 0), g: int(b.g, 0, 100000, 0)}; if (isDate(b.date)) o.date = b.date; return o; });
@@ -2875,6 +2878,7 @@ function derive(){
         mp = Math.max(0, mp - cost);
         if (e.u.dmg && bossAlive() && !innAtD(d, e.ts)) hitBoss(F, d, 'skill:' + e.u.id, e.u.dmg, e.ts);
         else if (e.u.dmg && miniLive(e.ts) && !innAtD(d, e.ts) && hitMini('skill:' + e.u.id, e.u.dmg, d, e.ts)) lvUp(fx);
+        if (e.u.heal){ C = combatOf(statLvNow(), lvlNow(), fx); hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * e.u.heal)); }   // relieflv-v1: Sanctuary's heal
       } else if (e.k === 'pot'){
         dyn += e.p.g || 0; C = combatOf(statLvNow(), lvlNow(), fx);
         const id = e.p.id, lim = d >= BAL_FROM && (id === 'pot_mp' || id === 'pot_elixir'), spent = lim && mpPotDay === d;   // bal3-v1: one a day from Dec 1
@@ -13146,7 +13150,10 @@ function skillQuickHtml(){
   if (why) info.push(`<span class="qmnotetxt">${esc(why)}</span>`);
   let acts = '';
   if (on){ const tg = skillTargets(sk.id);
-    if (tg && tg.length && !why){ const t = tg.find(x => x.id === c.tgt) || tg[0]; c.tgt = t.id; acts += item('sktgt', 'list', `Task: ${esc(t.name)}`) + `<input type="hidden" id="sel-${sk.id}" value="${esc(t.id)}">`; }
+    if (tg && tg.length && !why){ const n = sk.id === 'wind' ? Math.min(reliefN(st.l), tg.length) : 1;   // relieflv-v1: one row per daily Second Wind rests
+      const cur = (c.tgts || [c.tgt]).filter((id, i, a) => id && tg.some(x => x.id === id) && a.indexOf(id) === i).slice(0, n); for (const t of tg){ if (cur.length >= n) break; if (!cur.includes(t.id)) cur.push(t.id); }
+      c.tgts = cur; c.tgt = cur[0];
+      acts += cur.map((id, i) => item('sktgt|' + i, 'list', `Task: ${esc(tg.find(x => x.id === id).name)}`)).join('') + `<input type="hidden" id="sel-${sk.id}" value="${esc(cur.join(','))}">`; }
     if (st.ready && !why) acts += item('skuse', 'bolt', `Use · ${st.cost} MP`);
     if (rest.length) acts += c.swap ? rest.map(o => item('skswap|' + o.id, 'cycle', `Swap for ${esc(o.name)} · ${fee}`, !rich)).join('') : item('skswapopen', 'cycle', 'Swap');
     acts += item('skoff', 'x', 'Take off · free'); }
@@ -14860,13 +14867,13 @@ function cast(id, el){
   S.skillLog.push(use); const chk = derive(); S.skillLog.pop();
   if (chk.castDeficit > D.castDeficit){ toast('Not enough MP'); return; }
   if (id === 'wind' || id === 'lighten'){
-    const sel = document.getElementById('sel-' + id); const tid = sel && sel.value; if (!tid) return;
-    const t = S.tasks.find(x => x.id === tid); if (!t) return;
-    use.task = tid;
-    if (id === 'wind'){ (S.waives[k] || (S.waives[k] = {}))[tid] = true; msg = `${t.name} is rested for today`; }
-    else { const wk = weekKey(k); const m = S.lightens[wk] || (S.lightens[wk] = {}); m[tid] = (m[tid]||0) + 1; msg = `${t.name}: target is ${effTarget(t,k)} this week`; }
+    const sel = document.getElementById('sel-' + id); const ids = [...new Set((sel && sel.value || '').split(',').filter(Boolean))];   // relieflv-v1: Second Wind can rest more than one
+    const ts = ids.map(x => S.tasks.find(t => t.id === x)).filter(Boolean).slice(0, id === 'wind' ? reliefN(st.l) : 1); if (!ts.length) return; const t = ts[0];
+    use.task = t.id; if (ts.length > 1) use.tasks = ts.map(x => x.id);
+    if (id === 'wind'){ for (const x of ts) (S.waives[k] || (S.waives[k] = {}))[x.id] = true; msg = `${ts.map(x => x.name).join(', ')} ${ts.length > 1 ? 'are' : 'is'} rested for today`; }
+    else { const wk = weekKey(k); const m = S.lightens[wk] || (S.lightens[wk] = {}); m[t.id] = (m[t.id]||0) + reliefN(st.l); msg = `${t.name}: target is ${effTarget(t,k)} this week`; }
   }
-  if (id === 'sanct'){ (S.waives[k] || (S.waives[k] = {}))['*'] = true; msg = 'Sanctuary: today is a rest day'; }
+  if (id === 'sanct'){ (S.waives[k] || (S.waives[k] = {}))['*'] = true; msg = 'Sanctuary: today is a rest day'; if (st.l > 1){ use.heal = +(0.1 * (st.l - 1)).toFixed(2); msg += ` · +${10 * (st.l - 1)}% HP`; } }
   const before = D;
   S.skillLog.push(use); save();
   const r = el.getBoundingClientRect();
@@ -15084,7 +15091,8 @@ function pickOpts(key){
   const [ns, k] = key.split('.');
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
-  if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || []; return {title: qmCtx.id === 'wind' ? 'Rest which daily' : 'Lighten which habit', opts: tg.map(t => pkOpt(t.id, t.name, qmCtx.tgt === t.id))}; }   /* skmenu-v1 */
+  if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || [], i = qmCtx.slot || 0, cur = qmCtx.tgts || [qmCtx.tgt], other = cur.filter((x, j) => j !== i);   // relieflv-v1: each row its own daily
+    return {title: qmCtx.id === 'wind' ? 'Rest which daily' : 'Lighten which habit', opts: tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))}; }   /* skmenu-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
     if (k === 'sec'){ const L = S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
@@ -15173,7 +15181,7 @@ function placePick(card){
 function applyPick(key, v){
   const [ns, k] = key.split('.');
   if (ns === 'stw'){ stwApplyPick(k, v); return; }   /* stopwatch-v1 */
-  if (ns === 'sk'){ closePick(); if (qmCtx && qmCtx.kind === 'sk'){ qmCtx.tgt = v; renderQuick(); } return; }   /* skmenu-v1 */
+  if (ns === 'sk'){ closePick(); if (qmCtx && qmCtx.kind === 'sk'){ const cur = (qmCtx.tgts || [qmCtx.tgt]).slice(); cur[qmCtx.slot || 0] = v; qmCtx.tgts = cur; qmCtx.tgt = cur[0]; renderQuick(); } return; }   // relieflv-v1   /* skmenu-v1 */
   if (ns === 'sgl'){ sglApplyPick(k, v); return; }   /* seagull-v1 */
   if (ns === 'riff'){ closePick(); const b = document.createElement('button'); if (v === 'visit') b.dataset.tab = 'riff'; else if (v === 'dismiss') b.dataset.dismiss = 'riff'; else return; onClick({target: b}); return; }   /* talkriff-v1: the same as tapping Visit or the old × */
   if (ns === 'qa' && qaCtx){ const txt = (document.getElementById('qaText') || {}).value || ''; closePick();
@@ -15213,7 +15221,7 @@ function applyPick(key, v){
 function quickAct(act){
   const c = qmCtx;
   if (c && (c.kind === 'sk' || c.kind === 'skslot')){ const [a, v] = act.split('|'), fire = (k, val) => { const b = document.createElement('button'); b.dataset[k] = val; onClick({target: b}); };   /* skmenu-v1 */
-    if (a === 'sktgt'){ const b = document.querySelector('#qmcard [data-qmact="sktgt"]'); if (b) openPick('sk.tgt', b); return; }
+    if (a === 'sktgt'){ c.slot = +v || 0; const b = document.querySelector(`#qmcard [data-qmact="sktgt|${c.slot}"]`); if (b) openPick('sk.tgt', b); return; }   // relieflv-v1
     if (a === 'skuse'){ const tile = document.querySelector(`.sktile[data-skmenu="${c.id}"]`) || document.querySelector('#qmcard [data-qmact="skuse"]'); cast(c.id, tile); closeQuick(); return; }
     if (a === 'skswapopen'){ c.swap = true; renderQuick(); return; }
     if (a === 'skswap'){ closeQuick(); fire('skswap', v + '|' + c.id); return; }
