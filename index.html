@@ -710,6 +710,10 @@ html[data-mode="dark"] .sneed{color:#f0a3ab}
 .skgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sktile{background:var(--card);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 0 var(--line);min-width:0}
 .sktile.ready{box-shadow:inset 0 0 0 2px var(--ink)}
+/* skmenu-v1 */ button.sktile{font:inherit;color:inherit;text-align:left;border:0;width:100%;cursor:pointer;align-items:stretch;min-height:104px}
+.sktile .skstat{margin-top:auto;font-size:13px;color:var(--muted)}.sktile .skstat.on{color:var(--ink);font-weight:600}
+button.sprow{font:inherit;color:inherit;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;width:100%;cursor:pointer}
+.qmitem.off{opacity:.45}.qmsec .lvpips{margin:0 8px}
 .sktile.empty{box-shadow:inset 0 0 0 2px var(--line);background:transparent;justify-content:center;align-items:flex-start;min-height:104px;border:0;outline:2px dashed var(--line);outline-offset:-2px}
 .sktile .btn{width:100%;padding-left:6px;padding-right:6px;font-size:13px;text-align:center;justify-content:center}
 .skfoot{margin-top:auto;display:flex;flex-direction:column;gap:8px;width:100%}
@@ -1261,7 +1265,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'ddda92b16d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '40f74b2c78';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13022,6 +13026,29 @@ function skillWhy(sk){
 const KIND_TXT = {dmg:'Damage', relief:'Relief', buff:'Boost'};
 const pipsOf = l => { let p = ''; for (let i=0;i<SKILL_MAX;i++) p += `<i class="${i<l?'on':''}"></i>`; return `<span class="lvpips" aria-label="Level ${l} of ${SKILL_MAX}">${p}</span>`; };
 let skillSwap = null;   // a skill waiting to be swapped into a full slot
+/* skmenu-v1 */ // a skill's half menu, like a task's: what it does, then the task it works on, Use, Swap and Take off (equipped),
+// Equip or Replace (not equipped); an empty slot lists the learned skills that can go in
+function skillQuickHtml(){
+  const c = qmCtx, fee = `${SKILL_EQ_FEE} G`, rich = D.balance >= SKILL_EQ_FEE;
+  const item = (act, icon, label, off) => `<button class="qmitem${off ? ' off' : ''}" data-qmact="${act}" role="menuitem"${off ? ' disabled' : ''}>${svg(icon, 19, 2)}<span>${label}</span></button>`;
+  const eq = (S.skillEq || []).filter(id => SKILL_BY[id] && D.skills[id] && D.skills[id].l), rest = SKILLS.filter(sk => D.skills[sk.id].l > 0 && !eq.includes(sk.id));
+  const gold = rich ? '' : `<div class="qmsec"><span class="qmnotetxt">Equipping costs ${fee}; you have ${Math.max(0, D.balance)} G.</span></div>`;
+  if (c.kind === 'skslot'){ if (eq.length >= SKILL_SLOTS) return null;
+    return `<div class="qmhead">Empty slot</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">${rest.length ? `Put a learned skill here for ${fee}. Taking one off is free.` : 'No other learned skills yet. Learn one in the Skill tree.'}</span></div>${rest.length ? gold : ''}</div>`
+      + rest.map(sk => item('skeq|' + sk.id, 'plus', `${esc(sk.name)} · ${fee}`, !rich)).join('') + (rest.length ? '' : item('sktree', 'star', 'Open the Skill tree')); }
+  const sk = SKILL_BY[c.id], st = sk && D.skills[c.id]; if (!st || !st.l) return null;
+  const on = eq.includes(sk.id), why = on ? skillWhy(sk) : !skillGearOk(sk) ? `Needs a ${STYLES[sk.branch].name} build to use` : '';
+  const info = [`<span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span>${pipsOf(st.l)}<span class="small muted">Level ${st.l} of ${SKILL_MAX}</span>`, `<span class="qminfo">${esc(skText(sk, st.l))}</span>`, `${st.cost} MP${on && !why && !st.ready ? ' · not enough MP' : ''}`];
+  if (why) info.push(`<span class="qmnotetxt">${esc(why)}</span>`);
+  let acts = '';
+  if (on){ const tg = skillTargets(sk.id);
+    if (tg && tg.length && !why){ const t = tg.find(x => x.id === c.tgt) || tg[0]; c.tgt = t.id; acts += item('sktgt', 'list', `Task: ${esc(t.name)}`) + `<input type="hidden" id="sel-${sk.id}" value="${esc(t.id)}">`; }
+    if (st.ready && !why) acts += item('skuse', 'bolt', `Use · ${st.cost} MP`);
+    if (rest.length) acts += c.swap ? rest.map(o => item('skswap|' + o.id, 'cycle', `Swap for ${esc(o.name)} · ${fee}`, !rich)).join('') : item('skswapopen', 'cycle', 'Swap');
+    acts += item('skoff', 'x', 'Take off · free'); }
+  else acts += eq.length < SKILL_SLOTS ? item('skeq|' + sk.id, 'plus', `Equip · ${fee}`, !rich) : eq.map(o => item('skrep|' + o, 'cycle', `Replace ${esc(SKILL_BY[o].name)} · ${fee}`, !rich)).join('');
+  return `<div class="qmhead">${esc(sk.name)}</div><div class="qmsecs">${info.map(v => `<div class="qmsec">${v}</div>`).join('')}${(c.swap || !on) ? gold : ''}</div>` + acts;
+}
 // Battle: the equipped skills sit side by side as compact tiles; everything else you've learned folds away below
 function skillCards(){
   const eq = (S.skillEq || []).filter(id => SKILL_BY[id] && D.skills[id] && D.skills[id].l);
@@ -13037,24 +13064,24 @@ function skillCards(){
         : spare ? (D.balance >= SKILL_EQ_FEE ? `<button class="btn sm" data-skmoreopen>Equip a skill</button>` : `<button class="btn sm" disabled>Equipping costs ${SKILL_EQ_FEE} G</button>`)
         : learnable && D.points ? `<button class="btn sm" data-plus="stats" data-gopts>Learn a skill ›</button>`
         : `<button class="btn sm" disabled>No skills available</button>`;
-      tiles.push(`<div class="sktile empty"><span class="small muted">Empty slot</span><div class="skfoot">${btn}</div></div>`); continue; }
+      tiles.push(`<button class="sktile empty" data-skslot="${i}" aria-haspopup="menu"><span class="small muted">Empty slot</span><span class="skstat">${spare ? 'Equip a skill' : learnable && D.points ? 'Learn a skill' : 'No skills available'}</span></button>`); continue; }   /* skmenu-v1 */
     const sk = SKILL_BY[id], st = D.skills[id], why = skillWhy(sk), targets = skillTargets(id);
     const ok = st.ready && !why;
     const pick = targets && targets.length && !why ? `<select id="sel-${sk.id}" aria-label="Choose a task for ${esc(sk.name)}">${targets.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>` : '';
     const btn = skillSwap ? `<button class="btn sm" data-skswap="${esc(skillSwap)}|${esc(id)}">Swap for ${esc(SKILL_BY[skillSwap].name)}</button>`
       : `<button class="btn sm ${ok ? 'primary' : ''}" data-cast="${sk.id}" ${ok ? '' : 'disabled'}>${why ? esc(why) : st.ready ? `Use · ${st.cost} MP` : `${st.cost} MP`}</button>`;
-    tiles.push(`<div class="sktile ${ok ? 'ready' : ''}" title="${esc(skText(sk, st.l))}">
-      <span class="skhead"><span class="kdot ${sk.kind}" aria-label="${KIND_TXT[sk.kind]}"></span><b class="sname">${esc(sk.name)}</b><button class="skoff" data-skoff="${sk.id}" aria-label="Take ${esc(sk.name)} off (free)">✕</button></span>
+    tiles.push(`<button class="sktile ${ok ? 'ready' : ''}" data-skmenu="${sk.id}" aria-haspopup="menu">
+      <span class="skhead"><span class="kdot ${sk.kind}" aria-label="${KIND_TXT[sk.kind]}"></span><b class="sname">${esc(sk.name)}</b></span>
       <span class="skmeta">${pipsOf(st.l)}${sk.power ? `<span class="small muted">${st.power} dmg</span>` : ''}</span>
-      <div class="skfoot">${pick}${btn}</div>
-    </div>`);
+      <span class="skstat ${ok ? 'on' : ''}">${why ? esc(why) : st.ready ? `Ready · ${st.cost} MP` : `${st.cost} MP`}</span>
+    </button>`);   // skmenu-v1: tap for the half menu (what it does, Use, Swap, Take off)
   }
   const rest = SKILLS.filter(sk => D.skills[sk.id].l > 0 && !eq.includes(sk.id));
   const full = eq.length >= SKILL_SLOTS, open = clOpen.has('skmore');
   const restRows = rest.map(sk => { const st = D.skills[sk.id];
     const btn = skillSwap === sk.id ? `<button class="btn sm" data-skswapcancel>Cancel</button>`
       : `<button class="btn sm gold" ${full ? `data-skarm="${sk.id}"` : `data-skeq="${sk.id}"`} ${D.balance >= SKILL_EQ_FEE ? '' : 'disabled'}>${full ? 'Swap in' : 'Equip'} · ${SKILL_EQ_FEE} G</button>`;
-    return `<div class="sprow"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span></span><span class="tmeta">${pipsOf(st.l)} ${esc(skText(sk, st.l))} · ${st.cost} MP</span>${!skillGearOk(sk) ? `<span class="sneed">Needs a ${STYLES[sk.branch].name} build to use</span>` : ''}</span>${btn}</div>`; }).join('');
+    return `<button class="sprow" data-skmenu="${sk.id}" aria-haspopup="menu"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span></span><span class="tmeta">${pipsOf(st.l)} ${esc(skText(sk, st.l))} · ${st.cost} MP</span>${!skillGearOk(sk) ? `<span class="sneed">Needs a ${STYLES[sk.branch].name} build to use</span>` : ''}</span></button>`; }).join('');   // skmenu-v1
   return `<div class="skgrid" id="skgrid">${tiles.join('')}</div>
     ${skillSwap ? `<p class="how small">Pick a slot above for <b>${esc(SKILL_BY[skillSwap].name)}</b>, or <button class="linkbtn" data-skswapcancel>cancel</button>.</p>` : ''}
     ${rest.length ? `<div class="skmore ${open ? 'open' : ''}" id="skmore"><button class="skmorehead" data-clopen="skmore" aria-expanded="${open}"><b>Other skills (${rest.length})</b><span class="small muted">Taking one off is free</span><span class="clchev">${svg(open ? 'up' : 'down',16,2.4)}</span></button>${open ? `<div class="sprows">${restRows}</div>` : ''}</div>` : ''}`;
@@ -14900,6 +14927,7 @@ function renderQuick(){
   else if (qmCtx.kind === 'sec'){ const L = S.todos.lists.find(x => x.id === qmCtx.lid), s = L && (L.secs || []).find(x => x.id === qmCtx.sid); if (!s){ qmCtx = null; qm.hidden = true; return; }   /* secs-v2 */
     html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
       + item('secdel', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete section', 'danger'); }
+  else if (qmCtx.kind === 'sk' || qmCtx.kind === 'skslot'){ html = skillQuickHtml(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* skmenu-v1 */
   else if (qmCtx.kind === 'pill'){ const c = pillCard(qmCtx.key); if (!c){ qmCtx = null; qm.hidden = true; return; }   /* pills-v1 */
     html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), c.note ? `<span class="qmnotetxt">${esc(c.note)}</span>` : ''].filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'siren'){ const c = sirenCard(); if (!c){ qmCtx = null; qm.hidden = true; return; }   // her card: title, then what / when / her note between the sheet's dividers (no actions)
@@ -14943,6 +14971,7 @@ function pickOpts(key){
   const [ns, k] = key.split('.');
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
+  if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || []; return {title: qmCtx.id === 'wind' ? 'Rest which daily' : 'Lighten which habit', opts: tg.map(t => pkOpt(t.id, t.name, qmCtx.tgt === t.id))}; }   /* skmenu-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
     if (k === 'sec'){ const L = S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
@@ -15031,6 +15060,7 @@ function placePick(card){
 function applyPick(key, v){
   const [ns, k] = key.split('.');
   if (ns === 'stw'){ stwApplyPick(k, v); return; }   /* stopwatch-v1 */
+  if (ns === 'sk'){ closePick(); if (qmCtx && qmCtx.kind === 'sk'){ qmCtx.tgt = v; renderQuick(); } return; }   /* skmenu-v1 */
   if (ns === 'sgl'){ sglApplyPick(k, v); return; }   /* seagull-v1 */
   if (ns === 'riff'){ closePick(); const b = document.createElement('button'); if (v === 'visit') b.dataset.tab = 'riff'; else if (v === 'dismiss') b.dataset.dismiss = 'riff'; else return; onClick({target: b}); return; }   /* talkriff-v1: the same as tapping Visit or the old × */
   if (ns === 'qa' && qaCtx){ const txt = (document.getElementById('qaText') || {}).value || ''; closePick();
@@ -15069,6 +15099,16 @@ function applyPick(key, v){
 }
 function quickAct(act){
   const c = qmCtx;
+  if (c && (c.kind === 'sk' || c.kind === 'skslot')){ const [a, v] = act.split('|'), fire = (k, val) => { const b = document.createElement('button'); b.dataset[k] = val; onClick({target: b}); };   /* skmenu-v1 */
+    if (a === 'sktgt'){ const b = document.querySelector('#qmcard [data-qmact="sktgt"]'); if (b) openPick('sk.tgt', b); return; }
+    if (a === 'skuse'){ const tile = document.querySelector(`.sktile[data-skmenu="${c.id}"]`) || document.querySelector('#qmcard [data-qmact="skuse"]'); cast(c.id, tile); closeQuick(); return; }
+    if (a === 'skswapopen'){ c.swap = true; renderQuick(); return; }
+    if (a === 'skswap'){ closeQuick(); fire('skswap', v + '|' + c.id); return; }
+    if (a === 'skrep'){ closeQuick(); fire('skswap', c.id + '|' + v); return; }
+    if (a === 'skeq'){ closeQuick(); fire('skeq', v); return; }
+    if (a === 'skoff'){ const id = c.id; closeQuick(); fire('skoff', id); return; }
+    if (a === 'sktree'){ closeQuick(); const b = document.createElement('button'); b.dataset.plus = 'stats'; b.dataset.gopts = ''; onClick({target: b}); return; }
+    return; }
   if (c && String(c.kind).slice(0, 3) === 'stw'){ stwQuickAct(act); return; }   /* stopwatch-v1 */
   if (c && String(c.kind).slice(0, 3) === 'sgl'){ sglQuickAct(act); return; }   /* seagull-v1 */
   if (c.kind === 't'){ const t = S.tasks.find(x => x.id === c.id); if (!t) return closeQuick();
@@ -16219,6 +16259,8 @@ function onClick(e){
     if (eq.length >= SKILL_SLOTS){ toast('All slots are full. Take one off first.'); return; }
     if (D.balance < SKILL_EQ_FEE){ toast(`Equipping costs ${SKILL_EQ_FEE} G`); return; }
     eq.push(id); S.skillEq = eq; S.buys.push({kind:'skilleq', id, ts: Date.now(), g: SKILL_EQ_FEE, date: D.today}); skillSwap = null; save(); render(); toast(`Equipped ${sk.name} for ${SKILL_EQ_FEE} G`); return; }
+  if (el.dataset.skmenu){ qmCtx = {kind: 'sk', id: el.dataset.skmenu}; renderQuick(); return; }   /* skmenu-v1 */
+  if (el.dataset.skslot != null){ qmCtx = {kind: 'skslot'}; renderQuick(); return; }
   if (el.dataset.skoff){ const id = el.dataset.skoff; S.skillEq = (S.skillEq || []).filter(x => x !== id); save(); render(); toast(`${SKILL_BY[id].name} taken off. It stays learned.`); return; }
   if ('skmoreopen' in el.dataset){ if (!clOpen.has('skmore')){ clOpen.add('skmore'); try { localStorage.setItem(CL_OPEN_KEY, JSON.stringify([...clOpen])); } catch(e){} } render(); const m = document.getElementById('skmore'); if (m) m.scrollIntoView({block:'start', behavior:'smooth'}); return; }
   if (el.dataset.skarm){ skillSwap = SKILL_BY[el.dataset.skarm] ? el.dataset.skarm : null; render(); return; }
