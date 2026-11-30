@@ -1271,7 +1271,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'f2956def64';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'f407736543';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1649,17 +1649,20 @@ const skillEqd = id => (S.skillEq || []).includes(id);
 /* relieflv-v1 */ // Relief skills do more as they level (Sean, from Nov 30): Second Wind rests and Lighten the Load lowers by 1/1/2/2/3 a cast;
 // Sanctuary also heals 10% of max HP per level above 1. Casts keep what they did then (waives, lightens and the cast's own heal are saved).
 const reliefN = l => [1, 1, 2, 2, 3][Math.max(1, Math.min(5, l || 1)) - 1];
+// relieflim-v1: limits so they can't replace doing the work: Second Wind once a day, Lighten the Load and Sanctuary once a week
+const RELIEF_LIM = {wind: 'day', lighten: 'week', sanct: 'week'};
+const reliefUsed = (id, k) => { const per = RELIEF_LIM[id]; if (!per) return false; const wk = weekKey(k); return (S.skillLog || []).some(u => u.id === id && u.date && (per === 'day' ? u.date === k : weekKey(u.date) === wk)); };
 const SKILLS = [
   {id:'strike',  branch:'core', name:'Power Strike',     kind:'dmg',    unlock:1,  cost:l => 25 - 2*(l-1),   power:l => 30 + 12*(l-1),
     text:l => `Hit the boss for ${30 + 12*(l-1)} damage.`},
   {id:'wind',    branch:'core', name:'Second Wind',      kind:'relief', unlock:1,  cost:l => 45 - 4*(l-1),
-    text:l => `Rest ${reliefN(l) === 1 ? 'one' : reliefN(l)} of today's dailies. Your streak holds, the boss doesn't heal from ${reliefN(l) === 1 ? 'it' : 'them'}, and it can't hit you for ${reliefN(l) === 1 ? 'it' : 'them'}.`},
+    text:l => `Rest ${reliefN(l) === 1 ? 'one' : reliefN(l)} of today's dailies. Your streak holds, the boss doesn't heal from ${reliefN(l) === 1 ? 'it' : 'them'}, and it can't hit you for ${reliefN(l) === 1 ? 'it' : 'them'}. Once a day.`},
   {id:'expose',  branch:'rogue', needStat:{MOB:4}, name:'Expose Weakness',  kind:'dmg',    unlock:3,  cost:l => 40 - 3*(l-1),  power:(l, lv) => Math.round((10 + 8*lv) * (1 + 0.25*(l-1))),
     text:(l, lv) => `Damage grows with your weakness stat. Right now: ${Math.round((10 + 8*lv) * (1 + 0.25*(l-1)))} damage.`},
   {id:'lighten', branch:'core', name:'Lighten the Load', kind:'relief', unlock:4,  cost:l => 60 - 5*(l-1),
-    text:l => `Drop one weekly goal's target by ${reliefN(l)} for this week (minimum 1).`},
+    text:l => `Drop one weekly goal's target by ${reliefN(l)} for this week (minimum 1). Once a week.`},
   {id:'sanct',   branch:'core', name:'Sanctuary',        kind:'relief', unlock:8,  cost:l => 100 - 8*(l-1),
-    text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you.${l > 1 ? ` Heals ${10 * (l - 1)}% of your max HP.` : ''}`},
+    text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you.${l > 1 ? ` Heals ${10 * (l - 1)}% of your max HP.` : ''} Once a week.`},
   // boosts: temporary stat points, like a short rune you cast with MP
   {id:'bulwark', branch:'guard', name:'Bulwark',          kind:'buff',   unlock:2,  cost:l => 30 - 2*(l-1),  stat:'ARM', amt:l => 1 + l, days:2,
     text:l => `+${1 + l} ${STATS.ARM.name} for 2 days.`},
@@ -13127,6 +13130,7 @@ function skillWhy(sk){
   if (sk.kind === 'dmg' && !bossLive) return 'Boss defeated';
   if (targets && !targets.length) return sk.id === 'wind' ? 'No open dailies' : 'No habit to lighten';
   if (sk.id === 'sanct' && S.waives[k] && S.waives[k]['*']) return 'Already a rest day';
+  if (reliefUsed(sk.id, k)) return RELIEF_LIM[sk.id] === 'day' ? 'Used today' : 'Used this week';   // relieflim-v1
   if (sk.kind === 'dmg' && D.inn) return 'Resting at the Inn';
   if (sk.kind === 'buff'){ const u = D.activeBuffs.find(x => x.id === sk.id); if (u) return `Active · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d left`; }
   return '';
@@ -14855,6 +14859,7 @@ function cast(id, el){
   if (!st || !st.ready || !st.l) return;
   if (!skillEqd(id)){ toast(`Equip ${sk.name} first`); return; }
   if (!skillGearOk(sk)){ toast(`${sk.name} needs a ${STYLES[sk.branch].name} build`); return; }
+  { const why = skillWhy(sk); if (why){ toast(why); return; } }   // relieflim-v1: the same checks as the menu
   const use = {id, ts: Date.now(), date: k, cost: st.cost};
   let msg = '';
   if (sk.kind === 'dmg'){ if ((D.cur.status !== 'now' && !D.mini) || D.inn) return; use.dmg = st.power; msg = `${sk.name}: ${st.power} damage to ${D.cur.status === 'now' ? D.cur.boss.name : D.mini.m.name}`; }
