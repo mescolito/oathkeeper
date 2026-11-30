@@ -1265,7 +1265,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '8b924a32ca';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '5607be1a95';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16282,7 +16282,9 @@ function onClick(e){
     // ticking the last step finishes the to-do (normal to-do bonus rules); unticking never undoes it
     if (it.steps.every(y => y.done)){ const b = document.createElement('button'); b.dataset.todo = lid + '|' + iid; onClick({target: b}); return; }
     render(); return; }
-  if (el.dataset.clopen){ const id = el.dataset.clopen; if (clOpen.has(id)) clOpen.delete(id); else clOpen.add(id); try { localStorage.setItem(CL_OPEN_KEY, JSON.stringify([...clOpen])); } catch(e){} render(); return; }
+  if (el.dataset.clopen){ const id = el.dataset.clopen; if (clOpen.has(id)) clOpen.delete(id); else clOpen.add(id); try { localStorage.setItem(CL_OPEN_KEY, JSON.stringify([...clOpen])); } catch(e){} render();
+    if ((id === 'pomoset' || id === 'sleepset') && clOpen.has(id)) requestAnimationFrame(() => { const s = document.getElementById(id); if (s) s.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });   /* fsetscroll-v1: the settings open below the screen's edge, so bring them into view */
+    return; }
   if (el.dataset.clitem){
     const [tid, cid] = el.dataset.clitem.split('|'), k = vday === 'today' ? D.today : D.yest;
     const t = S.tasks.find(x => x.id === tid); if (!t || !t.checklist || !t.checklist.some(c => c.id === cid)) return;
