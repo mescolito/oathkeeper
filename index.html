@@ -1273,7 +1273,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'f761c4adb0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '4a708b04da';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2555,6 +2555,14 @@ const sirenCursed = (tid, d) => (S.siren || []).some(x => x.res === 'curse' && x
 const MOOD_BOOST = {great:1.2, good:1.15, meh:1, bad:1, awful:1};
 /* streakx-v1 */  // the daily streak grows the check-in bonus 10% a day, up to double at 10 days (Sean: reward logging in every day); earlier days keep what they paid
 const STREAK_BONUS_FROM = '2026-11-30', streakX = n => 1 + Math.min(Math.max(n || 0, 0), 10) / 10, xTxt = x => '×' + (+x.toFixed(1));
+/* streakboost-v1 */  // every 14 days in a row (Sean): a 2-day Streak Boost, the Siren's blessing at half strength on everything: dailies and habits pay
+// 1.5x XP, gold and stat growth from the check-in that hits 14, 28, 42... through the end of the next day. From Dec 1; earlier days unchanged.
+const STREAK_BOOST_FROM = '2026-12-01', STREAK_BOOST_EVERY = 14, STREAK_BOOST_DAYS = 2, STREAK_BOOST_MUL = 1.5;
+/* berserk-v1 */  // every 7 perfect days in a row (every daily due done; Sean): a 3-day Berserk Boost at twice the Siren's strength: dailies and habits
+// pay 3x (the Siren adds +100%, Berserk +200%) from the check-off that finishes the 7th perfect day through the end of the day after next.
+// It overrides the Siren's blessing and a Streak Boost while it lasts (those two stack with each other). A day with a daily missed starts the
+// count over; days with no dailies due, or at the Inn, or with every daily rested, neither count nor break it. From Dec 1.
+const BERSERK_FROM = '2026-12-01', BERSERK_EVERY = 7, BERSERK_DAYS = 3, BERSERK_MUL = 3;
 const MOOD_HURT  = {great:1, good:1, meh:1, bad:1.15, awful:1.2};
 const BOSS_REWARD = b => b.final ? 3000 : b.rite ? 700 : b.titan ? 400 : b.seasonal ? 300 : 150;
 const meetsReq = (it, statLv) => (!it.lvl || (typeof D !== 'undefined' && D && D.lv.level >= it.lvl)) && (!it.req || Object.entries(it.req).every(([k,v]) => statLv[k] >= v));
@@ -2730,7 +2738,8 @@ function derive(){
   for (const p of S.potions) if (p.bag) bag[p.id] = (bag[p.id] || 0) - 1;
   for (const r of S.runeBuys) if (r.bag) bag[r.id] = (bag[r.id] || 0) - 1;
   for (const r of Object.values(S.slumpLog || {})) if (r.item && r.kind === 'bag') bag[r.item] = (bag[r.item] || 0) - 1;   // what the Slump ate
-  let streak = 0, lastCheck = null, curLv = 1, innSpent = 0;
+  let streak = 0, lastCheck = null, curLv = 1, innSpent = 0, sBoost = null;   // sBoost: the latest Streak Boost {from, to, n, ts}
+  let perfRun = 0, berserk = null, bzPrev = null;   /* berserk-v1 */ // perfect days in a row; the latest Berserk Boost {from, to, n, ts}; yesterday's tally
   const todoPaid = new Set();
   const partial = {}, todoDone = Object.create(null); for (const L of S.todos.lists) if (L.kind !== 'plain') for (const it of L.items) if (it.doneOn) todoDone[it.id] = it.doneOn;
   const freezeBefore = cycleOf(yest), newResults = {}, newFaints = {};
@@ -2816,6 +2825,9 @@ function derive(){
       // only an open stay is checked, and only for days after the last day it was confirmed paid (the check-in day is paid up front)
       if (bal < fee){ for (const st of (S.inn || [])) if (!st.to && stayOn(st, d) && d > (st.paid || st.from)){ cut.set(st, d); newInnEnds.push({st, to: addDays(d,-1)}); } } }
     const inn = innOnD(d);
+    if (bzPrev && bzPrev.left.size && !bzPrev.hit) perfRun = 0;   /* berserk-v1 */ // yesterday had a daily left undone: the count starts over
+    const bzDue = d >= BERSERK_FROM && !inn ? S.tasks.filter(t => dailyOn(t, d)) : [], bz = {left: new Set(bzDue.filter(t => !waived(d, t.id)).map(t => t.id)), hit: false};
+    bzPrev = bz;
     if (inn){ const fee = innFee(lvlNow(), d); dyn += fee; const open = innNowD(); if (open && d >= open.from) innSpent += fee; }
     if (live && !inn && !slump && statusOn('poison', d)){ hp -= Math.ceil(C.maxHP * 0.06); if (hp <= 0) faint(d, C); }
     const mood = moodOf(d), boost = live ? MOOD_BOOST[mood] : 1;
@@ -2826,6 +2838,7 @@ function derive(){
       if (checked) return; checked = true; if (!live || innAtD(d, ts)) return;
       // a check-in earlier on a day you then spent at the Inn still carries the streak
       streak = lastCheck && lastCheck >= prevActiveD(d) ? streak + 1 : 1; lastCheck = d;
+      if (d >= STREAK_BOOST_FROM && streak % STREAK_BOOST_EVERY === 0) sBoost = {from: d, to: addDays(d, STREAK_BOOST_DAYS - 1), n: streak, ts: ts || 0};   /* streakboost-v1 */
       const h = hash('mystery|' + d);
       const sx = d >= STREAK_BONUS_FROM ? streakX(streak) : 1, sxr = sx > 1 ? {x: sx, n: streak} : {};   /* streakx-v1 */
       if (h % 2){ const v = Math.round((10 + (h >>> 4) % 31) * sx); xp += v; mystery[d] = {xp: v, ...sxr}; lvUp(fx); } else { const v = Math.round((5 + (h >>> 4) % 21) * sx); gold += v; mystery[d] = {gold: v, ...sxr}; }
@@ -2838,7 +2851,9 @@ function derive(){
         const stats = sn ? sn.s : statsFor(t, d), prim = stats[0];
         const r = sn ? {xp:sn.xp, gold:sn.g} : rewardOf(t), lull = lullAt(F, e.ts) && !miniLive(e.ts);
         if (lull) giveKey(d, d + '|' + e.tid, e.ts);
-        const sirX = sirenBlessed(e.tid, d, e.ts) ? SIREN_MUL : 1, hv = pushHalf(t, d);   // hv: a pushed daily is worth half on its new day
+        const sbX = sBoost && d >= sBoost.from && d <= sBoost.to && e.ts >= sBoost.ts ? STREAK_BOOST_MUL : 1;   /* streakboost-v1 */
+        const bzOn = berserk && d >= berserk.from && d <= berserk.to && e.ts >= berserk.ts;   /* berserk-v1 */ // overrides the Siren's blessing and a Streak Boost
+        const sirX = bzOn ? BERSERK_MUL : (sirenBlessed(e.tid, d, e.ts) ? SIREN_MUL : 1) * sbX, hv = pushHalf(t, d);   // hv: a pushed daily is worth half on its new day
         if (!lull){ xp += Math.round(r.xp * (1 + fx.xp) * boost * sirX * hv); gold += Math.round(r.gold * (1 + fx.gold) * boost * sirX * hv); }
         const sl = statLvNow(); C = combatOf(sl, lvlNow(), fx);
         const foe = bossAlive() ? F.boss : miniLive(e.ts) ? mini.m : null;
@@ -2855,6 +2870,8 @@ function derive(){
         if (!lull) mp = Math.min(C.maxMP, mp + MP_PER_TASK + (live ? (fx.mpTask||0) : 0)); hp = Math.min(C.maxHP, hp + 2);
         lvUp(fx);
         checkIn(fx, e.ts);
+        if (bz.left.delete(e.tid) && !bz.left.size && !bz.hit){ bz.hit = true; perfRun++;   /* berserk-v1 */ // this check-off finished a perfect day
+          if (perfRun % BERSERK_EVERY === 0) berserk = {from: d, to: addDays(d, BERSERK_DAYS - 1), n: perfRun, ts: e.ts}; }
         if (smog && smogOn(d) && !(sn ? sn.w : t.cad === 'week')) smog--;
         if (sn ? sn.w : t.cad === 'week'){ const wc = weeks[weekKey(d)] || (weeks[weekKey(d)] = {}); if (!wc[e.tid]) wc[e.tid] = {n:0, tg:0, bn:0, bns:[]}; const w = wc[e.tid]; w.n++; w.bns.push(sn ? (sn.bn||0) : (t.bonus||0)); w.tg = Math.max(w.tg, sn ? (sn.tg||1) : (t.target||1)); w.bn = Math.max(w.bn, sn ? (sn.bn||0) : (t.bonus||0)); }
         if (sn ? sn.w : t.cad === 'week'){ const wk = weekKey(d), w = weeks[wk][e.tid], key = wk + '|' + e.tid; if (!chestGot[key] && w.n >= effOf(wk, e.tid, w)){ chestGot[key] = true; chestXp += 20; chestG += 30; lvUp(fx); } }
@@ -3035,7 +3052,7 @@ function derive(){
     status: M.wonOn || (M.frozen && M.frozen.status === 'won') ? 'won' : M.ranOn || (M.frozen && M.frozen.status === 'ran') ? 'ran' : M.fledOn || (M.frozen && M.frozen.status === 'fled') ? 'fled' : 'now',
     on: M.wonOn || M.ranOn || M.fledOn || (M.frozen ? M.frozen.on : null)});
   const miniList = minis.map(miniOut), miniNow = miniList.length && miniList[miniList.length - 1].status === 'now' ? miniList[miniList.length - 1] : null;
-  return {mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: gold - spent - lost, stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
+  return {mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: gold - spent - lost, stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
 /* ---------- persistence ---------- */
@@ -11837,7 +11854,7 @@ const HERO_Z = [[0, 0, 3, 1], [1, 1, 1, 1], [0, 2, 3, 1]], HERO_PAUSE = [[0, 0, 
 // under her curse an evil red; faint runes drift up around the hero with twinkling dots in the same colour, like a spell. Today's tile only.
 // heroAuraKind() (d_ui) says 'bless', 'curse' or ''. Looks only.
 const heroAuraK = () => typeof heroAuraKind === 'function' ? heroAuraKind() : '';
-const heroAcc = () => { const a = heroAuraK(); return a === 'bless' ? 'gold' : a === 'curse' ? 'curse' : popId(); };
+const heroAcc = () => { const a = heroAuraK(); return a === 'bless' || a === 'boost' ? 'gold' : a === 'curse' ? 'curse' : popId(); };   // streakboost-v1: 'boost' wears gold too
 const AURA_GLYPHS = {
   bless: [["..###..",".#.#.#.","#..#..#","#######","#..#..#",".#.#.#.","..###.."], ["..#####..",".#.....#.","#...#...#",".#.....#.","..#####.."], ["...#...","..###..",".#.#.#.","#..#..#",".#.#.#.","..###..","...#..."], ["#.....#","##...##","#.#.#.#","#..#..#","#.#.#.#","##...##","#.....#"]],
   curse: [[".#####.","#######","#..#..#","#..#..#","###.###",".#####.",".#.#.#."], [".#.....#.","#.......#","#.......#",".#.....#.","..#####..","...#.#...","...###...","....#....","....#...."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["...#...","..#.#..",".#...#.","#.....#",".#...#.","..#.#..","...#...","..#.#..",".#...#."], ["#.....#","##...##",".#####.","##.#.##",".#####.","..#.#..","...#..."], ["#######","......#",".####.#",".#..#.#",".#.##.#",".#....#",".######"], ["...#.#...","....#....","....#....","#...#...#",".#######.","#...#...#","....#....","....#....","...#.#..."]]   /* aura-v2 */ /* aura-v3 */ /* aura-v4 */ // a skull, ox horns, the need rune, the home rune, a horned demon mask, the whirlwind and the wayfinder stave (the shop runes' own glyphs)
@@ -11854,7 +11871,7 @@ function auraDrop(t, j){ const K = AURA_GLYPHS.curse.length, SP = AURA_LOOP / K,
 const CHARGE_N = 10;
 function heroCharge(g, o, ox, oy){
   const kind = typeof heroChargeKind === 'function' ? heroChargeKind() : heroAuraK(); if (!kind) return;   // 'bless' / 'up' rise, 'curse' / 'down' sink
-  const up = kind === 'bless' || kind === 'up', A = POP_RAMPS[kind === 'bless' ? 'gold' : kind === 'up' ? popId() : 'curse'], t = o.motion ? HERO.tick : 0, cx = 64 + ox, cy = 113 + oy;
+  const up = kind === 'bless' || kind === 'boost' || kind === 'up', A = POP_RAMPS[kind === 'bless' || kind === 'boost' ? 'gold' : kind === 'up' ? popId() : 'curse'], t = o.motion ? HERO.tick : 0, cx = 64 + ox, cy = 113 + oy;
   g.save();
   for (let i = 0; i < CHARGE_N; i++){
     const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), L = 26 + Math.round(r * 14), rise = 34 + Math.round(((r * 7) % 1) * 18);
@@ -11869,7 +11886,7 @@ function heroCharge(g, o, ox, oy){
   g.restore();
 }
 function heroAura(g, o, ox, oy){
-  const kind = heroAuraK(); if (!kind) return;
+  const kind = heroAuraK(); if (!kind || kind === 'boost') return;   // a Streak Boost wears the gold but not the Siren's runes
   const A = POP_RAMPS[kind === 'bless' ? 'gold' : 'curse'], t = o.motion ? HERO.tick : 0, gl = AURA_GLYPHS[kind];
   g.save();
   const NR = kind === 'curse' ? gl.length : 4;   /* aura-v3 */ /* aura-v4 */
@@ -12775,7 +12792,7 @@ function vitals(compact){
     <div class="vrow"><span class="vlbl">HP</span>${bar(100*D.hp/C.maxHP, 'var(--hpc)', 'vbar')}<span class="vnum"><b>${D.hp}</b>/${C.maxHP}</span></div>
     <div class="vrow"><span class="vlbl">XP</span>${bar(100*lv.into/lv.need, 'var(--yellow)', 'vbar')}<span class="vnum"><b>${lv.into}</b>/${lv.need}</span></div>
     <div class="vrow"><span class="vlbl">MP</span>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}<span class="vnum"><b>${D.mp}</b>/${C.maxMP}</span></div>
-    ${!compact && (st || runes || D.streak || sp) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}-day streak`, `${D.streak}-day streak`) : ''}${sp}${st}${runes}</div>` : ''}
+    ${!compact && (st || runes || D.streak || sp || D.streakBoost || D.berserk) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}-day streak`, `${D.streak}-day streak`) : ''}${D.berserk ? pb('chip-streak', 'berserk', 'Berserk Boost', 'Berserk Boost') : D.streakBoost ? pb('chip-streak', 'boost', 'Streak Boost', 'Streak Boost') : ''}${sp}${st}${runes}</div>` : ''}
   </section>`;
 }
 // the Siren's card while it is in force this week: a short pill in the vitals row (the streak chip's style; a curse the status chip's);
@@ -12794,7 +12811,12 @@ function pillCard(key){
   const [t, a] = String(key).split(':'), left = n => n <= 1 ? 'Ends today' : `${n} days left`;
   if (t === 'streak'){ const n = D.streak; if (!n) return null;
     return {title: `${n}-day streak`, what: `${n} day${n === 1 ? '' : 's'} in a row with at least one task done`, when: D.checkedToday ? `Today counts. Tomorrow makes it ${n + 1}.` : 'Finish something today to keep it going.',
-      note: (D.today >= STREAK_BONUS_FROM ? `Daily check-in bonus ${xTxt(streakX(D.checkedToday ? n : n + 1))}${(D.checkedToday ? n : n + 1) < 10 ? ', up to ×2 at 10 days' : ''}. ` : '') + 'Days at the Inn don’t break it.'}; }   /* streakx-v1 */
+      note: (D.today >= STREAK_BONUS_FROM ? `Daily check-in bonus ${xTxt(streakX(D.checkedToday ? n : n + 1))}${(D.checkedToday ? n : n + 1) < 10 ? ', up to ×2 at 10 days' : ''}. ` : '') + (() => { const k = STREAK_BOOST_EVERY - ((D.checkedToday ? n : n + 1) % STREAK_BOOST_EVERY || STREAK_BOOST_EVERY) + (D.checkedToday ? 1 : 0); return D.streakBoost ? '' : k <= 1 && !D.checkedToday ? 'Today earns a Streak Boost. ' : `Streak Boost in ${k} day${k === 1 ? '' : 's'}. `; })() + (D.today >= BERSERK_FROM && !D.berserk ? `${D.perfRun % BERSERK_EVERY} of ${BERSERK_EVERY} perfect days toward a Berserk Boost. ` : '') + 'Days at the Inn don’t break it.'}; }   /* streakx-v1 */ /* streakboost-v1 */
+  if (t === 'berserk'){ const b = D.berserk; if (!b) return null;   /* berserk-v1 */
+    const left = dayIdx(b.to) - dayIdx(D.today);
+    return {title: 'Berserk Boost', what: 'Dailies and habits pay 3× XP, gold and stat growth', when: left <= 0 ? 'Ends tonight' : left === 1 ? 'Through tomorrow' : `${left + 1} days left`, note: `For ${b.n} perfect days in a row. Overrides the Siren's blessing and Streak Boost while it lasts.`}; }
+  if (t === 'boost'){ const b = D.streakBoost; if (!b) return null;   /* streakboost-v1 */
+    return {title: 'Streak Boost', what: 'Dailies and habits pay 1.5× XP, gold and stat growth', when: b.to === D.today ? 'Ends tonight' : 'Through tomorrow', note: `For your ${b.n}-day streak. Every ${STREAK_BOOST_EVERY} days in a row earns another.`}; }
   if (t === 'status'){ const s = STATUS[a], v = D.status[a]; if (!s || !v) return null; const cure = s.cure && POTION_BY[s.cure];
     return {title: s.name, what: s.text, when: left(v.left), note: cure ? `${cure.name} cures it.` : ''}; }
   if (t === 'rune'){ const r = D.activeRunes[+a], it = r && RUNE_BY[r.id]; if (!it) return null;
@@ -12804,7 +12826,7 @@ function pillCard(key){
   return null;
 }
 /* aura-v1 */  // which Siren aura the hero wears: 'bless' while her blessing is in force, 'curse' under her curse, '' otherwise (drawn in c_pixel)
-function heroAuraKind(){ if (!D || recoveryMode || !heroOn()) return ''; try { const c = sirenCard(); return c ? (c.bless ? 'bless' : 'curse') : ''; } catch (e){ return ''; } }
+function heroAuraKind(){ if (!D || recoveryMode || !heroOn()) return ''; try { const c = sirenCard(); if (D.berserk) return 'bless'; return c ? (c.bless ? 'bless' : 'curse') : D.streakBoost ? 'boost' : ''; } catch (e){ return ''; } }   // streakboost-v1 / berserk-v1: Berserk wears the full gold aura, then the Siren, then a Streak Boost (gold accents and lines, no runes)
 /* charge-v1 */  // which way the hero's charge lines run (drawn in c_pixel): the Siren first, then any status effect (sinking), then any rune or skill boost (rising)
 function heroChargeKind(){ const a = heroAuraKind(); if (a || !D) return a; try { return Object.keys(D.status || {}).length ? 'down' : (D.activeRunes || []).length || (D.activeBuffs || []).length ? 'up' : ''; } catch (e){ return ''; } }
 function sirenPill(){
@@ -13036,6 +13058,8 @@ function todayPopList(){
   const a = D.lastAttack;
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
   else if (a && a.dmg > 0 && !D.inn) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: `${a.boss} hit you for ${a.dmg} HP`, sub: `${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.status ? ` · you're ${STATUS[a.status].name.toLowerCase()}` : ''}.`, go: 'battle'});
+  const bk = D.berserk; if (bk) add('popberserk', bk.from, {icon: 'flame', kicker: `${bk.n} perfect days`, title: 'Berserk Boost', sub: 'Dailies and habits pay 3× for 3 days. It overrides the Siren and Streak Boost.', go: ''});   /* berserk-v1 */
+  const sb = D.streakBoost; if (sb && !bk) add('popboost', sb.from, {icon: 'star', kicker: `${sb.n}-day streak`, title: 'Streak Boost', sub: 'Dailies and habits pay 1.5× XP, gold and stat growth through tomorrow.', go: ''});   /* streakboost-v1 */
   const myst = D.mystery[today]; if (myst) add('myst', today, {icon: 'gift', kicker: 'Daily check-in', title: `+${myst.xp ? myst.xp + ' XP' : myst.gold + ' G'}`, sub: myst.x ? `${myst.n}-day streak: ${xTxt(myst.x)}` : 'A bonus for showing up today.', go: ''});   /* streakx-v1 */
   const sl = D.slump; if (sl && !D.inn){ if (sl.on) add('popslump', today, {icon: 'moon', kicker: 'The Slump', title: 'A Slump has hold of you', sub: `Finish something ${SLUMP_BACK} days in a row to lose it.`, go: 'battle'});
     else if (sl.emptyRun >= SLUMP_DAYS - 1 && !sl.todayActive) add('popslump', today, {icon: 'moon', kicker: 'Careful', title: `${sl.emptyRun} days with nothing finished`, sub: 'Finish one thing today or a Slump attaches tonight.', go: 'battle'}); }
@@ -14819,7 +14843,8 @@ function toggle(id, el){
   if (recoveryMode) return;
   if (completing) confetti(r);
   if (completing){
-    if (!before.checkedToday && after.checkedToday) gs('checkin');   // gamesfx-v1: first check of the day
+    if (!before.checkedToday && after.checkedToday) gs(after.streakBoost && !before.streakBoost ? 'legendary' : 'checkin');
+    if (after.berserk && !before.berserk) gs('legendary');   /* berserk-v1 */   // gamesfx-v1: first check of the day (a fresh Streak Boost gets the fanfare)
     else { const due = S.tasks.filter(t => isDue(t, k) && !offOn(t, k) && !waived(k, t.id));
       gs(due.length && due.every(t => done(k, t.id)) ? 'dayClear' : 'taskDone'); } }
   else gs('unCheck');
@@ -14829,7 +14854,9 @@ function toggle(id, el){
     floatAt(r.left + r.width/2, r.top, `<span style="color:var(--accent)">+${dx} XP</span>  <span style="color:var(--gold)">+${dg} G</span>${dd>0 && (before.cur.status==='now' || before.mini) ? `<br><span style="color:var(--hp)">-${dd} HP</span>` : ''}`);
     jumpUntil = Date.now() + 700; if (dd > 0) hurtUntil = Date.now() + 500;
   }
-  if (after.lv.level > before.lv.level){ gs('levelup'); toast(stage(after.lv.level) > stage(before.lv.level) ? `Level ${after.lv.level}! ${S.petName} evolved.` : `Level ${after.lv.level}!`); }
+  if (after.berserk && !before.berserk) toast(`${after.berserk.n} perfect days! Berserk Boost: dailies and habits pay 3× for 3 days.`);   /* berserk-v1 */
+  else if (after.streakBoost && !before.streakBoost) toast(`${after.streakBoost.n}-day streak! Streak Boost: dailies and habits pay 1.5× through tomorrow.`);   /* streakboost-v1 */
+  else if (after.lv.level > before.lv.level){ gs('levelup'); toast(stage(after.lv.level) > stage(before.lv.level) ? `Level ${after.lv.level}! ${S.petName} evolved.` : `Level ${after.lv.level}!`); }
   else if (after.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${after.cur.boss.name} defeated! +${BOSS_REWARD(after.cur.boss)} G and ${dropName(after.cur.boss)}`); }
   else if (mWon){ gs('bossWin'); toast(mWon); }
   else { const t = S.tasks.find(x => x.id === id); if (t && t.cad === 'week' && dx > 0 && weekCount(id,k) === effTarget(t,k)){ gs('streak'); toast(`Weekly goal hit: ${t.name}. +30 G chest`); } }
