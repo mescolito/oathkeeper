@@ -1068,6 +1068,11 @@ body.focusmode.sglmode .sheet{color:var(--ink)}
 /* ---- quick menu, quick add, full-screen editors ---- */
 .qm{position:fixed;inset:0;z-index:40;background:rgba(15,14,12,.38);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:qmfade .2s ease}
 .qm[hidden]{display:none}
+/* qmstage-v1 */ .qmstage{position:fixed;left:0;right:0;margin:0 auto;width:220px;height:220px;pointer-events:none;animation:qmstagein .32s cubic-bezier(.2,.9,.25,1)}
+.qmstage[hidden]{display:none}
+.qmstage canvas{width:100%;height:100%;border-radius:24px;background:#141312;image-rendering:pixelated;box-shadow:0 10px 40px rgba(0,0,0,.35);display:block}
+.qm.closing .qmstage{animation:qmfadeout .2s ease forwards}
+@keyframes qmstagein{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
 .qmcard{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));margin:0 auto;max-width:460px;background:var(--card);border-radius:28px;padding:8px 8px 10px;box-shadow:0 -6px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;animation:qmup .32s cubic-bezier(.2,.9,.25,1)}
 html[data-mode="dark"] .qmcard{background:#242220;box-shadow:0 -6px 40px rgba(0,0,0,.6)}
 /* qmscroll-v1 */ .qmcard{max-height:calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.qmcard>*{flex-shrink:0}
@@ -1261,7 +1266,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 
 <div class="sheet" id="sheet" hidden><div class="panel" id="sheetBody" role="dialog" aria-modal="true" aria-label="Edit task"></div></div>
 <div class="drawer" id="drawer" hidden><div class="drawerpanel" id="drawerpanel" role="dialog" aria-modal="true" aria-label="Menu"></div></div>
-<div class="qm" id="qm" hidden><div class="qmcard" id="qmcard" role="menu"></div></div>
+<div class="qm" id="qm" hidden><div class="qmstage" id="qmstage" hidden aria-hidden="true"><canvas width="128" height="128"></canvas></div><div class="qmcard" id="qmcard" role="menu"></div></div>
 <div class="pk" id="pk" hidden><div class="pkcard" id="pkcard" role="menu"></div></div>
 <div class="qa" id="qa" hidden></div>
 <div class="award" id="award" hidden></div>
@@ -1273,7 +1278,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '40c8d9ac31';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e920166772';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13789,7 +13794,7 @@ function renderBeasts(){
     const grid = tileGrid(mine.map(({b, key}) => { const s = st[key];
       const prize = b.drop && (ITEM[b.drop] || GEAR_BY[b.drop]);
       return {key, cls: `beast ${s ? (s.won ? 'won' : 'met') : 'unmet'}`, art: `<canvas class="beastcv" width="128" height="128" data-beast="${key}" aria-hidden="true"></canvas>`, name: s ? esc(b.name) : '???', foot: s ? (s.won ? `Beaten ${s.won}×` : 'Not beaten') : '',
-        detail: !s ? null : {title: b.name, secs: [`<span class="tagtier">${kind}</span>${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(k => `<span class="chip-s" style="background:${k === 'ALL' ? 'var(--yellow)' : STATS[k].c}">Weak to ${k === 'ALL' ? 'every stat' : esc(STATS[k].name)}</span>`).join('')}`,
+        detail: !s ? null : {stage: {beast: key}, title: b.name, secs: [`<span class="tagtier">${kind}</span>${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(k => `<span class="chip-s" style="background:${k === 'ALL' ? 'var(--yellow)' : STATS[k].c}">Weak to ${k === 'ALL' ? 'every stat' : esc(STATS[k].name)}</span>`).join('')}`,
           `<span class="qmnotetxt">${esc(s.won && b.beaten ? b.beaten : b.flavor)}</span>`,
           `<span class="qmnotetxt">Fought ${s.met} · Beaten ${s.won} · First met ${fmt(s.first)}${s.last !== s.first ? ` · Last met ${fmt(s.last)}` : ''}${prize ? ` · Prize: ${esc(prize.name)}` : ''}</span>`], btn: ''}}; }));
     return `<section><h2 class="eyebrow">${title} (${mine.filter(x => st[x.key]).length}/${mine.length})</h2>${grid}</section>`; }).join('');
@@ -13805,7 +13810,7 @@ function collLooksHtml(){
       detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '<span class="tagtier">Riff sells it on some visits</span>', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn: `<button class="btn" data-listen="${k}">Listen</button>`}}; }));
   const bgs = c.bgs.length ? tileGrid(c.bgs.map(it => { const own = owns(it.id), on = own && S.equip.hbg === it.id;
     return {key: 'cb:' + it.id, art: itemArt(it), name: esc(it.name), cls: own ? (on ? 'eq' : '') : 'locked', foot: on ? 'Wearing' : own ? 'Owned' : 'From Riff',
-      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '<span class="tagtier">Riff sells it on some visits</span>', '<span class="qmnotetxt">A living background behind your hero</span>'],
+      detail: {stage: {hbg: it.id}, title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '<span class="tagtier">Riff sells it on some visits</span>', '<span class="qmnotetxt">A living background behind your hero</span>'],
         btn: own ? (on ? '<button class="btn" data-hbguse="none">Take off</button>' : `<button class="btn" data-hbguse="${it.id}">Wear</button>`) : ''}}; })) : '';
   return `<section><h2 class="eyebrow">Songs (${nS}/${c.songs.length})</h2>${songs}</section>${bgs ? `<section><h2 class="eyebrow">Backgrounds (${nB}/${c.bgs.length})</h2>${bgs}</section>` : ''}`;
 }
@@ -15141,6 +15146,27 @@ function renderQuick(){
       + (todoDeletable(L, it) ? item('del', 'trash', qmCtx.del ? 'Tap again to delete' : (plain ? 'Delete item' : 'Delete to-do'), 'danger') : ''); }
   card.innerHTML = `<div class="qmgrab" aria-hidden="true"></div>${html}`;
   clearTimeout(qmHideT); qm.classList.remove('closing'); qm.hidden = false;
+  qmStage(qmCtx && qmCtx.kind === 'i' && tileInfo[qmCtx.key] && tileInfo[qmCtx.key].detail ? tileInfo[qmCtx.key].detail.stage : null);
+}
+/* qmstage-v1 */ // Collection: the monster (or background) tapped, animated in a display centred above its half menu, like Try on
+let qmStageRun = null;
+function qmStage(spec){
+  const st = document.getElementById('qmstage'), cv = st && st.querySelector('canvas'); if (!st) return;
+  const id = spec ? JSON.stringify(spec) : ''; if (qmStageRun && qmStageRun.id === id && !st.hidden) return;   // the same tile: keep it running
+  qmStageRun = null; if (!spec){ st.hidden = true; return; }
+  const x = spec.beast && beastAll().find(y => y.key === spec.beast); if (spec.beast && !x){ st.hidden = true; return; }
+  const run = qmStageRun = {id, t0: performance.now()}, g = cv.getContext('2d'), card = document.getElementById('qmcard');
+  const place = () => { const top = card.getBoundingClientRect().top, room = top - 16 - 52;   // clear of the notch and status bar
+    const sz = Math.min(220, Math.floor(room)); if (sz < 96){ st.style.visibility = 'hidden'; return; } st.style.visibility = '';
+    st.style.width = st.style.height = sz + 'px'; st.style.top = Math.round(top - 16 - sz) + 'px'; };
+  const draw = now => {
+    if (spec.beast) drawBoss(cv, x.b, motionOK ? Math.floor((now - run.t0) / 120) : 0, motionOK, false, false);
+    else { const o = {lv: D.lv.level, motion: motionOK, state: ''}; g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, 128, 128);
+      g.drawImage(heroBgCanvas(spec.hbg, heroBgK(o)), 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW); } };
+  st.hidden = false; place(); try { draw(performance.now()); } catch (e){}
+  const step = now => { if (qmStageRun !== run || !qmCtx || document.getElementById('qm').hidden){ if (qmStageRun === run) qmStageRun = null; return; }
+    place(); if (motionOK) try { draw(now); } catch (e){} requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 let qmHideT = 0;
 // Reschedule (push-v1): the days it can go to as chips, the price and what it's worth, one button to confirm
