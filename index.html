@@ -1273,7 +1273,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '096fb4a97c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '40c8d9ac31';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14548,19 +14548,44 @@ function songIcon(k){
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!on[y * N + x] && ((x > 0 && on[y * N + x - 1]) || (x < N - 1 && on[y * N + x + 1]) || (y > 0 && on[(y - 1) * N + x]) || (y < N - 1 && on[(y + 1) * N + x]))) g.fillRect(x, y, 1, 1);
   return songIconCv[key] = cv;
 }
+/* colltiles-v1 */ // Collection monster tiles: each drawn once into a kept canvas (per Pop colour and size), then copied; tiles not drawn yet
+// are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
+const BEAST_TILE = new Map();
+const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
+function beastTileMake(k, w){ const key = beastTileKey(k, w); let c = BEAST_TILE.get(key); if (c) return c;
+  const x = beastAll().find(y => y.key === k); if (!x) return null;
+  c = document.createElement('canvas'); c.width = w; c.height = w; try { drawBoss(c, x.b, 0, false, false, false); } catch (e){} BEAST_TILE.set(key, c); return c; }
+function beastTilePut(cv, c){ const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); }
+function beastTileCached(cv){ const c = BEAST_TILE.get(beastTileKey(cv.dataset.beast, cv.width)); if (c) beastTilePut(cv, c); return !!c; }
+let beastTileJob = 0;
+function beastTileQueue(list){
+  const job = ++beastTileJob, vh = window.innerHeight || 800;
+  const near = cv => { const r = cv.getBoundingClientRect(); return r.bottom > -100 && r.top < vh + 200; };
+  list.forEach(j => j.n = near(j.cv)); list.sort((a, b) => b.n - a.n);
+  const step = () => { if (job !== beastTileJob) return; const t0 = performance.now();
+    while (list.length && performance.now() - t0 < 12){ const j = list.shift(); if (j.cv.isConnected) try { j.fn(); } catch (e){} }
+    if (list.length) setTimeout(step, 16); };
+  step(); }
+// after start-up, fill the tile cache quietly in idle moments so the first open is instant too
+function beastTileWarm(){ if (typeof beastAll !== 'function' || !D) return; const ks = beastAll().map(x => x.key), bs = heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && HERO_BG.gen[i.id]).map(i => i.id) : [];
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 2000}) : f => setTimeout(f, 60);
+  const step = dl => { const t0 = performance.now(); while ((ks.length || bs.length) && (dl && dl.timeRemaining ? dl.timeRemaining() > 4 : performance.now() - t0 < 8)) { if (ks.length) beastTileMake(ks.shift(), 128); else try { heroBgCanvas(bs.shift(), 0); } catch (e){} } if (ks.length || bs.length) idle(step); };
+  idle(step); }
+setTimeout(() => { try { beastTileWarm(); } catch (e){} }, 5000);
 function drawIcons(root){
   const st = Math.min(2, Math.max(1, stage(D.lv.level)));
   drawChestIcons(root); drawAltarIcons(root);
-  root.querySelectorAll('canvas[data-beast]').forEach(cv => { const x = beastAll().find(y => y.key === cv.dataset.beast); if (x) try { drawBoss(cv, x.b, 0, false, false, false); } catch (e){} });
+  const bq = []; root.querySelectorAll('canvas[data-beast]').forEach(cv => { if (!beastTileCached(cv)) bq.push({cv, fn: () => { const c = beastTileMake(cv.dataset.beast, cv.width); if (c) beastTilePut(cv, c); }}); });   // colltiles-v1: cached tiles now, the rest a few at a time
   root.querySelectorAll('canvas[data-icon]').forEach(cv => {
     const [kind, id] = cv.dataset.icon.split(':');
-    if (kind === 'hbg') drawHeroBgPreview(cv, id === 'none' ? '' : id);   /* backgrounds-v1 */
+    if (kind === 'hbg'){ const b = id === 'none' ? '' : id; if (!b || !HERO_BG.gen[b] || HBG_CACHE[HERO_BG.gen[b] === 'clouds' ? b : b + '|0']) drawHeroBgPreview(cv, b); else bq.push({cv, fn: () => drawHeroBgPreview(cv, b)}); }   /* backgrounds-v1 */ // colltiles-v1: a background not built yet waits its turn
     else if (kind === 'song'){ const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(songIcon(id), 0, 0, cv.width, cv.height); }   // songtiles-v1
     else if (kind === 'bg') drawScene(cv, {bg:id, f:0, motion:false, noPet:true});
     else if (kind === 'hat' && !gearIconHas(id)) drawPetIcon(cv, {stage: st, color: S.equip.color, hat: id});   // gear-icons-v1: hats with art go to drawIcon
     else if (kind === 'color') drawPetIcon(cv, {stage: st, color: id, hat: null});
     else drawIcon(cv, kind, id);
   });
+  if (bq.length) beastTileQueue(bq);
 }
 function draw(heroOnly){   // heroOnly: just the canvases the new hero is on (its own 10 fps step)
   const now = Date.now();
