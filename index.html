@@ -1273,7 +1273,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'e09e401238';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'da0f78fa0a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1968,7 +1968,7 @@ function defaults(){
     log:{}, pickLog:{}, rerolls:{}, owned:['dawn','axo'], equip:{hat:null, bg:'dawn', color:'axo'},
     gear:{weapon:null, offhand:null, armor:null}, outfit:{weapon:null, offhand:null, armor:null, hat:null}, gearLog:[], bag:[], seenDrops:[],
     skills:{}, skillUnlock:{}, skillLog:[], waives:{}, lightens:{}, buys:[], snap:{}, firstTs:{}, picks:{}, results:{}, statMeta:{}, wkTg:{}, wkBn:{},
-    todos:{lists:[{id:'l_home', name:'House repairs', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'chill', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
+    todos:{lists:[{id:'l_home', name:'House repairs', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'chill', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxVol:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
 }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = v => typeof v === 'string' && DATE_RE.test(v);
@@ -2306,7 +2306,7 @@ function sanitize(s, created){
   out.legends = {}; if (obj(s.legends)) for (const [id, ts] of Object.entries(s.legends)) if ((LEGENDARY_GEAR.includes(id) || id === LEGENDARY_PET) && Number.isFinite(Number(ts))) out.legends[id] = Number(ts);
   out.faintLog = {}; if (obj(s.faintLog)) for (const [d, f] of Object.entries(s.faintLog)) if (isDate(d) && obj(f)) out.faintLog[d] = {loss: int(f.loss, 0, 1e9, 0)};
   if (obj(s.settings)){ const st = s.settings, col = obj(st.collapse) ? st.collapse : {}, dis = obj(st.dismissed) ? st.dismissed : {};
-    out.settings = {theme: st.theme === 'dark' ? 'dark' : 'light', sfx: st.sfx !== false, pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
+    out.settings = {theme: st.theme === 'dark' ? 'dark' : 'light', sfx: st.sfx !== false, sfxVol: int(st.sfxVol, 0, 100, 100), pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
       collapse: {vitals: !!col.vitals, boss: !!col.boss}, dismissed: {}};
     if (st.hero === true) out.settings.hero = true; if (st.heroBuild === 'soft') out.settings.heroBuild = 'soft'; if (['spiky', 'afro', 'bob', 'shaggy', 'wavy', 'ponytail', 'bun', 'pigtails', 'braid', 'long', 'quiff', 'textured', 'mohawk'].includes(st.heroHair)) out.settings.heroHair = st.heroHair; if (['three_tri', 'three_row', 'three_side', 'one', 'one_side', 'stack'].includes(st.heroEyes)) out.settings.heroEyes = st.heroEyes;   // Character: absent = bald, two eyes   // New hero (preview): absent = off, Broad
     for (const [k, v] of Object.entries(dis)) if (DISMISS_KEY.test(k) && isDate(v)) out.settings.dismissed[k] = v; }
@@ -14265,7 +14265,7 @@ function renderSettings(){
   return `${segHtml}
   <div class="sec-h"><h2>Appearance</h2></div>
   <div class="card"><div class="seg wide" role="group" aria-label="Theme"><button data-theme="light" class="${S.settings.theme!=='dark'?'on':''}">Light</button><button data-theme="dark" class="${S.settings.theme==='dark'?'on':''}">Dark</button></div></div>
-  <div class="card"><div class="pstep" style="margin:0"><span>Game sounds<br><span class="small muted">little chimes for checks, gold and battles · quiet during sessions</span></span><button class="ptog ${S.settings.sfx !== false ? 'on' : ''}" data-sfxtog aria-pressed="${S.settings.sfx !== false}">${S.settings.sfx !== false ? 'On' : 'Off'}</button></div></div>
+  <div class="card"><div class="pstep" style="margin:0"><span>Game sounds<br><span class="small muted">little chimes for checks, gold and battles · quiet during sessions</span></span><button class="ptog ${S.settings.sfx !== false ? 'on' : ''}" data-sfxtog aria-pressed="${S.settings.sfx !== false}">${S.settings.sfx !== false ? 'On' : 'Off'}</button></div>${S.settings.sfx !== false ? `<label class="brvol" style="margin-top:12px"><input type="range" id="sfxVol" min="0" max="100" step="5" value="${S.settings.sfxVol != null ? S.settings.sfxVol : 100}" aria-label="Game sounds volume"><output id="sfxVolOut">${S.settings.sfxVol != null ? S.settings.sfxVol : 100}%</output></label>` : ''}</div>
   <div class="card"><div class="small muted" style="margin-bottom:8px">Pop colour</div><div class="swatches" role="group" aria-label="Pop colour">${POP_IDS.map(k => `<button class="swatch${popId() === k ? ' on' : ''}" data-pop="${k}" style="background:${POP_RAMPS[k][2]}" aria-label="${k[0].toUpperCase() + k.slice(1)}" aria-pressed="${popId() === k}"></button>`).join('')}</div></div>
   <div class="sec-h"><h2>Lists</h2></div>
   <div class="card"><label class="checkrow" for="hideDone"><input type="checkbox" id="hideDone" ${S.settings.hideDone ? 'checked' : ''}> Hide finished tasks and to-dos</label>
@@ -16993,9 +16993,10 @@ function buzz(pattern){ try { if (S.pomo.cfg.haptic && navigator.vibrate) naviga
 /* ---------- gamesfx-v1: synthesized game sounds, the Sound Lab final cut. Off in Settings; quiet while any session runs ---------- */
 let gsMaster = null, gsMasterCtx = null;
 function gsAC(){ sfxInit(); if (!actx) return null;
-  if (!gsMaster || gsMasterCtx !== actx){ gsMaster = actx.createGain(); gsMaster.gain.value = 0.5;
+  if (!gsMaster || gsMasterCtx !== actx){ gsMaster = actx.createGain();
     const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8200; lp.Q.value = 0.4;
     gsMaster.connect(lp); lp.connect(actx.destination); gsMasterCtx = actx; }
+  gsMaster.gain.value = 0.5 * (S.settings && S.settings.sfxVol != null ? S.settings.sfxVol : 100) / 100;
   return actx; }
 function gs(name, arg){ try { if (recoveryMode) return; if (!S || !S.settings || S.settings.sfx === false) return;
   if (updateBusy()) return; if (!gsAC() || !GSX[name]) return; GSX[name](arg); } catch(e){} }
@@ -17770,6 +17771,10 @@ document.addEventListener('click', e => { if (!breathRun || breathRun.pauseAt ||
 document.addEventListener('focusin', e => { if (breathRun && tab === 'breathe' && !breathChrome && e.target.closest && e.target.closest('#brStage button, #top button')) breathShow(true); });
 document.getElementById('qm').addEventListener('input', e => { if (e.target.id !== 'brVol') return; const v = int(e.target.value, 0, 100, 60); breathSet('vol', v); const o = document.getElementById('brVolOut'); if (o) o.textContent = v + '%'; breathLevel(0.08); });
 document.getElementById('qm').addEventListener('change', e => { if (e.target.id === 'brVol' && (!breathRun || breathRun.pauseAt)) breathSample(); });
+document.addEventListener('input', e => { if (!e.target || e.target.id !== 'sfxVol') return; const v = int(e.target.value, 0, 100, 100);
+  S.settings.sfxVol = v; const o = document.getElementById('sfxVolOut'); if (o) o.textContent = v + '%';
+  if (gsMaster) gsMaster.gain.value = 0.5 * v / 100; });
+document.addEventListener('change', e => { if (!e.target || e.target.id !== 'sfxVol') return; save(); gs('taskDone'); });
 
 /* Breathe sound. Its own small audio graph, like Sleep Mode's, so it never touches the Focus music or the Sleep noise:
    those keep playing underneath, exactly as they already do with each other. */
