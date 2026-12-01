@@ -1273,7 +1273,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'fd1719b3dd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e6def4da42';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14843,10 +14843,10 @@ function toggle(id, el){
   if (recoveryMode) return;
   if (completing) confetti(r);
   if (completing){
-    if (!before.checkedToday && after.checkedToday) gs(after.streakBoost && !before.streakBoost ? 'legendary' : 'checkin');
-    if (after.berserk && !before.berserk) gs('legendary');   /* berserk-v1 */   // gamesfx-v1: first check of the day (a fresh Streak Boost gets the fanfare)
-    else { const due = S.tasks.filter(t => isDue(t, k) && !offOn(t, k) && !waived(k, t.id));
-      gs(due.length && due.every(t => done(k, t.id)) ? 'dayClear' : 'taskDone'); } }
+    if (after.berserk && !before.berserk) gs('legendary');   /* berserk-v1 */ // a fresh Berserk Boost gets the fanfare
+    else if (!before.checkedToday && after.checkedToday) gs(after.streakBoost && !before.streakBoost ? 'legendary' : 'checkin');   // gamesfx-v1: first check of the day (a fresh Streak Boost gets the fanfare)
+    else { const due = S.tasks.filter(t => dailyOn(t, k) && !waived(k, t.id));   // sfxfix-v1: dailies only (weeklies and habits never 'finish the day')
+      gs(due.length && due.every(t => done(k, t.id)) && (task && dailyOn(task, k)) ? 'dayClear' : 'taskDone'); } }
   else gs('unCheck');
   const keyGain = !mWon && after.altar.keys.length > before.altar.keys.length;
   if (keyGain){ floatAt(r.left + r.width/2, r.top, `<span style="color:var(--gold)">+1 Keystone</span>${dx > 0 ? `  <span style="color:var(--accent)">+${dx} XP</span>` : ''}`); jumpUntil = Date.now() + 700; }
@@ -16276,7 +16276,7 @@ function onClick(e){
   if ('chestdone' in el.dataset){ const aw = document.getElementById('award'); aw.hidden = true; aw.innerHTML = ''; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); render(); showAward(); return; }
   if (el.dataset.awardok || el.dataset.awardequip){ const id = el.dataset.awardok || el.dataset.awardequip; if (!isDrop(id)) return;
     if (!S.seenDrops.includes(id)) S.seenDrops.push(id);
-    if (el.dataset.awardequip && D.drops.has(id)){ const g = GEAR_BY[id]; if (g){ if (meetsReq(g, D.statLv)){ S.gear[g.slot] = id; S.gearLog.push({ts:Date.now(), slot:g.slot, id}); } else toast(`Needs ${reqText(g)} to equip`); } else if (ITEM[id]){ if (ITEM[id].kind === 'hat') setHat(id); else S.equip[ITEM[id].kind] = id; } }
+    if (el.dataset.awardequip && D.drops.has(id)){ gs('equip'); const g = GEAR_BY[id]; if (g){ if (meetsReq(g, D.statLv)){ S.gear[g.slot] = id; S.gearLog.push({ts:Date.now(), slot:g.slot, id}); } else toast(`Needs ${reqText(g)} to equip`); } else if (ITEM[id]){ if (ITEM[id].kind === 'hat') setHat(id); else S.equip[ITEM[id].kind] = id; } }
     const aw = document.getElementById('award'); aw.hidden = true; aw.innerHTML = '';
     if (document.getElementById('sheet').hidden) document.querySelectorAll('.app, .nav').forEach(n => n.inert = false);
     save(); render(); return; }
@@ -16434,23 +16434,23 @@ function onClick(e){
     if (D.points >= 1 && D.lv.level >= sk.unlock && l < SKILL_MAX){
       S.skills[sk.id] = l + 1; if (!S.skillUnlock[sk.id]) S.skillUnlock[sk.id] = Date.now();
       let slotted = false; if (!l){ S.skillEq = (S.skillEq || []).slice(); if (S.skillEq.length < SKILL_SLOTS){ S.skillEq.push(sk.id); slotted = true; } }
-      save(); render(); toast(l ? `${sk.name} is now Lv ${l+1}` : slotted ? `Learned ${sk.name} and equipped it` : `Learned ${sk.name}. Your ${SKILL_SLOTS} slots are full, so swap it in from Battle.`); } return; }
+      save(); render(); gs('levelup'); toast(l ? `${sk.name} is now Lv ${l+1}` : slotted ? `Learned ${sk.name} and equipped it` : `Learned ${sk.name}. Your ${SKILL_SLOTS} slots are full, so swap it in from Battle.`); } return; }
   // equipping costs gold (it's help that doesn't come from finishing a task); taking a skill off is free
   if (el.dataset.skeq){ const id = el.dataset.skeq, sk = SKILL_BY[id]; const eq = (S.skillEq || []).slice();
     if (!sk || !S.skills[id] || eq.includes(id)) return;
     if (eq.length >= SKILL_SLOTS){ toast('All slots are full. Take one off first.'); return; }
     if (D.balance < SKILL_EQ_FEE){ toast(`Equipping costs ${SKILL_EQ_FEE} G`); return; }
-    eq.push(id); S.skillEq = eq; S.buys.push({kind:'skilleq', id, ts: Date.now(), g: SKILL_EQ_FEE, date: D.today}); skillSwap = null; save(); render(); toast(`Equipped ${sk.name} for ${SKILL_EQ_FEE} G`); return; }
+    eq.push(id); S.skillEq = eq; S.buys.push({kind:'skilleq', id, ts: Date.now(), g: SKILL_EQ_FEE, date: D.today}); skillSwap = null; save(); render(); gs('equip'); toast(`Equipped ${sk.name} for ${SKILL_EQ_FEE} G`); return; }   // sfxfix-v1
   if (el.dataset.skmenu){ qmCtx = {kind: 'sk', id: el.dataset.skmenu}; renderQuick(); return; }   /* skmenu-v1 */
   if (el.dataset.skslot != null){ qmCtx = {kind: 'skslot'}; renderQuick(); return; }
-  if (el.dataset.skoff){ const id = el.dataset.skoff; S.skillEq = (S.skillEq || []).filter(x => x !== id); save(); render(); toast(`${SKILL_BY[id].name} taken off. It stays learned.`); return; }
+  if (el.dataset.skoff){ const id = el.dataset.skoff; S.skillEq = (S.skillEq || []).filter(x => x !== id); save(); render(); gs('unequip'); toast(`${SKILL_BY[id].name} taken off. It stays learned.`); return; }
   if ('skmoreopen' in el.dataset){ if (!clOpen.has('skmore')){ clOpen.add('skmore'); try { localStorage.setItem(CL_OPEN_KEY, JSON.stringify([...clOpen])); } catch(e){} } render(); const m = document.getElementById('skmore'); if (m) m.scrollIntoView({block:'start', behavior:'smooth'}); return; }
   if (el.dataset.skarm){ skillSwap = SKILL_BY[el.dataset.skarm] ? el.dataset.skarm : null; render(); return; }
   if ('skswapcancel' in el.dataset){ skillSwap = null; render(); return; }
   if (el.dataset.skswap){ const [nw, old] = el.dataset.skswap.split('|'); const eq = (S.skillEq || []).slice(), i = eq.indexOf(old);
     if (!SKILL_BY[nw] || !S.skills[nw] || i < 0 || eq.includes(nw)) return;
     if (D.balance < SKILL_EQ_FEE){ toast(`Equipping costs ${SKILL_EQ_FEE} G`); return; }
-    eq[i] = nw; S.skillEq = eq; S.buys.push({kind:'skilleq', id: nw, ts: Date.now(), g: SKILL_EQ_FEE, date: D.today}); skillSwap = null; save(); render(); toast(`Swapped ${SKILL_BY[old].name} for ${SKILL_BY[nw].name} (${SKILL_EQ_FEE} G)`); return; }
+    eq[i] = nw; S.skillEq = eq; S.buys.push({kind:'skilleq', id: nw, ts: Date.now(), g: SKILL_EQ_FEE, date: D.today}); skillSwap = null; save(); render(); gs('equip'); toast(`Swapped ${SKILL_BY[old].name} for ${SKILL_BY[nw].name} (${SKILL_EQ_FEE} G)`); return; }   // sfxfix-v1
   if (el.dataset.cast){ cast(el.dataset.cast, el); return; }
   if ('gobattle' in el.dataset){ closeEditor(); tab = 'battle'; battleSec = 'skills'; render(); const h = document.getElementById('skillsH'); if (h) h.scrollIntoView({block:'start'}); return; }
   if ('gopoints' in el.dataset){ statsSec = 'skills'; renderSheet(); const b = document.getElementById('sheetBody'); if (b) b.scrollTop = 0; if (tab === 'stats') window.scrollTo(0, 0); return; }
@@ -16481,7 +16481,7 @@ function onClick(e){
     if (next && k === 'offhand'){ const why = offhandBlock(at === 'weapon' ? null : o.weapon, next); if (why){ toast(why); return; } }
     if (next && at && at !== k) o[at] = null;
     o[k] = next; if (k === 'weapon' && o.offhand && o.weapon && offhandBlock(o.weapon, o.offhand)) o.offhand = null;
-    save(); render(); return; }
+    save(); render(); gs(next ? 'equip' : 'unequip'); return; }   // sfxfix-v1
   if (el.dataset.equipgear){ const it = GEAR_BY[el.dataset.equipgear]; if (!it || !owns(it.id)) return;
     const hand = oneHand(it), at = hand ? handOf(S.gear, it.id) : (S.gear[it.slot] === it.id ? it.slot : ''), want = hand && HAND_SLOTS.includes(el.dataset.hand) ? el.dataset.hand : '';   // openhands-v1
     const sl = want || at || it.slot, next = want ? it.id : at ? null : it.id;
@@ -18063,7 +18063,7 @@ function ofClick(el){
   if (id && HAND_SLOTS.includes(k)) for (const h of HAND_SLOTS) if (h !== k && o[h] === id) o[h] = null;   // openhands-v1: one item, one hand
   if (id && k === 'offhand' && o.weapon){ const why = offhandBlock(o.weapon, id); if (why){ toast(why); return; } }
   o[k] = id || null; if (k === 'weapon' && o.weapon && o.offhand && offhandBlock(o.weapon, o.offhand)) o.offhand = null;   // a two-hander (or blades only) empties the off hand
-  closeOfPick(); save(); render();
+  closeOfPick(); save(); render(); gs(id ? 'equip' : 'unequip');   // sfxfix-v1
 }
 document.addEventListener('change', e => { if (!e.target || e.target.id !== 'ofTog') return; S.outfitOn = !!e.target.checked; save(); render(); });
 /* ---------- OUTFIT deck: Equipped and Outfit sit side by side like the to-do lists; swipe or tap a name.
