@@ -1273,7 +1273,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '9e97f6cb30';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '84f858bf44';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1968,7 +1968,7 @@ function defaults(){
     log:{}, pickLog:{}, rerolls:{}, owned:['dawn','axo'], equip:{hat:null, bg:'dawn', color:'axo'},
     gear:{weapon:null, offhand:null, armor:null}, outfit:{weapon:null, offhand:null, armor:null, hat:null}, gearLog:[], bag:[], seenDrops:[],
     skills:{}, skillUnlock:{}, skillLog:[], waives:{}, lightens:{}, buys:[], snap:{}, firstTs:{}, picks:{}, results:{}, statMeta:{}, wkTg:{}, wkBn:{},
-    todos:{lists:[{id:'l_home', name:'House repairs', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'chill', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
+    todos:{lists:[{id:'l_home', name:'House repairs', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'chill', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
 }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = v => typeof v === 'string' && DATE_RE.test(v);
@@ -2306,7 +2306,7 @@ function sanitize(s, created){
   out.legends = {}; if (obj(s.legends)) for (const [id, ts] of Object.entries(s.legends)) if ((LEGENDARY_GEAR.includes(id) || id === LEGENDARY_PET) && Number.isFinite(Number(ts))) out.legends[id] = Number(ts);
   out.faintLog = {}; if (obj(s.faintLog)) for (const [d, f] of Object.entries(s.faintLog)) if (isDate(d) && obj(f)) out.faintLog[d] = {loss: int(f.loss, 0, 1e9, 0)};
   if (obj(s.settings)){ const st = s.settings, col = obj(st.collapse) ? st.collapse : {}, dis = obj(st.dismissed) ? st.dismissed : {};
-    out.settings = {theme: st.theme === 'dark' ? 'dark' : 'light', pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
+    out.settings = {theme: st.theme === 'dark' ? 'dark' : 'light', sfx: st.sfx !== false, pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
       collapse: {vitals: !!col.vitals, boss: !!col.boss}, dismissed: {}};
     if (st.hero === true) out.settings.hero = true; if (st.heroBuild === 'soft') out.settings.heroBuild = 'soft'; if (['spiky', 'afro', 'bob', 'shaggy', 'wavy', 'ponytail', 'bun', 'pigtails', 'braid', 'long', 'quiff', 'textured', 'mohawk'].includes(st.heroHair)) out.settings.heroHair = st.heroHair; if (['three_tri', 'three_row', 'three_side', 'one', 'one_side', 'stack'].includes(st.heroEyes)) out.settings.heroEyes = st.heroEyes;   // Character: absent = bald, two eyes   // New hero (preview): absent = off, Broad
     for (const [k, v] of Object.entries(dis)) if (DISMISS_KEY.test(k) && isDate(v)) out.settings.dismissed[k] = v; }
@@ -14265,6 +14265,7 @@ function renderSettings(){
   return `${segHtml}
   <div class="sec-h"><h2>Appearance</h2></div>
   <div class="card"><div class="seg wide" role="group" aria-label="Theme"><button data-theme="light" class="${S.settings.theme!=='dark'?'on':''}">Light</button><button data-theme="dark" class="${S.settings.theme==='dark'?'on':''}">Dark</button></div></div>
+  <div class="card"><div class="pstep" style="margin:0"><span>Game sounds<br><span class="small muted">little chimes for checks, gold and battles · quiet during sessions</span></span><button class="ptog ${S.settings.sfx !== false ? 'on' : ''}" data-sfxtog aria-pressed="${S.settings.sfx !== false}">${S.settings.sfx !== false ? 'On' : 'Off'}</button></div></div>
   <div class="card"><div class="small muted" style="margin-bottom:8px">Pop colour</div><div class="swatches" role="group" aria-label="Pop colour">${POP_IDS.map(k => `<button class="swatch${popId() === k ? ' on' : ''}" data-pop="${k}" style="background:${POP_RAMPS[k][2]}" aria-label="${k[0].toUpperCase() + k.slice(1)}" aria-pressed="${popId() === k}"></button>`).join('')}</div></div>
   <div class="sec-h"><h2>Lists</h2></div>
   <div class="card"><label class="checkrow" for="hideDone"><input type="checkbox" id="hideDone" ${S.settings.hideDone ? 'checked' : ''}> Hide finished tasks and to-dos</label>
@@ -14817,16 +14818,21 @@ function toggle(id, el){
   render();
   if (recoveryMode) return;
   if (completing) confetti(r);
+  if (completing){
+    if (!before.checkedToday && after.checkedToday) gs('checkin');   // gamesfx-v1: first check of the day
+    else { const due = S.tasks.filter(t => isDue(t, k) && !offOn(t, k) && !waived(k, t.id));
+      gs(due.length && due.every(t => done(k, t.id)) ? 'dayClear' : 'taskDone'); } }
+  else gs('unCheck');
   const keyGain = !mWon && after.altar.keys.length > before.altar.keys.length;
   if (keyGain){ floatAt(r.left + r.width/2, r.top, `<span style="color:var(--gold)">+1 Keystone</span>${dx > 0 ? `  <span style="color:var(--accent)">+${dx} XP</span>` : ''}`); jumpUntil = Date.now() + 700; }
   else if (dx > 0){
     floatAt(r.left + r.width/2, r.top, `<span style="color:var(--accent)">+${dx} XP</span>  <span style="color:var(--gold)">+${dg} G</span>${dd>0 && (before.cur.status==='now' || before.mini) ? `<br><span style="color:var(--hp)">-${dd} HP</span>` : ''}`);
     jumpUntil = Date.now() + 700; if (dd > 0) hurtUntil = Date.now() + 500;
   }
-  if (after.lv.level > before.lv.level){ toast(stage(after.lv.level) > stage(before.lv.level) ? `Level ${after.lv.level}! ${S.petName} evolved.` : `Level ${after.lv.level}!`); }
-  else if (after.cur.status === 'won' && before.cur.status === 'now'){ toast(`${after.cur.boss.name} defeated! +${BOSS_REWARD(after.cur.boss)} G and ${dropName(after.cur.boss)}`); }
-  else if (mWon) toast(mWon);
-  else { const t = S.tasks.find(x => x.id === id); if (t && t.cad === 'week' && dx > 0 && weekCount(id,k) === effTarget(t,k)) toast(`Weekly goal hit: ${t.name}. +30 G chest`); }
+  if (after.lv.level > before.lv.level){ gs('levelup'); toast(stage(after.lv.level) > stage(before.lv.level) ? `Level ${after.lv.level}! ${S.petName} evolved.` : `Level ${after.lv.level}!`); }
+  else if (after.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${after.cur.boss.name} defeated! +${BOSS_REWARD(after.cur.boss)} G and ${dropName(after.cur.boss)}`); }
+  else if (mWon){ gs('bossWin'); toast(mWon); }
+  else { const t = S.tasks.find(x => x.id === id); if (t && t.cad === 'week' && dx > 0 && weekCount(id,k) === effTarget(t,k)){ gs('streak'); toast(`Weekly goal hit: ${t.name}. +30 G chest`); } }
   const bm = document.getElementById('bossmini'); if (bm && dd > 0){ bm.classList.remove('shake'); void bm.offsetWidth; bm.classList.add('shake'); }
 }
 
@@ -14886,10 +14892,11 @@ function cast(id, el){
   const r = el.getBoundingClientRect();
   render();
   if (recoveryMode) return;
+  gs('cast'); if (use.dmg) gs('bossHit', 0.42);   // gamesfx-v1: the hit lands with the flash
   if (use.dmg){ floatAt(r.left + r.width/2, r.top, `<span style="color:var(--hp)">-${use.dmg} HP</span>`); hurtUntil = Date.now() + 600; }
   else { floatAt(r.left + r.width/2, r.top, `<span style="color:var(--accent)">${esc(sk.name)}</span>`); jumpUntil = Date.now() + 700; }
-  if (D.cur.status === 'won' && before.cur.status === 'now') toast(`${D.cur.boss.name} defeated! +${BOSS_REWARD(D.cur.boss)} G and ${dropName(D.cur.boss)}`);
-  else if (miniBeaten(before, D)) toast(miniBeaten(before, D));
+  if (D.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${D.cur.boss.name} defeated! +${BOSS_REWARD(D.cur.boss)} G and ${dropName(D.cur.boss)}`); }
+  else if (miniBeaten(before, D)){ gs('bossWin'); toast(miniBeaten(before, D)); }
   else toast(msg);
 }
 
@@ -16162,7 +16169,7 @@ function onClick(e){
     if (!weatherArm){ weatherArm = true; render(); return; }
     weatherArm = false; S.buys.push({kind: 'weather', id: 'weather', ts: Date.now(), g: sm.clear, date: D.today}); save(); render(); toast(`The Weather Machine cleared the air. −${sm.clear} G`); return; }
   if ('weatherbuy' in el.dataset){ const sm = D.smog; if (!sm || sm.owned || D.balance < sm.price) return;
-    weatherArm = false; S.buys.push({kind: 'weatherbuy', id: 'weather', ts: Date.now(), g: sm.price, date: D.today}); save(); render(); toast(`Weather Machine is in your bag. −${sm.price} G`); return; }
+    weatherArm = false; S.buys.push({kind: 'weatherbuy', id: 'weather', ts: Date.now(), g: sm.price, date: D.today}); save(); render(); gs('buy'); toast(`Weather Machine is in your bag. −${sm.price} G`); return; }
   if ('weatheruse' in el.dataset){ const sm = D.smog; if (!sm || !sm.owned || !sm.pts) return;
     S.buys.push({kind: 'weatheruse', id: 'weather', ts: Date.now(), g: 0, date: D.today}); save(); render(); toast('The Weather Machine cleared the air.'); return; }
   if (weatherArm){ weatherArm = false; render(); }
@@ -16194,16 +16201,16 @@ function onClick(e){
     if (S.outfit) for (const k of Object.keys(S.outfit)) if (S.outfit[k] === id) S.outfit[k] = null;
     S.owned = S.owned.filter(x => x !== id);
     S.sells.push({id, ts: Date.now(), date: D.today, cost: paid != null ? 0 : (it.priceOld || it.price), g: half});
-    save(); render(); toast(`Sold ${GEAR_BY[id] ? gearName(it) : it.name} for ${half} G`); return; }
+    save(); render(); gs('sell'); toast(`Sold ${GEAR_BY[id] ? gearName(it) : it.name} for ${half} G`); return; }
   if (el.dataset.bagbuy){ const id = el.dataset.bagbuy, it = POTION_BY[id] || RUNE_BY[id]; if (!it) return;
     if (!meetsReq(it, D.statLv)){ toast(`Needs ${reqText(it)}`); return; } if (D.balance < it.price){ toast('Not enough gold'); return; }
-    S.bag.push({id, ts:Date.now(), date:D.today, g:it.price}); save(); render(); toast(`${RUNE_BY[id] ? runeName(it) : it.name} is in your bag`); return; }
+    S.bag.push({id, ts:Date.now(), date:D.today, g:it.price}); save(); render(); gs('buy'); toast(`${RUNE_BY[id] ? runeName(it) : it.name} is in your bag`); return; }
   if ('runaway' in el.dataset){ runAway(el.dataset.runaway === 'pot'); return; }
   if (el.dataset.usepot){ const p = POTION_BY[el.dataset.usepot]; if (!p) return; const ps = potionState(p); if (!ps.ok){ if (ps.why) toast(ps.why); return; }
     if (p.id === 'pot_agi'){ runAway(true); return; }
-    S.potions.push({id:p.id, ts:Date.now(), date:D.today, g:0, bag:true}); save(); render(); toast(`${p.name}: ${p.text.toLowerCase()}`); return; }
+    S.potions.push({id:p.id, ts:Date.now(), date:D.today, g:0, bag:true}); save(); render(); gs('potion'); toast(`${p.name}: ${p.text.toLowerCase()}`); return; }
   if (el.dataset.userune){ const r = RUNE_BY[el.dataset.userune]; if (!r) return; const rs = runeState(r); if (!rs.canUse){ if (rs.why) toast(rs.why); return; }
-    S.runeBuys.push({id:r.id, ts:Date.now(), date:D.today, g:0, bag:true}); save(); render(); toast(`${runeName(r)} is active for ${r.days} days`); return; }
+    S.runeBuys.push({id:r.id, ts:Date.now(), date:D.today, g:0, bag:true}); save(); render(); gs('cast'); toast(`${runeName(r)} is active for ${r.days} days`); return; }
   if (el.dataset.runetoken){ const r = RUNE_BY[el.dataset.runetoken]; if (!r || D.tokens < 1 || !meetsReq(r, D.statLv)) return;
     S.bag.push({id:r.id, ts:Date.now(), date:D.today, g:0, token:true}); save(); render(); toast(`Free ${runeName(r)} added to your bag`); return; }
   if ('meditate' in el.dataset){
@@ -16211,20 +16218,24 @@ function onClick(e){
     if (!document.getElementById('sheet').hidden) closeEditor();
     S.altarUsed[key] = Date.now(); save(); D = derive();
     const won = D.altar.won.get(key);
-    openAltarUI(key, won ? {kind: 'legendary', id: won} : altarPrize(key)); sfxInit(); sfx(won ? 'focusDone' : 'start');
+    const aprize = won ? {kind: 'legendary', id: won} : altarPrize(key); openAltarUI(key, aprize);
+    if (S.settings.sfx !== false){ gs(won ? 'legendary' : 'altar'); if (!won && aprize.kind === 'gold') setTimeout(() => gs('gold'), 750); }
+    else { sfxInit(); sfx(won ? 'focusDone' : 'start'); }
     render(); return; }
   if ('nextboss' in el.dataset){ openNextBoss(); return; }
   if ('altardone' in el.dataset){ const aw = document.getElementById('award'); aw.hidden = true; aw.innerHTML = ''; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); render(); showAward(); return; }
   if (el.dataset.lrune){ const id = el.dataset.lrune; if (!LRUNE_BY[id] || !D.altar.got.includes(id)) return;
     const cur = gearAt(Date.now()).lrune, next = cur === id ? null : id; S.gearLog.push({ts: Date.now(), slot: 'lrune', id: next}); save(); render();
-    toast(next ? `${LRUNE_BY[id].name} equipped.` : `${LRUNE_BY[id].name} taken off.`); return; }
+    gs(next ? 'equip' : 'unequip'); toast(next ? `${LRUNE_BY[id].name} equipped.` : `${LRUNE_BY[id].name} taken off.`); return; }
   if ('openchest' in el.dataset){
     if (recoveryMode) return; const ts = D.pomo.chests[0]; if (!ts) return;
     if (!document.getElementById('sheet').hidden) closeEditor();
     S.fchests[ts] = Date.now(); save(); D = derive();
     const won = D.pomo.rolls.find(r => r.ts === ts);
     const outcome = won ? {kind: 'legendary', id: won.id} : chestPrize(ts);
-    openChestUI(ts, outcome); sfxInit(); sfx(won ? 'focusDone' : 'start');
+    openChestUI(ts, outcome);
+    if (S.settings.sfx !== false){ gs(won ? 'legendary' : 'chest'); if (!won && outcome.kind === 'gold') setTimeout(() => gs('gold'), 650); }
+    else { sfxInit(); sfx(won ? 'focusDone' : 'start'); }
     render(); return; }
   if ('chestdone' in el.dataset){ const aw = document.getElementById('award'); aw.hidden = true; aw.innerHTML = ''; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); render(); showAward(); return; }
   if (el.dataset.awardok || el.dataset.awardequip){ const id = el.dataset.awardok || el.dataset.awardequip; if (!isDrop(id)) return;
@@ -16262,7 +16273,7 @@ function onClick(e){
   if (el.dataset.bsec){ battleSec = ['inn','info','skills'].includes(el.dataset.bsec) ? el.dataset.bsec : 'you'; render(); return; }
   if (el.dataset.inn){
     if (el.dataset.inn === 'in'){ if (innNow()) return; if (D.balance < D.innFee){ toast('Not enough gold for a night at the Inn'); return; }
-      S.inn.push({from: D.today, to: null, ts: Date.now()}); save(); render(); if (tab === 'battle') scrollTo({top: 0, behavior: motionOK ? 'smooth' : 'auto'}); toast(`Checked in. The fight is paused · ${D.innFee} G a day`); return; }
+      S.inn.push({from: D.today, to: null, ts: Date.now()}); save(); render(); gs('inn'); if (tab === 'battle') scrollTo({top: 0, behavior: motionOK ? 'smooth' : 'auto'}); toast(`Checked in. The fight is paused · ${D.innFee} G a day`); return; }
     const st = innNow(); if (!st) return;
     if (st.from >= D.today) S.inn = S.inn.filter(x => x !== st); else st.to = D.yest;
     save(); render(); if (tab === 'battle') scrollTo({top: 0, behavior: motionOK ? 'smooth' : 'auto'}); toast('Checked out. The fight is back on.'); return; }
@@ -16272,6 +16283,7 @@ function onClick(e){
   if (el.dataset.lofi){ const v = el.dataset.lofi; musicMenu = false; sfxInit();
     if (v === 'off') S.pomo.cfg.music = false; else if (LOFI_STYLES[v]){ S.pomo.cfg.music = true; S.pomo.cfg.lofi = v; musicAsk(); }   /* onesound-v1 */
     save(); render(); return; }
+  if ('sfxtog' in el.dataset){ S.settings.sfx = S.settings.sfx === false; save(); render(); if (S.settings.sfx !== false) gs('taskDone'); return; }
   if (el.dataset.ptog){ const k = el.dataset.ptog; if (k !== 'sound' && k !== 'haptic' && k !== 'music') return; S.pomo.cfg[k] = !S.pomo.cfg[k]; if (k === 'music') sfxInit(); if (k === 'music' && S.pomo.cfg.music) musicAsk();   /* onesound-v1 */
     save(); render(); if (k === 'sound' && S.pomo.cfg.sound) sfx('resume'); if (k === 'haptic' && S.pomo.cfg.haptic) buzz(40); return; }
   if (el.dataset.pomo){ const a = el.dataset.pomo, r = S.pomo.run, now = Date.now(); sfxInit();
@@ -16300,7 +16312,7 @@ function onClick(e){
     if (fin.length){ /* finished items move to one hidden archive so their rewards stay */ let A = S.todos.lists.find(x => x.id === 'l_archive'); if (!A){ A = {id:'l_archive', name:'Archive', hidden:true, items:[]}; S.todos.lists.push(A); } A.hidden = true; A.items.push(...fin); }
     S.todos.lists = S.todos.lists.filter(x => x.id !== lid); todoMenu = false; save(); render(); toast('List deleted'); return; }
   if ('back' in el.dataset){ tab = prevTab && prevTab !== 'settings' && prevTab !== 'focus' ? prevTab : 'today'; render(); window.scrollTo(0,0); return; }
-  if (el.dataset.tab){ if (PAGE_TABS.includes(el.dataset.tab) && !PAGE_TABS.includes(tab)) prevTab = tab;  tab = el.dataset.tab; resetArmed = false; restoreArmed = false; render(); window.scrollTo(0,0); return; }
+  if (el.dataset.tab){ gs(el.dataset.tab === 'battle' && typeof riffHere === 'function' && riffHere() ? 'visitor' : 'tap'); if (PAGE_TABS.includes(el.dataset.tab) && !PAGE_TABS.includes(tab)) prevTab = tab;  tab = el.dataset.tab; resetArmed = false; restoreArmed = false; render(); window.scrollTo(0,0); return; }
   if (el.dataset.vday){ vday = el.dataset.vday; render(); return; }
   if (el.dataset.toggle){ toggle(el.dataset.toggle, el); return; }
   if ('todoedit' in el.dataset){ todoEdit = !todoEdit; todoMenu = false; todoRename = false; render(); return; }
@@ -16336,18 +16348,18 @@ function onClick(e){
   if ('listentog' in el.dataset && LISTEN){ if (lofiPrev && lofiPrev.style === LISTEN.k) listenStop(); else { listenPlay(LISTEN.k); LISTEN.t0 = performance.now(); } render(); return; }
   if ('listenoff' in el.dataset){ closeListen(); if (!el.dataset.songbuy){ render(); return; } }
   if (el.dataset.songbuy){ const k = el.dataset.songbuy, st = LOFI_STYLES[k], pr = riffSongPrice(); if (!st || !st.price || !riffHere() || songOwned(k) || D.balance < pr) return;   // riffprice-v1
-    S.buys.push({kind: 'song', id: k, ts: Date.now(), g: pr, date: D.today}); S.pomo.cfg.lofi = k; S.pomo.cfg.music = true; musicAsk(); save(); render(); toast(`${st.label} is yours. It’s now your Focus music.`); return; }
+    S.buys.push({kind: 'song', id: k, ts: Date.now(), g: pr, date: D.today}); S.pomo.cfg.lofi = k; S.pomo.cfg.music = true; musicAsk(); save(); render(); gs('buy'); toast(`${st.label} is yours. It’s now your Focus music.`); return; }
   if (el.dataset.songprev){ const k = el.dataset.songprev; clearTimeout(songPrevT);
     if (lofiPrev && lofiPrev.style === k) lofiPrev = null; else { lofiPrev = {style: k, until: Date.now() + 20000}; musicAsk(); songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff') render(); }, 20000); }
     sfxInit(); musicSync(); render(); return; }
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
   if (el.dataset.buy && ITEM[el.dataset.buy] && (ITEM[el.dataset.buy].kind === 'color' || ITEM[el.dataset.buy].kind === 'bg' || ITEM[el.dataset.buy].kind === 'hbg') && !riffHere()) return;   // looks come from Riff only
   if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // riffprice-v1: Riff's looks at his level price, logged with what was paid
-    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); toast(`Bought ${it.name}. It's in your inventory.`); } return; }
+    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(`Bought ${it.name}. It's in your inventory.`); } return; }
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
   if ('bgpickoff' in el.dataset){ closeBgPick(); render(); return; }
   if (el.dataset.hbguse){ const id = el.dataset.hbguse; if (id === 'none') delete S.equip.hbg; else if (ITEM[id] && ITEM[id].kind === 'hbg' && owns(id)) S.equip.hbg = id; else return; closeBgPick(); save(); render(); return; }   /* backgrounds-v1 */
-  if (el.dataset.equip){ const it = ITEM[el.dataset.equip]; if (!it || !((it.boss || it.legendary) ? D.drops.has(it.id) : (S.owned.includes(it.id) || it.price === 0))) return; const slot = it.kind; if (slot === 'hat'){ setHat(S.equip.hat === it.id ? null : it.id); } else S.equip[slot] = it.id; save(); render(); return; }
+  if (el.dataset.equip){ const it = ITEM[el.dataset.equip]; if (!it || !((it.boss || it.legendary) ? D.drops.has(it.id) : (S.owned.includes(it.id) || it.price === 0))) return; const slot = it.kind; if (slot === 'hat'){ const off = S.equip.hat === it.id; setHat(off ? null : it.id); gs(off ? 'unequip' : 'equip'); } else { S.equip[slot] = it.id; gs('equip'); } save(); render(); return; }
   if (el.dataset.todaytab){ todayTab = ['week', 'timer'].includes(el.dataset.todaytab) ? el.dataset.todaytab : 'day'; try { localStorage.setItem(TODAY_TAB_KEY, todayTab); } catch(e){} render(); return; }
   if ('newtask' in el.dataset){ openEditor(null); const [nc, nt] = (el.dataset.newtask || '').split('|'); if (nc === 'week') draft.cad = 'week'; if (TOD_KEYS.includes(nt)) draft.tod = nt; if (nc === 'week' || nt) renderEditor(); return; }
   if (el.dataset.invtab){ invTab = INV_TABS.some(([v]) => v === el.dataset.invtab) ? el.dataset.invtab : 'gear'; if (sheetMode === 'inv' && !document.getElementById('sheet').hidden){ renderSheet(); return; }
@@ -16422,7 +16434,7 @@ function onClick(e){
       S.owned.push(it.id); if (it.priceOld || it.oh2) S.buys.push({kind: 'gear', id: it.id, ts: Date.now(), g: it.price, date: D.today});   // katar2h-v1   // openhands-v1: second copies too
       const pw = it.pair && oneHand(it) ? handOf(S.gear, it.pair) : '', bsl = pw ? (pw === 'weapon' ? 'offhand' : 'weapon') : it.slot;   // openhands-v1
       if (bsl === 'offhand' && offhandBlock(S.gear.weapon, it.id)){ save(); render(); toast(`Bought ${gearName(it)}. It's in your inventory (${offhandBlock(S.gear.weapon, it.id).toLowerCase()}).`); return; }
-      const freed = wearGear(it, it.id, bsl); save(); render(); toast(`Equipped ${gearName(it)}${freed ? `. Your ${freed} went back to your bag` : ''}`); } return; }
+      const freed = wearGear(it, it.id, bsl); save(); render(); gs('buy'); toast(`Equipped ${gearName(it)}${freed ? `. Your ${freed} went back to your bag` : ''}`); } return; }
   if (el.dataset.tryon){ closeQuick(); openTryOn(el.dataset.tryon); return; }
   if ('tryoff' in el.dataset){ const buying = el.dataset.buy || el.dataset.buygear; closeTryOn(); if (!buying){ render(); return; } }
   if (el.dataset.eqpane){ eqPane = el.dataset.eqpane === 'outfit' ? 'outfit' : 'gear'; const d = el.closest('section') && el.closest('section').querySelector('.eqdeck'); if (d) d.scrollTo({left: el.dataset.eqpane === 'outfit' ? d.clientWidth : 0, behavior: motionOK ? 'smooth' : 'auto'}); return; }
@@ -16440,7 +16452,7 @@ function onClick(e){
     if (next && !canWear(it, D.statLv)) return;
     if (next && sl === 'offhand'){ const why = offhandBlock(handOf(S.gear, it.id) === 'weapon' ? null : S.gear.weapon, next); if (why){ toast(why); return; } }
     const freed = wearGear(it, next, sl);
-    save(); render(); if (freed) toast(`${it.name} took your ${freed} off the off hand`); return; }
+    save(); render(); gs(next ? 'equip' : 'unequip'); if (freed) toast(`${it.name} took your ${freed} off the off hand`); return; }
   if (el.dataset.ostat && draft && draft.pool){ readEditorFields(); const [i, k] = el.dataset.ostat.split(':'); const o = draft.pool[+i]; const j = o.stats.indexOf(k);
     if (j >= 0){ if (o.stats.length > 1) o.stats.splice(j,1); } else { o.stats.push(k); if (o.stats.length > 2) o.stats.shift(); }
     renderEditor(); return; }
@@ -16968,6 +16980,113 @@ function sfx(name){
     for (const [f, dt, d] of SFX[name]) tone(f, t + dt, d, vol); } catch(e){}
 }
 function buzz(pattern){ try { if (S.pomo.cfg.haptic && navigator.vibrate) navigator.vibrate(pattern); } catch(e){} }
+
+/* ---------- gamesfx-v1: synthesized game sounds, the Sound Lab final cut. Off in Settings; quiet while any session runs ---------- */
+let gsMaster = null, gsMasterCtx = null;
+function gsAC(){ sfxInit(); if (!actx) return null;
+  if (!gsMaster || gsMasterCtx !== actx){ gsMaster = actx.createGain(); gsMaster.gain.value = 0.5;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8200; lp.Q.value = 0.4;
+    gsMaster.connect(lp); lp.connect(actx.destination); gsMasterCtx = actx; }
+  return actx; }
+function gs(name, arg){ try { if (recoveryMode) return; if (!S || !S.settings || S.settings.sfx === false) return;
+  if (updateBusy()) return; if (!gsAC() || !GSX[name]) return; GSX[name](arg); } catch(e){} }
+const zrnd = (a,b) => a + Math.random()*(b-a);
+const zdet = () => zrnd(0.985, 1.015);
+const zoct = (ks) => ks[Math.random()*ks.length|0] * zdet();   // random octave per play, plus a few cents of drift
+function zt(f, t, d, {type='sine', v=0.2, a=0.004, bend=0, bt=0, pan=0} = {}){
+  while (f > 4200) f /= 2;                                              // fold anything shrill down an octave
+  const c = gsAC(), t0 = c.currentTime + t;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (bend) o.frequency.exponentialRampToValueAtTime(Math.max(20, f*bend), t0 + (bt || d));
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0004, t0 + d);
+  let out = g;
+  if (pan && c.createStereoPanner){ const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+  o.connect(g); out.connect(gsMaster); o.start(t0); o.stop(t0 + d + 0.03);
+}
+function zn(t, d, {f=1800, q=1.2, v=0.15, a=0.002, sweep=0} = {}){
+  const c = gsAC(), t0 = c.currentTime + t, n = Math.ceil(c.sampleRate * (d + 0.05));
+  const b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = Math.random()*2 - 1;
+  const s = c.createBufferSource(); s.buffer = b;
+  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, t0); bp.Q.value = q;
+  if (sweep) bp.frequency.exponentialRampToValueAtTime(f*sweep, t0 + d);
+  const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0004, t0 + d);
+  s.connect(bp); bp.connect(g); g.connect(gsMaster); s.start(t0); s.stop(t0 + d + 0.05);
+}
+// glass note: sine + octave shimmer
+function zg(f, t=0, {v=0.2, d=0.5} = {}){ f *= zdet();
+  zt(f, t, d*1.1, {v: v*0.9, a:0.006}); zt(f*2, t, d*0.55, {v: v*0.22, a:0.006}); zt(f*2.01, t, d*0.55, {v: v*0.12, a:0.006}); }
+
+let gsCombo = -1, gsComboAt = 0, gsRunK = 1;
+const GZIP = [466.16, 523.25, 587.33, 830.61, 880, 932.33];
+const GSX = {
+  taskDone(){ const now = Date.now(); const fresh = now - gsComboAt >= 4000; gsCombo = fresh ? 0 : Math.min(gsCombo + 1, 5); gsComboAt = now;
+    if (fresh) gsRunK = [0.5, 0.75, 1][Math.random()*3|0];                   // each run of checks lives in its own octave
+    const k = gsRunK * zdet() * Math.pow(2, gsCombo * 2/12);                // and climbs a whole tone per quick check
+    GZIP.forEach((f,i) => zt(f*k, i*0.018, 0.05, {v:0.07}));
+    if (gsCombo >= 3) zt(1864.7*k, 0.1, 0.25, {v:0.03}); },
+  unCheck(){ const k = gsRunK * zdet(); GZIP.slice().reverse().forEach((f,i) => zt(f*k, i*0.018, 0.05, {v:0.055})); },
+  checkin(){ const k = zoct([0.25, 0.5, 1]); zg(659.25*k, 0, {v:0.18}); zg(880*k, 0.13, {v:0.2}); zt(Math.min(7000, 2637*k), 0.26, 0.5, {v:0.035}); },
+  dayClear(){ const k = zoct([0.25, 0.5, 1]); [[987.77, 0], [1318.5, 0.16]].forEach(([f,t]) => { f *= k; zt(f, t, 0.7, {v:0.13}); zt(f*3, t, 0.3, {v:0.025}); zt(f*1.005, t, 0.7, {v:0.05}); }); },
+  streak(){ const k = zoct([0.25, 0.5, 1]); zt(740*k, 0, 0.12, {v:0.16, bend:1.6, bt:0.1}); zt(2349*k, 0.09, 0.4, {v:0.07}); zt(2349*2.01*k, 0.09, 0.3, {v:0.025}); },
+  visitor(){ const a = 1046.5*zoct([0.25, 0.5, 1]), b = a*1.26; for (let i = 0; i < 8; i++) zt(i%2 ? b : a, i*0.07, 0.08, {v:0.09, a:0.008}); },
+  tap(){ zt(1567.98, 0, 0.05, {type:'square', v:0.06}); zt(2093, 0.055, 0.07, {type:'square', v:0.06}); },
+  gold(){ const k = zoct([0.5, 0.75, 1]); zt(1046.5*k, 0, 0.09, {type:'square', v:0.07}); zt(1396.9*k, 0.07, 0.3, {type:'square', v:0.07}); zt(1396.9*k, 0.07, 0.3, {v:0.08}); },
+  buy(){ const k = zoct([0.25, 0.5, 1]); for (let i = 0; i < 4; i++){ const f = [1318.5,1567.98,1760,2093][i]*k;
+    zt(f, i*0.045 + zrnd(0,0.015), 0.16, {type:'triangle', v:0.08, pan:zrnd(-0.4,0.4)}); } },
+  sell(){ const k = zoct([0.25, 0.5, 1]); for (let i = 0; i < 5; i++) zt([987.77,1174.7,1318.5,1567.98,1760][i]*k, i*0.035 + zrnd(0,0.012), 0.14, {type:'triangle', v:0.06, pan:zrnd(-0.4,0.4)});
+    zn(0, 0.04, {f:600, q:1.5, v:0.08}); },
+  equip(){ const k = zoct([0.75, 1, 1.5]); zn(0, 0.025, {f:1800, q:1.5, v:0.14});   // snap, rise, seat with a thunk
+    zt(392*k, 0.04, 0.07, {type:'square', v:0.06}); zt(523.25*k, 0.11, 0.07, {type:'square', v:0.06});
+    zt(784*k, 0.18, 0.22, {type:'square', v:0.07}); zt(784*k, 0.18, 0.26, {v:0.06});
+    zn(0.18, 0.05, {f:350, q:1, v:0.12}); zt(196*k, 0.18, 0.18, {type:'triangle', v:0.1}); },
+  unequip(){ const k = zoct([0.75, 1, 1.5]); zn(0, 0.025, {f:1800, q:1.5, v:0.14}); zt(880*k, 0.04, 0.08, {type:'square', v:0.06, bend:0.7, bt:0.08});
+    zt(523.25*k, 0.14, 0.07, {type:'square', v:0.06}); zt(392*k, 0.21, 0.2, {type:'square', v:0.06}); },
+  chest(){ const k = zoct([0.5, 1]); [1567.98, 1975.5, 2349, 3136].forEach((f,i) => { f *= k; zt(f, i*0.07, 0.5, {v:0.055}); zt(f*2.01, i*0.07, 0.3, {v:0.015}); });
+    zn(0, 0.5, {f:7000, q:0.5, v:0.012}); },
+  altar(){ const k = zoct([0.5, 0.75, 1]);                                     // mystical: drone, breath, drifting glass
+    zt(110*k, 0, 1.3, {type:'triangle', v:0.1, bend:1.5, bt:1.2});    // deep drone rising a fifth
+    zt(110*k*1.498, 0.1, 1.2, {type:'sine', v:0.05});
+    zn(0, 1.1, {f:900, q:0.8, v:0.05, sweep:5});                     // breath of air sweeping up
+    const steps = [440, 523.25, 659.25, 783.99, 880];                   // A C E G A — minor color
+    steps.forEach((f,i) => zg(f*k*zdet(), 0.18 + i*0.16 + zrnd(0,0.04), {v:0.05, d:0.7}));
+    zg(1760*k, 1.0, {v:0.045, d:0.9}); zg(1760*k*1.007, 1.02, {v:0.035, d:0.9}); },
+  legendary(){ const k = zoct([0.5, 1]);                                 // a little fanfare: run up, land, ring out
+    const run = [523.25, 659.25, 783.99, 1046.5, 1318.5];               // C E G C E rising
+    run.forEach((f,i) => { zt(f*k, i*0.075, 0.1, {type:'square', v:0.06}); zt(f*k, i*0.075, 0.12, {v:0.05}); });
+    const t0 = run.length*0.075 + 0.04;                                 // the landing: high G held with a chord under it
+    [783.99, 987.77, 1175.66].forEach(f => { zt(f*2*k, t0, 0.85, {type:'square', v:0.045}); zt(f*2*k*1.004, t0, 0.85, {v:0.04}); });
+    zt(392*k, t0, 0.8, {type:'triangle', v:0.07});
+    for (let i = 0; i < 6; i++) zg(3135.96*k * [1, 1.25, 1.5][i%3], t0 + 0.12 + i*0.09, {v:0.03, d:0.5}); },
+  levelup(){ const k = zoct([0.75, 1, 1.5]); [293.66, 440, 587.33, 880].forEach((f,i) => { zt(f*k, i*0.12, 0.18, {type:'square', v:0.08}); zt(f*3*k, i*0.12, 0.1, {type:'square', v:0.02}); });
+    for (let i = 0; i < 6; i++) zt((i%2 ? 1174.7 : 1760)*k, 0.5 + i*0.07, 0.1, {type:'square', v:0.035}); },
+  cast(){ zn(0, 0.3, {f:400, q:1.2, v:0.14, sweep:9}); zt(440*zoct([0.5, 1]), 0.02, 0.3, {type:'square', v:0.05, bend:3, bt:0.28}); },
+  bossHit(t = 0){ const w = Math.random();                              // foggy crunch, classic hit: a pshhh, not a slap
+    const dur = w < 0.5 ? 0.7 : 0.85;                                   // a deep foggy explosion, no slap up front
+    zn(t, 0.3, {f:1100, q:1.2, v:0.2, a:0.03, sweep:0.5});           // the bark: a mid snarl at the front that says HIT
+    zn(t, dur, {f:480, q:0.8, v:0.27, a:0.08, sweep:0.18});          // fog swells in low, then grinds down into rumble
+    zn(t + 0.05, dur*0.95, {f:170, q:0.7, v:0.26, a:0.1, sweep:0.5});
+    zn(t + 0.1, dur*1.1, {f:85, q:0.6, v:0.22, a:0.14, sweep:0.7});   // the rumble floor, rolling under everything
+    const grains = 12;                                                  // crunch spread evenly through the whole wash
+    for (let i = 0; i < grains; i++){ const p = (i + 1)/(grains + 1);
+      zn(t + p*dur*0.9 + zrnd(0,0.015), zrnd(0.028,0.045), {f:zrnd(160, 560)*(1-p*0.5), q:zrnd(2,3.5), v:0.12*(1-p*0.4)}); }
+    zt(zrnd(95, 110), t, dur + 0.1, {v:0.26, a:0.015, bend:0.38, bt:dur});  // the punch: a boom whose pitch falls across the whole crunch
+    zt(zrnd(44, 52), t, dur + 0.2, {v:0.26, a:0.06, bend:0.5, bt:dur});   // deep body under it
+    zt(32, t + 0.05, dur*1.05, {type:'triangle', v:0.26, a:0.1, bend:0.6, bt:dur*0.85});  // sub rumble settling
+    if (w >= 0.5) zn(t + dur*0.4, dur*0.5, {f:120, q:0.6, v:0.12, a:0.1, sweep:0.6}); },
+  crit(){ const k = zoct([0.5, 0.75, 1]); [880, 1108.7, 1318.5].forEach((f,i) => zt(f*k, i*0.055, 0.09, {type:'square', v:0.07})); zt(1760*k, 0.17, 0.12, {type:'square', v:0.05}); },
+  dodge(){ zt(2093, 0, 0.55, {type:'sine', v:0.12, bend:0.2, bt:0.5}); zt(2093*1.004, 0.02, 0.5, {type:'sine', v:0.05, bend:0.2, bt:0.48}); },
+  bossWin(){ const k = zoct([0.5, 1]); [523.25, 659.25, 783.99].forEach((f,i) => { const d = i === 2 ? 0.5 : 0.1;
+    zt(f*k, i*0.11, d, {type:'square', v:0.08}); zt(f*3.01*k, i*0.11, d*0.7, {type:'square', v:0.028}); });
+    zt(1567.98*k, 0.22, 0.45, {type:'square', v:0.02}); },
+  inn(){ const k = zoct([0.5, 0.75, 1]); [783.99, 987.77, 1174.7, 1567.98].forEach((f,i) => { const g = f*k; zt(g, i*0.085, 0.14, {type:'square', v:0.06});
+    zt(g, i*0.085 + 0.09, 0.12, {type:'square', v:0.025}); zt(g, i*0.085, 0.2, {v:0.05}); }); },
+  potion(){ for (let i = 0; i < 3; i++) zt(zrnd(300,380), i*0.11, 0.1, {v:0.12, bend:0.55, bt:0.1});
+    zn(0.36, 0.22, {f:3800, q:0.7, v:0.045}); zt(1046.5*zdet(), 0.42, 0.3, {v:0.05}); }
+};
 
 /* ---------- lo-fi music while the timer runs: made live with Web Audio (no files, no streaming) ----------
    Three styles, each its own little band (tempo, key, instruments, beat and backdrop), with a focus groove and a
