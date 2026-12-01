@@ -1278,7 +1278,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'e920166772';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '72658c5915';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3068,7 +3068,7 @@ let saveTimer = null;
 function save(auto){
   if (typeof recoveryMode !== 'undefined' && recoveryMode) return;
   if (!auto){ S.updated = Date.now(); if (PAGES) syncMeta({dirty: true}); }
-  try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){}
+  try { lsSaveS(); } catch(e){}
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
 }
 async function flush(){
@@ -3153,6 +3153,8 @@ function gistRef(c){
 }
 // what this device last agreed with the gist on, kept outside the save: the save's "updated" at that moment, and whether you've changed anything since
 const SYNC_META = 'oathkeeper-syncmeta';
+// colltiles-v2: the save always wins over the kept Collection pictures: if storage is full, they're dropped and the save tried again
+function lsSaveS(){ const v = JSON.stringify(S); try { localStorage.setItem(LS_KEY, v); } catch(e){ try { localStorage.removeItem('ok.tiles'); } catch(e2){} localStorage.setItem(LS_KEY, v); } }
 function syncMeta(patch){ let m = {}; try { m = JSON.parse(localStorage.getItem(SYNC_META) || '{}') || {}; } catch(e){} if (patch){ m = {...m, ...patch}; try { localStorage.setItem(SYNC_META, JSON.stringify(m)); } catch(e){} } return m; }
 const saveDiffers = (a, b) => JSON.stringify({...a, updated: 0}) !== JSON.stringify({...b, updated: 0});
 // When both devices changed things, nothing is thrown away: everything either one logged is kept.
@@ -3243,7 +3245,7 @@ function adoptRemote(remote, why, at){
   const changed = !!syncMeta().dirty && saveDiffers(S, remote);
   if (changed) backup();
   S = remote; applyStatMeta(); hadLocal = true;
-  try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){}
+  try { lsSaveS(); } catch(e){}
   syncMeta({synced: remote.updated || 0, dirty: false, ...(at ? {syncedAt: at} : {})});
   render();
   if (changed && why) toast(why);
@@ -3265,7 +3267,7 @@ async function gistSync(opts = {}){
       let remote = normalize(clone(rawRemote)), repairPush = false;
       // an older build rewrote one of the two copies and dropped newer fields: put them back from the other copy
       if (remoteStripped && !localStripped){ remote = normalize(restoreLost(remote, S, knewOf(rawRemote))); repairPush = true; }
-      if (localStripped && !remoteStripped){ S = normalize(restoreLost(S, remote, localKnew || {})); applyStatMeta(); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} render(); }
+      if (localStripped && !remoteStripped){ S = normalize(restoreLost(S, remote, localKnew || {})); applyStatMeta(); try { lsSaveS(); } catch(e){} render(); }
       localStripped = false;
       // a copy GitHub saved before the one this device last agreed on is a stale read and is ignored.
       // GitHub's times are to the second, so the same second still counts as a possible change.
@@ -3358,7 +3360,7 @@ async function initCloud(){
     if (snap.exists){
       const remote = normalize(clone(snap.data()));
       if (typeof recoveryMode !== 'undefined' && recoveryMode){ /* never touch saves while recovering */ }
-      else if (!hadLocal || (remote.updated||0) >= (S.updated||0)){ if (hadLocal && JSON.stringify(S.log) !== JSON.stringify(remote.log)) backup(); S = remote; applyStatMeta(); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} render(); }
+      else if (!hadLocal || (remote.updated||0) >= (S.updated||0)){ if (hadLocal && JSON.stringify(S.log) !== JSON.stringify(remote.log)) backup(); S = remote; applyStatMeta(); try { lsSaveS(); } catch(e){} render(); }
       else flush();
     } else if ((hadLocal || Object.keys(S.log).length) && !(typeof recoveryMode !== 'undefined' && recoveryMode)){ flush(); }
     setSync('cloud');
@@ -14555,28 +14557,47 @@ function songIcon(k){
 }
 /* colltiles-v1 */ // Collection monster tiles: each drawn once into a kept canvas (per Pop colour and size), then copied; tiles not drawn yet
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
-const BEAST_TILE = new Map();
+/* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
+// the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
+const BEAST_TILE = new Map(), TILE_ART = '677b7170', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
+let tileStore = null, tileSaveT = 0;
+function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
+function tileStoreSave(){ clearTimeout(tileSaveT); tileSaveT = setTimeout(() => { try { localStorage.setItem(TILE_LS, JSON.stringify(tileStore)); } catch (e){ try { localStorage.removeItem(TILE_LS); } catch (e2){} } }, 1500); }
+// a kept picture comes back as an <img>; until it has decoded it's not ready (null), and the tile waits in the queue a moment
+const tileImgs = new Map();
+function tileFromStore(key){ const u = tileStoreGet().t[key]; if (!u) return undefined; let im = tileImgs.get(key);
+  if (!im){ im = new Image(); im.src = u; tileImgs.set(key, im); im.onload = () => { if (!BEAST_TILE.has(key)) BEAST_TILE.set(key, im); }; }
+  return im.complete && im.naturalWidth ? (BEAST_TILE.set(key, im), im) : null; }
 function beastTileMake(k, w){ const key = beastTileKey(k, w); let c = BEAST_TILE.get(key); if (c) return c;
+  const st = tileFromStore(key); if (st) return st;
   const x = beastAll().find(y => y.key === k); if (!x) return null;
-  c = document.createElement('canvas'); c.width = w; c.height = w; try { drawBoss(c, x.b, 0, false, false, false); } catch (e){} BEAST_TILE.set(key, c); return c; }
-function beastTilePut(cv, c){ const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); }
-function beastTileCached(cv){ const c = BEAST_TILE.get(beastTileKey(cv.dataset.beast, cv.width)); if (c) beastTilePut(cv, c); return !!c; }
+  c = document.createElement('canvas'); c.width = w; c.height = w; try { drawBoss(c, x.b, 0, false, false, false); } catch (e){} BEAST_TILE.set(key, c);
+  try { tileStoreGet().t[key] = c.toDataURL('image/png'); tileStoreSave(); } catch (e){}
+  return c; }
+function beastTilePut(cv, c){ const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0, cv.width, cv.height); }
+function beastTileCached(cv){ const key = beastTileKey(cv.dataset.beast, cv.width), c = BEAST_TILE.get(key) || tileFromStore(key); if (c){ beastTilePut(cv, c); return true; }
+  const im = tileImgs.get(key); if (im && !im.complete){ im.addEventListener('load', () => { if (cv.isConnected && cv.dataset.beast + '' && beastTileKey(cv.dataset.beast, cv.width) === key) beastTilePut(cv, im); }, {once: true}); return true; }   // kept, still decoding
+  return false; }
 let beastTileJob = 0;
 function beastTileQueue(list){
   const job = ++beastTileJob, vh = window.innerHeight || 800;
   const near = cv => { const r = cv.getBoundingClientRect(); return r.bottom > -100 && r.top < vh + 200; };
   list.forEach(j => j.n = near(j.cv)); list.sort((a, b) => b.n - a.n);
+  // one tile at a time; after a slow one, a longer breather so taps and scrolling get through
   const step = () => { if (job !== beastTileJob) return; const t0 = performance.now();
-    while (list.length && performance.now() - t0 < 12){ const j = list.shift(); if (j.cv.isConnected) try { j.fn(); } catch (e){} }
-    if (list.length) setTimeout(step, 16); };
+    while (list.length && performance.now() - t0 < 8){ const j = list.shift(); if (j.cv.isConnected) try { j.fn(); } catch (e){} }
+    const took = performance.now() - t0; if (list.length) setTimeout(step, took > 30 ? Math.min(250, took * 1.5) : 16); };
   step(); }
-// after start-up, fill the tile cache quietly in idle moments so the first open is instant too
-function beastTileWarm(){ if (typeof beastAll !== 'function' || !D) return; const ks = beastAll().map(x => x.key), bs = heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && HERO_BG.gen[i.id]).map(i => i.id) : [];
-  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 2000}) : f => setTimeout(f, 60);
-  const step = dl => { const t0 = performance.now(); while ((ks.length || bs.length) && (dl && dl.timeRemaining ? dl.timeRemaining() > 4 : performance.now() - t0 < 8)) { if (ks.length) beastTileMake(ks.shift(), 128); else try { heroBgCanvas(bs.shift(), 0); } catch (e){} } if (ks.length || bs.length) idle(step); };
-  idle(step); }
-setTimeout(() => { try { beastTileWarm(); } catch (e){} }, 5000);
+// after start-up, fill in the tiles that aren't kept yet, only while nothing is being touched and nothing is playing
+let lastTouchAt = 0; ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastTouchAt = Date.now(); }, {passive: true, capture: true}));
+function beastTileWarm(){ if (typeof beastAll !== 'function' || !D) return;
+  const ks = beastAll().map(x => x.key).filter(k => !tileStoreGet().t[beastTileKey(k, 128)]); if (!ks.length) return;
+  const step = () => { if (!ks.length) return;
+    if (document.hidden || Date.now() - lastTouchAt < 2500 || (typeof updateBusy === 'function' && updateBusy()) || tab === 'beasts'){ setTimeout(step, 1500); return; }
+    beastTileMake(ks.shift(), 128); setTimeout(step, 400); };
+  setTimeout(step, 400); }
+setTimeout(() => { try { beastTileWarm(); } catch (e){} }, 8000);
 function drawIcons(root){
   const st = Math.min(2, Math.max(1, stage(D.lv.level)));
   drawChestIcons(root); drawAltarIcons(root);
@@ -15165,7 +15186,8 @@ function qmStage(spec){
       g.drawImage(heroBgCanvas(spec.hbg, heroBgK(o)), 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW); } };
   st.hidden = false; place(); try { draw(performance.now()); } catch (e){}
   const step = now => { if (qmStageRun !== run || !qmCtx || document.getElementById('qm').hidden){ if (qmStageRun === run) qmStageRun = null; return; }
-    place(); if (motionOK) try { draw(now); } catch (e){} requestAnimationFrame(step); };
+    place(); const f = spec.beast ? Math.floor((now - run.t0) / 120) : HERO.tick;   // colltiles-v2: redraw only when the animation's frame changes (about 8–10 a second), not every screen refresh
+    if (motionOK && f !== run.f){ run.f = f; try { draw(now); } catch (e){} } requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 let qmHideT = 0;
