@@ -1273,7 +1273,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'e6def4da42';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '9f59b33a72';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17817,13 +17817,14 @@ document.addEventListener('change', e => { if (!e.target || e.target.id !== 'sfx
    those keep playing underneath, exactly as they already do with each other. */
 var breathCtx = null, breathOut = null, breathTones = [], breathAmb = null, breathNoiseBuf = null, breathVerb = null;
 const breathGainOf = vol => Math.pow(vol / 100, 2);   // the same even-feeling steps as Sleep Mode's volume
-function breathGraph(){
-  if (!breathCtx || breathCtx.state === 'closed'){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    breathCtx = new AC(); breathTones = []; breathAmb = null; breathNoiseBuf = null; breathVerb = null; breathOut = breathCtx.createGain(); breathOut.gain.value = breathGainOf(breathCfg().vol); breathOut.connect(breathCtx.destination); }
+function breathGraph(){   // breathshare-v1: Breath plays on the app's one audio context (iPhone can leave a second context silent)
+  sfxInit(); if (!actx) return null;
+  if (breathCtx !== actx){ breathCtx = actx; breathTones = []; breathAmb = null; breathNoiseBuf = null; breathVerb = null;
+    breathOut = actx.createGain(); breathOut.gain.value = breathGainOf(breathCfg().vol); breathOut.connect(actx.destination); }
   return breathCtx; }
 function breathWakeAudio(){ try { if (!breathCtx) return; if (breathCtx.state !== 'running'){ const p = breathCtx.resume(); if (p && p.catch) p.catch(() => {}); } breathLevel(0.4); } catch(e){} }
 function breathSleepAudio(){ try { if (!breathCtx || breathCtx.state !== 'running') return; const p = breathOut.gain, t = breathCtx.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + 0.25);
-  setTimeout(() => { try { if (breathCtx && (!breathRun || breathRun.pauseAt) && !breathSample.on) breathCtx.suspend(); } catch(e){} }, 320); } catch(e){} }
+  } catch(e){} }   // breathshare-v1: fade only; the shared context stays up for music and game sounds
 function breathLevel(secs){ try { if (!breathCtx) return; const p = breathOut.gain, t = breathCtx.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(breathGainOf(breathCfg().vol), t + secs); } catch(e){} }
 // a taste of the chosen sounds while you are picking them in the Audio sheet
 function breathSample(amb){ if (!breathGraph()) return; breathSample.on = true; breathWakeAudio(); if (!amb) breathCue('in', 1.8, 0); else breathScape(breathCfg().scape);
@@ -17841,6 +17842,8 @@ function brVerb(){ const c = breathCtx;
     breathVerb = c.createConvolver(); breathVerb.buffer = b; const g = c.createGain(); g.gain.value = 0.55; breathVerb.connect(g); g.connect(breathOut); }
   return breathVerb; }
 function breathCue(k, secs, from){
+  if (breathCtx !== actx){ breathGraph(); if (breathRun) try { breathScape(breathCfg().scape); } catch(e){} }   // breathshare-v1: the shared context was rebuilt; bring the soundscape back too
+  try { if (breathCtx && breathCtx.state !== 'running' && breathCtx.state !== 'closed'){ const pr = breathCtx.resume(); if (pr && pr.catch) pr.catch(() => {}); } } catch(e){}
   const c = breathCtx, kind = breathCfg().tone;
   if (!c || c.state === 'closed' || kind === 'off' || secs < 0.25) return;
   const hold = k === 'hold' || k === 'hold2', up = k === 'in';
