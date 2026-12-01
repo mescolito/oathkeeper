@@ -1273,7 +1273,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'b752124772';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0906fbc34c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2056,7 +2056,7 @@ const breathCycle = ex => ex.steps.reduce((a, st) => a + st.s, 0);   // seconds
 const breathInhales = ex => Math.max(1, ex.steps.filter((st, i) => st.do === 'in' && !(i && ex.steps[i - 1].do === 'in')).length);   // breaths per cycle
 const breathPat = ex => ex.steps.map(st => st.s).join(' · ') + (ex.reps ? ' × ' + ex.reps : '');
 const BREATH_BY = Object.assign(Object.create(null), Object.fromEntries(BREATH_EX.map(x => [x.id, x])));
-const BREATH_TONES = ['sine', 'synth', 'bowl', 'off'], BREATH_SCAPES = ['forest', 'river', 'drone', 'off'];
+const BREATH_TONES = ['deep', 'air', 'harp', 'bowl', 'off']   /* breathcue-v2: old 'sine'/'synth' saves fall back to 'deep' */, BREATH_SCAPES = ['forest', 'river', 'drone', 'off'];
 const BREATH_MIN_LO = 1, BREATH_MIN_HI = 20, BREATH_MIN_DEF = 4;
 const breathDefMins = ex => int(ex && ex.mins, BREATH_MIN_LO, BREATH_MIN_HI, BREATH_MIN_DEF);
 const breathIds = (a, max) => [...new Set((Array.isArray(a) ? a : []).map(breathNew).filter(id => typeof id === 'string' && BREATH_BY[id]))].slice(0, max);
@@ -2067,7 +2067,7 @@ function cleanBreath(b){
   if (obj(c.mins)) for (const [o, n] of Object.entries(BREATH_OLD)) if (c.mins[o] != null && mins[n] == null) mins[n] = int(c.mins[o], BREATH_MIN_LO, BREATH_MIN_HI, breathDefMins(BREATH_BY[n]));
   if (obj(b.log)) for (const d of Object.keys(b.log).filter(isDate).sort().slice(-1500)){ const n = int(b.log[d], 0, 999, 0); if (n > 0) log[d] = n; }
   const days = Object.values(log).reduce((a, n) => a + n, 0);
-  return {cfg: {ex: BREATH_BY[breathNew(c.ex)] ? breathNew(c.ex) : 'sleep', mins, tone: BREATH_TONES.includes(c.tone) ? c.tone : 'sine', scape: BREATH_SCAPES.includes(c.scape) ? c.scape : 'off', vol: int(c.vol, 0, 100, 60), haptic: c.haptic !== false,
+  return {cfg: {ex: BREATH_BY[breathNew(c.ex)] ? breathNew(c.ex) : 'sleep', mins, tone: BREATH_TONES.includes(c.tone) ? c.tone : 'deep', scape: BREATH_SCAPES.includes(c.scape) ? c.scape : 'off', vol: int(c.vol, 0, 100, 60), haptic: c.haptic !== false,
       ...(c.side === 'left' || c.side === 'right' ? {side: c.side} : {})},
     log, total: Math.max(days, int(b.total, 0, 1e6, 0)),
     ...(Array.isArray(b.recent) ? {recent: breathIds(b.recent, 3)} : {}), ...(Array.isArray(b.fav) ? {fav: breathIds(b.fav, 60)} : {})};
@@ -15622,17 +15622,26 @@ function sglWobStep(target, now){
   s.p1 += T * (0.57 + 2.2 * k) * dt; s.p2 += T * (0.89 + 2.6 * k) * dt; s.p3 += T * (0.31 + 0.8 * k) * dt; s.r1 += T * (0.1 + 0.9 * k) * dt; s.r2 += T * (1 / 13 + 0.5 * k) * dt; s.r3 += T * (0.6 + 1.6 * k) * dt;
   return s.x;
 }
-// sounds: a rising glide when a squeeze starts, a falling one when a release starts, a soft tick, the Stopwatch's chime at the end
+// sglcue-v2, the Sound Lab harp set: two plucks rising to squeeze, two settling to release,
+// one damped pluck for a quick squeeze, two ringing plucks when the session ends. All in a soft shared reverb.
+let sglVerb = null, sglVerbCtx = null;
+function sglRev(){ if (!sglVerb || sglVerbCtx !== actx){ const n = Math.floor(actx.sampleRate * 2.4), b = actx.createBuffer(2, n, actx.sampleRate);
+    for (let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/n, 2.3); }
+    sglVerb = actx.createConvolver(); sglVerb.buffer = b; const g = actx.createGain(); g.gain.value = 0.5; sglVerb.connect(g); g.connect(actx.destination); sglVerbCtx = actx; }
+  return sglVerb; }
 function sglCue(kind){ try {
   if (!kind || !sglSoundOn() || document.visibilityState !== 'visible') return;
   if (navigator.vibrate && (kind === 'up' || kind === 'tick')) { try { navigator.vibrate(kind === 'tick' ? 12 : 30); } catch(e){} }
-  sfxInit(); if (!actx) return; const v = 0.32 * sglVol(), t0 = actx.currentTime + 0.01; if (v <= 0.001) return;
-  if (kind === 'tick') return tone(1046.5, t0, 0.06, v * 0.55);
-  if (kind === 'done'){ for (const [f, dt, d] of SFX.focusDone) tone(f, t0 + dt, d, v); return; }
-  const o = actx.createOscillator(), g = actx.createGain(), up = kind === 'up', d = up ? 0.38 : 0.5;
-  o.type = 'sine'; o.frequency.setValueAtTime(up ? 392 : 659.25, t0); o.frequency.exponentialRampToValueAtTime(up ? 659.25 : 392, t0 + d);
-  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.08);
-  o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + d + 0.12); } catch(e){} }
+  sfxInit(); if (!actx) return; const vol = sglVol(), t0 = actx.currentTime + 0.01; if (vol <= 0.003) return;
+  const pl = (f, dt, v, d) => { const o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), g2 = actx.createGain();
+    o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.22;
+    g.gain.setValueAtTime(0, t0 + dt); g.gain.linearRampToValueAtTime(v * vol, t0 + dt + 0.012); g.gain.exponentialRampToValueAtTime(0.0004, t0 + dt + d);
+    const w = actx.createGain(); w.gain.value = 0.7; o.connect(g); o2.connect(g2); g2.connect(g); g.connect(actx.destination); g.connect(w); w.connect(sglRev());
+    o.start(t0 + dt); o.stop(t0 + dt + d); o2.start(t0 + dt); o2.stop(t0 + dt + d); };
+  if (kind === 'tick'){ pl(293.66, 0, 0.26, 0.9); return; }
+  if (kind === 'done'){ pl(659.25, 0, 0.2, 3); pl(987.77, 0.3, 0.17, 3.5); return; }
+  if (kind === 'up'){ pl(220, 0, 0.24, 1.8); pl(329.63, 0.16, 0.26, 2.2); return; }
+  pl(329.63, 0, 0.22, 1.8); pl(220, 0.2, 0.2, 2.6); } catch(e){} }
 function sglAwake(on){ try {
   if (!on){ if (sglLock){ const l = sglLock; sglLock = null; l.release().catch(() => {}); } return; }
   if (sglLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
@@ -17631,7 +17640,7 @@ const breathInner = () => !!breathRun || breathView === 'goal' || breathView ===
 function breathDeck(){ const ex = BREATH_BY[breathCfg().ex]; return BREATH_EX.filter(x => x.g === ex.g); }
 function breathKeep(k, ids){ if (!obj(S.breath)) S.breath = {cfg: {}, log: {}, total: 0}; S.breath[k] = ids; save(); }
 function breathCfg(){ const c = (S.breath && S.breath.cfg) || {}, ex = BREATH_BY[breathNew(c.ex)] ? breathNew(c.ex) : 'sleep';
-  return {ex, side: c.side === 'right' ? 'right' : 'left', mins: int(c.mins && c.mins[ex], BREATH_MIN_LO, BREATH_MIN_HI, breathDefMins(BREATH_BY[ex])), tone: BREATH_TONES.includes(c.tone) ? c.tone : 'sine', scape: BREATH_SCAPES.includes(c.scape) ? c.scape : 'off', vol: int(c.vol, 0, 100, 60), haptic: c.haptic !== false}; }
+  return {ex, side: c.side === 'right' ? 'right' : 'left', mins: int(c.mins && c.mins[ex], BREATH_MIN_LO, BREATH_MIN_HI, breathDefMins(BREATH_BY[ex])), tone: BREATH_TONES.includes(c.tone) ? c.tone : 'deep', scape: BREATH_SCAPES.includes(c.scape) ? c.scape : 'off', vol: int(c.vol, 0, 100, 60), haptic: c.haptic !== false}; }
 function breathSet(k, v){ if (!obj(S.breath)) S.breath = {cfg: {}, log: {}, total: 0}; if (!obj(S.breath.cfg)) S.breath.cfg = {}; if (!obj(S.breath.cfg.mins)) S.breath.cfg.mins = {};
   if (k === 'mins') S.breath.cfg.mins[breathCfg().ex] = v; else S.breath.cfg[k] = v; save(); }
 // whole breaths only: the session is the number of full cycles nearest to the minutes asked for
@@ -17764,11 +17773,11 @@ document.getElementById('qm').addEventListener('change', e => { if (e.target.id 
 
 /* Breathe sound. Its own small audio graph, like Sleep Mode's, so it never touches the Focus music or the Sleep noise:
    those keep playing underneath, exactly as they already do with each other. */
-var breathCtx = null, breathOut = null, breathTones = [], breathAmb = null, breathNoiseBuf = null;
+var breathCtx = null, breathOut = null, breathTones = [], breathAmb = null, breathNoiseBuf = null, breathVerb = null;
 const breathGainOf = vol => Math.pow(vol / 100, 2);   // the same even-feeling steps as Sleep Mode's volume
 function breathGraph(){
   if (!breathCtx || breathCtx.state === 'closed'){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    breathCtx = new AC(); breathTones = []; breathAmb = null; breathNoiseBuf = null; breathOut = breathCtx.createGain(); breathOut.gain.value = breathGainOf(breathCfg().vol); breathOut.connect(breathCtx.destination); }
+    breathCtx = new AC(); breathTones = []; breathAmb = null; breathNoiseBuf = null; breathVerb = null; breathOut = breathCtx.createGain(); breathOut.gain.value = breathGainOf(breathCfg().vol); breathOut.connect(breathCtx.destination); }
   return breathCtx; }
 function breathWakeAudio(){ try { if (!breathCtx) return; if (breathCtx.state !== 'running'){ const p = breathCtx.resume(); if (p && p.catch) p.catch(() => {}); } breathLevel(0.4); } catch(e){} }
 function breathSleepAudio(){ try { if (!breathCtx || breathCtx.state !== 'running') return; const p = breathOut.gain, t = breathCtx.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + 0.25);
@@ -17781,30 +17790,62 @@ function breathHush(fade, all){ const c = breathCtx; if (!c) return; const keep 
   for (const T of breathTones){ if (T.end < c.currentTime) continue; if (T.ring && !all){ keep.push(T); continue; }
     try { const t = c.currentTime, p = T.g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + fade); T.nodes.forEach(o => o.stop(t + fade + 0.05)); } catch(e){} }
   breathTones = keep; }
-// one phase of the breath: a soft tone that rises as you breathe in and falls as you breathe out; a hold is a light tick
+// breathcue-v2, built from Sean's reference clips: pure sine stacks that swell and hold, plucked arpeggios, breath-like air,
+// all ringing into a shared reverb. The styles: deep (octave stack; out settles to a lower chord), air (drone + breath wash),
+// harp (plucks up, a strum to hold, plucks down), bowl (unchanged from before). Cues ring past the phase edge so they melt together.
+function brVerb(){ const c = breathCtx;
+  if (!breathVerb){ const n = Math.floor(c.sampleRate * 2.8), b = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/n, 2.3); }
+    breathVerb = c.createConvolver(); breathVerb.buffer = b; const g = c.createGain(); g.gain.value = 0.55; breathVerb.connect(g); g.connect(breathOut); }
+  return breathVerb; }
 function breathCue(k, secs, from){
-  const c = breathCtx, kind = breathCfg().tone; breathHush(0.15);
+  const c = breathCtx, kind = breathCfg().tone;
   if (!c || c.state === 'closed' || kind === 'off' || secs < 0.25) return;
-  const t = c.currentTime + 0.03, g = c.createGain(), nodes = []; g.gain.value = 0; g.connect(breathOut);
-  const osc = (type, f, to) => { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + secs); o.start(t); nodes.push(o); return o; };
-  if (k === 'hold' || k === 'hold2'){ const o = osc('sine', k === 'hold' ? 523.25 : 392); o.connect(g);
+  const hold = k === 'hold' || k === 'hold2', up = k === 'in';
+  if (kind === 'bowl') breathHush(0.15);   // the new styles ring across phase edges; bowl keeps its old manners
+  const t = c.currentTime + 0.03, g = c.createGain(), nodes = [];
+  if (hold && kind === 'bowl'){ g.gain.value = 0; g.connect(breathOut); const o = (() => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = k === 'hold' ? 523.25 : 392; o.start(t); nodes.push(o); return o; })(); o.connect(g);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.45); g.gain.linearRampToValueAtTime(0, t + 0.5); o.stop(t + 0.55);
     breathTones.push({g, nodes, end: t + 0.55, ring: true}); return; }
-  const up = k === 'in';
-  if (kind === 'bowl'){   // a struck bowl: a few ringing partials that die away through the phase (and over a hold)
+  if (kind === 'bowl'){ g.gain.value = 0; g.connect(breathOut);
+    const osc = (type, f) => { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); nodes.push(o); return o; };
     const f = up ? 293.66 : 220, len = Math.min(9, secs + 2.5);
-    for (const [m, v, dec] of [[1, 1, 1], [2.71, 0.34, 0.55], [5.15, 0.1, 0.3]]){ const o = osc('sine', f * m), pg = c.createGain(); pg.gain.setValueAtTime(v, t); pg.gain.exponentialRampToValueAtTime(v * 0.001, t + len * dec); o.connect(pg); pg.connect(g); o.stop(t + len); }
-    { const o = osc('sine', f * 1.004), pg = c.createGain(); pg.gain.value = 0.5; o.connect(pg); pg.connect(g); o.stop(t + len); }   // a slow beat, like a real bowl
+    for (const [m2, v, dec] of [[1, 1, 1], [2.71, 0.34, 0.55], [5.15, 0.1, 0.3]]){ const o = osc('sine', f * m2), pg = c.createGain(); pg.gain.setValueAtTime(v, t); pg.gain.exponentialRampToValueAtTime(v * 0.001, t + len * dec); o.connect(pg); pg.connect(g); o.stop(t + len); }
+    { const o = osc('sine', f * 1.004), pg = c.createGain(); pg.gain.value = 0.5; o.connect(pg); pg.connect(g); o.stop(t + len); }
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0004, t + len - 0.1); g.gain.linearRampToValueAtTime(0, t + len);
     breathTones.push({g, nodes, end: t + len, ring: true}); return; }
-  const lo = 174.61, hi = 261.63, f0 = up ? lo : hi, f1 = up ? hi : lo, fa = f0 * Math.pow(f1 / f0, from || 0);   // F3 to C4 and back; picks up part-way after a pause
-  const peak = kind === 'synth' ? 0.075 : 0.13, a = Math.min(0.7, secs * 0.3), rel = Math.min(0.9, secs * 0.35);
-  if (kind === 'synth'){ const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7; lp.frequency.setValueAtTime(up ? 420 : 1300, t); lp.frequency.exponentialRampToValueAtTime(up ? 1300 : 420, t + secs); lp.connect(g);
-    for (const cents of [-7, 7]){ const o = osc('sawtooth', fa, f1); o.detune.value = cents; o.connect(lp); }
-    const sub = osc('triangle', fa / 2, f1 / 2), sg = c.createGain(); sg.gain.value = 0.6; sub.connect(sg); sg.connect(lp); }
-  else { osc('sine', fa, f1).connect(g); const o2 = osc('sine', fa * 2, f1 * 2), g2 = c.createGain(); g2.gain.value = 0.12; o2.connect(g2); g2.connect(g); }
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + Math.max(a, secs - rel)); g.gain.linearRampToValueAtTime(0, t + secs);
-  nodes.forEach(o => o.stop(t + secs + 0.05)); breathTones.push({g, nodes, end: t + secs + 0.05});
+  // the shared frame for deep / air / harp
+  g.gain.value = 0.9; g.connect(breathOut);
+  const wet = c.createGain(); wet.gain.value = 0.5; g.connect(wet); wet.connect(brVerb());
+  const A = from > 0 ? 0.35 : Math.min(1.8, secs * 0.38), R = Math.min(2.2, secs * 0.45), H = secs;
+  const env = (pg, v, a, h, r) => { pg.gain.setValueAtTime(0, t); pg.gain.linearRampToValueAtTime(v, t + a); pg.gain.setValueAtTime(v, t + Math.max(a, h - r * 0.3)); pg.gain.linearRampToValueAtTime(0, t + h + r); };
+  const pad = (f, v, a, h, r) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; const pg = c.createGain(); env(pg, v, a, h, r); o.connect(pg); pg.connect(g); o.start(t); o.stop(t + h + r + 0.05); nodes.push(o); };
+  const pl = (f, dt, v, d) => { const o = c.createOscillator(), o2 = c.createOscillator(), pg = c.createGain(), p2 = c.createGain();
+    o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2; p2.gain.value = 0.22;
+    pg.gain.setValueAtTime(0, t + dt); pg.gain.linearRampToValueAtTime(v, t + dt + 0.012); pg.gain.exponentialRampToValueAtTime(0.0004, t + dt + d);
+    o.connect(pg); o2.connect(p2); p2.connect(pg); pg.connect(g); o.start(t + dt); o.stop(t + dt + d); o2.start(t + dt); o2.stop(t + dt + d); nodes.push(o, o2); };
+  const airN = (c0, c1, v, a, h, r) => { const n = Math.ceil(c.sampleRate * (h + r + 0.1)), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = Math.random()*2 - 1;
+    const src = c.createBufferSource(); src.buffer = b; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.5;
+    bp.frequency.setValueAtTime(c0, t); bp.frequency.exponentialRampToValueAtTime(c1, t + h + r * 0.4);
+    const pg = c.createGain(); env(pg, v, a, h, r); src.connect(bp); bp.connect(pg); pg.connect(g); src.start(t); src.stop(t + h + r + 0.1); nodes.push(src); };
+  if (kind === 'deep'){
+    if (hold) [[65.41,0.09],[130.81,0.085],[261.63,0.065],[392,0.038]].forEach(([f,v]) => pad(f, v, Math.min(0.9, A), H, R));
+    else if (up){ [[65.41,0.12],[130.81,0.1],[261.63,0.075],[329.63,0.045]].forEach(([f,v],i) => pad(f, v, A + i*0.1, H, R)); if (secs > 3) pad(659.25, 0.022, A * 1.4, H, R); }
+    else [[98,0.11],[196,0.09],[293.66,0.06],[392,0.036]].forEach(([f,v]) => pad(f, v, A * 0.8, H, R * 1.3));
+  } else if (kind === 'air'){
+    pad(73.42, 0.1, Math.min(1.2, A), H, R); pad(146.83, 0.085, Math.min(1.2, A), H, R);
+    if (hold){ airN(450, 450, 0.028, A, H, R); pad(587.33, 0.032, A, H, R); }
+    else if (up){ airN(300, 1300, 0.07, A * 1.1, H, R * 0.8); pad(440, 0.045, A * 1.3, H, R); }
+    else { airN(1100, 240, 0.06, A * 0.7, H, R); pad(369.99, 0.045, A * 0.7, H, R * 1.2); if (secs > 2.5) pad(293.66, 0.04, Math.min(2, secs * 0.55), H, R * 1.2); }
+  } else {   // harp
+    const d = Math.min(3, Math.max(1.2, secs * 0.8)), gap = Math.min(0.42, Math.max(0.14, secs * 0.11));
+    pad(110, 0.07, Math.min(1.2, A), H, R);
+    if (hold) [220, 277.18, 329.63].forEach((f,i) => pl(f, 0.05 + i*0.07, 0.1, Math.min(3.6, secs + 1)));
+    else if (up) [220, 277.18, 329.63, 440].forEach((f,i) => pl(f, 0.08 + i*gap, 0.13, d));
+    else { [440, 329.63, 277.18, 220].forEach((f,i) => pl(f, 0.08 + i*gap*1.15, 0.11, d)); if (secs > 2.5) pl(164.81, 0.08 + 4*gap*1.15, 0.085, d + 0.6); }
+  }
+  breathTones.push({g, nodes, end: t + H + R + 0.15, ring: true});
 }
 function breathBell(){ const c = breathCtx; if (!c || c.state === 'closed') return; const t = c.currentTime + 0.05, g = c.createGain(); g.connect(breathOut);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0004, t + 2.8);
