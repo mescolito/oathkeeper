@@ -490,6 +490,18 @@ html[data-mode="dark"] .awardin .btn.primary{color:var(--inv)}
 .sgrip{display:grid;grid-template-columns:repeat(2,5px);gap:4px;padding:10px 6px;cursor:grab;touch-action:none;flex:none;color:var(--muted)}
 .sgrip i{display:block;width:5px;height:5px;border-radius:50%;background:currentColor}
 .sdragging{opacity:.85;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:14px;background:var(--card);position:relative;z-index:2}
+/* stepgrab-v1 */ .stwstep,.sglstep{position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.stwstep::after,.sglstep::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--pink);opacity:0;transform:scaleX(0);transform-origin:left;pointer-events:none}
+.stwstep.sholding,.sglstep.sholding{transform:scale(.97)}
+.stwstep.sholding::after,.sglstep.sholding::after{animation:sholdfill .38s linear forwards}
+@keyframes sholdfill{from{opacity:.28;transform:scaleX(0)}to{opacity:.28;transform:scaleX(1)}}
+.stwstep.slifted,.sglstep.slifted{opacity:1;overflow:visible;border-color:var(--pink);box-shadow:0 0 0 2px var(--pink),0 14px 30px rgba(0,0,0,.28);animation:sliftpop .26s cubic-bezier(.3,1.6,.5,1) forwards,sliftbob 1.6s ease-in-out .26s infinite}
+@keyframes sliftpop{from{transform:scale(.97)}to{transform:scale(1.04)}}
+@keyframes sliftbob{0%,100%{transform:scale(1.04) rotate(0)}25%{transform:scale(1.04) rotate(-.6deg)}75%{transform:scale(1.04) rotate(.6deg)}}
+.stwstep.sdropped,.sglstep.sdropped{animation:sdropset .5s cubic-bezier(.2,.9,.3,1)}
+@keyframes sdropset{0%{transform:scale(1.04);box-shadow:0 10px 24px rgba(0,0,0,.22);border-color:var(--pink)}100%{transform:none;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.stwstep.slifted,.sglstep.slifted{animation:none;transform:scale(1.03)}.stwstep.sdropped,.sglstep.sdropped{animation:none}}
+
 .clitem.td.grab{grid-template-columns:auto 1fr auto;padding-left:8px}
 .xbtn.sm[disabled]{opacity:.25}
 .clitem.td .clcheck{margin:0 13px 0 4px}
@@ -1278,7 +1290,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '72658c5915';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'f1201abe64';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15522,7 +15534,7 @@ function stwQuickAct(act){
   if (c.kind === 'stwask'){ if (act === 'swap'){ const nx = c.next; closeQuick(); stwRun = null; stwUp = null; stwAwake(false); sglHalt(); sglView = null; stwGo(nx); return; } closeQuick(); return; }
   if (c.kind === 'stwstep'){ const st = stwDraft && stwDraft.steps, i = st ? st.findIndex(x => x.id === c.sid) : -1; if (i < 0) return closeQuick();
     if (act === 'time'){ const b = document.querySelector('#qmcard [data-qmact="time"]'); if (b) openPick('stw.s~' + c.sid, b); return; }
-    if (act === 'dup'){ closeQuick(); if (st.length < STW_STEPS) st.splice(i + 1, 0, {...st[i], id: stwSid()}); stwRenderEditor(); return; }
+    if (act === 'dup'){ closeQuick(); if (st.length < STW_STEPS){ const id = stwSid(); st.push({...st[i], id}); stwRenderEditor(); stepFlash(id, true); } return; }   // stepgrab-v1: a copy goes at the end
     if (act === 'del'){ if (st.length < 2) return closeQuick(); if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); stwDraft.steps = st.filter(x => x.id !== c.sid); stwRenderEditor(); return; }
     return; }
   const t = stwTimers().find(x => x.id === c.id); if (!t) return closeQuick();
@@ -15627,11 +15639,12 @@ var stwHold = null, stwDragged = false;
 document.addEventListener('pointerdown', e => { const row = e.target.closest && e.target.closest('.stwstep[data-sid]');
   if (!row || !stwDraft || e.target.closest('.stwpill') || sdrag || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
   stwDragged = false; if (stwHold) clearTimeout(stwHold.t); const list = row.closest('[data-sdlist]'), pid = e.pointerId;
+  row.classList.add('sholding');   // stepgrab-v1: the row presses in and a fill sweeps across while you hold
   stwHold = {pid, x: e.clientX, y: e.clientY, row, on: false, t: setTimeout(() => { if (!stwHold || stwHold.row !== row || !row.isConnected) return; stwHold.on = true; stwDragged = true;
-    row.classList.add('sdragging'); document.body.classList.add('dragmode'); sdrag = {row, list, pid}; try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
+    row.classList.remove('sholding'); row.classList.add('sdragging', 'slifted'); document.body.classList.add('dragmode'); sdrag = {row, list, pid}; try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
 }, true);
-document.addEventListener('pointermove', e => { const h = stwHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); stwHold = null; } }, true);
-['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = stwHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); stwHold = null; } }, true));
+document.addEventListener('pointermove', e => { const h = stwHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); h.row.classList.remove('sholding'); stwHold = null; } }, true);
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = stwHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); h.row.classList.remove('sholding'); stwHold = null; } }, true));
 document.addEventListener('touchmove', e => { if (stwHold && stwHold.on && sdrag && e.cancelable) e.preventDefault(); }, {passive: false});
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.stwstep')) e.preventDefault(); });
 document.addEventListener('input', e => { if (!e.target || e.target.id !== 'stwSName' || !stwDraft || !qmCtx || qmCtx.kind !== 'stwstep') return;
@@ -15964,7 +15977,7 @@ function sglQuickAct(act){
   if (c.kind === 'sglask'){ if (act === 'swap'){ closeQuick(); stwRun = null; stwUp = null; stwAwake(false); sglGo(c.id); return; } closeQuick(); return; }
   if (c.kind === 'sglrow'){ const rows = sglDraft && sglDraft.rows, i = rows ? rows.findIndex(x => x.id === c.rid) : -1; if (i < 0) return closeQuick();
     if (act === 'ex' || act === 'n' || act === 's'){ const b = document.querySelector(`#qmcard [data-qmact="${act}"]`); if (b) openPick(`sgl.${act}~${c.rid}`, b); return; }
-    if (act === 'dup'){ closeQuick(); if (rows.length < SGL_ROWS) rows.splice(i + 1, 0, {...rows[i], id: sglRid()}); sglRenderEditor(); return; }
+    if (act === 'dup'){ closeQuick(); if (rows.length < SGL_ROWS){ const id = sglRid(); rows.push({...rows[i], id}); sglRenderEditor(); stepFlash(id, true); } return; }   // stepgrab-v1
     if (act === 'del'){ if (rows.length < 2) return closeQuick(); if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); sglDraft.rows = rows.filter(x => x.id !== c.rid); sglRenderEditor(); return; }
     return; }
   const t = sglFind(c.id); if (!t) return closeQuick();
@@ -16058,11 +16071,12 @@ var sglHold = null, sglDragged = false;
 document.addEventListener('pointerdown', e => { const row = e.target.closest && e.target.closest('.sglstep[data-sid]');
   if (!row || !sglDraft || e.target.closest('.stwpill') || sdrag || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
   sglDragged = false; if (sglHold) clearTimeout(sglHold.t); const list = row.closest('[data-sdlist]'), pid = e.pointerId;
+  row.classList.add('sholding');   // stepgrab-v1
   sglHold = {pid, x: e.clientX, y: e.clientY, row, on: false, t: setTimeout(() => { if (!sglHold || sglHold.row !== row || !row.isConnected) return; sglHold.on = true; sglDragged = true;
-    row.classList.add('sdragging'); document.body.classList.add('dragmode'); sdrag = {row, list, pid}; try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
+    row.classList.remove('sholding'); row.classList.add('sdragging', 'slifted'); document.body.classList.add('dragmode'); sdrag = {row, list, pid}; try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
 }, true);
-document.addEventListener('pointermove', e => { const h = sglHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); sglHold = null; } }, true);
-['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = sglHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); sglHold = null; } }, true));
+document.addEventListener('pointermove', e => { const h = sglHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); h.row.classList.remove('sholding'); sglHold = null; } }, true);
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = sglHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); h.row.classList.remove('sholding'); sglHold = null; } }, true));
 document.addEventListener('touchmove', e => { if (sglHold && sglHold.on && sdrag && e.cancelable) e.preventDefault(); }, {passive: false});
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.sglstep')) e.preventDefault(); });
 /* ---------- timer editor ---------- */
@@ -16912,6 +16926,10 @@ document.addEventListener('pointercancel', e => { if (drag && e.pointerId === dr
 
 /* ---------- drag to reorder checklist steps (task editor and to-do edit mode) ---------- */
 let sdrag = null;
+/* stepgrab-v1 */ // a timer step that was just dropped or copied: a short settle (and a copy scrolls into view at the end of the list)
+function stepFlash(sid, scroll){ const r = document.querySelector(`.stwstep[data-sid="${sid}"], .sglstep[data-sid="${sid}"]`); if (!r) return;
+  r.classList.remove('sdropped'); void r.offsetWidth; r.classList.add('sdropped'); setTimeout(() => r.classList.remove('sdropped'), 700);
+  if (scroll) try { r.scrollIntoView({block: 'nearest', behavior: motionOK ? 'smooth' : 'auto'}); } catch (e){} }
 document.addEventListener('pointerdown', e => {
   const h = e.target.closest('[data-sdrag]'); if (!h || recoveryMode || sdrag || drag) return;
   const row = h.closest('[data-sid]'), list = h.closest('[data-sdlist]'); if (!row || !list) return;
@@ -16928,15 +16946,15 @@ document.addEventListener('pointermove', e => {
   else if (rows.length && rows[rows.length - 1].nextElementSibling !== row) rows[rows.length - 1].after(row);
 }, {passive:false});
 function sdragEnd(){
-  const d = sdrag; if (!d) return; sdrag = null; document.body.classList.remove('dragmode'); d.row.classList.remove('sdragging');
+  const d = sdrag; if (!d) return; sdrag = null; document.body.classList.remove('dragmode'); d.row.classList.remove('sdragging', 'slifted');
   const order = [...d.list.querySelectorAll(':scope > [data-sid]')].map(x => x.dataset.sid), kind = d.list.dataset.sdlist;
   const sortBy = arr => arr.slice().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   if (kind === 'editor' && draft && draft.checklist){ readEditorFields(); const byId = Object.fromEntries(draft.checklist.map(c => [c.id, c]));
     // inputs moved with their rows, so read each one's text by its row before re-rendering
     d.list.querySelectorAll(':scope > [data-sid]').forEach(r => { const inp = r.querySelector('input'); if (inp && byId[r.dataset.sid]) byId[r.dataset.sid].text = inp.value; });
     draft.checklist = sortBy(draft.checklist); renderEditor(); return; }
-  if (kind === 'stw' && stwDraft){ stwRead(); stwDraft.steps = sortBy(stwDraft.steps); stwRenderEditor(); return; }   /* stopwatch-v1 */
-  if (kind === 'sgl' && sglDraft){ sglRead(); sglDraft.rows = sortBy(sglDraft.rows); sglRenderEditor(); return; }   /* seagull-v1 */
+  if (kind === 'stw' && stwDraft){ stwRead(); stwDraft.steps = sortBy(stwDraft.steps); stwRenderEditor(); stepFlash(d.row.dataset.sid); return; }   /* stopwatch-v1 */ // stepgrab-v1: it settles where you dropped it
+  if (kind === 'sgl' && sglDraft){ sglRead(); sglDraft.rows = sortBy(sglDraft.rows); sglRenderEditor(); stepFlash(d.row.dataset.sid); return; }   /* seagull-v1 */
   if (kind === 'tded' && tdraft){ readTodoFields(); tdraft.steps = sortBy(tdraft.steps); renderTodoEditor(); return; }
   if (kind.startsWith('secs|')){ const L = S.todos.lists.find(x => x.id === kind.slice(5)); if (L && L.secs){ const next = sortBy(L.secs); if (next.some((x, i) => x !== L.secs[i])){ L.secs = next; save(); } } render(); if (qmCtx && qmCtx.kind === 'list') renderQuick(); return; }   /* listmenu-v1 */   /* secs-v1 */
   if (kind.startsWith('td|')){ const [, lid, iid] = kind.split('|'); const L = S.todos.lists.find(x => x.id === lid); const it = L && L.items.find(x => x.id === iid);
