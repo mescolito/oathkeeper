@@ -1290,7 +1290,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'f1201abe64';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0bf3665c1e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3380,6 +3380,10 @@ async function initCloud(){
 }
 
 /* ---------- 1-bit pixel drawing ---------- */
+/* battery-v1 */ // a repeating timer that only runs while the app is on screen: stopped when the screen locks or you switch apps (so
+// nothing wakes the phone all night under Sleep), started again when you come back
+function visInterval(fn, ms){ let id = 0; const on = () => { if (!id && !document.hidden) id = setInterval(fn, ms); }, off = () => { if (id){ clearInterval(id); id = 0; } };
+  document.addEventListener('visibilitychange', () => document.hidden ? off() : on()); on(); }
 const PW = '#f1eee4', PB = '#141312';
 const SW = 64, SH = 44, GROUND = 37;
 const BAYER = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
@@ -12412,7 +12416,7 @@ function heroLegTiles(){
   const cvs = document.querySelectorAll('canvas[data-icon]'); if (!cvs.length) return; const k = (heroLegTick = (heroLegTick + 1) % 40);
   cvs.forEach(cv => { const id = (cv.dataset.icon.split(':')[1] || ''); if (HERO_LEG_IDS[id] && heroLegOwned(id)) heroLegDraw(cv, id, k); });
 }
-setInterval(heroLegTiles, 100);
+visInterval(heroLegTiles, 100);   // battery-v1
 const HERO_FXG = ['5c4114', 'a1772a', 'd9a948', 'f1d895', 'fdf7e6'];   // legend2-v1: the legendary gold, the last palette slots
 /* legend2-v1: the armour's own pixels for the armour effects (Leviathan's veins, seam light): the composed frame still shows the armour's base
    frame there and the base is not the bare level-12 body. The base frames are decoded once per build and armour and cached apart, so the hero's
@@ -13613,7 +13617,7 @@ const paidFor = it => lookPaid(it.id) ?? (it.priceOld || it.price || 0);
 // riffwords-v1: time until Riff leaves: the next day rollover   /* riffwords-v1 */
 const riffLeaveTs = () => { const d = new Date(Date.now() - rolloverMs()); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() + rolloverMs(); };
 const riffLeftTxt = () => { const s = Math.max(0, Math.floor((riffLeaveTs() - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
-setInterval(() => { const el = document.getElementById('riffLeft'); if (el) el.textContent = riffLeftTxt(); }, 1000);
+visInterval(() => { if (document.hidden) return; const el = document.getElementById('riffLeft'); if (el) el.textContent = riffLeftTxt(); }, 1000);
 // collection-v1: what Riff brings on a visit: 3 of each kind, shuffled by the visit's date (the same on every device, all day)
 function riffPick(list, tag, n = 3){
   let h = 2166136261; for (const ch of D.today + '|' + tag){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -14571,7 +14575,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '677b7170', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'e9ccf5c7', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -14644,7 +14648,7 @@ function draw(heroOnly){   // heroOnly: just the canvases the new hero is on (it
   const rc = document.getElementById('riffCv'); if (rc) drawVisitorTile(rc, 'riff', motionOK ? visTick : 0);
   document.querySelectorAll('canvas.visitorcv').forEach(c => drawVisitorTile(c, c.dataset.visitor, motionOK ? visTick : 0));
 }
-setInterval(() => { frame++; if (motionOK || Date.now() < jumpUntil + 200 || Date.now() < hurtUntil + 200) draw(); }, 140);
+visInterval(() => { if (document.hidden) return; frame++; if (motionOK || Date.now() < jumpUntil + 200 || Date.now() < hurtUntil + 200) draw(); }, 140);   // battery-v1: nothing is drawn while the app is out of sight (screen locked, other app)
 // redrawn bosses animate at exactly 10 fps (their frames are designed at 100 ms), so they step one frame per tick and loop cleanly
 function drawNewBoss(still){ if (recoveryMode || !D) return; const foe = D.mini ? D.mini.m : D.cur.boss, tf = todayFoe(); if (!foe) return;
   const now = Date.now(), hurt = now < hurtUntil && Math.floor(now / 90) % 2 === 0, down = !D.mini && D.cur.status === 'won';
@@ -14658,7 +14662,7 @@ function heroStep(){ if (recoveryMode || !D || !heroOn() || !motionOK || documen
 // the visitors' tiles step on the same 100 ms clock; they hold still with Reduce Motion on or while the page is hidden
 function visitorStep(){ if (recoveryMode || !D || !motionOK || document.hidden) return; const cs = document.querySelectorAll('canvas.visitorcv, #riffCv'); if (!cs.length) return;
   visTick++; cs.forEach(c => drawVisitorTile(c, c.id === 'riffCv' ? 'riff' : c.dataset.visitor, visTick)); }
-setInterval(() => { drawNewBoss(); heroStep(); visitorStep(); }, 100);
+visInterval(() => { if (document.hidden) return; drawNewBoss(); heroStep(); visitorStep(); }, 100);   // battery-v1
 setInterval(() => { if (recoveryMode || !D) return; let nd; try { nd = derive(); } catch(e){ render(); return; } if (nd.today !== D.today || nd.mood !== D.mood) render(); }, 60000);
 
 /* gearcmp-v1 */ /* the item menu's Compare switch — what wearing this would do to your stats, against what you wear now */
@@ -15476,7 +15480,7 @@ function stwPaint(){ const r = stwRun; if (!r || tab !== 'stopwatch') return;
 function stwUpEl(){ return stwUp ? stwUp.base + (stwUp.anchor ? Date.now() - stwUp.anchor : 0) : 0; }
 const stwCs = ms => { const t = Math.floor(ms / 100), m = Math.floor(t / 600), s = Math.floor(t / 10) % 60; return `${m}:${String(s).padStart(2, '0')}.${t % 10}`; };
 function stwPaintUp(){ const u = document.getElementById('stwUp'); if (u) u.textContent = stwCs(stwUpEl()); }
-setInterval(() => { if (recoveryMode || !D) return; try { stwTick(); } catch(e){ console.error(e); } }, 200);
+setInterval(() => { if (recoveryMode || !D || (document.hidden && !stwBusy())) return; try { stwTick(); } catch(e){ console.error(e); } }, 200);   // battery-v1
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stwRun){ stwTick(); if (stwRun && stwRun.anchor) stwAwake(true); } });
 // the page
 function renderStopwatch(){
@@ -17097,7 +17101,14 @@ setInterval(() => { try {
 
 /* ---------- focus timer sounds (made on the fly, no files) and vibration ---------- */
 let actx = null;
-function sfxInit(){ try { if (!actx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC){ actx = new AC(); const me = actx; actx.onstatechange = () => { if (actx === me && me.state === 'suspended' && lofi) setTimeout(() => { try { if (actx === me && me.state === 'suspended' && lofi){ const p = me.resume(); if (p && p.catch) p.catch(() => {}); } } catch(e){} }, 300); }; } } if (actx && actx.state === 'suspended') actx.resume(); } catch(e){} }
+/* battery-v1 */ // the app's shared audio (game sounds, Focus music, Breath, Seagull, chimes) used to stay switched on from the first sound until
+// the app closed, all night under Sleep too; now it goes to sleep after about 10 s with nothing to play and wakes for the next sound
+let actxQuietAt = 0;
+setInterval(() => { try { if (!actx || actx.state !== 'running') return;
+  if (lofi || (typeof breathRun !== 'undefined' && breathRun) || (typeof sglRun !== 'undefined' && sglRun) || (typeof stwBusy === 'function' && stwBusy()) || (S && S.pomo && S.pomo.run && !S.pomo.run.idle)){ actxQuietAt = Date.now(); return; }
+  if (Date.now() - actxQuietAt > 10000){ const p = actx.suspend(); if (p && p.catch) p.catch(() => {}); }
+} catch(e){} }, 4000);
+function sfxInit(){ actxQuietAt = Math.max(actxQuietAt, Date.now() + 5000); try { if (actx && actx.state === 'suspended'){ const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } } catch(e){} try { if (!actx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC){ actx = new AC(); const me = actx; actx.onstatechange = () => { if (actx === me && me.state === 'suspended' && lofi) setTimeout(() => { try { if (actx === me && me.state === 'suspended' && lofi){ const p = me.resume(); if (p && p.catch) p.catch(() => {}); } } catch(e){} }, 300); }; } } if (actx && actx.state === 'suspended') actx.resume(); } catch(e){} }
 function tone(freq, t0, dur, vol){
   const o = actx.createOscillator(), g = actx.createGain(), o2 = actx.createOscillator(), g2 = actx.createGain();
   o.type = 'sine'; o.frequency.value = freq; o2.type = 'triangle'; o2.frequency.value = freq * 2; g2.gain.value = 0.15;
@@ -17833,7 +17844,7 @@ function breathPaint(r, p){
 }
 var breathRaf = false;
 function breathLoop(){ if (breathRaf) return; breathRaf = true;
-  const tick = () => { if (!breathRun || breathRun.pauseAt){ breathRaf = false; return; } try { breathStep(); } catch(e){ console.error(e); breathRaf = false; return; } if (breathRun) requestAnimationFrame(tick); else breathRaf = false; };
+  let last = 0; const tick = now => { if (!breathRun || breathRun.pauseAt){ breathRaf = false; return; } if (now - last >= 32){ last = now; try { breathStep(); } catch(e){ console.error(e); breathRaf = false; return; } } if (breathRun) requestAnimationFrame(tick); else breathRaf = false; };   // battery-v1: about 30 frames a second
   requestAnimationFrame(tick); }
 // frames stop when the page is not being drawn; this keeps the phase changes (sound, the finish) going
 setInterval(() => { if (breathRun && !breathRun.pauseAt && !recoveryMode){ try { breathStep(); } catch(e){} } }, 250);
