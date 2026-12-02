@@ -491,7 +491,7 @@ html[data-mode="dark"] .awardin .btn.primary{color:var(--inv)}
 .sgrip i{display:block;width:5px;height:5px;border-radius:50%;background:currentColor}
 .sdragging{opacity:.85;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:14px;background:var(--card);position:relative;z-index:2}
 .stwstep.sdropped,.sglstep.sdropped{animation:none}
-/* stepgrab-v2 */ .stwstep.sholding,.sglstep.sholding{transform:scale(.98);transition:transform .16s ease}
+/* stepgrab-v2 */ .stwstep.sholding,.sglstep.sholding{transform:scale(.98);transition:transform .1s ease}
 .sfloat{position:fixed;z-index:80;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.25);transform:scale(1.02);margin:0;background:var(--card);border-radius:14px}
 .sdph{border-radius:14px;border:2px dashed var(--line);background:transparent;box-sizing:border-box}
 
@@ -1283,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '771f2c449d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '2d8a0e114d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15665,7 +15665,7 @@ document.addEventListener('pointerdown', e => { const row = e.target.closest && 
   stwDragged = false; if (stwHold) clearTimeout(stwHold.t); const list = row.closest('[data-sdlist]'), pid = e.pointerId;
   row.classList.add('sholding');   // stepgrab-v1: the row presses in and a fill sweeps across while you hold
   stwHold = {pid, x: e.clientX, y: e.clientY, row, on: false, t: setTimeout(() => { if (!stwHold || stwHold.row !== row || !row.isConnected) return; stwHold.on = true; stwDragged = true;
-    row.classList.remove('sholding'); document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, stwHold.y); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 200)};   // stepgrab-v3: a shorter hold (was 0.38 s)
+    row.classList.remove('sholding'); document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, stwHold.y); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 130)};   // stepgrab-v3: a shorter hold (was 0.38 s, then 0.2 s)
 }, true);
 document.addEventListener('pointermove', e => { const h = stwHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); h.row.classList.remove('sholding'); stwHold = null; } }, true);
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = stwHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); h.row.classList.remove('sholding'); stwHold = null; } }, true));
@@ -16097,7 +16097,7 @@ document.addEventListener('pointerdown', e => { const row = e.target.closest && 
   sglDragged = false; if (sglHold) clearTimeout(sglHold.t); const list = row.closest('[data-sdlist]'), pid = e.pointerId;
   row.classList.add('sholding');   // stepgrab-v1
   sglHold = {pid, x: e.clientX, y: e.clientY, row, on: false, t: setTimeout(() => { if (!sglHold || sglHold.row !== row || !row.isConnected) return; sglHold.on = true; sglDragged = true;
-    row.classList.remove('sholding'); document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, sglHold.y); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 200)};   // stepgrab-v3: a shorter hold (was 0.38 s)
+    row.classList.remove('sholding'); document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, sglHold.y); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 130)};   // stepgrab-v3: a shorter hold (was 0.38 s, then 0.2 s)
 }, true);
 document.addEventListener('pointermove', e => { const h = sglHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); h.row.classList.remove('sholding'); sglHold = null; } }, true);
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = sglHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); h.row.classList.remove('sholding'); sglHold = null; } }, true));
