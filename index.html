@@ -1290,7 +1290,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '0bf3665c1e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '6e2ce389e9';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1625,6 +1625,8 @@ const CHECK_MAX = 12;
 const STEP_CAP = 12;
 // keys a closed notice is remembered under: plain ones, and the mini-boss ones that carry the fight's start date
 const DISMISS_KEY = /^(?:[a-z]{2,12}|mini(?:esc|ran)?-\d{4}-\d{2}-\d{2})$/;
+/* load-v1 */ // from Dec 3 a task gives 6 MP (was 10) and a to-do 3 (was 5): skills were doubling damage (Sean)
+const MP_FROM = '2026-12-03', MP_TASK_NEW = 6, MP_TODO_OLD = 5, MP_TODO_NEW = 3;
 const MP_PER_TASK = 10, SKILL_MAX = 5, TODO_CAP = 5, TODO_LISTS = 50, TODO_OPEN = 300;
 // skills you can use in battle: up to SKILL_SLOTS equipped at once; equipping one costs SKILL_EQ_FEE gold (taking one off is free)
 const SKILL_SLOTS = 4, SKILL_EQ_FEE = 50;
@@ -2702,9 +2704,25 @@ const bossHp0 = (boss, lvl, c) => (c != null && S.bossFrom && cycleStart(c) >= S
 // bal3-v1: fights that start on Dec 1 or later last about a week at 5 tasks a day (Sean's pick): x1.2 at level 5 up to x3.6 from 55;
 // rites stop at x2.25 and Leviathan at x3. Earlier fights keep their HP.
 const bossHpMul = (boss, L) => { const m = Math.min(3.6, 1.2 + 0.15 * Math.min(10, Math.max(0, L - 5)) + 0.0225 * Math.max(0, L - 15)); return boss.final ? Math.min(3, m) : boss.rite ? Math.min(2.25, m) : m; };
-const bossHp = (boss, lvl, c) => { const h = bossHp0(boss, lvl, c); return c != null && cycleStart(c) >= BAL_FROM ? Math.round(h * bossHpMul(boss, lvl)) : h; };
+/* load-v1 */ // fights that start from Dec 2 are also sized to how much you have on: the dailies due in the fight's first week plus your weekly
+// targets, as tasks a day, against 10 a day (Sean's pick: softer scaling, since the Dec 1 HP already assumes a full load). The growth is softened (square root) and capped at 2x, so doing
+// more still wins faster, just not in proportion; it's worked out from the schedule as it stood when the fight began, so skipping or
+// adding tasks mid-fight changes nothing. Fights before Dec 2 keep their HP.
+const LOAD_FROM = '2026-12-02', LOAD_BASE = 10, LOAD_CAP = 2;
+// the special: 3 missed dailies' worth of damage plus 12 MP, cut by 8% for each level of the resisting stat above 1 (at most 75%)
+const SPECIAL_CHANCE = 0.2, SPECIAL_HITS = 3, SPECIAL_MP = 12, specialResist = L => Math.min(0.75, Math.max(0, ((L || 1) - 1) * 0.08));
+const SPECIAL_NAME = {MGT: 'Overpower', STA: 'Winding Gust', MOB: 'Seize Up', ARM: 'Joint Crunch', HRT: 'Brain Fog'};
+const loadMemo = new Map();
+function bossLoad(c){ const k0 = cycleStart(c); if (loadMemo.has(k0)) return loadMemo.get(k0);
+  let n = 0; for (let i = 0; i < 7; i++){ const d = addDays(k0, i); for (const t of S.tasks) if (dailyOn(t, d)) n++; }
+  for (const t of S.tasks){ const sc = schedAt(t, k0); if (sc.cad === 'week' && (t.created || S.created) <= addDays(k0, 6) && !offOn(t, k0)) n += Math.max(1, +t.target || 1); }
+  const perDay = n / 7, mul = Math.min(LOAD_CAP, Math.max(1, Math.sqrt(perDay / LOAD_BASE))), r = {perDay, mul};
+  loadMemo.set(k0, r); return r; }
+const bossLoadMul = c => c != null && cycleStart(c) >= LOAD_FROM ? bossLoad(c).mul : 1;
+const bossHp = (boss, lvl, c) => { const h = bossHp0(boss, lvl, c); return c != null && cycleStart(c) >= BAL_FROM ? Math.round(h * bossHpMul(boss, lvl) * bossLoadMul(c)) : h; };
 
 function derive(){
+  loadMemo.clear();   // load-v1
   balPrices(); let mpPotDay = null;   // bal3-v1
   const nowMs = Date.now(), today = todayKey(), yest = addDays(today,-1);
   const T = Object.create(null); for (const t of S.tasks) T[t.id] = t;
@@ -2884,7 +2902,7 @@ function derive(){
         }
         stats.forEach((x,i) => stat[x] += Math.round((i===0 ? 10 : 5) * (1 + (fx.sxp[x]||0)) * sirX));
         C = combatOf(statLvNow(), lvlNow(), fx);
-        if (!lull) mp = Math.min(C.maxMP, mp + MP_PER_TASK + (live ? (fx.mpTask||0) : 0)); hp = Math.min(C.maxHP, hp + 2);
+        if (!lull) mp = Math.min(C.maxMP, mp + (d >= MP_FROM ? MP_TASK_NEW : MP_PER_TASK) + (live ? (fx.mpTask||0) : 0)); hp = Math.min(C.maxHP, hp + 2);
         lvUp(fx);
         checkIn(fx, e.ts);
         if (bz.left.delete(e.tid) && !bz.left.size && !bz.hit){ bz.hit = true; perfRun++;   /* berserk-v1 */ // this check-off finished a perfect day
@@ -2908,7 +2926,7 @@ function derive(){
         if ((e.it.createdOn && e.it.createdOn >= d) || rewardedTodos >= TODO_CAP) continue;
         rewardedTodos++; todoPaid.add(e.it.id);
         xp += Math.round(8 * (1 + fx.xp) * boost); gold += Math.round(6 * (1 + fx.gold) * boost);
-        C = combatOf(statLvNow(), lvlNow(), fx); mp = Math.min(C.maxMP, mp + 5);
+        C = combatOf(statLvNow(), lvlNow(), fx); mp = Math.min(C.maxMP, mp + (d >= MP_FROM ? MP_TODO_NEW : MP_TODO_OLD));
         lvUp(fx);
         checkIn(fx, e.ts);
       } else if (e.k === 'cast'){
@@ -2963,6 +2981,12 @@ function derive(){
         const taken = shielded ? 0 : Math.round(raw * (1 - C.def) * MOOD_HURT[mood]);
         hp -= taken;
         attacks[d] = {boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
+        // load-v1: some nights the boss also uses a special (about 1 night in 5 with a daily missed); the stat it's weak to resists it
+        if (!shielded && d >= LOAD_FROM && roll('special|' + d + '|' + F.boss.id) < SPECIAL_CHANCE){
+          const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS;
+          const sdmg = Math.round(base * (1 - res) * MOOD_HURT[mood]), smp = Math.min(Math.max(0, mp), Math.round(SPECIAL_MP * (1 - res)));
+          hp -= sdmg; mp -= smp; attacks[d].dmg += sdmg; attacks[d].sp = {stat: st, dmg: sdmg, mp: smp, res: Math.round(res * 100)};
+        }
         if (!shielded && F.boss.status && missed.length >= 2){ status[F.boss.status] = {from: d, until: addDays(d, F.boss.status === 'poison' ? 3 : 2)}; attacks[d].status = F.boss.status; }
         if (!F.frozen){ const anti = Math.min(1, fxE.antiheal || 0); const h = Math.round(missed.length * (F.boss.titan ? 10 : 6) * (1 - anti)); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
         if (hp <= 0) faint(d, C);
@@ -12936,7 +12960,7 @@ function assistMsg(){
   if (D.inn) return {k:'Resting at the Inn', p:`Fight paused. ${D.innFee} G a day.`, cta:'See battle'};
   if (D.slump && D.slump.on) return {k:'The Slump', p:`Boss hits can't land, but it eats while you're away. Finish something ${SLUMP_BACK} days in a row to lose it.`, cta:'See battle'};
   if (D.lastFaint && D.lastFaint.d === D.yest) return {k:'You fainted', p:`${a ? a.boss : f.boss.name} knocked you out last night. You lost ${D.lastFaint.loss} G and woke up at half HP.`, cta:'Heal up'};
-  if (a && a.dmg > 0) return {k:`Last night · ${a.boss}`, p:`Hit you for ${a.dmg} HP for ${a.missed} missed dailies${a.dodged ? ` (you dodged ${a.dodged})` : ''}.${a.status ? ` You're ${STATUS[a.status].name.toLowerCase()}.` : ''}`, cta:'See battle'};
+  if (a && a.dmg > 0) return {k:`Last night · ${a.boss}`, p:`Hit you for ${a.dmg} HP for ${a.missed} missed dailies${a.dodged ? ` (you dodged ${a.dodged})` : ''}.${a.sp ? ` ${specialTxt(a.sp)}` : ''}${a.status ? ` You're ${STATUS[a.status].name.toLowerCase()}.` : ''}`, cta:'See battle'};
   if (D.mini){ const mm = D.mini, m = mm.m; return {k:`${m.name} · mini-boss`, p:`${mm.rem} HP to go. ${m.weak.map(x => STATS[x].name).join(' and ')} hit twice as hard. Prize: ${miniPrizeTxt(mm)}. Runs off ${fmtDow(mm.flees)}.`, cta:"Let's fight"}; }
   if (D.readyCount && f.status === 'now') return {k:`${S.petName} says`, p:`${D.readyCount} skill${D.readyCount===1?' is':'s are'} ready to use. Time to hit ${f.boss.name}.`, cta:'Use skills'};
   if (miniDown()) return {k:'Victory', p:`You beat the ${miniDown().m.name}. ${(D.nextRite || bossFor(f.c+1)).name} shows up ${fmt(addDays(f.end,1))}.${S.altarFrom ? ' Until then, finished tasks earn Keystones.' : ''}`, cta:'See battle'};
@@ -13092,7 +13116,7 @@ function todayPopList(){
   // daily notices
   const a = D.lastAttack;
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
-  else if (a && a.dmg > 0 && !D.inn) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: `${a.boss} hit you for ${a.dmg} HP`, sub: `${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.status ? ` · you're ${STATUS[a.status].name.toLowerCase()}` : ''}.`, go: 'battle'});
+  else if (a && a.dmg > 0 && !D.inn) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: `${a.boss} hit you for ${a.dmg} HP`, sub: `${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.sp ? ` · it used ${SPECIAL_NAME[a.sp.stat]}` : ''}${a.status ? ` · you're ${STATUS[a.status].name.toLowerCase()}` : ''}.`, go: 'battle'});
   const bk = D.berserk; if (bk) add('popberserk', bk.from, {icon: 'flame', kicker: `${bk.n} perfect days`, title: 'Berserk Boost', sub: 'Dailies and habits pay 3× for 3 days. It overrides the Siren and Streak Boost.', go: ''});   /* berserk-v1 */
   const sb = D.streakBoost; if (sb && !bk) add('popboost', sb.from, {icon: 'star', kicker: `${sb.n}-day streak`, title: 'Streak Boost', sub: 'Dailies and habits pay 1.5× XP, gold and stat growth through tomorrow.', go: ''});   /* streakboost-v1 */
   const myst = D.mystery[today]; if (myst) add('myst', today, {icon: 'gift', kicker: 'Daily check-in', title: `+${myst.xp ? myst.xp + ' XP' : myst.gold + ' G'}`, sub: myst.x ? `${myst.n}-day streak: ${xTxt(myst.x)}` : 'A bonus for showing up today.', go: ''});   /* streakx-v1 */
@@ -13400,7 +13424,7 @@ function renderBattleMain(){
   ${battleTabs()}
   ${battleSec === 'you' ? `
   ${slumpNote()}
-  ${a ? `<div class="card attack"><b>Last night</b><span>${a.shield ? `The Slump blocked ${esc(a.boss)}'s hits` : `${esc(a.boss)} hit you for <b>${a.dmg} HP</b>`} · ${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.counters ? `, ${a.counters} counter${a.counters === 1 ? '' : 's'}` : ''}${a.status ? ` · ${esc(STATUS[a.status].name)}` : ''}</span></div>` : ''}
+  ${a ? `<div class="card attack"><b>Last night</b><span>${a.shield ? `The Slump blocked ${esc(a.boss)}'s hits` : `${esc(a.boss)} hit you for <b>${a.dmg} HP</b>`} · ${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.counters ? `, ${a.counters} counter${a.counters === 1 ? '' : 's'}` : ''}${a.sp ? ` · ${SPECIAL_NAME[a.sp.stat]} ${a.sp.dmg} HP${a.sp.mp ? `, ${a.sp.mp} MP` : ''} (${STATS[a.sp.stat].name} blocked ${a.sp.res}%)` : ''}${a.status ? ` · ${esc(STATUS[a.status].name)}` : ''}</span></div>` : ''}
   <div class="sec-h youline"><span class="muted small">Block ${pctTxt(C.def)} · Dodge ${pctTxt(C.dodge)} · Crit ${pctTxt(C.crit)}${C.critX > 1.5 ? ` ×${C.critX.toFixed(1)}` : ''}${C.counter ? ` · Counter ${pctTxt(C.counter)}` : ''}</span></div>
   ${vitals()}
   ${potionRow()}` : battleSec === 'inn' ? innCard() : battleSec === 'info' ? `
@@ -13413,6 +13437,8 @@ function renderBattleMain(){
   <div class="card kv">
     <b>Your damage this fight</b><span>${f.dmg}</span>
     <b>Healed by missed dailies</b><span>+${f.heal}</span>
+    ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? `<b>Special</b><span>${SPECIAL_NAME[st]} · about 1 night in 5 with a daily missed · your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}%</span>` : ''; })()}
+    ${f.c != null && bossLoadMul(f.c) > 1 ? `<b>Sized to your load</b><span>×${bossLoadMul(f.c).toFixed(2)} HP · ${bossLoad(f.c).perDay.toFixed(1)} tasks a day</span>` : ''}
     <b>${f.status==='won' ? 'Defeated on' : 'Escapes after'}</b><span>${f.status==='won' ? fmtDow(f.wonOn) : fmtDow(f.end)}</span>
     <b>Reward</b><span>${BOSS_REWARD(b)} G + ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' + ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}</span>
   </div>
@@ -14614,6 +14640,7 @@ function beastTileWarm(){ if (typeof beastAll !== 'function' || !D) return;
     beastTileMake(ks.shift(), 128); setTimeout(step, 400); };
   setTimeout(step, 400); }
 setTimeout(() => { try { beastTileWarm(); } catch (e){} }, 8000);
+/* load-v1 */ const specialTxt = sp => `It also used ${SPECIAL_NAME[sp.stat]} for ${sp.dmg} HP${sp.mp ? ` and ${sp.mp} MP` : ''}; your ${STATS[sp.stat].name} blocked ${sp.res}%.`;
 function drawIcons(root){
   const st = Math.min(2, Math.max(1, stage(D.lv.level)));
   drawChestIcons(root); drawAltarIcons(root);
