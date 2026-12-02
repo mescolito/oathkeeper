@@ -490,17 +490,10 @@ html[data-mode="dark"] .awardin .btn.primary{color:var(--inv)}
 .sgrip{display:grid;grid-template-columns:repeat(2,5px);gap:4px;padding:10px 6px;cursor:grab;touch-action:none;flex:none;color:var(--muted)}
 .sgrip i{display:block;width:5px;height:5px;border-radius:50%;background:currentColor}
 .sdragging{opacity:.85;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:14px;background:var(--card);position:relative;z-index:2}
-/* stepgrab-v1 */ .stwstep,.sglstep{position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
-.stwstep::after,.sglstep::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--pink);opacity:0;transform:scaleX(0);transform-origin:left;pointer-events:none}
-.stwstep.sholding,.sglstep.sholding{transform:scale(.97)}
-.stwstep.sholding::after,.sglstep.sholding::after{animation:sholdfill .38s linear forwards}
-@keyframes sholdfill{from{opacity:.28;transform:scaleX(0)}to{opacity:.28;transform:scaleX(1)}}
-.stwstep.slifted,.sglstep.slifted{opacity:1;overflow:visible;border-color:var(--pink);box-shadow:0 0 0 2px var(--pink),0 14px 30px rgba(0,0,0,.28);animation:sliftpop .26s cubic-bezier(.3,1.6,.5,1) forwards,sliftbob 1.6s ease-in-out .26s infinite}
-@keyframes sliftpop{from{transform:scale(.97)}to{transform:scale(1.04)}}
-@keyframes sliftbob{0%,100%{transform:scale(1.04) rotate(0)}25%{transform:scale(1.04) rotate(-.6deg)}75%{transform:scale(1.04) rotate(.6deg)}}
-.stwstep.sdropped,.sglstep.sdropped{animation:sdropset .5s cubic-bezier(.2,.9,.3,1)}
-@keyframes sdropset{0%{transform:scale(1.04);box-shadow:0 10px 24px rgba(0,0,0,.22);border-color:var(--pink)}100%{transform:none;box-shadow:none}}
-@media (prefers-reduced-motion:reduce){.stwstep.slifted,.sglstep.slifted{animation:none;transform:scale(1.03)}.stwstep.sdropped,.sglstep.sdropped{animation:none}}
+.stwstep.sdropped,.sglstep.sdropped{animation:none}
+/* stepgrab-v2 */ .stwstep.sholding,.sglstep.sholding{transform:scale(.98);transition:transform .3s ease}
+.sfloat{position:fixed;z-index:80;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.25);transform:scale(1.02);margin:0;background:var(--card);border-radius:14px}
+.sdph{border-radius:14px;border:2px dashed var(--line);background:transparent;box-sizing:border-box}
 
 .clitem.td.grab{grid-template-columns:auto 1fr auto;padding-left:8px}
 .xbtn.sm[disabled]{opacity:.25}
@@ -1290,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '6e2ce389e9';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '4b9eac7310';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15672,7 +15665,7 @@ document.addEventListener('pointerdown', e => { const row = e.target.closest && 
   stwDragged = false; if (stwHold) clearTimeout(stwHold.t); const list = row.closest('[data-sdlist]'), pid = e.pointerId;
   row.classList.add('sholding');   // stepgrab-v1: the row presses in and a fill sweeps across while you hold
   stwHold = {pid, x: e.clientX, y: e.clientY, row, on: false, t: setTimeout(() => { if (!stwHold || stwHold.row !== row || !row.isConnected) return; stwHold.on = true; stwDragged = true;
-    row.classList.remove('sholding'); row.classList.add('sdragging', 'slifted'); document.body.classList.add('dragmode'); sdrag = {row, list, pid}; try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
+    row.classList.remove('sholding'); document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, stwHold.y); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
 }, true);
 document.addEventListener('pointermove', e => { const h = stwHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); h.row.classList.remove('sholding'); stwHold = null; } }, true);
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = stwHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); h.row.classList.remove('sholding'); stwHold = null; } }, true));
@@ -16104,7 +16097,7 @@ document.addEventListener('pointerdown', e => { const row = e.target.closest && 
   sglDragged = false; if (sglHold) clearTimeout(sglHold.t); const list = row.closest('[data-sdlist]'), pid = e.pointerId;
   row.classList.add('sholding');   // stepgrab-v1
   sglHold = {pid, x: e.clientX, y: e.clientY, row, on: false, t: setTimeout(() => { if (!sglHold || sglHold.row !== row || !row.isConnected) return; sglHold.on = true; sglDragged = true;
-    row.classList.remove('sholding'); row.classList.add('sdragging', 'slifted'); document.body.classList.add('dragmode'); sdrag = {row, list, pid}; try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
+    row.classList.remove('sholding'); document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, sglHold.y); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 380)};
 }, true);
 document.addEventListener('pointermove', e => { const h = sglHold; if (!h || h.on || e.pointerId !== h.pid) return; if (Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y) > 8){ clearTimeout(h.t); h.row.classList.remove('sholding'); sglHold = null; } }, true);
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { const h = sglHold; if (h && e.pointerId === h.pid){ clearTimeout(h.t); h.row.classList.remove('sholding'); sglHold = null; } }, true));
@@ -16968,8 +16961,24 @@ document.addEventListener('pointerdown', e => {
   row.classList.add('sdragging'); document.body.classList.add('dragmode');
   sdrag = {row, list, pid: e.pointerId};
 }, {passive:false});
+/* stepgrab-v2 */ // timer steps and Seagull rows lift out like a to-do (Sean): the card floats under your finger with a shadow while a dashed
+// space shows where it will land, and the other rows make way
+function sdragFloat(row, list, pid, y){
+  const r = row.getBoundingClientRect(), ph = document.createElement('div'); ph.className = 'sdph'; ph.style.height = r.height + 'px';
+  row.parentNode.insertBefore(ph, row);
+  row.classList.add('sfloat'); row.style.width = r.width + 'px'; row.style.left = r.left + 'px'; row.style.top = r.top + 'px';
+  document.body.appendChild(row);
+  return {row, list, pid, float: true, ph, dy: y - r.top, y};
+}
+function sdragFloatMove(y){ const d = sdrag; d.y = y; d.row.style.top = (y - d.dy) + 'px';
+  const rows = [...d.list.querySelectorAll(':scope > [data-sid]')];
+  const before = rows.find(x => { const b = x.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  if (before){ if (d.ph.nextElementSibling !== before) d.list.insertBefore(d.ph, before); }
+  else { const last = rows[rows.length - 1]; if (last && last.nextElementSibling !== d.ph) last.after(d.ph); } }
+setInterval(() => { const d = sdrag; if (!d || !d.float) return; const m = 70; if (d.y < m){ window.scrollBy(0, -12); sdragFloatMove(d.y); } else if (d.y > innerHeight - m - 90){ window.scrollBy(0, 12); sdragFloatMove(d.y); } }, 30);
 document.addEventListener('pointermove', e => {
   if (!sdrag || e.pointerId !== sdrag.pid) return; e.preventDefault();
+  if (sdrag.float){ sdragFloatMove(e.clientY); return; }
   const {row, list} = sdrag, y = e.clientY;
   const rows = [...list.querySelectorAll(':scope > [data-sid]')].filter(x => x !== row);
   const before = rows.find(x => { const b = x.getBoundingClientRect(); return y < b.top + b.height / 2; });
@@ -16978,6 +16987,7 @@ document.addEventListener('pointermove', e => {
 }, {passive:false});
 function sdragEnd(){
   const d = sdrag; if (!d) return; sdrag = null; document.body.classList.remove('dragmode'); d.row.classList.remove('sdragging', 'slifted');
+  if (d.float){ d.row.classList.remove('sfloat'); d.row.style.width = d.row.style.left = d.row.style.top = ''; if (d.ph.parentNode) d.ph.replaceWith(d.row); else d.list.appendChild(d.row); }   // stepgrab-v2: it drops into the dashed space
   const order = [...d.list.querySelectorAll(':scope > [data-sid]')].map(x => x.dataset.sid), kind = d.list.dataset.sdlist;
   const sortBy = arr => arr.slice().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   if (kind === 'editor' && draft && draft.checklist){ readEditorFields(); const byId = Object.fromEntries(draft.checklist.map(c => [c.id, c]));
