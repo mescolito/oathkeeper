@@ -1283,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '709a1daa31';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'bab1f02548';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2247,6 +2247,7 @@ function sanitize(s, created){
   if (obj(s.todos) && Array.isArray(s.todos.lists)){
     // generous caps; finished items are never dropped, because their rewards are part of history
     const cleanItem = it => { const o = {id: it.id.slice(0,40), text: it.text.slice(0,80)}; if (typeof it.note === 'string' && it.note.trim()) o.note = it.note.slice(0, 500); if (isDate(it.createdOn)) o.createdOn = it.createdOn; if (it.pri === 'high' || it.pri === 'med' || it.pri === 'low') o.pri = it.pri; if (typeof it.sec === 'string' && it.sec) o.sec = it.sec.slice(0, 20);   /* secs-v1 */ if (isDate(it.doneOn)){ o.doneOn = it.doneOn; o.doneTs = num(it.doneTs, 0); }
+      if (it.ed) o.ed = num(it.ed, 0);   /* todosync-v1 */ // when this item last changed on a device
       // optional sub-checklist; steps never give a reward of their own
       if (Array.isArray(it.steps)){ const st = it.steps.filter(obj).map(x => ({id: str(x.id, 20, ''), text: str(x.text, 60, '').trim(), ...(x.done ? {done: true} : {})})).filter((x, i, a) => x.id && x.text && a.findIndex(y => y.id === x.id) === i).slice(0, CHECK_MAX); if (st.length) o.steps = st; }
       return o; };
@@ -2257,7 +2258,10 @@ function sanitize(s, created){
     const keepL = lists.filter(L => L.hidden || (Array.isArray(L.items) && L.items.some(it => obj(it) && isDate(it.doneOn)))).concat(lists.filter(L => !L.hidden).slice(0, 1000));
     out.todos = {lists: lists.filter(L => keepL.includes(L)).map(L => { const raw = (Array.isArray(L.items) ? L.items : []).filter(it => obj(it) && typeof it.id === 'string' && typeof it.text === 'string');
       let open = 0; const items = raw.filter(it => isDate(it.doneOn) || open++ < 2000).map(cleanItem);
-      return {id: L.id.slice(0,40), name: str(L.name, 40, 'List').trim() || 'List', ...(L.hidden ? {hidden:true} : {}), ...(L.kind === 'plain' ? {kind:'plain'} : {}), ...(L.kind === 'plain' && cleanSecs(L.secs).length ? {secs: cleanSecs(L.secs)} : {}), ...(L.kind !== 'plain' && cleanPN(L.priNames) ? {priNames: cleanPN(L.priNames)} : {}), items}; })};
+      return {id: L.id.slice(0,40), name: str(L.name, 40, 'List').trim() || 'List', ...(L.hidden ? {hidden:true} : {}), ...(L.kind === 'plain' ? {kind:'plain'} : {}), ...(L.kind === 'plain' && cleanSecs(L.secs).length ? {secs: cleanSecs(L.secs)} : {}), ...(L.kind !== 'plain' && cleanPN(L.priNames) ? {priNames: cleanPN(L.priNames)} : {}), ...(L.ed ? {ed: num(L.ed, 0)} : {}), ...(L.ord ? {ord: num(L.ord, 0)} : {}), items}; })};
+    /* todosync-v1 */ // when the lists were last put in order, and what was deleted when (so a sync can't bring it back)
+    if (s.todos.ord) out.todos.ord = num(s.todos.ord, 0);
+    if (obj(s.todos.del)){ const d = {}; for (const [k, v] of Object.entries(s.todos.del)) if (typeof k === 'string' && k.length <= 44 && !PROTO_KEYS.has(k) && num(v, 0) > 0) d[k] = num(v, 0); if (Object.keys(d).length) out.todos.del = d; }
   }
   out.bag = (Array.isArray(s.bag) ? s.bag : []).filter(b => obj(b) && (POTION_BY[b.id] || RUNE_BY[b.id]) && isDate(b.date)).map(b => { const o = {id: b.id, ts: num(b.ts, 0), date: b.date, g: int(b.g, 0, 100000, 0)}; if (b.token) o.token = true; return o; });
   if (isDate(s.combatFrom)) out.combatFrom = s.combatFrom;
@@ -2278,6 +2282,7 @@ function sanitize(s, created){
   if (isDate(s.stepFrom)) out.stepFrom = s.stepFrom; else delete out.stepFrom;
   if (isDate(s.habitFrom)) out.habitFrom = s.habitFrom; else delete out.habitFrom;
   if (s.habitWk) out.habitWk = 1; else delete out.habitWk;
+  if (s.taskOrd) out.taskOrd = num(s.taskOrd, 0); else delete out.taskOrd;   /* todosync-v1 */
   if (isDate(s.slumpFrom)) out.slumpFrom = s.slumpFrom; else delete out.slumpFrom;
   if (isDate(s.smogFrom)) out.smogFrom = s.smogFrom; else delete out.smogFrom;
   if (isDate(s.sirenFrom)) out.sirenFrom = s.sirenFrom; else delete out.sirenFrom;
@@ -3095,8 +3100,36 @@ const cloud = {ref:null, writing:false, pending:false, mode:'local'};
 let saveTimer = null;
 // auto = bookkeeping the app does on its own (freezing results and the like). It doesn't count as a newer save,
 // so a device that just opened can't overwrite progress made on another device before the sync answers.
+/* todosync-v1 (Sean: a reorder didn't reach the computer; checked to-dos came back) */
+// Each save notes what changed since the last look: an item's edit time (ed), a list's reorder time (ord), the list order
+// (todos.ord), the task order (taskOrd), and what was deleted when (todos.del). mergeSaves uses these to combine two
+// devices item by item instead of taking one device's whole lists.
+let todoSeen = null, todoSeenFor = null;
+function todoLook(){
+  const T = S && S.todos, lists = T && Array.isArray(T.lists) ? T.lists : [], items = new Map(), ord = new Map(), meta = new Map();
+  for (const L of lists){ const {items: its, ed, ord: o, ...rest} = L; meta.set(L.id, JSON.stringify(rest)); ord.set(L.id, (its || []).map(i => i.id).join(','));
+    for (const it of (its || [])){ const {ed: e, ...r} = it; items.set(it.id, L.id + '|' + JSON.stringify(r)); } }
+  return {items, ord, meta, lists: lists.map(L => L.id).join(','), tasks: (S && Array.isArray(S.tasks) ? S.tasks : []).map(t => t.id).join(',')};
+}
+function todoSnap(){ if (todoSeenFor !== S){ todoSeen = todoLook(); todoSeenFor = S; } }
+function todoStamp(){
+  if (!S || !S.todos || !Array.isArray(S.todos.lists)) return;
+  if (todoSeenFor !== S || !todoSeen){ todoSnap(); return; }
+  const now = Date.now(), cur = todoLook(), T = S.todos, P = todoSeen; let del = null;
+  for (const L of T.lists){
+    if (!P.meta.has(L.id) || P.meta.get(L.id) !== cur.meta.get(L.id)) L.ed = now;
+    if (P.ord.has(L.id) && P.ord.get(L.id) !== cur.ord.get(L.id)) L.ord = now;
+    for (const it of (L.items || [])) if (P.items.get(it.id) !== cur.items.get(it.id)) it.ed = now;
+  }
+  for (const id of P.items.keys()) if (!cur.items.has(id)) (del || (del = T.del || (T.del = {})))[id] = now;
+  for (const id of P.meta.keys()) if (!cur.meta.has(id)) (del || (del = T.del || (T.del = {})))['L:' + id] = now;
+  if (P.lists !== cur.lists) T.ord = now;
+  if (P.tasks !== cur.tasks) S.taskOrd = now;
+  todoSeen = cur;
+}
 function save(auto){
   if (typeof recoveryMode !== 'undefined' && recoveryMode) return;
+  try { todoStamp(); } catch(e){}
   if (!auto){ S.updated = Date.now(); if (PAGES) syncMeta({dirty: true}); }
   try { lsSaveS(); } catch(e){}
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
@@ -3240,14 +3273,50 @@ function mergeSaves(a, b){
   const now = Date.now();
   for (const sl of Object.keys(out.gear || {})) out.gearLog.push({ts: now, slot: sl, id: out.gear[sl] || null});
   out.gearLog.push({ts: now, slot: 'hat', id: (out.equip && out.equip.hat) || null});
-  if (Array.isArray(o.tasks)){ const have = new Set((out.tasks || []).map(t => t.id)); for (const t of o.tasks) if (t && !have.has(t.id)) out.tasks.push(t); }
-  if (o.todos && Array.isArray(o.todos.lists) && out.todos && Array.isArray(out.todos.lists)){
-    for (const L of o.todos.lists){ const mine = out.todos.lists.find(x => x.id === L.id); if (!mine){ out.todos.lists.push(L); continue; }
-      const have = new Set((mine.items || []).map(i => i.id)); for (const it of (L.items || [])) if (!have.has(it.id)) (mine.items || (mine.items = [])).push(it); }
+  if (Array.isArray(o.tasks)){ const have = new Set((out.tasks || []).map(t => t.id)); for (const t of o.tasks) if (t && !have.has(t.id)) out.tasks.push(t);
+    // todosync-v1: the order of the device that reordered last
+    if ((o.taskOrd || 0) > (out.taskOrd || 0)){ const at = new Map(o.tasks.map((t, i) => [t && t.id, i])); out.tasks = out.tasks.map((t, i) => [t, at.has(t.id) ? at.get(t.id) : 1e6 + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]); out.taskOrd = o.taskOrd; }
   }
+  if (o.todos && Array.isArray(o.todos.lists) && out.todos && Array.isArray(out.todos.lists)) out.todos = mergeTodos(out.todos, o.todos);
   // a combined save is new: every device has to see it as changed
   out.updated = Math.max(Date.now(), (a.updated || 0) + 1, (b.updated || 0) + 1);
   return normalize(out);
+}
+/* todosync-v1 */ // two devices' to-do lists, item by item: the copy changed last wins (its text, check, section and which list it's in);
+// something deleted after its last change stays deleted; each list keeps the order of the device that reordered it last,
+// and the lists keep the order of the device that moved them last. Ties (no stamps yet) go to the newer save (nw).
+function mergeTodos(nw, od){
+  const del = {...(od.del || {})}; for (const [k, v] of Object.entries(nw.del || {})) if (!(del[k] >= v)) del[k] = v;
+  const lists = new Map();
+  for (const [side, T] of [['n', nw], ['o', od]]) for (const L of T.lists) (lists.get(L.id) || lists.set(L.id, {}).get(L.id))[side] = L;
+  const copies = new Map();   // item id -> [{it, lid, side}]
+  for (const [side, T] of [['n', nw], ['o', od]]) for (const L of T.lists) for (const it of (L.items || [])) (copies.get(it.id) || copies.set(it.id, []).get(it.id)).push({it, lid: L.id, side});
+  // where each item ends up: the copy changed last (ties to nw); dropped when deleted after that change
+  const home = new Map();
+  for (const [id, cs] of copies){
+    const best = cs.reduce((a, c) => ((c.it.ed || 0) > (a.it.ed || 0) || ((c.it.ed || 0) === (a.it.ed || 0) && c.side === 'n' && a.side !== 'n')) ? c : a);
+    const both = new Set(cs.map(c => c.side)).size === 2;
+    if (!both && del[id] && del[id] >= (best.it.ed || 0)) continue;   // the other device deleted it after this copy's last change
+    home.set(id, best);
+  }
+  const outLists = [];
+  for (const [lid, {n, o}] of lists){
+    if (!(n && o)){ const L = n || o; if (del['L:' + lid] && del['L:' + lid] >= Math.max(L.ed || 0, ...(L.items || []).map(i => i.ed || 0))) continue; }
+    const base = (n && o) ? (((o.ed || 0) > (n.ed || 0)) ? o : n) : (n || o);
+    const ordSrc = (n && o) ? (((o.ord || 0) > (n.ord || 0)) ? o : n) : base, other = ordSrc === n ? o : n;
+    const ids = [...(ordSrc.items || []).map(i => i.id), ...((other && other.items) || []).map(i => i.id)];
+    for (const [id, h] of home) if (h.lid === lid && !ids.includes(id)) ids.push(id);
+    const seen = new Set(), items = [];
+    for (const id of ids){ if (seen.has(id)) continue; seen.add(id); const h = home.get(id); if (h && h.lid === lid) items.push(clone(h.it)); }
+    const ord = Math.max(n ? n.ord || 0 : 0, o ? o.ord || 0 : 0), ed = Math.max(n ? n.ed || 0 : 0, o ? o.ed || 0 : 0);
+    outLists.push({...clone(base), ...(ord ? {ord} : {}), ...(ed ? {ed} : {}), items});
+  }
+  const lsrc = (od.ord || 0) > (nw.ord || 0) ? od : nw, lo = lsrc === nw ? od : nw, order = [...lsrc.lists.map(L => L.id), ...lo.lists.map(L => L.id)];
+  outLists.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const out = {lists: outLists}; const ord = Math.max(nw.ord || 0, od.ord || 0); if (ord) out.ord = ord;
+  // tombstones older than 60 days are forgotten
+  const cut = Date.now() - 60 * 864e5; for (const k of Object.keys(del)) if (del[k] < cut) delete del[k]; if (Object.keys(del).length) out.del = del;
+  return out;
 }
 // put back what an older build dropped (it can't remove these on purpose, it simply doesn't know them)
 function restoreLost(target, source, knew){
@@ -14498,6 +14567,7 @@ function showRecovery(){
 }
 function render(){
   if (recoveryMode){ showRecovery(); return; }
+  try { todoSnap(); } catch(e){}   // todosync-v1: the baseline the next save compares against
   try { renderInner(); musicSync(); }
   catch(err){ console.error(err); enterRecovery(String(err && err.message || err)); showRecovery(); }
 }
