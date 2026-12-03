@@ -1283,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '2d8a0e114d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '00de300dfd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1581,6 +1581,7 @@ function gearName(it){ return it.name; }
 function fxText(f){
   const p = [];
   for (const k in (f.st||{})) p.push(`+${f.st[k]} ${STATS[k].name}`);
+  if (f.flat) p.push(`+${f.flat} bonus damage per task`);   // bonus-v1: it wasn't listed on the item before
   if (f.all) p.push(`+${Math.round(f.all*100)}% damage on every hit`);
   if (f.spell) p.push(`+${Math.round(f.spell*100)}% skill damage`);
   if (f.mpTask) p.push(`+${f.mpTask} MP per task`);
@@ -14707,7 +14708,7 @@ function gearCmpRows(it){
   for (const k of SK) add(STATS[k].name, e0[k], e1[k]);
   add('Max HP', C0.maxHP, C1.maxHP); add('Max MP', C0.maxMP, C1.maxMP);
   add('Crit', pc(C0.crit), pc(C1.crit), '%'); add('Dodge', pc(C0.dodge), pc(C1.dodge), '%'); add('Block', pc(C0.def), pc(C1.def), '%');
-  add('Hit damage', pc(f0.all), pc(f1.all), '%'); add('Damage per task', f0.flat, f1.flat); add('Skill damage', pc(f0.spell), pc(f1.spell), '%');
+  add('Hit damage', pc(f0.all), pc(f1.all), '%'); add('Bonus damage per task', f0.flat, f1.flat);   // bonus-v1: the flat damage some gear adds to every task (Sean: call it a bonus) add('Skill damage', pc(f0.spell), pc(f1.spell), '%');
   for (const k of SK) add(`${STATS[k].name} task damage`, pc(f0.pct[k] || 0), pc(f1.pct[k] || 0), '%');
   add('MP per task', f0.mpTask, f1.mpTask); add('Gold', pc(f0.gold), pc(f1.gold), '%'); add('Level XP', pc(f0.xp), pc(f1.xp), '%');
   add('Boss healing cut', pc(Math.min(1, f0.antiheal)), pc(Math.min(1, f1.antiheal)), '%');
