@@ -1283,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '00de300dfd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '464091340e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12947,7 +12947,7 @@ function checklistBlock(t, k, locked){
   </div>`;
 }
 // the last mini-boss, if you beat it after the boss fell (it stays on the Today card until the next boss or mini-boss shows up)
-const miniDown = () => { const lm = D.minis[D.minis.length - 1]; return !D.mini && lm && lm.status === 'won' && D.cur.status === 'won' ? lm : null; };
+const miniDown = () => { const lm = D.minis[D.minis.length - 1]; return !D.mini && lm && lm.status === 'won' && D.cur.status === 'won' && lm.from >= D.cur.start ? lm : null; };   // beatenfix-v1: only a mini-boss from this fight's lull (one beaten in an earlier lull stood in for the boss you just beat)
 const todayFoe = () => { const lm = miniDown(); return D.mini ? {foe: D.mini.m, down: false} : lm ? {foe: lm.m, down: true} : {foe: D.cur.boss, down: D.cur.status === 'won'}; };
 function assistMsg(){
   const f = D.cur, daysLeft = dayIdx(f.end) - dayIdx(D.today) + 1, a = D.lastAttack;
@@ -13475,7 +13475,6 @@ function renderBattleMain(){
     <div style="margin-top:10px">${bar(0, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
-  <div class="chips">${md.m.weak.map(s => `<span class="chip-s" style="background:${STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${esc(STATS[s].name)}</span>`).join('')}</div>
   ${battleBottom()}`; }
   return `
   <section class="game boss" aria-label="${esc(b.name)}">
@@ -13487,7 +13486,7 @@ function renderBattleMain(){
     <div style="margin-top:10px">${bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
-  <div class="chips">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${b.atk + Math.floor((f.lvl || D.lv.level)/3)} per missed daily</span></div>
+  <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${b.atk + Math.floor((f.lvl || D.lv.level)/3)} per missed daily</span></div>
   ${battleBottom()}`;
 }
 
