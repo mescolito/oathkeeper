@@ -119,6 +119,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .check[disabled]{opacity:.3;cursor:default}
 .trow.rested{opacity:.7}
 .trow.rested .check{border-style:dashed}
+.check.playc{color:var(--ink)}.check.playc svg{margin-left:1px}   /* tasktimer-v1: a task linked to a timer plays it */
 .cl{grid-column:1/-1;margin:2px -12px -12px;border-top:1px solid var(--line);border-radius:0 0 22px 22px;overflow:hidden}
 .clhead{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 22px 8px 12px;border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .clhead .pbar{flex:0 0 46px;height:7px}
@@ -1098,6 +1099,7 @@ html[data-mode="dark"] .qmcard{background:#242220;box-shadow:0 -6px 40px rgba(0,
 .qmsec .pill{font-size:11px}
 /* the small print lives in the tap menu now, so rows stay clean */
 .trow .tbody > .tmeta,.tditem .tbody > .tmeta{display:none}
+.qmpair{display:grid;grid-template-columns:1fr 1fr;gap:4px}.qmpair .qmitem:last-child{justify-content:flex-end;text-align:right}   /* listmove-v1 */
 .qmitem{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:15.5px;font-weight:500;text-align:left;padding:13px 14px;border-radius:16px;cursor:pointer}
 .qmitem svg{flex:none;opacity:.85}
 .qmitem:active,.qmitem:hover{background:var(--track)}
@@ -1285,7 +1287,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7204b130e8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e2a411cdec';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2203,6 +2205,7 @@ function sanitize(s, created){
     if (Array.isArray(t.off)) o.off = t.off.filter(p => Array.isArray(p) && isDate(p[0])).map(p => [p[0], isDate(p[1]) ? p[1] : null]);
     if (taskIconOk(t.icon)) o.icon = t.icon;
     if (TOD_KEYS.includes(t.tod)) o.tod = t.tod;   // time of day it's grouped under on Today; no value means Anytime
+    if (typeof t.timer === 'string' && STW_ID.test(t.timer)) o.timer = t.timer;   /* tasktimer-v1 */ // a Stopwatch timer this task runs; finishing it checks the task off
     // optional checklist of steps (like Tiimo subtasks); steps are just progress, the task itself gives the reward
     if (typeof t.note === 'string' && t.note.trim()) o.note = t.note.slice(0, 500);
     if (Array.isArray(t.checklist)){ const cl = t.checklist.filter(obj).map(c => ({id: str(c.id, 20, ''), text: str(c.text, 60, '').trim()})).filter((c, i, a) => c.id && c.text && a.findIndex(x => x.id === c.id) === i).slice(0, CHECK_MAX); if (cl.length) o.checklist = cl; }
@@ -2249,7 +2252,8 @@ function sanitize(s, created){
   if (obj(s.todos) && Array.isArray(s.todos.lists)){
     // generous caps; finished items are never dropped, because their rewards are part of history
     const cleanItem = it => { const o = {id: it.id.slice(0,40), text: it.text.slice(0,80)}; if (typeof it.note === 'string' && it.note.trim()) o.note = it.note.slice(0, 500); if (isDate(it.createdOn)) o.createdOn = it.createdOn; if (it.pri === 'high' || it.pri === 'med' || it.pri === 'low') o.pri = it.pri; if (typeof it.sec === 'string' && it.sec) o.sec = it.sec.slice(0, 20);   /* secs-v1 */ if (isDate(it.doneOn)){ o.doneOn = it.doneOn; o.doneTs = num(it.doneTs, 0); }
-      if (it.ed) o.ed = num(it.ed, 0);   /* todosync-v1 */ // when this item last changed on a device
+      if (it.ed) o.ed = num(it.ed, 0);   /* todosync-v1 */
+      if (typeof it.timer === 'string' && STW_ID.test(it.timer)) o.timer = it.timer;   /* tasktimer-v1 */ // when this item last changed on a device
       // optional sub-checklist; steps never give a reward of their own
       if (Array.isArray(it.steps)){ const st = it.steps.filter(obj).map(x => ({id: str(x.id, 20, ''), text: str(x.text, 60, '').trim(), ...(x.done ? {done: true} : {})})).filter((x, i, a) => x.id && x.text && a.findIndex(y => y.id === x.id) === i).slice(0, CHECK_MAX); if (st.length) o.steps = st; }
       return o; };
@@ -2357,7 +2361,7 @@ const isStripped = raw => !!raw && typeof raw === 'object' && !(Number(raw.schem
 // what the build that wrote an unstamped save already knew, so a deliberate removal there isn't undone
 const knewOf = raw => ({rep: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && (t.rep || (Array.isArray(t.sched) && t.sched.some(e => e && e.rep))))),
   checklist: !!(raw && raw.checks && typeof raw.checks === 'object'), icon: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && t.icon))});
-const TASK_KNOWN = new Set(['id','name','stats','cad','created','target','bonus','days','archived','rep','pool','sched','off','checklist','icon','tod']);
+const TASK_KNOWN = new Set(['id','name','stats','cad','created','target','bonus','days','archived','rep','pool','sched','off','checklist','icon','tod','timer']);
 function normalize(s){
   const d = defaults();
   const raw = (s && typeof s === 'object') ? s : null;
@@ -12769,6 +12773,7 @@ const ICON = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   back:'<path d="M15 18l-6-6 6-6"/>',
+  fwd:'<path d="M9 18l6-6-6-6"/>',   /* listmove-v1 */
   down:'<path d="M6 9l6 6 6-6"/>', up:'<path d="M6 15l6-6 6 6"/>',
   gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-1-3-5-4-5-1.5S10 8 12 8zM12 8c1-3 5-4 5-1.5S14 8 12 8z"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
@@ -12778,6 +12783,7 @@ const ICON = {
   calendar:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
   cycle:'<path d="M4.8 13.9A7.5 7.5 0 0 1 14.6 5"/><path d="M19.2 10.1A7.5 7.5 0 0 1 9.4 19"/><path d="M15.7 1.8L18.2 6.3 13.3 8Z M8.3 22.2L5.8 17.7 10.7 16Z" fill="currentColor"/>',
   timer:'<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+  playc:'<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',   /* tasktimer-v1 */
   stopwatch:'<circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M12 13.5V9.5M18 7l1.6-1.6"/>',   /* stopwatch-v1 */
   skipf:'<path d="M6 6.5l8 5.5-8 5.5z"/><path d="M18 6v12"/>',
   seagull:'<path d="M2.5 11.5c2.6-2.6 5.6-2.8 9.5 1.2 3.9-4 6.9-3.8 9.5-1.2"/><path d="M12 12.7v2.3"/>',     /* seagull-v1 */
@@ -12799,6 +12805,9 @@ const ICON = {
 let tab = 'today', vday = 'today', D = null, frame = 0, jumpUntil = 0, hurtUntil = 0;
 let prevTab = 'today', shopCat = 'all', shopAfford = false, sheetMode = null, statEdit = null, setTab = 'general', taskFilter = 'all', todoAdd = null, todoDelArm = null;
 const motionOK = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* tasktimer-v1 */ // the saved Stopwatch timer a task or to-do is linked to (gone if it was deleted)
+const linkTimer = id => id && S.stopwatch && Array.isArray(S.stopwatch.timers) ? S.stopwatch.timers.find(x => x.id === id) || null : null;
+const todoCheck = (L, it, plain) => { const lt = !it.doneOn && linkTimer(it.timer); return lt ? `<button class="check round playc" data-tplay="d|${esc(L.id)}|${esc(it.id)}" aria-label="Start ${esc(lt.name)} for ${esc(it.text)}">${svg('playc',18,0)}</button>` : plain; };
 const svg = (k, s=20, sw=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ICON.star}</svg>`;
 const sIcon = (k, s=20) => svg(STATS[k].icon || k, s, 2);
 // a task's icon: its own emoji or app icon if it has one, otherwise its main stat's icon
@@ -13002,7 +13011,9 @@ function taskRow(t, k){
     <span class="ticon" style="background:${STATS[prim].c}">${tIcon(t, prim)}</span>
     <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
       <span class="tmeta">${isD ? `<span>Done${cad === 'week' ? ` · ${weekCount(t.id,k)} of ${effTarget(t,k)} this week` : ''}</span>` : `${stats.map(chipS).join('')}${weak ? '<span class="chip-weak">2× dmg</span>' : ''}<span>${esc(meta)}</span>`}</span>${rr}</div>
-    <button class="check" data-toggle="${esc(t.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(name)}" ${disabled?'disabled':''}>${svg('check',18,2.8)}</button>
+    ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(t.timer);   /* tasktimer-v1 */ // linked to a timer: the circle plays it
+      return lt ? `<button class="check playc" data-tplay="t|${esc(t.id)}" aria-label="Start ${esc(lt.name)} for ${esc(name)}">${svg('playc',20,0)}</button>`
+        : `<button class="check" data-toggle="${esc(t.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(name)}" ${disabled?'disabled':''}>${svg('check',18,2.8)}</button>`; })()}
     ${checklistBlock(t, k, disabled || closed)}
   </div>`;
 }
@@ -13612,7 +13623,7 @@ function renderTodo(){
     return `<div class="tditem pri-${g} ${isD ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="tbody"><span class="tname">${esc(it.text)}${sirenTag('d', L.id, it.id)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span><span class="tmeta">${meta}${todoEdit && !isD && !(it.steps && it.steps.length) && !clOpen.has('td:' + it.id) ? `<button class="addsteps" data-clopen="td:${esc(it.id)}">+ Steps</button>` : ''}</span></span>
-      <button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.text)}" ${isD && !canUndo ? 'disabled' : ''}>${svg('check',18,2.8)}</button>
+      ${todoCheck(L, it, `<button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.text)}" ${isD && !canUndo ? 'disabled' : ''}>${svg('check',18,2.8)}</button>`)}
       ${todoSteps(L, it)}
     </div>`; };
   if (!todoMenu) todoSecEdit = false;   /* secs-v1 */
@@ -13648,7 +13659,7 @@ function plainList(L, vis){
   const row = it => `<div class="tditem plain ${it.doneOn ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-none" ${it.doneOn ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="tbody"><span class="tname">${esc(it.text)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span></span>
-      <button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${!!it.doneOn}" aria-label="${it.doneOn ? 'Uncheck' : 'Check off'} ${esc(it.text)}">${svg('check',18,2.8)}</button>
+      ${todoCheck(L, it, `<button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${!!it.doneOn}" aria-label="${it.doneOn ? 'Uncheck' : 'Check off'} ${esc(it.text)}">${svg('check',18,2.8)}</button>`)}
     </div>`;
   const menu = todoMenu ? `<div class="card tdmenu">
       ${todoRename ? `<form class="addrow" data-renamelist="${esc(L.id)}"><input type="text" id="renameList" maxlength="40" value="${esc(L.name)}" aria-label="List name"><button class="btn primary" type="submit">Save</button></form>` : `<button class="btn" data-todorename>Rename list</button>`}
@@ -15185,6 +15196,7 @@ function renderEditor(){
     <div class="edcard">
       ${t.pool ? '' : edRow('t.stat', 'Assigned Stat', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
       ${t.cad === 'week' ? '' : edRow('t.tod', 'Time of day', tod.label, tod.icon)}
+      ${edRow('t.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1 -->
       ${edRow('t.repeat', 'Repeat', repeatLabel(t), 'reroll')}
       ${t.cad === 'week' ? (() => { const hb = !t.isNew && D.habits.lv[t.id]; return `<div class="edrow"><span>Habit level</span><span class="edval plain">${hb ? `${HABIT_LV[hb.lv].name} · ${hb.shown} pt${hb.shown === 1 ? '' : 's'}` : HABIT_LV[0].name}</span></div>`; })() : ''}
       ${t.cad === 'week' ? edRow('t.target', 'Weekly goal', `${t.target || 1}× a week`) + edRow('t.bonus', 'Bonus goal', t.bonus ? `${t.bonus}× a week` : 'None') : ''}
@@ -15260,7 +15272,7 @@ function renderQuick(){
 + (plain && ns < 20 ? `<form class="addrow" data-secadd="${esc(L.id)}"><input class="stwqin" type="text" id="secAdd" maxlength="30" placeholder="${ns ? 'New section' : 'New section, like Produce'}" aria-label="New section" autocomplete="off"><button class="tdplus" type="submit" aria-label="Add section">${svg('plus',16,2.4)}</button></form>` : '') + (plain ? '</div>' : '')
       + (!plain && qmCtx.pri ? `<div class="qmsec">${priEditHtml(L)}</div>` : '') + '</div>'
       + (plain ? '' : item('lpri', 'pencil', qmCtx.pri ? 'Done renaming sections' : 'Rename sections')) + (plain && nd ? item('lclear', 'trash', `Delete done items (${nd})`) : '')
-      + (i > 0 ? item('lleft', 'back', 'Move left') : '') + (i < vis.length - 1 ? item('lright', 'move', 'Move right') : '')
+      + `<div class="qmpair"><button class="qmitem" data-qmact="lleft" role="menuitem" ${i > 0 ? '' : 'disabled'}>${svg('back', 19, 2)}<span>Move left</span></button><button class="qmitem" data-qmact="lright" role="menuitem" ${i < vis.length - 1 ? '' : 'disabled'}><span>Move right</span>${svg('fwd', 19, 2)}</button></div>`   /* listmove-v1 (Sean): side by side, greyed out at either end */
       + item('ldel', 'trash', qmCtx.del ? 'Tap again to delete this list' : 'Delete list', 'danger'); }
   else if (qmCtx.kind === 'sec'){ const L = S.todos.lists.find(x => x.id === qmCtx.lid), s = L && (L.secs || []).find(x => x.id === qmCtx.sid); if (!s){ qmCtx = null; qm.hidden = true; return; }   /* secs-v2 */
     html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
@@ -15346,10 +15358,12 @@ function pickOpts(key){
   if (ns === 'd' && tdraft){ const t = tdraft, from = S.todos.lists.find(x => x.id === t.lid);
     if (k === 'list') return {title: 'List', opts: S.todos.lists.filter(x => !x.hidden).map(x => pkOpt(x.id, x.name, x.id === t.toLid, x.kind === 'plain' ? 'note' : 'list', {sub: x.kind === 'plain' ? 'Simple list' : '', dis: t.done && (x.kind === 'plain') !== (from.kind === 'plain')}))};
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === t.toLid), g)}`, t.pri === g))};
+    if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
     if (k === 'sec'){ const to = S.todos.lists.find(x => x.id === t.toLid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(to, t.sec)), ...((to && to.secs) || []).map(s => pkOpt(s.id, s.name, t.sec === s.id))]}; } }   /* secs-v1 */
   if (ns === 't' && draft){ const t = draft;
     if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
+    if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
     if (k === 'repeat'){ const rv = repeatOf(t); return {title: 'Repeat', opts: [pkOpt('day', 'Daily', rv === 'day', null, {sub: 'Pick which days under Days'}), {h: 'Habit'}, pkOpt('week', 'Times per week', rv === 'week', null, {sub: 'Lives on the Habits tab'}), {h: 'Every few'}, ...REPEAT_OPTS.slice(2).map(([v, l]) => pkOpt(v, l.replace('Every few ', '').replace(/^./, m => m.toUpperCase()), rv === v))]}; }
     if (k === 'days'){ const key = t.days.slice().sort().join('');
       return {title: t.rep ? 'Day of the week' : 'Days it shows up', multi: true, opts: [...(t.rep ? [] : DAY_PRESETS.map(([v, l, ds]) => pkOpt(v, l, ds.join('') === key))), ...(t.rep ? [] : [{h: 'Or pick days'}]), ...DOW_ORDER.map(d => pkOpt(d, ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d], t.days.includes(d)))]}; }
@@ -15435,7 +15449,7 @@ function applyPick(key, v){
     if (k === 'vol' && SLEEP_VOLS.includes(+v)){ c.sleepVol = +v; save(); render(); sleepRetune(); return; }
     if (k === 'hrs' && SLEEP_HRS.includes(+v)){ const h = +v; c.sleepHrs = h; if (sleepRun){ sleepRun.end = h ? (sleepRun.paused || Date.now()) + h * 3600000 : 0; if (sleepRun.fading){ sleepRun.fading = false; if (sleepCtx) sleepLevel(sleepGainOf(sleepCfg().vol), 1); } } save(); render(); }
     return; }
-  if (ns === 'd' && tdraft){ readTodoFields(); if (k === 'list' && S.todos.lists.some(x => x.id === v)) tdraft.toLid = v; if (k === 'pri' && PRI.some(p => p[0] === v)) tdraft.pri = v; if (k === 'sec') tdraft.sec = v === '-' ? '' : v; closePick(); renderTodoEditor(); return; }   /* secs-v1 */
+  if (ns === 'd' && tdraft){ readTodoFields(); if (k === 'list' && S.todos.lists.some(x => x.id === v)) tdraft.toLid = v; if (k === 'pri' && PRI.some(p => p[0] === v)) tdraft.pri = v; if (k === 'sec') tdraft.sec = v === '-' ? '' : v; if (k === 'timer') tdraft.timer = linkTimer(v) ? v : ''; closePick(); renderTodoEditor(); return; }   /* secs-v1 */
   if (ns === 'tm' && mdraft){ readTimerFields();
     if (k === 'every'){ const n = parseInt(v) || 0; if (n > 0) mdraft.every = clamp(n, 1, 100000); else delete mdraft.every; }
     if (k === 'goal'){ const n = parseInt(v) || 0, past = Math.floor((Date.now() - mdraft.start) / DAY_MS); if (n > 0 && n <= past){ toast(`It's already at ${past} days. Pick more than that.`); return; } if (n > 0) mdraft.goal = clamp(n, 1, 100000); else delete mdraft.goal; }
@@ -15449,6 +15463,7 @@ function applyPick(key, v){
     if (k === 'icon'){ runAction({ticon: v}); closePick(); return; }
     if (k === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ readEditorFields(); if (draft.rep) draft.rep.first = v; else draft.start = v; closePick(); renderEditor(); return; }
     if (k === 'tod'){ closePick(); runAction({ttod: v}); return; }
+    if (k === 'timer'){ readEditorFields(); draft.timer = linkTimer(v) ? v : undefined; closePick(); renderEditor(); return; }   /* tasktimer-v1 */
     readEditorFields();
     if (k === 'repeat') setRepeat(v);
     if (k === 'target'){ draft.target = clamp(parseInt(v) || 1, 1, 7); if (draft.bonus && draft.bonus <= draft.target) draft.bonus = undefined; }
@@ -15533,21 +15548,42 @@ function stwAwake(on){ try {
   if (!on){ if (stwLock){ const l = stwLock; stwLock = null; l.release().catch(() => {}); } return; }
   if (stwLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
   navigator.wakeLock.request('screen').then(l => { if (stwRun && stwRun.anchor && !stwLock){ stwLock = l; l.addEventListener('release', () => { if (stwLock === l) stwLock = null; }); } else l.release().catch(() => {}); }).catch(() => {}); } catch(e){} }
+/* tasktimer-v1 (Sean) */ // a task or to-do can be linked to a saved Stopwatch timer: its circle becomes a play button that opens and starts
+// the timer, and running the timer to its end checks the task off (with the usual confetti, rewards and sound).
+const timerPick = cur => { const T = stwTimers(); return {title: 'Timer', opts: [pkOpt('-', 'None', !linkTimer(cur)), ...T.map(x => pkOpt(x.id, x.name, cur === x.id, 'timer', {sub: stwFmtTotal(x)}))].concat(T.length ? [] : [{h: 'Save a timer in Stopwatch first'}])}; };
+const stwFmtTotal = t => { try { const ms = stwPlan(t).total, m = Math.round(ms / 60000); if (ms < 60000) return `${Math.round(ms / 1000)} s`; return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : `${m} min`; } catch(e){ return ''; } };
+function tplay(spec){
+  const [kind, a, b] = spec.split('|');
+  if (kind === 't'){ const t = S.tasks.find(x => x.id === a), tm = t && linkTimer(t.timer); if (!tm) return; vday = 'today'; stwGo({timer: tm, link: {kind: 't', id: a, back: tab}}); return; }
+  const {it} = todoFind(a, b), tm = it && linkTimer(it.timer); if (!tm) return; stwGo({timer: tm, link: {kind: 'd', lid: a, iid: b, back: tab}});
+}
+// the linked task is checked off where it lives, so it gets its own animation; the timer's celebration sound plays over it
+let gsMuteUntil = 0;
+function tlinkDone(link){
+  if (link.kind === 't'){ const t = S.tasks.find(x => x.id === link.id); if (!t) return; tab = link.back || 'today'; vday = 'today'; render();
+    if (done(D.today, t.id)) return; const btn = document.querySelector(`.check[data-tplay="${CSS.escape('t|' + t.id)}"], .check[data-toggle="${CSS.escape(t.id)}"]`) || document.createElement('button'); gsMuteUntil = Date.now() + 500; toggle(t.id, btn); return; }
+  const {L, it} = todoFind(link.lid, link.iid); if (!it) return; tab = link.back || 'todo'; todoList = L.id; render();
+  if (it.doneOn) return; const near = document.querySelector(`.check[data-tplay="${CSS.escape('d|' + L.id + '|' + it.id)}"], .check[data-todo="${CSS.escape(L.id + '|' + it.id)}"]`), btn = document.createElement('button'); btn.dataset.todo = L.id + '|' + it.id; if (near) btn.getBoundingClientRect = () => near.getBoundingClientRect();
+  gsMuteUntil = Date.now() + 500; onClick({target: btn});
+}
 // one timer at a time: starting another while one runs asks first
 function stwAsk(next){ qmCtx = {kind: 'stwask', next}; renderQuick(); }
 function stwGo(next){
   if (stwBusy() || sglBusy()) return stwAsk(next);   // seagull-v1: one timer at a time, Seagull too
   if (next.up){ stwUp = {base: 0, anchor: Date.now(), laps: []}; render(); return; }
   const t = next.timer, {plan, total} = stwPlan(t);
-  stwRun = {id: next.quick ? null : t.id, quick: !!next.quick, started: Date.now(), name: t.name || 'Quick timer', icon: t.icon, n: t.steps.length, plan, total, cfg: {speak: !!t.speak, chime: t.chime !== false, wait: !!t.wait}, base: 0, anchor: Date.now(), seg: 0, waiting: false, backAt: 0};
+  stwRun = {id: next.quick ? null : t.id, quick: !!next.quick, link: next.link || null, started: Date.now(), name: t.name || 'Quick timer', icon: t.icon, n: t.steps.length, plan, total, cfg: {speak: !!t.speak, chime: t.chime !== false, wait: !!t.wait}, base: 0, anchor: Date.now(), seg: 0, waiting: false, backAt: 0};
   if (!PAGE_TABS.includes(tab)) prevTab = tab; tab = 'stopwatch'; closeQuick(); render(); window.scrollTo(0, 0);
   stwChime('start'); stwSay(plan[0].name); stwAwake(true);
 }
 function stwStop(done){
   const r = stwRun; stwRun = null; stwAwake(false); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
-  if (done && r){ const keep = r.cfg; stwRun = {cfg: keep}; stwChime('done'); stwSay('Done'); stwRun = null;
+  if (done && r){ const keep = r.cfg; stwRun = {cfg: keep}; const party = S.settings.sfx !== false;   // timerparty-v1 (Sean): a finished timer celebrates like a finished task
+    if (!party) stwChime('done'); stwSay('Done'); stwRun = null; if (party) gs('dayClear');
     const mins = r.total / 60000, chest = !r.quick && r.id && mins >= REST_TIMER_MIN && Date.now() - (r.started || Date.now()) >= r.total * 0.8 && restEarn('timer', Math.round(mins));   // restchest-v1: saved timers of 5+ min, run through
-    if (chest) save(); toast(`${r.name} done${chest ? '. You earned a Focus Chest.' : ''}`); }
+    if (chest) save(); toast(`${r.name} done${chest ? '. You earned a Focus Chest.' : ''}`);
+    if (r.link){ tlinkDone(r.link); return; }   // tasktimer-v1: back to the task, checked off with its own confetti
+    render(); confetti({left: innerWidth / 2 - 60, top: innerHeight * 0.38, width: 120, height: 60}); return; }
   render();
 }
 function stwSeek(i, say){ const r = stwRun; if (!r) return; if (i >= r.plan.length) return stwStop(true);
@@ -16267,6 +16303,7 @@ function openTodoEditor(lid, iid, copy, preset){
       steps: (it.steps || []).map((x, i) => copy ? {id: 's' + n + i, text: x.text} : {...x}), isNew: !!copy, done: !copy && !!it.doneOn}
     : {lid: L.id, iid: null, toLid: L.id, text: '', pri: 'none', note: '', steps: [], isNew: true, done: false, ...(preset || {})};
   if (it && it.sec) tdraft.sec = it.sec;   /* secs-v1 */
+  if (it && it.timer) tdraft.timer = it.timer;   /* tasktimer-v1 */
   tdDelArm = false; sheetMode = 'todo'; renderTodoEditor(); showSheet(tdraft.isNew ? 'New to-do' : 'Edit to-do'); sheetFull(true);
   setTimeout(() => { const nm = document.getElementById('tdName'); if (nm && tdraft.isNew){ nm.focus(); if (copy) nm.select(); } }, 30);
 }
@@ -16287,6 +16324,7 @@ function renderTodoEditor(){
       ${edRow('d.list', 'List', esc(to.name), plain ? 'note' : 'list')}
       ${plain ? '' : edRow('d.pri', 'Priority', `${p[2] ? p[2] + ' ' : ''}${p[0] === 'none' ? 'None' : priLabel(to, p[0])}`)}
       ${plain && (to.secs || []).length ? edRow('d.sec', 'Section', esc(secName(to, t.sec) || 'None')) : ''}<!-- secs-v1 -->
+      ${edRow('d.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1 -->
     </div>
     <div class="edcard"><div class="edhd row between"><span>Steps</span><span class="small muted" style="font-weight:500">${t.steps.length ? `${t.steps.filter(x => x.done).length}/${t.steps.length} done` : ''}</span></div>
       <div class="edsteps" data-sdlist="tded">${t.steps.map((x, i) => `<div class="edstep ${x.done ? 'on' : ''}" data-sid="${esc(x.id)}"><span class="edstepdot">${x.done ? svg('check',12,3) : ''}</span><input type="text" id="tdStep${i}" maxlength="60" value="${esc(x.text)}" placeholder="Step" aria-label="Step ${i + 1}">${edGrip}<button type="button" class="edtrash" data-tdedel="${i}" aria-label="Remove step ${i + 1}">${svg('trash',18,2)}</button></div>`).join('')}</div>
@@ -16306,6 +16344,7 @@ function saveTodoDraft(){
     it = {id: 'i' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), text, createdOn: D.today};
     if (!to.kind && ['high','med','low'].includes(t.pri)) it.pri = t.pri;
     if (secOk(to, t.sec)) it.sec = t.sec;   /* secs-v1 */
+    if (linkTimer(t.timer)) it.timer = t.timer;   /* tasktimer-v1 */
     if (steps.length) it.steps = steps; if (t.note.trim()) it.note = t.note.slice(0, 500);
     insertTodo(to, it); todoList = to.id;
   } else {
@@ -16315,6 +16354,7 @@ function saveTodoDraft(){
     if (steps.length) cur.steps = steps; else delete cur.steps;
     if (to.kind === 'plain') delete cur.pri; else if (['high','med','low'].includes(t.pri)) cur.pri = t.pri; else delete cur.pri;
     if (secOk(to, t.sec)) cur.sec = t.sec; else delete cur.sec;   /* secs-v1 */
+    if (linkTimer(t.timer)) cur.timer = t.timer; else delete cur.timer;   /* tasktimer-v1 */
     it = cur;
   }
   save(); closeEditor(); render(); toast(t.isNew ? `Added to ${to.name}` : 'Saved');
@@ -16552,6 +16592,7 @@ function onClick(e){
   if (el.dataset.tab){ if (PAGE_TABS.includes(el.dataset.tab) && !PAGE_TABS.includes(tab)) prevTab = tab;  tab = el.dataset.tab; resetArmed = false; restoreArmed = false; render(); window.scrollTo(0,0); tabSync(); return; }
   if (el.dataset.vday){ vday = el.dataset.vday; render(); return; }
   if (el.dataset.toggle){ toggle(el.dataset.toggle, el); return; }
+  if (el.dataset.tplay){ tplay(el.dataset.tplay); return; }   /* tasktimer-v1 */
   if ('todoedit' in el.dataset){ todoEdit = !todoEdit; todoMenu = false; todoRename = false; render(); return; }
   if (el.dataset.tdstep || el.dataset.tdstepdel){
     const [lid, iid, sid] = (el.dataset.tdstep || el.dataset.tdstepdel).split('|'); const L = S.todos.lists.find(x => x.id === lid); const it = L && L.items.find(x => x.id === iid); if (!it || it.doneOn || !it.steps) return;
@@ -16745,6 +16786,7 @@ function onClick(e){
     if (cl.length) out.checklist = cl;
     if (taskIconOk(draft.icon)) out.icon = draft.icon;
     if (TOD_KEYS.includes(draft.tod)) out.tod = draft.tod;
+    if (linkTimer(draft.timer)) out.timer = draft.timer;   /* tasktimer-v1 */
     if (draft.note && draft.note.trim()) out.note = draft.note.slice(0, 500);
     const i = S.tasks.findIndex(t => t.id === out.id), old = i >= 0 ? S.tasks[i] : null;
     let relock = [];
@@ -17263,7 +17305,7 @@ function gsAC(){ sfxInit(); if (!actx) return null;
 
   return actx; }
 function gs(name, arg){ try { if (recoveryMode) return; if (!S || !S.settings || S.settings.sfx === false) return;
-  if (updateBusy()) return; if (!gsAC() || !GSX[name]) return; GSX[name](arg); } catch(e){} }
+  if (updateBusy()) return; if (typeof gsMuteUntil !== 'undefined' && Date.now() < gsMuteUntil) return; if (!gsAC() || !GSX[name]) return; GSX[name](arg); } catch(e){} }
 const zrnd = (a,b) => a + Math.random()*(b-a);
 const zdet = () => zrnd(0.985, 1.015);
 const zoct = (ks) => ks[Math.random()*ks.length|0] * zdet();   // random octave per play, plus a few cents of drift
