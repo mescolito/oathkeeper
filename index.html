@@ -1283,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '464091340e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '6b15a93415';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13234,9 +13234,12 @@ function skillQuickHtml(){
   let acts = '';
   if (on){ const tg = skillTargets(sk.id);
     if (tg && tg.length && !why){ const n = sk.id === 'wind' ? Math.min(reliefN(st.l), tg.length) : 1;   // relieflv-v1: one row per daily Second Wind rests
-      const cur = (c.tgts || [c.tgt]).filter((id, i, a) => id && tg.some(x => x.id === id) && a.indexOf(id) === i).slice(0, n); for (const t of tg){ if (cur.length >= n) break; if (!cur.includes(t.id)) cur.push(t.id); }
+      // windnone-v1 (Sean): rows after the first can be None ('-'), so a higher level can still rest just one
+      const prev = c.tgts || [c.tgt], seen = new Set(), cur = [];
+      for (let i = 0; i < n; i++){ const id = prev[i]; if (i > 0 && id === '-'){ cur.push('-'); continue; } if (id && tg.some(x => x.id === id) && !seen.has(id)){ cur.push(id); seen.add(id); } else cur.push(null); }
+      for (let i = 0; i < n; i++) if (!cur[i]){ const t = tg.find(x => !seen.has(x.id)); if (t){ cur[i] = t.id; seen.add(t.id); } else cur[i] = '-'; }
       c.tgts = cur; c.tgt = cur[0];
-      acts += cur.map((id, i) => item('sktgt|' + i, 'list', `Task: ${esc(tg.find(x => x.id === id).name)}`)).join('') + `<input type="hidden" id="sel-${sk.id}" value="${esc(cur.join(','))}">`; }
+      acts += cur.map((id, i) => item('sktgt|' + i, 'list', `Task: ${id === '-' ? 'None' : esc(tg.find(x => x.id === id).name)}`)).join('') + `<input type="hidden" id="sel-${sk.id}" value="${esc(cur.filter(x => x !== '-').join(','))}">`; }
     if (st.ready && !why) acts += item('skuse', 'bolt', `Use · ${st.cost} MP`);
     if (rest.length) acts += c.swap ? rest.map(o => item('skswap|' + o.id, 'cycle', `Swap for ${esc(o.name)} · ${fee}`, !rich)).join('') : item('skswapopen', 'cycle', 'Swap');
     acts += item('skoff', 'x', 'Take off · free'); }
@@ -15254,7 +15257,7 @@ function pickOpts(key){
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
   if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || [], i = qmCtx.slot || 0, cur = qmCtx.tgts || [qmCtx.tgt], other = cur.filter((x, j) => j !== i);   // relieflv-v1: each row its own daily
-    return {title: qmCtx.id === 'wind' ? 'Rest which daily' : 'Lighten which habit', opts: tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))}; }   /* skmenu-v1 */
+    return {title: qmCtx.id === 'wind' ? 'Rest which daily' : 'Lighten which habit', opts: [...(i > 0 ? [pkOpt('-', 'None', cur[i] === '-')] : []), ...tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))]}; }   // windnone-v1   /* skmenu-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
     if (k === 'sec'){ const L = S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
