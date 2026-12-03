@@ -1283,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '6b15a93415';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a35dd06d73';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14016,10 +14016,12 @@ function altarAwaken(cv, t, W, leg){
   const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, px = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x) * K, Math.round(y) * K, K, K); };
   drawAltar(cv, 0, leg && u > .65, u > .2);
   if (u > .3 && u < .88 && (Math.floor(t * 24) % 2)){ const h = 14 * K, d = g.getImageData(0, 0, cv.width, h); g.clearRect(0, 0, cv.width, h); g.putImageData(d, K, 0); }   // the tremble
-  const dirs = leg ? [[0, -1], [1, -1], [1, 0], [1, 1], [-1, 1], [-1, 0], [-1, -1], [0, 1]] : [[0, -1], [1, -1], [1, 0], [-1, 0], [-1, -1], [1, 1]];
+  // altarrays-v1 (Sean: the bottom rays were uneven): the lower pair fans out at a shallow slope, over the gap above the bowl, so it runs
+  // as long as the side rays instead of sinking into the bowl's glow; both sides match (the old set had one lower-right ray and a down ray)
+  const dirs = [[0, -.9], [1, -.8], [-1, -.8], [1, 0], [-1, 0], [1, .5], [-1, .5]].concat(leg ? [[1, -.4], [-1, -.4]] : []);
   const grow = u < .8 ? ease(Math.min(1, Math.max(0, (u - .15) / .65))) : 1 - (u - .8) / .2, len = Math.round(grow * 8);
   dirs.forEach(([dx, dy], k) => { for (let s = 0; s < len; s++){ const d = 5 + s; if ((s + Math.floor(t * 20) + k) % 6 === 0) continue;
-    px(CX + dx * d, CY + dy * d * (dy && dx ? .8 : .9), s === len - 1 ? PW : s > len / 2 ? P[2] : P[1]); } });
+    px(CX + dx * d, CY + dy * d, s === len - 1 ? PW : s > len / 2 ? P[2] : P[1]); } });
 }
 function openAltarUI(key, outcome){
   const el = document.getElementById('award'); if (!el) return;
