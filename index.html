@@ -119,6 +119,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .check[disabled]{opacity:.3;cursor:default}
 .trow.rested{opacity:.7}
 .trow.rested .check{border-style:dashed}
+.tlen{font-size:.82em;font-weight:500;color:var(--muted);white-space:nowrap}   /* timerlen-v1 */
 .check.playc{color:var(--ink)}.check.playc svg{margin-left:1px}   /* tasktimer-v1: a task linked to a timer plays it */
 .cl{grid-column:1/-1;margin:2px -12px -12px;border-top:1px solid var(--line);border-radius:0 0 22px 22px;overflow:hidden}
 .clhead{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 22px 8px 12px;border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
@@ -1287,7 +1288,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '3578bb60c3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7e45a14b52';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12807,6 +12808,7 @@ let prevTab = 'today', shopCat = 'all', shopAfford = false, sheetMode = null, st
 const motionOK = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* tasktimer-v1 */ // the saved Stopwatch timer a task or to-do is linked to (gone if it was deleted)
 const linkTimer = id => id && S.stopwatch && Array.isArray(S.stopwatch.timers) ? S.stopwatch.timers.find(x => x.id === id) || null : null;
+const tlenTag = id => { const tm = linkTimer(id); return tm ? `<span class="tlen"> · ${esc(stwFmtTotal(tm))}</span>` : ''; };   // timerlen-v1 (Sean): the linked timer's length beside the name
 const todoCheck = (L, it, plain) => { const lt = !it.doneOn && linkTimer(it.timer); return lt ? `<button class="check round playc" data-tplay="d|${esc(L.id)}|${esc(it.id)}" aria-label="Start ${esc(lt.name)} for ${esc(it.text)}">${svg('playc',18,0)}</button>` : plain; };
 const svg = (k, s=20, sw=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ICON.star}</svg>`;
 const sIcon = (k, s=20) => svg(STATS[k].icon || k, s, 2);
@@ -13009,7 +13011,7 @@ function taskRow(t, k){
   }
   return `<div class="trow ${isD?'done':''} ${rested?'rested':''} ${closed?'closed':''}" data-qm="t|${esc(t.id)}">
     <span class="ticon" style="background:${STATS[prim].c}">${tIcon(t, prim)}</span>
-    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
+    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${tlenTag(t.timer)}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
       <span class="tmeta">${isD ? `<span>Done${cad === 'week' ? ` · ${weekCount(t.id,k)} of ${effTarget(t,k)} this week` : ''}</span>` : `${stats.map(chipS).join('')}${weak ? '<span class="chip-weak">2× dmg</span>' : ''}<span>${esc(meta)}</span>`}</span>${rr}</div>
     ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(t.timer);   /* tasktimer-v1 */ // linked to a timer: the circle plays it
       return lt ? `<button class="check playc" data-tplay="t|${esc(t.id)}" aria-label="Start ${esc(lt.name)} for ${esc(name)}">${svg('playc',20,0)}</button>`
@@ -13622,7 +13624,7 @@ function renderTodo(){
     const meta = isD ? `Done ${it.doneOn === D.today ? 'today' : fmt(it.doneOn)}${D.todoPaid.has(it.id) ? '' : ' · no bonus'}` : it.createdOn === D.today ? 'Bonus starts tomorrow' : todoLeft > 0 ? '+8 XP, +6 G' : 'Daily to-do bonus used up';
     return `<div class="tditem pri-${g} ${isD ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="tbody"><span class="tname">${esc(it.text)}${sirenTag('d', L.id, it.id)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span><span class="tmeta">${meta}${todoEdit && !isD && !(it.steps && it.steps.length) && !clOpen.has('td:' + it.id) ? `<button class="addsteps" data-clopen="td:${esc(it.id)}">+ Steps</button>` : ''}</span></span>
+      <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${sirenTag('d', L.id, it.id)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span><span class="tmeta">${meta}${todoEdit && !isD && !(it.steps && it.steps.length) && !clOpen.has('td:' + it.id) ? `<button class="addsteps" data-clopen="td:${esc(it.id)}">+ Steps</button>` : ''}</span></span>
       ${todoCheck(L, it, `<button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.text)}" ${isD && !canUndo ? 'disabled' : ''}>${svg('check',18,2.8)}</button>`)}
       ${todoSteps(L, it)}
     </div>`; };
@@ -13658,7 +13660,7 @@ function plainList(L, vis){
   const secs = L.secs || [], uns = secs.length ? open.filter(it => !secOk(L, it.sec)) : open;
   const row = it => `<div class="tditem plain ${it.doneOn ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-none" ${it.doneOn ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="tbody"><span class="tname">${esc(it.text)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span></span>
+      <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span></span>
       ${todoCheck(L, it, `<button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${!!it.doneOn}" aria-label="${it.doneOn ? 'Uncheck' : 'Check off'} ${esc(it.text)}">${svg('check',18,2.8)}</button>`)}
     </div>`;
   const menu = todoMenu ? `<div class="card tdmenu">
