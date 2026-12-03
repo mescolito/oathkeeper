@@ -1283,7 +1283,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'bab1f02548';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1ae0ba849e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16547,7 +16547,7 @@ function onClick(e){
     if (fin.length){ /* finished items move to one hidden archive so their rewards stay */ let A = S.todos.lists.find(x => x.id === 'l_archive'); if (!A){ A = {id:'l_archive', name:'Archive', hidden:true, items:[]}; S.todos.lists.push(A); } A.hidden = true; A.items.push(...fin); }
     S.todos.lists = S.todos.lists.filter(x => x.id !== lid); todoMenu = false; save(); render(); toast('List deleted'); return; }
   if ('back' in el.dataset){ tab = prevTab && prevTab !== 'settings' && prevTab !== 'focus' ? prevTab : 'today'; render(); window.scrollTo(0,0); return; }
-  if (el.dataset.tab){ if (PAGE_TABS.includes(el.dataset.tab) && !PAGE_TABS.includes(tab)) prevTab = tab;  tab = el.dataset.tab; resetArmed = false; restoreArmed = false; render(); window.scrollTo(0,0); return; }
+  if (el.dataset.tab){ if (PAGE_TABS.includes(el.dataset.tab) && !PAGE_TABS.includes(tab)) prevTab = tab;  tab = el.dataset.tab; resetArmed = false; restoreArmed = false; render(); window.scrollTo(0,0); tabSync(); return; }
   if (el.dataset.vday){ vday = el.dataset.vday; render(); return; }
   if (el.dataset.toggle){ toggle(el.dataset.toggle, el); return; }
   if ('todoedit' in el.dataset){ todoEdit = !todoEdit; todoMenu = false; todoRename = false; render(); return; }
@@ -16942,7 +16942,12 @@ async function checkForUpdate(opts = {}){
 var updateWaiting = false;
 function updateBusy(){ try { return !!(lofi || (typeof sleepRun !== 'undefined' && sleepRun) || (typeof breathRun !== 'undefined' && breathRun) || (typeof stwBusy === 'function' && stwBusy()) || (typeof sglBusy === 'function' && sglBusy()) || (S.pomo && S.pomo.run && !S.pomo.run.idle)); } catch(e){ return false; } }
 if (PAGES){ setInterval(checkForUpdate, 30 * 60 * 1000); setTimeout(checkForUpdate, 3000); setInterval(() => { if (updateWaiting && !updateBusy()){ updateWaiting = false; checkForUpdate(); } }, 15000); }
-if (PAGES){ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkForUpdate(); gistPull(); } }); window.addEventListener('online', () => gistPull()); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
+/* tabsync-v1 (Sean: check for a sync when a tab is tapped) */ // also when the window gets focus: on a Mac the app's window often stays
+// visible behind other apps, so coming back to it never counted as "returning". At most one check every 3 s.
+let tabSyncAt = 0;
+function tabSync(){ if (!PAGES || recoveryMode) return; const now = Date.now(); if (now - tabSyncAt < 3000) return; tabSyncAt = now; gistPull(); }
+if (PAGES) window.addEventListener('focus', () => tabSync());
+if (PAGES){ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkForUpdate(); tabSyncAt = Date.now(); gistPull(); } }); window.addEventListener('online', () => gistPull()); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 initCloud().finally(() => { if (migratedNow){ migratedNow = false; save(); render(); } });
 
 document.addEventListener('submit', e => {
