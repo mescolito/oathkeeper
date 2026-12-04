@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '6d4fbedf7c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e2e82e9490';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18199,7 +18199,7 @@ function lofiWobDuck(L, t, to = 0.45){ if (!L.wobBus) return; const p = L.wobBus
 
 /* PROWL: dark and minimal, after a hard 808 instrumental. 131 BPM felt in half-time, E phrygian. What makes that kind of beat hit (measured from
    Sean's reference, v327) is one smooth low synth voice held a fourth above the 808, its pitch swaying once a beat, which dips under
-   every 808 hit and swells back. The 808 is clean and dies away; some downbeats are left empty. Around that: a clap on 3 and quiet hats.
+   every 808 hit and swells back. The 808 is clean and dies away, on the beat. Around that: a clap on 3 and quiet hats.
    v326 had read the swell-back as a separate short growl answering the 808 (Sean: distracting, an off-beat fart sound). */
 function seqProwl(L, st, t, e, sty){
   const P = skSec(L.bar, [['intro', 4], ['a', 8], ['b', 8], ['brk', 4]]), s = P.name, i4 = P.i % 4, k = sty.sk || 0, E = 28 + k, drums = s === 'a' || s === 'b', stop = s === 'a' && P.i === P.n - 1 && st >= 4;
@@ -18212,10 +18212,10 @@ function seqProwl(L, st, t, e, sty){
   // an 808 boom = ['b', step, semitones from E, length, glides, attack]
   const bw = {drop: 2.5, dropT: 0.12, boom: true}, big = {drop: 5.5, dropT: 0.15, boom: true};
   const bars = [
-    [['b', 0, 0, 2.6], ['b', 6.5, 0, 1.4]],
-    [['b', 1, 0, 2.4], ['b', 7, 0, 1]],
-    [['b', 0, 0, 2.4], ['b', 2.5, 5, 1.8, [[e * 0.1, E + 5, e * 1.1]], {drop: 2, dropT: 0.05, boom: true}], ['b', 4.5, 12, 0.9], ['b', 5.5, 0, 2.4]],
-    [['b', 4, 0, 3.6, [[e * 2.2, E + 1, e * 0.9]], big]]];
+    [['b', 0, 0, 3], ['b', 6, 0, 1.8]],
+    [['b', 0, 0, 2.6], ['b', 3, 0, 2.6]],
+    [['b', 0, 0, 2.6], ['b', 3, 5, 2.2, [[e * 0.1, E + 5, e * 1.3]], {drop: 2, dropT: 0.05, boom: true}], ['b', 6, 12, 0.9], ['b', 7, 0, 1]],
+    [['b', 0, 0, 3], ['b', 4, 0, 3.6, [[e * 2.2, E + 1, e * 0.9]], big]]];   // v328: every hit sits on the eighth-note grid and every bar starts on one (Sean: the 808 sounded off beat; v326-v327 had hits a 16th late)
   const line = drums ? bars[i4] : s === 'intro' ? (i4 === 0 || i4 === 2 ? [['b', 0, 0, 3]] : i4 === 1 ? [] : bars[3]) : (P.i < 2 ? [] : P.i === 2 ? [['b', 0, 0, 3]] : [['b', 0, 0, 7.6, [[e * 4, E + 12, e * 3.4]], {drop: 2.5, dropT: 0.12}]]);
   skAt(line.map(x => [x[1], ...x]), st, ([, , , semi, len, x4, x5], off) => {
     lofi808(L, E + semi, t + off * e, e * len, drums ? 0.26 : 0.18, x4, x5 || bw); lofiWobDuck(L, t + off * e); if (drums) lofiKickRound(L, t + off * e, 0.26, 170, 0.2, 0.9); });
