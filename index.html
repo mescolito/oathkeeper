@@ -1292,7 +1292,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '840278ed9b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd34f8bc984';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15394,7 +15394,7 @@ function renderQuick(){
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
     else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
-  else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = Math.min(Math.ceil(D.C.maxHP * timerResetPct(Date.now())), Math.max(0, D.hp - 1));
+  else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = timerResetHp(Date.now());
     html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${rhp} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? timerDelTxt(tm) : 'Delete timer', 'danger'); }
   else { const {L, it} = todoFind(qmCtx.lid, qmCtx.iid), plain = L.kind === 'plain';
     html = qmTop(it.text, it.note, '', qmCtx.meta) + `${item('copy', 'copy', 'Make a copy')}${moveTargets(L, it).length ? item('move', 'move', 'Move to list') : ''}${plain && (L.secs || []).length && !it.doneOn ? item('sec', 'list', 'Section') : ''}${item('edit', 'pencil', plain ? 'Edit item' : 'Edit to-do')}`
@@ -16344,11 +16344,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
 /* ---------- timer editor ---------- */
 let mdraft = null, tmDelArm = false;
 const localDT = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+/* timercost-v2 (Sean) */ // a reset's (or paid delete's) HP: the growing %, plus 5% more if you can't pay the full gold, even past the 40% cap; never takes your last HP
+function timerResetHp(now){ const f = timerResetPct(now) + (D.balance < TIMER_RESET_G ? TIMER_RESET_STEP : 0); return Math.min(Math.ceil(D.C.maxHP * f), Math.max(0, D.hp - 1)); }
 /* timercost-v1 */ // what deleting a timer costs right now: nothing (finished, or under a day old), the month's free delete, or the same as a reset
 function timerDelCost(tm){ const now = Date.now();
   if (tm.done || tm.finished || now - (tm.start || 0) < DAY_MS) return {kind: 'none'};
   if (timerFreeDel(D.today)) return {kind: 'free'};
-  return {kind: 'pay', cost: Math.min(TIMER_RESET_G, Math.max(0, D.balance)), hp: Math.min(Math.ceil(D.C.maxHP * timerResetPct(now)), Math.max(0, D.hp - 1))}; }
+  return {kind: 'pay', cost: Math.min(TIMER_RESET_G, Math.max(0, D.balance)), hp: timerResetHp(now)}; }
 function timerDelTxt(tm){ const c = timerDelCost(tm); return c.kind === 'pay' ? `Tap again to delete: −${c.hp} HP, −${c.cost} G` : c.kind === 'free' ? 'Tap again to delete (free, once a month)' : 'Tap again to delete'; }
 function deleteTimer(tm){ const now = Date.now(), c = timerDelCost(tm);
   if (c.kind === 'free') S.timerLog.push({tid: tm.id, key: 'del|' + now, ts: now, kind: 'reset', cost: 0, hp: 0, del: 1, free: 1});
@@ -16357,7 +16359,7 @@ function deleteTimer(tm){ const now = Date.now(), c = timerDelCost(tm);
   toast(c.kind === 'pay' ? `Deleted ${tm.name}. It cost you ${c.hp} HP and ${c.cost} G.` : c.kind === 'free' ? `Deleted ${tm.name} with this month's free delete` : `Deleted ${tm.name}`); }
 function resetTimer(tm, penalty){
   const now = Date.now();
-  if (penalty){ const cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), hp = Math.min(Math.ceil(D.C.maxHP * timerResetPct(now)), Math.max(0, D.hp - 1));   // timercost-v1: grows with recent resets
+  if (penalty){ const cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), hp = timerResetHp(now);   // timercost-v1: grows with recent resets (+5% more without the gold)
     S.timerLog.push({tid: tm.id, key: 'reset|' + now, ts: now, kind: 'reset', cost, hp}); }
   (tm.resets || (tm.resets = [])).push({at: now, from: tm.start}); tm.start = now; tm.payFrom = now; delete tm.done; delete tm.finished; delete tm.won; tm.edited = now;
   save(); render(); toast(penalty ? `${tm.name} starts over. It cost you some HP and gold.` : `${tm.name} starts again from now`);
