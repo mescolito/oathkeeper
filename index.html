@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '34d9f3a9a5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '6d4fbedf7c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17587,7 +17587,7 @@ const LOFI_STYLES = {
             break: [[[41,57,60,64,67],[36,55,59,62,64],[38,53,57,60,64],[43,55,59,62,65]]]},
     focus: {bpm: 120, swing: 0, am: true, amSkip: ['glass'], chord: 'held', padSnd: 'silk', padv: 0.05, padFlat: true, hold: 2, arp: true, lead: 'glass', oct: 12, lead_p: 0.55, leadv: 0.035, bass: 'twofeel', bassSnd: 'round', beat: 'drift', drums: 1, amb: 0.0001, warm: 6000},
     break: {bpm: 80, swing: 0.08, chord: 'rhodes', lead: 'glass', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.03, mix: 1.2}, amb: 'waves'},
-  prowl: {label: 'Prowl', note: 'Dark and minimal: 808 and growl', key: 0, gain: 0.6, vinyl: 0, wow: 0, bassv: 1, am: 0.3, amRamp: 20, amHz: 131 / 60 * 8, verb: 0.4,
+  prowl: {label: 'Prowl', note: 'Dark and minimal: deep 808, swaying synth', key: 0, gain: 0.75, vinyl: 0, wow: 0, bassv: 1, am: 0.3, amRamp: 20, amHz: 131 / 60 * 8, verb: 0.4,
     focus: {bpm: 131, swing: 0, am: true, amSkip: ['bell'], seq: seqProwl, drums: 1, amb: 0.0001, warm: 6000}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
   undertow: {label: 'Undertow', note: 'Warm keys, picked bass, slow groove', key: 5, gain: 1.0, vinyl: 0.1, wow: 3, bassv: 0.6, am: 0.3, amRamp: 20, amHz: 110 / 60 * 8, verb: 0.38,
     focus: {bpm: 110, swing: 0, am: true, amSkip: ['bell'], seq: seqUndertow, drums: 1, amb: 0.0001, warm: 3400}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
@@ -18184,25 +18184,41 @@ function skSec(bar, plan){ let total = 0; for (const [, n] of plan) total += n; 
 // events on a step grid: ev = [[step (may be fractional), ...rest]], fired on the step they start in
 function skAt(ev, st, fn){ for (const x of ev) if (Math.floor(x[0]) === st) fn(x, x[0] - st); }
 
-/* PROWL: dark and minimal, after a hard 808 instrumental. 131 BPM felt in half-time, E phrygian. What makes that kind of beat hit is a
-   call and response in the bass: a clean 808 booms and dies away, a buzzy horn-like growl answers it a fourth or a third up, and some
-   downbeats are left empty. Around that: a clap on 3, steady quiet hats with the odd roll, a faint drone that carries the pulse. */
+// one legato low voice for Prowl: notes = [[step, MIDI note], ...] slide into each other, and the pitch sways once a beat (v327)
+function lofiWob(L, t, e, notes, steps, vol, hz){
+  if (!L.wobBus){ L.wobBus = actx.createGain(); L.wobBus.connect(L.keys); }
+  const lp = actx.createBiquadFilter(), hp = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain(), end = t + steps * e;
+  lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 2.5; hp.type = 'highpass'; hp.frequency.value = 80; g.gain.value = 0;   // a fixed resonance near 670 Hz; the bottom is left to the 808
+  lfo.type = 'sine'; lfo.frequency.value = hz; lg.gain.value = 30; lfo.connect(lg);   // the sway: 30 cents either way
+  const oscs = [[-8, -0.7, 1], [8, 0.7, 1], [0, 0, 0.6]].map(([det, pan, lv]) => { const o = actx.createOscillator(), og = actx.createGain(); o.type = 'sawtooth'; o.detune.value = det; og.gain.value = lv; lg.connect(o.detune);
+    o.frequency.setValueAtTime(midiHz(notes[0][1]), t); for (const [stp, m] of notes.slice(1)) o.frequency.setTargetAtTime(midiHz(m), t + stp * e, 0.04);
+    o.connect(og); if (actx.createStereoPanner){ const pn = actx.createStereoPanner(); pn.pan.value = pan; og.connect(pn); pn.connect(lp); } else og.connect(lp); return o; });
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.08); g.gain.setTargetAtTime(0.0001, end - 0.03, 0.06);
+  lp.connect(hp); hp.connect(g); g.connect(L.wobBus); [lfo, ...oscs].forEach(o => { o.start(t); o.stop(end + 0.5); }); }
+function lofiWobDuck(L, t, to = 0.45){ if (!L.wobBus) return; const p = L.wobBus.gain; p.setValueAtTime(1, t); p.linearRampToValueAtTime(to, t + 0.025); p.setTargetAtTime(1, t + 0.06, 0.09); }   // the 808 punches a hole in the voice, which swells back
+
+/* PROWL: dark and minimal, after a hard 808 instrumental. 131 BPM felt in half-time, E phrygian. What makes that kind of beat hit (measured from
+   Sean's reference, v327) is one smooth low synth voice held a fourth above the 808, its pitch swaying once a beat, which dips under
+   every 808 hit and swells back. The 808 is clean and dies away; some downbeats are left empty. Around that: a clap on 3 and quiet hats.
+   v326 had read the swell-back as a separate short growl answering the 808 (Sean: distracting, an off-beat fart sound). */
 function seqProwl(L, st, t, e, sty){
   const P = skSec(L.bar, [['intro', 4], ['a', 8], ['b', 8], ['brk', 4]]), s = P.name, i4 = P.i % 4, k = sty.sk || 0, E = 28 + k, drums = s === 'a' || s === 'b', stop = s === 'a' && P.i === P.n - 1 && st >= 4;
   if (st === 0 && P.i === 0) lofiSweep(L, t, {intro: 2600, a: 6000, b: 7500, brk: 3000}[s], e * 6);
-  if (st === 0 && P.i % 2 === 0) (s === 'b' && i4 === 0 ? [48, 55, 64] : [52, 59, 64]).forEach((m, j) => lofiInst('silk', L, m + k, t + j * 0.04, e * 16, 0.035));
+  if (st === 0 && P.i % 2 === 0){   // the low voice, two bars at a time, around A (a fourth above the 808)
+    const A = E + 5, odd = (P.i >> 1) % 2, last = s === 'a' && P.i === P.n - 2;
+    const ph = s === 'a' ? (odd ? [[0, A], [10, A + 3], [13, A + 2]] : [[0, A - 2], [2, A]]) : s === 'b' ? (odd ? [[0, A + 3], [6, A + 2], [10, A], [14, A - 2]] : [[0, A], [12, A + 2]]) : s === 'brk' ? (odd ? [[0, A - 4], [12, A - 2]] : [[0, A]]) : [[0, A]];
+    lofiWob(L, t, e, ph, last ? 12 : 16, s === 'intro' ? 0.027 : s === 'brk' ? 0.032 : 0.04, 1 / (2 * e)); }
   if (stop) return;   // the last half-bar before the second half is left empty
-  // b = an 808 boom [step, semitones from E, length, glides, attack]; g = a growl [step, semitones from E, length, fall]
-  const bw = {drop: 2.5, dropT: 0.12, boom: true}, big = {drop: 5.5, dropT: 0.15, boom: true}, gr = s === 'b' ? [8, 5, 0, 8] : [3, 5, 0, 3];
+  // an 808 boom = ['b', step, semitones from E, length, glides, attack]
+  const bw = {drop: 2.5, dropT: 0.12, boom: true}, big = {drop: 5.5, dropT: 0.15, boom: true};
   const bars = [
-    [['b', 0, 0, 2.6], ['g', 3, gr[0], 2.6], ['b', 6.5, 0, 1.4]],
-    [['b', 1, 0, 2.4], ['g', 3.5, gr[1], 2.6, 2], ['b', 7, 0, 1]],
+    [['b', 0, 0, 2.6], ['b', 6.5, 0, 1.4]],
+    [['b', 1, 0, 2.4], ['b', 7, 0, 1]],
     [['b', 0, 0, 2.4], ['b', 2.5, 5, 1.8, [[e * 0.1, E + 5, e * 1.1]], {drop: 2, dropT: 0.05, boom: true}], ['b', 4.5, 12, 0.9], ['b', 5.5, 0, 2.4]],
-    [['g', 1, gr[3], 2.2, s === 'b' ? 1 : 0], ['b', 4, 0, 3.6, [[e * 2.2, E + 1, e * 0.9]], big]]];
-  const line = drums ? bars[i4] : s === 'intro' ? (i4 === 0 || i4 === 2 ? [['b', 0, 0, 3]] : i4 === 1 ? [['g', 3.5, 5, 2.6, 2]] : bars[3]) : (P.i < 2 ? [['g', 2, P.i ? 3 : 5, 4, 2]] : P.i === 2 ? [['b', 0, 0, 3]] : [['b', 0, 0, 7.6, [[e * 4, E + 12, e * 3.4]], {drop: 2.5, dropT: 0.12}]]);
-  skAt(line.map(x => [x[1], ...x]), st, ([, kind, , semi, len, x4, x5], off) => {
-    if (kind === 'g') lofiInst('growl', L, E + semi, t + off * e, e * len, drums ? 0.15 : 0.1, {pan: 0, bend: -3, bendT: 0.07, fall: x4 || 0, fallT: 0.16});
-    else { lofi808(L, E + semi, t + off * e, e * len, drums ? 0.26 : 0.18, x4, x5 || bw); if (drums) lofiKickRound(L, t + off * e, 0.26, 170, 0.2, 0.9); } });
+    [['b', 4, 0, 3.6, [[e * 2.2, E + 1, e * 0.9]], big]]];
+  const line = drums ? bars[i4] : s === 'intro' ? (i4 === 0 || i4 === 2 ? [['b', 0, 0, 3]] : i4 === 1 ? [] : bars[3]) : (P.i < 2 ? [] : P.i === 2 ? [['b', 0, 0, 3]] : [['b', 0, 0, 7.6, [[e * 4, E + 12, e * 3.4]], {drop: 2.5, dropT: 0.12}]]);
+  skAt(line.map(x => [x[1], ...x]), st, ([, , , semi, len, x4, x5], off) => {
+    lofi808(L, E + semi, t + off * e, e * len, drums ? 0.26 : 0.18, x4, x5 || bw); lofiWobDuck(L, t + off * e); if (drums) lofiKickRound(L, t + off * e, 0.26, 170, 0.2, 0.9); });
   if (drums && st === 4) lofiClapSoft(L, t, 0.38);
   if (drums || s === 'brk'){
     if (i4 === 3 && st === 6) lofiRoll(L, t, 6, e * 2, 0.04); else if (P.i % 8 === 5 && st === 3) lofiRoll(L, t, 3, e, 0.038);
