@@ -119,7 +119,8 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .check[disabled]{opacity:.3;cursor:default}
 .trow.rested{opacity:.7}
 .trow.rested .check{border-style:dashed}
-.optimer{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:2px;padding:7px 12px;min-height:36px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;max-width:100%}.optimer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.optimer.on{color:var(--ink)}
+.optsel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.optpill{display:flex;align-items:center;gap:6px;min-width:0;min-height:40px;padding:8px 11px;border:0;border-radius:999px;background:var(--track);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer}.optpill span{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.optpill.off{color:var(--muted)}
+.opttrash{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:#c4495a;cursor:pointer}.opttrash:disabled{opacity:.3;cursor:default}html[data-mode="dark"] .opttrash{color:#f0939d}
 .tlen{font-size:.82em;font-weight:500;color:var(--muted);white-space:nowrap}   /* timerlen-v1 */
 .check.playc{color:var(--ink)}.check.playc svg{margin-left:1px}   /* tasktimer-v1: a task linked to a timer plays it */
 .cl{grid-column:1/-1;margin:2px -12px -12px;border-top:1px solid var(--line);border-radius:0 0 22px 22px;overflow:hidden}
@@ -1293,7 +1294,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '18ba02ebb4';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1f1cf85ecf';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15303,11 +15304,10 @@ function renderEditor(){
     <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? (t.pool ? 'New roulette' : 'New task') : 'Edit task'}</b><button class="edok" data-savetask aria-label="Save">${svg('check',20,2.8)}</button></div>
     <div class="ednamewrap"><input class="edname" type="text" id="tName" maxlength="40" value="${esc(t.name)}" placeholder="${t.pool ? 'Name this roulette' : 'What will you do?'}" aria-label="Name"><button type="button" class="edicon" data-pk="t.icon" style="background:${STATS[prim].c}" aria-label="Icon">${tIcon(t, prim, 18)}</button></div>
     ${t.pool ? `<div class="edcard" style="padding:10px 14px;gap:8px"><div class="edhd" style="padding-top:4px">Routines</div>
-      ${t.pool.map((o,i) => `<div class="opt">
-        <div class="row"><input type="text" id="oName${i}" maxlength="40" value="${esc(o.name)}" placeholder="Routine ${i+1}" aria-label="Routine ${i+1} name"><button class="btn danger" data-odel="${i}" ${t.pool.length<=2?'disabled':''} aria-label="Remove routine ${i+1}">✕</button></div>
-        <div class="chips">${SK.map(k => { const j = o.stats.indexOf(k); return `<button class="chip ${j>=0?'on':''}" data-ostat="${i}:${k}" style="${j>=0?`background:${STATS[k].c};border-color:${STATS[k].c}`:''}" aria-pressed="${j>=0}">${j===0?'★ ':''}${esc(STATS[k].abbr)}</button>`; }).join('')}</div>
-        ${(() => { const lt = linkTimer(o.timer); return `<button type="button" class="optimer ${lt ? 'on' : ''}" data-pk="t.otimer~${i}" aria-label="Timer for routine ${i+1}: ${lt ? esc(lt.name) : 'none'}">${svg('timer',14,2.2)}<span>${lt ? `${esc(lt.name)} · ${esc(stwFmtTotal(lt))}` : 'No timer'}</span>${svg('down',12,2.4)}</button>`; })()}<!-- rtimer-v1 -->
-      </div>`).join('')}
+      ${t.pool.map((o,i) => { const lt = linkTimer(o.timer); return `<div class="opt">   <!-- roptui-v1 (Sean): name + trash, then the stat and timer pickers side by side -->
+        <div class="row"><input type="text" id="oName${i}" maxlength="40" value="${esc(o.name)}" placeholder="Routine ${i+1}" aria-label="Routine ${i+1} name"><button type="button" class="opttrash" data-odel="${i}" ${t.pool.length<=2?'disabled':''} aria-label="Remove routine ${i+1}">${svg('trash',18,2)}</button></div>
+        <div class="optsel"><button type="button" class="optpill" data-pk="t.ostat~${i}" aria-label="Assigned Stat for routine ${i+1}: ${o.stats.map(k => esc(STATS[k].name)).join(', ')}">${sIcon(o.stats[0], 15)}<span>${o.stats.map(k => esc(STATS[k].abbr)).join(' · ')}</span>${svg('down',12,2.4)}</button><button type="button" class="optpill ${lt ? '' : 'off'}" data-pk="t.otimer~${i}" aria-label="Timer for routine ${i+1}: ${lt ? esc(lt.name) : 'none'}">${svg('timer',15,2.2)}<span>${lt ? esc(lt.name) : 'No timer'}</span>${svg('down',12,2.4)}</button></div>
+      </div>`; }).join('')}
       <button class="btn" data-oadd ${t.pool.length>=8?'disabled':''}>+ Add routine</button></div>` : ''}
     <div class="edcard">
       ${t.pool ? '' : edRow('t.stat', 'Assigned Stat', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
@@ -15481,6 +15481,7 @@ function pickOpts(key){
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
     if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
     if (k.slice(0, 7) === 'otimer~'){ const o = (t.pool || [])[+k.slice(7)]; return timerPick(o && o.timer); }   /* rtimer-v1 */
+    if (k.slice(0, 6) === 'ostat~'){ const o = (t.pool || [])[+k.slice(6)]; if (!o) return null; return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, o.stats.includes(s2), s2, {sub: o.stats[0] === s2 && o.stats.length > 1 ? '★ Main' : ''}))}; }   /* roptui-v1 */
     if (k === 'repeat'){ const rv = repeatOf(t); return {title: 'Repeat', opts: [pkOpt('day', 'Daily', rv === 'day', null, {sub: 'Pick which days under Days'}), {h: 'Habit'}, pkOpt('week', 'Times per week', rv === 'week', null, {sub: 'Lives on the Habits tab'}), {h: 'Every few'}, ...REPEAT_OPTS.slice(2).map(([v, l]) => pkOpt(v, l.replace('Every few ', '').replace(/^./, m => m.toUpperCase()), rv === v))]}; }
     if (k === 'days'){ const key = t.days.slice().sort().join('');
       return {title: t.rep ? 'Day of the week' : 'Days it shows up', multi: true, opts: [...(t.rep ? [] : DAY_PRESETS.map(([v, l, ds]) => pkOpt(v, l, ds.join('') === key))), ...(t.rep ? [] : [{h: 'Or pick days'}]), ...DOW_ORDER.map(d => pkOpt(d, ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d], t.days.includes(d)))]}; }
@@ -15581,6 +15582,7 @@ function applyPick(key, v){
     if (k === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ readEditorFields(); if (draft.rep) draft.rep.first = v; else draft.start = v; closePick(); renderEditor(); return; }
     if (k === 'tod'){ closePick(); runAction({ttod: v}); return; }
     if (k === 'timer'){ readEditorFields(); draft.timer = linkTimer(v) ? v : undefined; closePick(); renderEditor(); return; }   /* tasktimer-v1 */
+    if (k.slice(0, 6) === 'ostat~'){ readEditorFields(); const o = (draft.pool || [])[+k.slice(6)]; if (o && SK.includes(v)){ const j = o.stats.indexOf(v); if (j >= 0){ if (o.stats.length > 1) o.stats.splice(j, 1); } else { o.stats.push(v); if (o.stats.length > 2) o.stats.shift(); } } renderEditor(); renderPick(); return; }   /* roptui-v1: stays open, like Assigned Stat */
     if (k.slice(0, 7) === 'otimer~'){ readEditorFields(); const o = (draft.pool || [])[+k.slice(7)]; if (o){ if (linkTimer(v)) o.timer = v; else delete o.timer; } closePick(); renderEditor(); return; }   /* rtimer-v1 */
     readEditorFields();
     if (k === 'repeat') setRepeat(v);
