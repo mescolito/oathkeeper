@@ -706,7 +706,7 @@ details.howto .how{padding-bottom:12px;margin:0}
 .ptog.on{background:#f1eee4;color:#141312}
 .fmusic{cursor:pointer;gap:6px}
 .fmusic.on{background:rgba(241,238,228,.92);color:#141312}
-.lofimenu{position:fixed;top:calc(env(safe-area-inset-top) + 76px);right:18px;z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:22px;background:rgba(28,30,52,.96);box-shadow:0 12px 32px rgba(0,0,0,.4);width:260px}
+.lofimenu{position:fixed;top:calc(env(safe-area-inset-top) + 76px);right:18px;z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:22px;background:rgba(28,30,52,.96);box-shadow:0 12px 32px rgba(0,0,0,.4);width:260px;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px);overflow-y:auto;overscroll-behavior:contain}
 .lofiopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:16px;padding:10px 14px;background:transparent;color:#f1eee4;font:inherit;text-align:left;cursor:pointer}
 .lofiopt b{font-size:15px}.lofiopt span{font-size:12px;color:#bdb6c8}
 .lofiopt.on{background:rgba(241,238,228,.92);color:#141312}.lofiopt.on span{color:#4a4640}
@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd36e7df4a3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b07d12d431';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1308,7 +1308,7 @@ const SK = Object.keys(STATS);
 const STATS_BASE = JSON.parse(JSON.stringify(STATS));
 const ABBR = {MGT:'MGT', STA:'STA', MOB:'MOB', ARM:'DEF', HRT:'FOC'};   // internal keys stay; ARM shows as Defense, HRT as Focus
 SK.forEach(k => { STATS[k].abbr = ABBR[k]; STATS[k].icon = k; STATS_BASE[k].abbr = ABBR[k]; STATS_BASE[k].icon = k; });
-const LOFI_KEYS = ['phase', 'chill', 'upbeat', 'dreamy', 'afro', 'bloom', 'pulse', 'chip', 'glade', 'palmwine'];   // every Focus song (the ones after Pulse come from Riff); Phase is the default
+const LOFI_KEYS = ['phase', 'drift', 'chill', 'upbeat', 'dreamy', 'afro', 'bloom', 'pulse', 'chip', 'glade', 'palmwine'];   // every Focus song (the ones after Pulse come from Riff); Phase is the default
 const STAT_ICONS = ['MGT','STA','MOB','ARM','HRT','wave','flame','leaf','star','book','moon','bolt'];
 // a task's own icon: one of the app's pixel-line icons, or any emoji ("e:" + the emoji)
 const TASK_ICONS = [...STAT_ICONS, 'sword', 'timer', 'bed', 'list', 'gift', 'sun', 'broom'];
@@ -17580,6 +17580,13 @@ const LOFI_STYLES = {
             break: [[[41,57,60,64,67],[43,55,59,62,69],[40,55,59,62,64],[45,57,60,64,71]]]},
     focus: {bpm: 120, swing: 0, am: true, amSkip: ['softpluck'], chord: 'held', padSnd: 'glow', padv: 0.042, padFlat: true, hold: 2, arp: true, lead: 'softpluck', oct: 12, lead_p: 1, leadv: 0.03, bass: 'pulse', bassSnd: 'pulsebass', beat: 'phase', drums: 1, amb: 0.0001, warm: 7000},
     break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
+  // Phase's method with a contrasting band (Sean: Phase's tones sounded like Afro and Chill): a silky detuned-synth pad carries the 16 Hz pulse,
+  // a glassy filtered pluck drifts over it with gaps, a round sub bass holds long notes, and a half-time beat (felt kick, a soft brush on 3, a low hand drum)
+  drift: {label: 'Drift', note: 'Silky synth pad, glassy plucks, 16 Hz pulse', key: 1, gain: 0.72, vinyl: 0, wow: 2, bassv: 0.3, am: 0.3, amRamp: 30,
+    progs: {focus: [[[41,52,55,57,60,64],[40,50,55,59,62,64],[38,53,57,60,62,65],[36,52,55,59,62,64]]],
+            break: [[[41,57,60,64,67],[36,55,59,62,64],[38,53,57,60,64],[43,55,59,62,65]]]},
+    focus: {bpm: 120, swing: 0, am: true, amSkip: ['glass'], chord: 'held', padSnd: 'silk', padv: 0.05, padFlat: true, hold: 2, arp: true, lead: 'glass', oct: 12, lead_p: 0.55, leadv: 0.035, bass: 'twofeel', bassSnd: 'round', beat: 'drift', drums: 1, amb: 0.0001, warm: 6000},
+    break: {bpm: 80, swing: 0.08, chord: 'rhodes', lead: 'glass', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.03, mix: 1.2}, amb: 'waves'},
   chill: {label: 'Chill', note: 'Dusty Rhodes and boom-bap', key: 0, gain: 0.4,
     focus: {bpm: 72, swing: 0.18, chord: 'rhodes', lead: 'rhodes', bass: 'round', beat: 'dusty', lead_p: 0.22, drums: 1, amb: 0.0001, warm: 4200},
     break: {bpm: 60, swing: 0.1, chord: 'pad', lead: 'musicbox', bass: 'round', beat: 'none', lead_p: 0.85, arp: true, drums: 0.0001, amb: 0.13, warm: 3000}, amb: 'rain'},
@@ -17878,6 +17885,10 @@ function lofiBeat(kind, L, st, t){
   } else if (kind === 'phase'){   // a soft kick on every beat, light offbeat hats, a quiet rim on 2 and 4
     if (st % 2 === 0) lofiPulseKick(L, t, 0.17, 0.25); else lofiNoise(L, t, 0.02, 'highpass', 9000, 0.006);   // v321 (Sean: the high drums were too loud): no rim, a whisper of a hat (a third the level, shorter, higher), a quieter kick click
     if (L.bar % 2 === 1 && st === 7) lofiConga(L, t, 170, 0.07); else if (st === 3 && Math.random() < 0.3) lofiConga(L, t, 210, 0.045);   // v322 (Sean liked the variation, not the pitch): a soft low hand drum on the and of 4 every other bar, and now and then a ghost note
+  } else if (kind === 'drift'){   // half-time and soft: a felt kick on 1 (sometimes the and of 3), a long soft brush on 3, a low hand drum now and then; nothing sharp
+    if (st === 0) lofiKickBB(L, t, 0.2, true); else if (st === 5 && Math.random() < 0.4) lofiKickBB(L, t, 0.12, true);
+    if (st === 4) lofiNoise(L, t, 0.18, 'bandpass', 2600, 0.012);
+    if (L.bar % 2 === 1 && st === 7) lofiConga(L, t, 160, 0.06); else if (st === 2 && Math.random() < 0.25) lofiConga(L, t, 200, 0.04);
   } else if (kind === 'pulse' || kind === 'pulsesoft'){   // a felt kick that makes everything breathe, ticks on the beat
     const soft = kind === 'pulsesoft';
     if (st % 2 === 0){ if (soft) lofiPump(L, t); else lofiPulseKick(L, t, st === 0 ? 0.3 : 0.26); }
@@ -17976,6 +17987,16 @@ function lofiInst(kind, L, m, t, dur, vol){
     const a = osc('sine', f), b = osc('triangle', f, 5), c = osc('triangle', f, -5); a.connect(out); b.connect(lp); c.connect(lp);
     out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 3); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 6);
     run([a, b, c], t + dur + 6.1);
+  } else if (kind === 'silk'){   // smooth, wide synth pad: two soft saws a few cents apart over a sine, through a low-pass that slowly opens and closes
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4; lp.frequency.setValueAtTime(650, t); lp.frequency.linearRampToValueAtTime(1400, t + dur * 0.55); lp.frequency.linearRampToValueAtTime(750, t + dur + 2.5); lp.connect(out);
+    const a = osc('sawtooth', f, -7), b = osc('sawtooth', f, 7), c = osc('sine', f), ga = actx.createGain(); ga.gain.value = 0.32; a.connect(ga); b.connect(ga); ga.connect(lp); c.connect(out);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 1.4); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 2.5);
+    run([a, b, c], t + dur + 2.6);
+  } else if (kind === 'glass'){   // a glassy synth pluck: a triangle and a quiet octave sine through a low-pass that closes after the attack, then a long soft tail
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.6; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(520, t + 0.6); lp.connect(out);
+    const a = osc('triangle', f), b = osc('sine', f * 2, 4), bg = actx.createGain(); bg.gain.value = 0.22; a.connect(lp); b.connect(bg); bg.connect(lp);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 0.015); out.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.4); out.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    run([a, b], t + 2.5);
   } else if (kind === 'softpluck'){   // a soft, rounded pluck: no sharp attack, nothing bright
     const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(out);
     const a = osc('sine', f), b = osc('triangle', f), bg = actx.createGain(); bg.gain.value = 0.3; a.connect(out); b.connect(bg); bg.connect(lp);
