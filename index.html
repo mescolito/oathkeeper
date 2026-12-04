@@ -1292,7 +1292,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '563b048b6c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '840278ed9b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1650,6 +1650,13 @@ const weatherPrice = lv => WEATHER_SPARE_LV * Math.max(1, lv);
 // Resetting starts the count over and costs 10% max HP and 25 G. Rewards only: no boss hits, no stats.
 const DAY_MS = 86400000;
 const TIMER_RESET_HP = 0.1, TIMER_RESET_G = 25;
+/* timercost-v1 (Dec 4, Sean) */ // a reset hits harder the more you've reset lately: 10% max HP + 5% for each reset or paid delete in the last 30 days (from Dec 4 on), up to 40%.
+// Deleting a timer costs the same as a reset (so delete-and-remake never dodges it), except: one free delete each calendar month, and a finished timer
+// or one less than a day old is always free to delete. Deletes are logged in timerLog as kind 'reset' with del (and free when it was the free one).
+const TIMER_RESET_STEP = 0.05, TIMER_RESET_CAP = 0.40, TIMER_RESET_WIN = 30 * DAY_MS;
+const timerResetsRecent = now => (S.timerLog || []).filter(x => x.kind === 'reset' && !x.free && x.ts >= RESPEC_TS && x.ts > now - TIMER_RESET_WIN && x.ts <= now).length;   // only resets from Dec 4 on count
+const timerResetPct = now => Math.min(TIMER_RESET_CAP, TIMER_RESET_HP + TIMER_RESET_STEP * timerResetsRecent(now));
+const timerFreeDel = k => !(S.timerLog || []).some(x => x.del && x.free && todayKeyAt(x.ts).slice(0, 7) === k.slice(0, 7));
 const levelNeed = lv => 100 + 25 * (Math.max(1, lv) - 1);
 // reaching a goal also rolls for a legendary, like a Focus session but with better odds the longer the goal: 1 in odds ÷ (1 + days/10)
 const timerLegDiv = days => 1 + Math.max(0, days) / 10;
@@ -2339,7 +2346,7 @@ function sanitize(s, created){
     if (typeof t.icon === 'string' && taskIconOk(t.icon)) o.icon = t.icon; if (STAT_COLORS.includes(t.color)) o.color = t.color; if (typeof t.note === 'string' && t.note.trim()) o.note = t.note.slice(0, 500);
     return o; });
   out.timerLog = (Array.isArray(s.timerLog) ? s.timerLog : []).filter(x => obj(x) && typeof x.tid === 'string' && typeof x.key === 'string').map(x => { const o = {tid: str(x.tid, 40), key: str(x.key, 60), ts: num(x.ts, 0), kind: ['mile', 'goal', 'reset'].includes(x.kind) ? x.kind : 'mile'};
-    if (o.kind === 'reset'){ o.cost = int(x.cost, 0, 100000, 0); o.hp = int(x.hp, 0, 100000, 0); } else { o.xp = int(x.xp, 0, 100000, 0); o.g = int(x.g, 0, 100000, 0); if (num(x.at, 0)) o.at = num(x.at, 0); if (LEGENDARY_GEAR.includes(x.leg) || x.leg === LEGENDARY_PET) o.leg = x.leg; }
+    if (o.kind === 'reset'){ o.cost = int(x.cost, 0, 100000, 0); o.hp = int(x.hp, 0, 100000, 0); if (x.del) o.del = 1; if (x.free) o.free = 1; } else { o.xp = int(x.xp, 0, 100000, 0); o.g = int(x.g, 0, 100000, 0); if (num(x.at, 0)) o.at = num(x.at, 0); if (LEGENDARY_GEAR.includes(x.leg) || x.leg === LEGENDARY_PET) o.leg = x.leg; }   // timercost-v1: deletes keep del/free
     return o; }).filter(x => x.ts > 0);
   if (typeof s.gearRev === 'number' && s.gearRev > 0) out.gearRev = s.gearRev; else delete out.gearRev;
   if (typeof s.handRev === 'number' && s.handRev > 0) out.handRev = s.handRev; else delete out.handRev;   // katar2h-v1
@@ -15387,8 +15394,8 @@ function renderQuick(){
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
     else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
-  else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance));
-    html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${Math.ceil(D.C.maxHP * TIMER_RESET_HP)} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete timer', 'danger'); }
+  else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = Math.min(Math.ceil(D.C.maxHP * timerResetPct(Date.now())), Math.max(0, D.hp - 1));
+    html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${rhp} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? timerDelTxt(tm) : 'Delete timer', 'danger'); }
   else { const {L, it} = todoFind(qmCtx.lid, qmCtx.iid), plain = L.kind === 'plain';
     html = qmTop(it.text, it.note, '', qmCtx.meta) + `${item('copy', 'copy', 'Make a copy')}${moveTargets(L, it).length ? item('move', 'move', 'Move to list') : ''}${plain && (L.secs || []).length && !it.doneOn ? item('sec', 'list', 'Section') : ''}${item('edit', 'pencil', plain ? 'Edit item' : 'Edit to-do')}`
       + (todoDeletable(L, it) ? item('del', 'trash', qmCtx.del ? 'Tap again to delete' : (plain ? 'Delete item' : 'Delete to-do'), 'danger') : ''); }
@@ -15607,7 +15614,7 @@ function quickAct(act){
     if (act === 'edit'){ closeQuick(); openTimerEditor(tm.id); return; }
     if (act === 'reset'){ if (!c.reset){ c.reset = true; c.del = false; renderQuick(); return; } closeQuick(); resetTimer(tm, true); return; }
     if (act === 'again'){ closeQuick(); resetTimer(tm, false); return; }
-    if (act === 'del'){ if (!c.del){ c.del = true; c.reset = false; renderQuick(); return; } closeQuick(); tm.deleted = Date.now(); tm.edited = Date.now(); save(); render(); toast(`Deleted ${tm.name}`); return; } }
+    if (act === 'del'){ if (!c.del){ c.del = true; c.reset = false; renderQuick(); return; } closeQuick(); deleteTimer(tm); return; } }
   if (c.kind === 'list'){ const L = S.todos.lists.find(x => x.id === c.lid); if (!L) return closeQuick(); const fire = (k, v) => { const b = document.createElement('button'); b.dataset[k] = v; onClick({target: b}); };   /* listmenu-v1 */
     if (act === 'lpri'){ c.pri = !c.pri; renderQuick(); return; }
     if (act === 'lclear'){ fire('clearchecked', L.id); renderQuick(); return; }
@@ -16337,9 +16344,20 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
 /* ---------- timer editor ---------- */
 let mdraft = null, tmDelArm = false;
 const localDT = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+/* timercost-v1 */ // what deleting a timer costs right now: nothing (finished, or under a day old), the month's free delete, or the same as a reset
+function timerDelCost(tm){ const now = Date.now();
+  if (tm.done || tm.finished || now - (tm.start || 0) < DAY_MS) return {kind: 'none'};
+  if (timerFreeDel(D.today)) return {kind: 'free'};
+  return {kind: 'pay', cost: Math.min(TIMER_RESET_G, Math.max(0, D.balance)), hp: Math.min(Math.ceil(D.C.maxHP * timerResetPct(now)), Math.max(0, D.hp - 1))}; }
+function timerDelTxt(tm){ const c = timerDelCost(tm); return c.kind === 'pay' ? `Tap again to delete: −${c.hp} HP, −${c.cost} G` : c.kind === 'free' ? 'Tap again to delete (free, once a month)' : 'Tap again to delete'; }
+function deleteTimer(tm){ const now = Date.now(), c = timerDelCost(tm);
+  if (c.kind === 'free') S.timerLog.push({tid: tm.id, key: 'del|' + now, ts: now, kind: 'reset', cost: 0, hp: 0, del: 1, free: 1});
+  else if (c.kind === 'pay') S.timerLog.push({tid: tm.id, key: 'del|' + now, ts: now, kind: 'reset', cost: c.cost, hp: c.hp, del: 1});
+  tm.deleted = now; tm.edited = now; save(); render();
+  toast(c.kind === 'pay' ? `Deleted ${tm.name}. It cost you ${c.hp} HP and ${c.cost} G.` : c.kind === 'free' ? `Deleted ${tm.name} with this month's free delete` : `Deleted ${tm.name}`); }
 function resetTimer(tm, penalty){
   const now = Date.now();
-  if (penalty){ const cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), hp = Math.min(Math.ceil(D.C.maxHP * TIMER_RESET_HP), Math.max(0, D.hp - 1));
+  if (penalty){ const cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), hp = Math.min(Math.ceil(D.C.maxHP * timerResetPct(now)), Math.max(0, D.hp - 1));   // timercost-v1: grows with recent resets
     S.timerLog.push({tid: tm.id, key: 'reset|' + now, ts: now, kind: 'reset', cost, hp}); }
   (tm.resets || (tm.resets = [])).push({at: now, from: tm.start}); tm.start = now; tm.payFrom = now; delete tm.done; delete tm.finished; delete tm.won; tm.edited = now;
   save(); render(); toast(penalty ? `${tm.name} starts over. It cost you some HP and gold.` : `${tm.name} starts again from now`);
@@ -16382,7 +16400,7 @@ function renderTimerEditor(){
     ${resets ? `<div class="edcard"><div class="edrow"><span>Resets</span><span class="edval plain">${resets.length} · last ${fmt(calKey(resets[resets.length - 1].at))}</span></div></div>` : ''}
     <textarea class="ednote" id="tmNote" maxlength="500" rows="3" placeholder="Write your notes here…" aria-label="Notes">${esc(t.note || '')}</textarea>
     <p class="how small" id="tmErr" role="alert"></p>
-    <div class="edfoot">${t.isNew ? '<span></span>' : `<button type="button" class="edtrashbtn ${tmDelArm ? 'armed' : ''}" data-tmdel aria-label="Delete timer">${svg('trash',18,2.2)}${tmDelArm ? '<span>Tap again to delete</span>' : ''}</button>`}<button type="button" class="edpill primary" data-savetimer>Save</button></div>`;
+    <div class="edfoot">${t.isNew ? '<span></span>' : `<button type="button" class="edtrashbtn ${tmDelArm ? 'armed' : ''}" data-tmdel aria-label="Delete timer">${svg('trash',18,2.2)}${tmDelArm ? `<span>${(() => { const c = timerDelCost(S.timers.find(x => x.id === t.id) || t); return c.kind === 'pay' ? `Tap again: −${c.hp} HP, −${c.cost} G` : c.kind === 'free' ? 'Tap again (free this month)' : 'Tap again to delete'; })()}</span>` : ''}</button>`}<button type="button" class="edpill primary" data-savetimer>Save</button></div>`;
 }
 function saveTimerDraft(){
   readTimerFields(); const t = mdraft, name = (t.name || '').trim().slice(0, 40), now = Date.now();
@@ -16553,7 +16571,7 @@ function onClick(e){
     openTimerEditor(tm.id); const g = document.querySelector('[data-pk="tm.goal"]'); if (g) openPick('tm.goal', g); return; }
   if (el.dataset.tmfinish){ const tm = timersLive().find(x => x.id === el.dataset.tmfinish); if (!tm || !tm.done) return; tm.finished = true; tm.edited = Date.now(); save(); render(); toast(`${tm.name} is finished`); return; }
   if ('savetimer' in el.dataset){ saveTimerDraft(); return; }
-  if ('tmdel' in el.dataset && mdraft){ if (!tmDelArm){ tmDelArm = true; readTimerFields(); renderTimerEditor(); return; } const tm = S.timers.find(x => x.id === mdraft.id); if (tm){ tm.deleted = Date.now(); tm.edited = Date.now(); } save(); closeEditor(); render(); toast('Deleted'); return; }
+  if ('tmdel' in el.dataset && mdraft){ if (!tmDelArm){ tmDelArm = true; readTimerFields(); renderTimerEditor(); return; } const tm = S.timers.find(x => x.id === mdraft.id); closeEditor(); if (tm) deleteTimer(tm); else render(); return; }
   if ('savetodo' in el.dataset){ saveTodoDraft(); return; }
   if ('tdstepadd' in el.dataset && tdraft){ readTodoFields(); tdraft.steps.push({id: 's' + Date.now().toString(36), text: ''}); renderTodoEditor(); const inp = document.getElementById('tdStep' + (tdraft.steps.length - 1)); if (inp) inp.focus(); return; }
   if (el.dataset.tdedel && tdraft){ readTodoFields(); tdraft.steps.splice(parseInt(el.dataset.tdedel), 1); renderTodoEditor(); return; }
