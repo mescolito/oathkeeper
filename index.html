@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7e0862c7a8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '3272fc1721';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17876,8 +17876,7 @@ function lofiBeat(kind, L, st, t){
     if ((st === 2 || st === 6) && Math.random() < 0.7) lofiNoise(L, j(), 0.035, 'bandpass', 2800, 0.16);
     if ((st === 7 || st === 4) && Math.random() < 0.3) lofiConga(L, j(), st === 7 ? 200 : 260, 0.1);
   } else if (kind === 'phase'){   // a soft kick on every beat, light offbeat hats, a quiet rim on 2 and 4
-    if (st % 2 === 0) lofiPulseKick(L, t, 0.17); else lofiHat(L, t, 0.018);
-    if (st === 2 || st === 6) lofiNoise(L, t, 0.03, 'bandpass', 2400, 0.035);
+    if (st % 2 === 0) lofiPulseKick(L, t, 0.17, 0.25); else lofiNoise(L, t, 0.02, 'highpass', 9000, 0.006);   // v321 (Sean: the high drums were too loud): no rim, a whisper of a hat (a third the level, shorter, higher), a quieter kick click
   } else if (kind === 'pulse' || kind === 'pulsesoft'){   // a felt kick that makes everything breathe, ticks on the beat
     const soft = kind === 'pulsesoft';
     if (st % 2 === 0){ if (soft) lofiPump(L, t); else lofiPulseKick(L, t, st === 0 ? 0.3 : 0.26); }
@@ -18071,10 +18070,10 @@ function lofiRoomSnare(L, t, vol){   // a soft snare that rings in two resonance
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * a, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26); n.connect(f); f.connect(g); g.connect(L.drums); n.start(t, Math.random() * 0.5); n.stop(t + 0.3); }
   const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(160, t + 0.08); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.4, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g); g.connect(L.drums); o.start(t); o.stop(t + 0.16); }
 function lofiHat(L, t, vol, open){ lofiNoise(L, t, open ? 0.28 : 0.035, 'highpass', 7500, vol); }
-function lofiPulseKick(L, t, vol){   // a soft round kick on every beat; the bass ducks under it and swells back between beats
+function lofiPulseKick(L, t, vol, click = 1){   // a soft round kick on every beat; the bass ducks under it and swells back between beats
   const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.07);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(L.drums); o.start(t); o.stop(t + 0.32);
-  lofiNoise(L, t, 0.012, 'highpass', 2000, vol * 0.3);
+  lofiNoise(L, t, 0.012, 'highpass', 2000, vol * 0.3 * click);
   const bg = L.bassBus.gain; bg.setValueAtTime(1, t); bg.linearRampToValueAtTime(0.12, t + 0.015); bg.linearRampToValueAtTime(1, t + 0.36);
   const pg = L.pump.gain; pg.setValueAtTime(1, t); pg.linearRampToValueAtTime(0.85, t + 0.02); pg.linearRampToValueAtTime(1, t + 0.3); }
 function lofiPump(L, t){ for (const pg of [L.pump.gain, L.bassBus.gain]){ pg.setValueAtTime(1, t); pg.linearRampToValueAtTime(0.7, t + 0.03); pg.linearRampToValueAtTime(1, t + 0.4); } }
