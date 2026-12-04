@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '289249965c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7e0862c7a8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17575,10 +17575,10 @@ const LOFI_STYLES = {
   // built on Woods et al. 2024 (Brain.fm, Communications Biology): at 120 BPM a 32nd note is exactly 16 Hz, so the instruments'
   // 200 Hz–1 kHz band pulses at 16 Hz locked to the beat, during focus only, easing in over the first 20 s. Steady and low-novelty:
   // one chord every two bars, a soft arpeggio on the eighths, a kick on every beat, light offbeat hats, no melody, no vocals
-  phase: {label: 'Phase', note: '120 BPM with a 16 Hz pulse for focus', key: 0, gain: 0.95, vinyl: 0, wow: 0, bassv: 0.4, am: 0.5, amRamp: 20,
+  phase: {label: 'Phase', note: '120 BPM with a 16 Hz pulse for focus', key: 0, gain: 0.95, vinyl: 0, wow: 0, bassv: 0.3, am: 0.3, amRamp: 30,
     progs: {focus: [[[45,52,55,59,60,64],[41,53,57,60,64,67],[48,52,55,59,62,64],[43,55,59,62,64,67]]],
             break: [[[41,57,60,64,67],[43,55,59,62,69],[40,55,59,62,64],[45,57,60,64,71]]]},
-    focus: {bpm: 120, swing: 0, am: true, chord: 'held', padSnd: 'glow', padv: 0.042, padFlat: true, hold: 2, arp: true, lead: 'softpluck', oct: 12, lead_p: 1, leadv: 0.03, bass: 'pulse', bassSnd: 'pulsebass', beat: 'phase', drums: 1, amb: 0.0001, warm: 7000},
+    focus: {bpm: 120, swing: 0, am: true, amSkip: ['softpluck'], chord: 'held', padSnd: 'glow', padv: 0.042, padFlat: true, hold: 2, arp: true, lead: 'softpluck', oct: 12, lead_p: 1, leadv: 0.03, bass: 'pulse', bassSnd: 'pulsebass', beat: 'phase', drums: 1, amb: 0.0001, warm: 7000},
     break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
   chill: {label: 'Chill', note: 'Dusty Rhodes and boom-bap', key: 0, gain: 0.4,
     focus: {bpm: 72, swing: 0.18, chord: 'rhodes', lead: 'rhodes', bass: 'round', beat: 'dusty', lead_p: 0.22, drums: 1, amb: 0.0001, warm: 4200},
@@ -17701,10 +17701,10 @@ function lofiStart(mode, delay = 0, fadeIn = 2.5){
   if (fadeIn > 3){ const c = new Float32Array(64); for (let i = 0; i < 64; i++) c[i] = Math.max(0.0001, lvl * Math.sin(i / 63 * Math.PI / 2)); master.gain.setValueCurveAtTime(c, now + delay + 0.01, fadeIn); }   // equal-power: the two parts add up to a steady level
   else master.gain.exponentialRampToValueAtTime(lvl, now + delay + fadeIn);
   // tape warmth: a gentle soft-clip, then a low-pass that keeps some air
-  const sat = actx.createWaveShaper(), curve = new Float32Array(1024); for (let i = 0; i < 1024; i++){ const x = i / 511.5 - 1; curve[i] = Math.tanh(1.6 * x) / Math.tanh(1.6); } sat.curve = curve;
+  const drv = sty.am ? 0.6 : 1.6, sat = actx.createWaveShaper(), curve = new Float32Array(1024); for (let i = 0; i < 1024; i++){ const x = i / 511.5 - 1; curve[i] = Math.tanh(drv * x) / Math.tanh(drv); } sat.curve = curve;   // a modulated style is driven gently: saturation on a pulsing band adds grit
   const warm = actx.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = part.warm; warm.Q.value = 0.3;
   // a gentle compressor glues it together and keeps the three styles about equally loud
-  const comp = actx.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; comp.knee.value = 8;
+  const comp = actx.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 3; comp.attack.value = sty.am ? 0.06 : 0.01; comp.release.value = sty.am ? 0.5 : 0.25; comp.knee.value = 8;   // slower on a modulated style, so it doesn't chase the 16 Hz pulse
   master.connect(comp); comp.connect(sat); sat.connect(warm); warm.connect(actx.destination);
   // a roomy reverb (made from decaying noise) that the instruments and a little of the drums feed
   const irLen = Math.floor(actx.sampleRate * 2.6), ir = actx.createBuffer(2, irLen, actx.sampleRate);
@@ -17716,15 +17716,20 @@ function lofiStart(mode, delay = 0, fadeIn = 2.5){
   const keys = bus(1, sty.am ? 0.22 : 0.42), pump = actx.createGain();   // a modulated style sends less to the reverb, so the 16 Hz pulse isn't smeared
   let am = null;
   if (sty.am){   // split the pads in three bands and pulse only 200 Hz–1 kHz at 16 Hz (32nd notes at 120 BPM)
-    const lo = actx.createBiquadFilter(), m1 = actx.createBiquadFilter(), m2 = actx.createBiquadFilter(), hi = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), dep = actx.createGain();
-    lo.type = 'lowpass'; lo.frequency.value = 200; m1.type = 'highpass'; m1.frequency.value = 200; m2.type = 'lowpass'; m2.frequency.value = 1000; hi.type = 'highpass'; hi.frequency.value = 1000;
-    pump.connect(lo); lo.connect(keys); pump.connect(m1); m1.connect(m2); m2.connect(g); g.connect(keys); pump.connect(hi); hi.connect(keys);
+    // Linkwitz-Riley crossovers (two Butterworth stages each), so the three bands add back up flat; plain biquads left phase
+    // dips that the pulse kept opening and closing, which is what sounded shredded
+    const lr = (type, f) => { const a = actx.createBiquadFilter(), b = actx.createBiquadFilter(); a.type = b.type = type; a.frequency.value = b.frequency.value = f; a.Q.value = b.Q.value = Math.SQRT1_2; a.connect(b); return [a, b]; };
+    const [lo, loB] = lr('lowpass', 200), [m1, m1B] = lr('highpass', 200), [m2, m2B] = lr('lowpass', 1000), [hi0, hi0B] = lr('lowpass', 1000), [hi, hiB] = lr('highpass', 1000), g = actx.createGain(), lfo = actx.createOscillator(), dep = actx.createGain();
+    const [lc, lcB] = lr('highpass', 1000); pump.connect(lo); loB.connect(hi0); hi0B.connect(keys); loB.connect(lc); lcB.connect(keys);   // the low band goes through the same 1 kHz split (an all-pass), so its phase matches the rest
+    pump.connect(m1); m1B.connect(m2); m2B.connect(g); g.connect(keys);
+    pump.connect(m1); m1B.connect(hi); hiB.connect(keys);   // the top band comes off the same 200 Hz high-pass, so all three stay in phase
     const d = part.am ? sty.am : 0, t0 = now + 0.15 + delay;   // the LFO starts on the first beat, so its phase sits on the grid
     if (d && sty.amRamp){ g.gain.setValueAtTime(1, now); dep.gain.setValueAtTime(0, now); g.gain.setValueAtTime(1, t0); dep.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1 - d / 2, t0 + sty.amRamp); dep.gain.linearRampToValueAtTime(d / 2, t0 + sty.amRamp); }   // depth eases in
     else { g.gain.value = 1 - d / 2; dep.gain.value = d / 2; }
     lfo.frequency.value = 16; lfo.connect(dep); dep.connect(g.gain); lfo.start(t0);
     am = {g, dep, lfo};
   } else pump.connect(keys);
+  const dry = actx.createGain(); dry.connect(keys);   // notes listed in a part's amSkip go here, around the pulse
   const bassBus = bus(1, 0.03), bassIn = actx.createGain(); bassIn.gain.value = sty.bassv || 1; bassIn.connect(bassBus);   // bass stays dry so the reverb doesn't get muddy
   // tape wow: a slow wobble in pitch shared by every melodic note (plus a faster, tiny flutter)
   const wow = actx.createGain(); wow.gain.value = 1;
@@ -17753,7 +17758,7 @@ function lofiStart(mode, delay = 0, fadeIn = 2.5){
   if (sty.amb === 'waves'){ const sw = actx.createGain(), lfo = actx.createOscillator(), depth = actx.createGain(); sw.gain.value = 0.55; lfo.frequency.value = 0.11; depth.gain.value = 0.5; lfo.connect(depth); depth.connect(sw.gain); rs.connect(rf); rhp2.connect(sw); sw.connect(amb); lfo.start(now); srcs.push(lfo); }
   else { rs.connect(rf); rhp2.connect(amb); }
   rs.start(now);
-  lofi = {mode, style, master, warm, drums, keys: pump, pump, bassBus, bassIn, wow, amb, noise: nb, srcs, next: now + 0.15 + delay, step: 0, bar: 0, bpm: part.bpm, prog: lofiPick(mode, style), swap: false, timer: 0, smp: {}, am};
+  lofi = {mode, style, master, warm, drums, keys: pump, pump, bassBus, bassIn, wow, amb, noise: nb, srcs, next: now + 0.15 + delay, step: 0, bar: 0, bpm: part.bpm, prog: lofiPick(mode, style), swap: false, timer: 0, smp: {}, am, dry, amSkip: part.am && part.amSkip || null};
   lofi.timer = setInterval(lofiSchedule, 200); lofiSchedule(); lofiClock(lofi);
 }
 // a second clock that runs on the audio itself: a background tab's timers can be slowed to once a minute, but this keeps ticking
@@ -17871,7 +17876,7 @@ function lofiBeat(kind, L, st, t){
     if ((st === 2 || st === 6) && Math.random() < 0.7) lofiNoise(L, j(), 0.035, 'bandpass', 2800, 0.16);
     if ((st === 7 || st === 4) && Math.random() < 0.3) lofiConga(L, j(), st === 7 ? 200 : 260, 0.1);
   } else if (kind === 'phase'){   // a soft kick on every beat, light offbeat hats, a quiet rim on 2 and 4
-    if (st % 2 === 0) lofiPulseKick(L, t, 0.22); else lofiHat(L, t, 0.018);
+    if (st % 2 === 0) lofiPulseKick(L, t, 0.17); else lofiHat(L, t, 0.018);
     if (st === 2 || st === 6) lofiNoise(L, t, 0.03, 'bandpass', 2400, 0.035);
   } else if (kind === 'pulse' || kind === 'pulsesoft'){   // a felt kick that makes everything breathe, ticks on the beat
     const soft = kind === 'pulsesoft';
@@ -17900,7 +17905,7 @@ function lofiInst(kind, L, m, t, dur, vol){
   const f = midiHz(m), out = actx.createGain(), osc = (type, fr, det) => { const o = actx.createOscillator(); o.type = type; o.frequency.value = fr; if (det) o.detune.value = det; if (fr > 30) L.wow.connect(o.detune); return o; };
   const run = (nodes, end) => nodes.forEach(o => { o.start(t); o.stop(end); });
   // spread notes a little across the stereo field
-  if (actx.createStereoPanner){ const pan = actx.createStereoPanner(); pan.pan.value = Math.max(-0.6, Math.min(0.6, (m - 62) / 24 + (Math.random() - 0.5) * 0.2)); out.connect(pan); pan.connect(L.keys); } else out.connect(L.keys);
+  if (actx.createStereoPanner){ const pan = actx.createStereoPanner(); pan.pan.value = Math.max(-0.6, Math.min(0.6, (m - 62) / 24 + (Math.random() - 0.5) * 0.2)); const dest = L.amSkip && L.dry && L.amSkip.includes(kind) ? L.dry : L.keys; out.connect(pan); pan.connect(dest); } else out.connect(L.amSkip && L.dry && L.amSkip.includes(kind) ? L.dry : L.keys);
   if (kind === 'rhodes'){   // a sine with a quieter detuned triangle: soft attack, long fade
     const a = osc('sine', f), b = osc('triangle', f, 7), bg = actx.createGain(), h = osc('sine', f * 2), hg = actx.createGain(), tine = osc('sine', f * 7.02), tg = actx.createGain();
     bg.gain.value = 0.6; hg.gain.setValueAtTime(0.45, t); hg.gain.exponentialRampToValueAtTime(0.08, t + 1.6); tg.gain.setValueAtTime(0.22, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
