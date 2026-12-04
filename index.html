@@ -497,6 +497,7 @@ html[data-mode="dark"] .awardin .btn.primary{color:var(--inv)}
 .stwstep.sdropped,.sglstep.sdropped{animation:none}
 /* stepgrab-v2 */ .stwstep.sholding,.sglstep.sholding{transform:scale(.98);transition:transform .1s ease}
 .sfloat{position:fixed;z-index:80;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.25);transform:scale(1.02);margin:0;background:var(--card);border-radius:14px}
+.edstep.sfloat,.stwstep.sfloat{background:var(--card)}   /* pass19: the lifted step is solid */
 .sdph{border-radius:14px;border:2px dashed var(--line);background:transparent;box-sizing:border-box}
 
 .clitem.td.grab{grid-template-columns:auto 1fr auto;padding-left:8px}
@@ -1036,8 +1037,11 @@ body.sglrun .app{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .sglbloom{position:absolute;left:-28%;top:-28%;width:156%;height:156%;pointer-events:none}
 .sgltop{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* seagull2-v1 */
+.sglgrip{display:flex;align-items:center;justify-content:center;width:30px;align-self:stretch;margin-right:-6px;color:var(--muted);touch-action:none;cursor:grab;flex:none}   /* kegel2-v1 */
+.sglstep .sglpills{flex-wrap:nowrap}
 .sglpause{position:absolute;left:19%;top:19%;width:62%;height:62%;border:0;padding:0;margin:0;border-radius:50%;background:rgba(11,10,10,.58);display:flex;align-items:center;justify-content:center;gap:9%;opacity:0;pointer-events:none;transition:opacity .2s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sglpause.on{opacity:1;pointer-events:auto}
+.tpause{left:17%;top:17%;width:66%;height:66%}.nightwrap{position:relative}.nightwrap .tpause{left:0;top:0;width:100%;height:100%}   /* pausebig-v1 */
 .sglpause i{display:block;width:12%;height:36%;border-radius:999px;background:#f1eee4}
 .sglphase{display:flex;align-items:baseline;justify-content:center;gap:14px;min-height:58px;margin-top:2px}
 .sglword{font-size:40px;font-weight:600;letter-spacing:-.01em;line-height:1.1}
@@ -1066,7 +1070,7 @@ body.sglrun .app{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .sglpills{display:flex;gap:6px}
 .sglstep .stwpill{background:var(--track);color:var(--ink);font-size:14px;padding:6px 10px;min-height:34px}
 .sglstep .stwpill.sgllvp{color:var(--muted)}
-.edstep.sglstep{grid-template-columns:minmax(0,1fr) auto}
+.edstep.sglstep{grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
 body.focusmode.sglmode .sheet{color:var(--ink)}
 @media (prefers-reduced-motion: reduce){
   .brring{display:none}
@@ -1288,7 +1292,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7e45a14b52';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '2d5beda137';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2132,7 +2136,7 @@ function mergeStopwatch(nw, od){
 /* seagull-v1: the Seagull trainer's saves (S.seagull, only once used). sessions: a log joined by id ({id, day, ts, what, secs, done});
    routines by id with an updated time, a deleted one leaves a tombstone (gone[id]); sound and volume go to the newer device (setAt).
    No game rewards. The level is never stored: sglDerive works it out from the log every time, walking the days from the first session. */
-const SGL_EX = ['quick', 'hold', 'rise', 'release', 'pulses', 'elevator', 'waves', 'letgo'];
+const SGL_EX = ['quick', 'hold', 'rise', 'release', 'controlled', 'pulses', 'elevator', 'waves', 'letgo'];   // kegel2-v1: Controlled (slow squeeze and slow release)
 const SGL_MAX = 60, SGL_ROWS = 40, SGL_SESS = 3000, SGL_ID = /^[\w:-]{1,40}$/, SGL_DAY = /^\d{4}-\d{2}-\d{2}$/;
 function cleanSeagull(b){
   const gone = {};
@@ -2150,7 +2154,7 @@ function cleanSeagull(b){
     const upd = num(t.updated, 0); if (gone[t.id] && gone[t.id] >= upd) continue;
     const rids = new Set(), rows = (Array.isArray(t.rows) ? t.rows : []).filter(x => obj(x) && SGL_EX.includes(x.ex)).slice(0, SGL_ROWS).map((x, i) => {
       let id = typeof x.id === 'string' && SGL_ID.test(x.id) && !rids.has(x.id) ? x.id : 'r' + i + 'x'; while (rids.has(id)) id += 'x'; rids.add(id);
-      const o = {id, ex: x.ex}; if (x.n != null) o.n = int(x.n, 1, SGL_MAX, 5); if (x.s != null) o.s = int(x.s, 1, 600, 10); return o; });
+      const o = {id, ex: x.ex}; if (x.n != null) o.n = int(x.n, 1, SGL_MAX, 5); if (x.s != null) o.s = int(x.s, 1, 600, 10); if (x.r != null) o.r = int(x.r, 0, 300, 2); return o; });   // kegel2-v1: r = the rest between reps, when set
     if (!rows.length) continue;
     seen.add(t.id); routines.push({id: t.id, name: str(t.name, 40).trim() || 'Routine', rows, rest: int(t.rest, 0, 300, 0), updated: upd, created: num(t.created, upd)});
     if (routines.length >= SGL_MAX) break;
@@ -2254,6 +2258,7 @@ function sanitize(s, created){
     // generous caps; finished items are never dropped, because their rewards are part of history
     const cleanItem = it => { const o = {id: it.id.slice(0,40), text: it.text.slice(0,80)}; if (typeof it.note === 'string' && it.note.trim()) o.note = it.note.slice(0, 500); if (isDate(it.createdOn)) o.createdOn = it.createdOn; if (it.pri === 'high' || it.pri === 'med' || it.pri === 'low') o.pri = it.pri; if (typeof it.sec === 'string' && it.sec) o.sec = it.sec.slice(0, 20);   /* secs-v1 */ if (isDate(it.doneOn)){ o.doneOn = it.doneOn; o.doneTs = num(it.doneTs, 0); }
       if (it.ed) o.ed = num(it.ed, 0);   /* todosync-v1 */
+      if (it.ck) o.ck = num(it.ck, 0);   // pass19: when it was last checked or unchecked
       if (typeof it.timer === 'string' && STW_ID.test(it.timer)) o.timer = it.timer;   /* tasktimer-v1 */ // when this item last changed on a device
       // optional sub-checklist; steps never give a reward of their own
       if (Array.isArray(it.steps)){ const st = it.steps.filter(obj).map(x => ({id: str(x.id, 20, ''), text: str(x.text, 60, '').trim(), ...(x.done ? {done: true} : {})})).filter((x, i, a) => x.id && x.text && a.findIndex(y => y.id === x.id) === i).slice(0, CHECK_MAX); if (st.length) o.steps = st; }
@@ -2268,7 +2273,7 @@ function sanitize(s, created){
       return {id: L.id.slice(0,40), name: str(L.name, 40, 'List').trim() || 'List', ...(L.hidden ? {hidden:true} : {}), ...(L.kind === 'plain' ? {kind:'plain'} : {}), ...(L.kind === 'plain' && cleanSecs(L.secs).length ? {secs: cleanSecs(L.secs)} : {}), ...(L.kind !== 'plain' && cleanPN(L.priNames) ? {priNames: cleanPN(L.priNames)} : {}), ...(L.ed ? {ed: num(L.ed, 0)} : {}), ...(L.ord ? {ord: num(L.ord, 0)} : {}), items}; })};
     /* todosync-v1 */ // when the lists were last put in order, and what was deleted when (so a sync can't bring it back)
     if (s.todos.ord) out.todos.ord = num(s.todos.ord, 0);
-    if (obj(s.todos.del)){ const d = {}; for (const [k, v] of Object.entries(s.todos.del)) if (typeof k === 'string' && k.length <= 44 && !PROTO_KEYS.has(k) && num(v, 0) > 0) d[k] = num(v, 0); if (Object.keys(d).length) out.todos.del = d; }
+    if (obj(s.todos.del)){ const d = {}; for (const [k, v] of Object.entries(s.todos.del)) if (typeof k === 'string' && k.length <= 44 && !PROTO_KEYS.has(k) && num(v, 0) !== 0) d[k] = num(v, 0); if (Object.keys(d).length) out.todos.del = d; }
   }
   out.bag = (Array.isArray(s.bag) ? s.bag : []).filter(b => obj(b) && (POTION_BY[b.id] || RUNE_BY[b.id]) && isDate(b.date)).map(b => { const o = {id: b.id, ts: num(b.ts, 0), date: b.date, g: int(b.g, 0, 100000, 0)}; if (b.token) o.token = true; return o; });
   if (isDate(s.combatFrom)) out.combatFrom = s.combatFrom;
@@ -2357,11 +2362,13 @@ function sanitize(s, created){
 }
 /* Saves carry a schema number. Older builds drop fields they don't know, so a save without it may have lost
    newer things (repeating schedules, checklists, icons); sync puts them back from the other copy. */
-const SCHEMA = 2;
+const SCHEMA = 3;   // pass19: 3 = to-do sync stamps (ed, ck, ord, del) and to-do timer links; a save from an older build gets them back from this device's copy
 const isStripped = raw => !!raw && typeof raw === 'object' && !(Number(raw.schema) >= SCHEMA);
 // what the build that wrote an unstamped save already knew, so a deliberate removal there isn't undone
 const knewOf = raw => ({rep: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && (t.rep || (Array.isArray(t.sched) && t.sched.some(e => e && e.rep))))),
-  checklist: !!(raw && raw.checks && typeof raw.checks === 'object'), icon: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && t.icon))});
+  checklist: !!(raw && raw.checks && typeof raw.checks === 'object'), icon: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && t.icon)),
+  // pass19b: a build that already linked timers (it left sync stamps or a link behind), so a link it removed stays removed
+  timer: !!(raw && ((raw.todos && (raw.todos.ord || raw.todos.del || (Array.isArray(raw.todos.lists) && raw.todos.lists.some(L => L && (L.ord || (L.items || []).some(i => i && (i.ed || i.timer))))))) || (Array.isArray(raw.tasks) && raw.tasks.some(t => t && t.timer))))});
 const TASK_KNOWN = new Set(['id','name','stats','cad','created','target','bonus','days','archived','rep','pool','sched','off','checklist','icon','tod','timer']);
 function normalize(s){
   const d = defaults();
@@ -3113,10 +3120,19 @@ let saveTimer = null;
 // devices item by item instead of taking one device's whole lists.
 let todoSeen = null, todoSeenFor = null;
 function todoLook(){
-  const T = S && S.todos, lists = T && Array.isArray(T.lists) ? T.lists : [], items = new Map(), ord = new Map(), meta = new Map();
-  for (const L of lists){ const {items: its, ed, ord: o, ...rest} = L; meta.set(L.id, JSON.stringify(rest)); ord.set(L.id, (its || []).map(i => i.id).join(','));
-    for (const it of (its || [])){ const {ed: e, ...r} = it; items.set(it.id, L.id + '|' + JSON.stringify(r)); } }
-  return {items, ord, meta, lists: lists.map(L => L.id).join(','), tasks: (S && Array.isArray(S.tasks) ? S.tasks : []).map(t => t.id).join(',')};
+  const T = S && S.todos, lists = T && Array.isArray(T.lists) ? T.lists : [], items = new Map(), ord = new Map(), meta = new Map(), done = new Map();
+  for (const L of lists){ const {items: its, ed, ord: o, ...rest} = L; meta.set(L.id, JSON.stringify(rest)); ord.set(L.id, (its || []).map(i => i.id));
+    for (const it of (its || [])){ const {ed: e, ck, ...r} = it; items.set(it.id, L.id + '|' + JSON.stringify(r)); done.set(it.id, !!it.doneOn); } }
+  return {items, ord, meta, done, lists: lists.map(L => L.id), tasks: (S && Array.isArray(S.tasks) ? S.tasks : []).map(t => t.id)};
+}
+// pass19: an order counts as changed only when the items both versions share sit in a different order (adding, deleting or moving one out isn't a reorder)
+function relMoved(a, b){ const inB = new Set(b), inA = new Set(a), x = a.filter(id => inB.has(id)), y = b.filter(id => inA.has(id)); return x.join('\u0001') !== y.join('\u0001'); }
+// the order of the device that reordered last (base), with the other device's own additions slotted in where they sat there
+function mergeOrder(base, other){
+  const out = base.slice(), have = new Set(out);
+  // placed before the item that followed it there; with nothing after it (it was added at the end), at the end
+  for (let i = (other || []).length - 1; i >= 0; i--){ const id = other[i]; if (have.has(id)) continue; let at = out.length; for (let j = i + 1; j < other.length; j++){ const p = out.indexOf(other[j]); if (p >= 0){ at = p; break; } } out.splice(at, 0, id); have.add(id); }
+  return out;
 }
 function todoSnap(){ if (todoSeenFor !== S){ todoSeen = todoLook(); todoSeenFor = S; } }
 function todoStamp(){
@@ -3125,13 +3141,15 @@ function todoStamp(){
   const now = Date.now(), cur = todoLook(), T = S.todos, P = todoSeen; let del = null;
   for (const L of T.lists){
     if (!P.meta.has(L.id) || P.meta.get(L.id) !== cur.meta.get(L.id)) L.ed = now;
-    if (P.ord.has(L.id) && P.ord.get(L.id) !== cur.ord.get(L.id)) L.ord = now;
-    for (const it of (L.items || [])) if (P.items.get(it.id) !== cur.items.get(it.id)) it.ed = now;
+    if (P.ord.has(L.id) && relMoved(P.ord.get(L.id), cur.ord.get(L.id))) L.ord = now;
+    for (const it of (L.items || [])){ if (P.items.get(it.id) !== cur.items.get(it.id)) it.ed = now;
+      if (P.done.has(it.id) && P.done.get(it.id) !== cur.done.get(it.id)) it.ck = now; else if (!P.done.has(it.id) && it.doneOn && !it.ck) it.ck = now; }   // ck: when it was last checked or unchecked
   }
-  for (const id of P.items.keys()) if (!cur.items.has(id)) (del || (del = T.del || (T.del = {})))[id] = now;
+  // a deletion is noted with its time; one made while the item was still open is noted negative, so a check the other device made meanwhile still counts
+  for (const id of P.items.keys()) if (!cur.items.has(id)) (del || (del = T.del || (T.del = {})))[id] = P.done.get(id) ? now : -now;
   for (const id of P.meta.keys()) if (!cur.meta.has(id)) (del || (del = T.del || (T.del = {})))['L:' + id] = now;
-  if (P.lists !== cur.lists) T.ord = now;
-  if (P.tasks !== cur.tasks) S.taskOrd = now;
+  if (relMoved(P.lists, cur.lists)) T.ord = now;
+  if (relMoved(P.tasks, cur.tasks)) S.taskOrd = now;
   todoSeen = cur;
 }
 function save(auto){
@@ -3282,7 +3300,9 @@ function mergeSaves(a, b){
   out.gearLog.push({ts: now, slot: 'hat', id: (out.equip && out.equip.hat) || null});
   if (Array.isArray(o.tasks)){ const have = new Set((out.tasks || []).map(t => t.id)); for (const t of o.tasks) if (t && !have.has(t.id)) out.tasks.push(t);
     // todosync-v1: the order of the device that reordered last
-    if ((o.taskOrd || 0) > (out.taskOrd || 0)){ const at = new Map(o.tasks.map((t, i) => [t && t.id, i])); out.tasks = out.tasks.map((t, i) => [t, at.has(t.id) ? at.get(t.id) : 1e6 + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]); out.taskOrd = o.taskOrd; }
+    { const mine = out.tasks.map(t => t.id), theirs = o.tasks.filter(Boolean).map(t => t.id), oNewer = (o.taskOrd || 0) > (out.taskOrd || 0);
+      const order = oNewer ? mergeOrder(theirs, mine) : mergeOrder(mine, theirs), at = new Map(order.map((id, i) => [id, i]));
+      out.tasks = out.tasks.slice().sort((x, y) => at.get(x.id) - at.get(y.id)); if (oNewer) out.taskOrd = o.taskOrd; }
   }
   if (o.todos && Array.isArray(o.todos.lists) && out.todos && Array.isArray(out.todos.lists)) out.todos = mergeTodos(out.todos, o.todos);
   // a combined save is new: every device has to see it as changed
@@ -3293,7 +3313,9 @@ function mergeSaves(a, b){
 // something deleted after its last change stays deleted; each list keeps the order of the device that reordered it last,
 // and the lists keep the order of the device that moved them last. Ties (no stamps yet) go to the newer save (nw).
 function mergeTodos(nw, od){
-  const del = {...(od.del || {})}; for (const [k, v] of Object.entries(nw.del || {})) if (!(del[k] >= v)) del[k] = v;
+  const del = {...(od.del || {})}; for (const [k, v] of Object.entries(nw.del || {})) if (!(Math.abs(del[k] || 0) >= Math.abs(v))) del[k] = v;
+  const delAt = k => Math.abs(del[k] || 0), delOpen = k => (del[k] || 0) < 0;
+  const ckOf = it => it.ck || (it.doneOn ? it.doneTs || 0 : 0);
   const lists = new Map();
   for (const [side, T] of [['n', nw], ['o', od]]) for (const L of T.lists) (lists.get(L.id) || lists.set(L.id, {}).get(L.id))[side] = L;
   const copies = new Map();   // item id -> [{it, lid, side}]
@@ -3303,15 +3325,25 @@ function mergeTodos(nw, od){
   for (const [id, cs] of copies){
     const best = cs.reduce((a, c) => ((c.it.ed || 0) > (a.it.ed || 0) || ((c.it.ed || 0) === (a.it.ed || 0) && c.side === 'n' && a.side !== 'n')) ? c : a);
     const both = new Set(cs.map(c => c.side)).size === 2;
-    if (!both && del[id] && del[id] >= (best.it.ed || 0)) continue;   // the other device deleted it after this copy's last change
-    home.set(id, best);
+    // check state on its own clock: the copy checked or unchecked last decides it, whichever copy's text won (pass19)
+    const ckSrc = cs.reduce((a, c) => ckOf(c.it) > ckOf(a.it) ? c : a);
+    let it = best.it;
+    if (ckSrc !== best && !!ckSrc.it.doneOn !== !!best.it.doneOn){ it = clone(best.it); if (ckSrc.it.doneOn){ it.doneOn = ckSrc.it.doneOn; it.doneTs = ckSrc.it.doneTs; } else { delete it.doneOn; delete it.doneTs; } if (ckSrc.it.ck) it.ck = ckSrc.it.ck; }
+    if (!both && delAt(id) && delAt(id) >= (best.it.ed || 0)){
+      // deleted on the other device after this copy's last change; but a finish it never saw is kept, so its reward stays
+      if (!(delOpen(id) && it.doneOn)) continue;
+    }
+    home.set(id, {...best, it});
   }
-  const outLists = [];
+  const outLists = [], orphans = [];
   for (const [lid, {n, o}] of lists){
-    if (!(n && o)){ const L = n || o; if (del['L:' + lid] && del['L:' + lid] >= Math.max(L.ed || 0, ...(L.items || []).map(i => i.ed || 0))) continue; }
+    if (!(n && o)){ const L = n || o; if (delAt('L:' + lid) && delAt('L:' + lid) >= Math.max(L.ed || 0, ...(L.items || []).map(i => i.ed || 0))){
+      // the list was deleted on the other device: its finished items go to the hidden Archive, as a local delete does (pass19)
+      for (const [id, h] of home) if (h.lid === lid && h.it.doneOn) orphans.push(clone(h.it));
+      continue; } }
     const base = (n && o) ? (((o.ed || 0) > (n.ed || 0)) ? o : n) : (n || o);
     const ordSrc = (n && o) ? (((o.ord || 0) > (n.ord || 0)) ? o : n) : base, other = ordSrc === n ? o : n;
-    const ids = [...(ordSrc.items || []).map(i => i.id), ...((other && other.items) || []).map(i => i.id)];
+    const ids = mergeOrder((ordSrc.items || []).map(i => i.id), ((other && other.items) || []).map(i => i.id));
     for (const [id, h] of home) if (h.lid === lid && !ids.includes(id)) ids.push(id);
     const seen = new Set(), items = [];
     for (const id of ids){ if (seen.has(id)) continue; seen.add(id); const h = home.get(id); if (h && h.lid === lid) items.push(clone(h.it)); }
@@ -3319,10 +3351,12 @@ function mergeTodos(nw, od){
     outLists.push({...clone(base), ...(ord ? {ord} : {}), ...(ed ? {ed} : {}), items});
   }
   const lsrc = (od.ord || 0) > (nw.ord || 0) ? od : nw, lo = lsrc === nw ? od : nw, order = [...lsrc.lists.map(L => L.id), ...lo.lists.map(L => L.id)];
-  outLists.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const lorder = mergeOrder(lsrc.lists.map(L => L.id), lo.lists.map(L => L.id));
+  outLists.sort((a, b) => lorder.indexOf(a.id) - lorder.indexOf(b.id));
+  if (orphans.length){ let A = outLists.find(L => L.id === 'l_archive'); if (!A){ A = {id: 'l_archive', name: 'Archive', hidden: true, items: []}; outLists.push(A); } A.hidden = true; const have = new Set(A.items.map(i => i.id)); for (const it of orphans) if (!have.has(it.id)) A.items.push(it); }
   const out = {lists: outLists}; const ord = Math.max(nw.ord || 0, od.ord || 0); if (ord) out.ord = ord;
   // tombstones older than 60 days are forgotten
-  const cut = Date.now() - 60 * 864e5; for (const k of Object.keys(del)) if (del[k] < cut) delete del[k]; if (Object.keys(del).length) out.del = del;
+  const cut = Date.now() - 60 * 864e5; for (const k of Object.keys(del)) if (Math.abs(del[k]) < cut) delete del[k]; if (Object.keys(del).length) out.del = del;   // pass19b: by its time either way (open deletions are negative)
   return out;
 }
 // put back what an older build dropped (it can't remove these on purpose, it simply doesn't know them)
@@ -3344,6 +3378,23 @@ function restoreLost(target, source, knew){
     if (last && last.rep && t.cad === 'day'){ const { start, ...r } = last.rep; t.rep = r; } else if (last && !last.rep) delete t.rep;
   }
   for (const k of ['checks', 'legends', 'stepLog']){ const a = out[k] || {}, b = source[k] || {}; out[k] = {...b, ...a}; }
+  // pass19: fields a schema-2 build drops from to-dos (it never had a way to change them, so they're always safe to put back)
+  if (out.todos && Array.isArray(out.todos.lists) && source.todos && Array.isArray(source.todos.lists)){
+    const sItems = new Map();
+    for (const L of source.todos.lists) for (const it of (L.items || [])) sItems.set(it.id, it);
+    // only what the item says (its timer link) and the deletion records; change times are never copied, since a copy with no
+    // change times just has no changes to claim, and borrowing the other copy's times would make the two look tied
+    if (!knew.timer) for (const L of out.todos.lists) for (const it of (L.items || [])){ const si = sItems.get(it.id); if (si && !it.timer && si.timer) it.timer = si.timer; }
+    if (source.todos.del){ const d = {...source.todos.del, ...(out.todos.del || {})}; out.todos.del = d; }
+  }
+  // pass19c: Seagull routines an older build trimmed (Controlled rows, per-row rests). A routine with the same id and the same edit time on
+  // both copies wasn't edited by anyone, so its rows come from the full copy; one the older build dropped (no rows left) comes back unless deleted.
+  if (out.seagull && source.seagull && Array.isArray(source.seagull.routines)){
+    const mine = Array.isArray(out.seagull.routines) ? out.seagull.routines : (out.seagull.routines = []), gone = out.seagull.gone || {};
+    for (const st of source.seagull.routines){ if (!st || !st.id) continue; const t = mine.find(x => x && x.id === st.id);
+      if (t){ if ((t.updated || 0) === (st.updated || 0) && JSON.stringify(t.rows) !== JSON.stringify(st.rows)) t.rows = clone(st.rows); }
+      else if (!(gone[st.id] && gone[st.id] >= (st.updated || 0))) mine.push(clone(st)); }
+  }
   return out;
 }
 // local is kept in "Undo last restore" whenever it holds changes the gist doesn't have
@@ -12784,7 +12835,8 @@ const ICON = {
   calendar:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
   cycle:'<path d="M4.8 13.9A7.5 7.5 0 0 1 14.6 5"/><path d="M19.2 10.1A7.5 7.5 0 0 1 9.4 19"/><path d="M15.7 1.8L18.2 6.3 13.3 8Z M8.3 22.2L5.8 17.7 10.7 16Z" fill="currentColor"/>',
   timer:'<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
-  playc:'<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',   /* tasktimer-v1 */
+  playc:'<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
+  grip3:'<path d="M5 8h14M5 12h14M5 16h14"/>',   /* kegel2-v1 */   /* tasktimer-v1 */
   stopwatch:'<circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M12 13.5V9.5M18 7l1.6-1.6"/>',   /* stopwatch-v1 */
   skipf:'<path d="M6 6.5l8 5.5-8 5.5z"/><path d="M18 6v12"/>',
   seagull:'<path d="M2.5 11.5c2.6-2.6 5.6-2.8 9.5 1.2 3.9-4 6.9-3.8 9.5-1.2"/><path d="M12 12.7v2.3"/>',     /* seagull-v1 */
@@ -12807,6 +12859,8 @@ let tab = 'today', vday = 'today', D = null, frame = 0, jumpUntil = 0, hurtUntil
 let prevTab = 'today', shopCat = 'all', shopAfford = false, sheetMode = null, statEdit = null, setTab = 'general', taskFilter = 'all', todoAdd = null, todoDelArm = null;
 const motionOK = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* tasktimer-v1 */ // the saved Stopwatch timer a task or to-do is linked to (gone if it was deleted)
+/* pausebig-v1 (Sean): every timer pauses like Seagull: a dark veil over the character with a big pause mark; tap it to resume */
+const pauseVeil = (on, act) => `<button type="button" class="sglpause tpause${on ? ' on' : ''}" ${act} aria-label="Paused: tap to resume"${on ? '' : ' tabindex="-1" aria-hidden="true"'}><i></i><i></i></button>`;
 const linkTimer = id => id && S.stopwatch && Array.isArray(S.stopwatch.timers) ? S.stopwatch.timers.find(x => x.id === id) || null : null;
 const tlenTag = id => { const tm = linkTimer(id); return tm ? `<span class="tlen"> · ${esc(stwFmtTotal(tm))}</span>` : ''; };   // timerlen-v1 (Sean): the linked timer's length beside the name
 const todoCheck = (L, it, plain) => { const lt = !it.doneOn && linkTimer(it.timer); return lt ? `<button class="check round playc" data-tplay="d|${esc(L.id)}|${esc(it.id)}" aria-label="Start ${esc(lt.name)} for ${esc(it.text)}">${svg('playc',18,0)}</button>` : plain; };
@@ -14220,7 +14274,7 @@ function renderFocus(){
     <h2 class="ptitle">${title}</h2>
     <div class="psub">${sub}</div>
     <div class="ringwrap ${D.pomo.chests.length ? 'haschest' : ''}"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="rtrack"/><circle id="pRing" cx="50" cy="50" r="${R}" class="rbar st-${pomoState()} ${running ? '' : 'idle'}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${(circ * (1 - frac)).toFixed(2)}"/></svg>
-      <canvas id="spaceCv" width="38" height="38" role="img" aria-label="${esc(S.petName)} floating in space"></canvas></div>
+      <canvas id="spaceCv" width="38" height="38" role="img" aria-label="${esc(S.petName)} floating in space"></canvas>${pauseVeil(pomoState() === 'paused', 'data-pomo="resume"')}</div>
     <div class="ptime" id="pTime" aria-live="off">${mmss(left)}</div>
     <div class="pctrl">
       <button class="ptext" data-pomo="plus1" ${running ? '' : 'disabled'}>+ 1 min</button>
@@ -14347,7 +14401,7 @@ function renderSleep(){
   return `<section class="space" aria-label="Sleep">
     <h2 class="ptitle">Sleep</h2>
     <div class="psub">${sub}</div>
-    <div class="nightwrap"><canvas id="nightCv" width="52" height="52" role="img" aria-label="${esc(S.petName)} asleep"></canvas></div>
+    <div class="nightwrap"><canvas id="nightCv" width="52" height="52" role="img" aria-label="${esc(S.petName)} asleep"></canvas>${pauseVeil(!!(r && r.paused), 'data-sleep="resume"')}</div>
     <div class="pctrl">
       <span></span>
       <button class="pmain" ${main}>${playIc}</button>
@@ -14363,7 +14417,7 @@ function renderSleep(){
 }
 // the pet asleep under the stars, a crescent moon overhead
 function drawNight(cv){
-  if (heroOn()) return drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK, state: 'sleep'});
+  if (heroOn()) return drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK && !(sleepRun && sleepRun.paused), state: 'sleep'});
   ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const N = cv.width, c = N/2, mv = motionOK;
   B_(0,0,N,N);
@@ -14377,7 +14431,7 @@ function drawNight(cv){
   clearAroundPet(po, PB, N); drawPet(po);
 }
 function drawSpace(cv){
-  if (heroOn()){ const hs = pomoState(); return drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK, state: hs === 'long' ? 'sleep' : hs === 'paused' ? 'paused' : ''}); }
+  if (heroOn()){ const hs = pomoState(); return drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK && hs !== 'paused', state: hs === 'long' ? 'sleep' : ''}); }   // pausebig-v1
   ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const N = cv.width, c = N/2, ps = pomoState(), mv = motionOK;
   B_(0,0,N,N);
@@ -14407,7 +14461,7 @@ function drawSpace(cv){
   if (ps === 'long'){ // z z z
     const zs = [[4,0],[8,-5],[12,-10]], t = mv ? Math.floor(frame / 4) % 3 : 2;
     zs.slice(0, t + 1).forEach(([dx, dy]) => { const x = Math.floor(c) + 6 + dx, y = Math.floor(c) - 10 + dy; W_(x,y,3,1); W_(x+1,y+1); W_(x,y+2,3,1); }); }
-  if (ps === 'paused'){ const x = Math.floor(c) - 2, y = 3; W_(x, y, 1, 4); W_(x + 3, y, 1, 4); }
+  // pausebig-v1: the small pause mark is gone; the veil over the canvas shows it
 }
 function updateFocusClock(){
   const t = document.getElementById('pTime'); if (!t) return;
@@ -15556,14 +15610,18 @@ const timerPick = cur => { const T = stwTimers(); return {title: 'Timer', opts: 
 const stwFmtTotal = t => { try { const ms = stwPlan(t).total, m = Math.round(ms / 60000); if (ms < 60000) return `${Math.round(ms / 1000)} s`; return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : `${m} min`; } catch(e){ return ''; } };
 function tplay(spec){
   const [kind, a, b] = spec.split('|');
-  if (kind === 't'){ const t = S.tasks.find(x => x.id === a), tm = t && linkTimer(t.timer); if (!tm) return; vday = 'today'; stwGo({timer: tm, link: {kind: 't', id: a, back: tab}}); return; }
+  if (kind === 't'){ const t = S.tasks.find(x => x.id === a), tm = t && linkTimer(t.timer); if (!tm) return; vday = 'today'; stwGo({timer: tm, link: {kind: 't', id: a, back: tab, day: D.today}}); return; }
   const {it} = todoFind(a, b), tm = it && linkTimer(it.timer); if (!tm) return; stwGo({timer: tm, link: {kind: 'd', lid: a, iid: b, back: tab}});
 }
 // the linked task is checked off where it lives, so it gets its own animation; the timer's celebration sound plays over it
 let gsMuteUntil = 0;
 function tlinkDone(link){
-  if (link.kind === 't'){ const t = S.tasks.find(x => x.id === link.id); if (!t) return; tab = link.back || 'today'; vday = 'today'; render();
-    if (done(D.today, t.id)) return; const btn = document.querySelector(`.check[data-tplay="${CSS.escape('t|' + t.id)}"], .check[data-toggle="${CSS.escape(t.id)}"]`) || document.createElement('button'); gsMuteUntil = Date.now() + 500; toggle(t.id, btn); return; }
+  if (link.kind === 't'){ const t = S.tasks.find(x => x.id === link.id); if (!t) return; tab = link.back || 'today';
+    // pass19: the day the timer was started; past the rollover that's yesterday, which can still be checked from Yesterday's view
+    render();   // brings "today" up to date first (the timer may have run past the rollover)
+    const day = link.day || D.today; if (day !== D.today && day !== D.yest){ toast(`${t.name} wasn't checked off: that day has closed`); return; }
+    vday = day === D.today ? 'today' : 'yest'; render();
+    if (done(day, t.id)) return; const btn = document.querySelector(`.check[data-tplay="${CSS.escape('t|' + t.id)}"], .check[data-toggle="${CSS.escape(t.id)}"]`) || document.createElement('button'); gsMuteUntil = Date.now() + 500; toggle(t.id, btn); return; }
   const {L, it} = todoFind(link.lid, link.iid); if (!it) return; tab = link.back || 'todo'; todoList = L.id; render();
   if (it.doneOn) return; const near = document.querySelector(`.check[data-tplay="${CSS.escape('d|' + L.id + '|' + it.id)}"], .check[data-todo="${CSS.escape(L.id + '|' + it.id)}"]`), btn = document.createElement('button'); btn.dataset.todo = L.id + '|' + it.id; if (near) btn.getBoundingClientRect = () => near.getBoundingClientRect();
   gsMuteUntil = Date.now() + 500; onClick({target: btn});
@@ -15645,7 +15703,7 @@ function stwRunHtml(){
     <h2 class="ptitle">${esc(p.name)}</h2>
     <div class="psub">${esc(r.name)}${r.waiting ? ' · Tap play to go on' : !r.anchor ? ' · Paused' : ''}</div>
     <div class="ringwrap"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="rtrack"/><circle id="stwRing" cx="50" cy="50" r="${R}" class="rbar ${r.anchor ? (rest ? 'st-long' : 'st-short') : 'st-paused'}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${(circ * (1 - frac)).toFixed(2)}"/></svg>
-      <canvas id="stwCv" width="38" height="38" role="img" aria-label="${esc(S.petName)}"></canvas></div>
+      <canvas id="stwCv" width="38" height="38" role="img" aria-label="${esc(S.petName)}"></canvas>${pauseVeil(!r.anchor, 'data-stw="resume"')}</div>
     <div class="ptime" id="stwTime" aria-live="off">${stwLeft(p.s * 1000 - into)}</div>
     <div class="stwnext"><span>${nx ? `Next · ${esc(nx.name)}` : 'Last step'}</span><span id="stwTotalLeft">${stwLeft(r.total - el)} left</span></div>
     ${prog}
@@ -15657,7 +15715,7 @@ function stwRunHtml(){
     <button class="ptext stwstop" data-stw="stop">Stop</button>
   </section>`;
 }
-function stwDrawCv(cv){ if (heroOn()) return drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK, state: stwRun && !stwRun.anchor ? 'paused' : ''}); drawSpace(cv); }
+function stwDrawCv(cv){ if (heroOn()) return drawHeroBadge(cv, {lv: D.lv.level, motion: motionOK && !(stwRun && !stwRun.anchor), state: ''}); drawSpace(cv); }   // pausebig-v1: paused = held still under the veil
 // the half menu: a saved timer's actions, or "stop the one running?"
 function stwQuickHtml(){
   const c = qmCtx, item = (act, icon, label, cls = '') => `<button class="qmitem ${cls}" data-qmact="${act}" role="menuitem">${svg(icon, 19, 2)}<span>${label}</span></button>`;
@@ -15801,6 +15859,7 @@ const SGL_DEF = {
   hold: {name: 'Long Hold', how: 'Squeeze, keep it steady, let go, then rest as long as you held.', n: [5, 5, 6, 6, 7, 7, 8, 9, 10, 10], s: [4, 5, 5, 6, 7, 8, 9, 10, 11, 12], sl: 'Hold'},
   rise: {name: 'Slow Rise', how: 'Build the squeeze slowly up to full, then let go at once.', n: [5, 5, 6, 6, 7, 7, 8, 9, 10, 10]},
   release: {name: 'Slow Release', how: 'Squeeze at once, then let go slowly.', n: [5, 5, 6, 6, 7, 7, 8, 9, 10, 10]},
+  controlled: {name: 'Controlled', how: 'Build the squeeze slowly up to full, then let it go just as slowly.', n: [4, 4, 5, 5, 6, 6, 7, 8, 8, 9]},   /* kegel2-v1 */
   pulses: {name: 'Pulses', how: 'On, off, on, off: one with each tick.', s: [10, 12, 14, 16, 18, 20, 22, 25, 28, 30], sl: 'Seconds'},
   elevator: {name: 'Elevator', how: 'Up a floor at a time, hold at the top, then down a floor at a time.', n: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5]},
   waves: {name: 'Waves', how: 'Keep a medium squeeze and flick it to full with each tick.', n: [3, 3, 3, 4, 4, 4, 4, 5, 5, 5], s: [6, 6, 7, 8, 8, 9, 10, 10, 11, 12], sl: 'Wave'},
@@ -15811,6 +15870,9 @@ const SGL_PRESETS = [
   {id: 'p:quickset', name: 'Quick Set', rest: 10, rows: [{ex: 'quick', n: 10}, {ex: 'hold', n: 5, s: 5}]},
   {id: 'p:endurance', name: 'Endurance', rest: 10, rows: [{ex: 'elevator'}, {ex: 'hold', n: 10, s: 10}, {ex: 'rise', n: 6}, {ex: 'letgo'}]},
   {id: 'p:control', name: 'Control', rest: 10, rows: [{ex: 'rise'}, {ex: 'release'}, {ex: 'waves'}, {ex: 'letgo'}]}];
+// kegel2-v1 (Sean): the rest between reps, per exercise; 's' = as long as the hold. A routine row can set its own (row.r).
+const SGL_RDEF = {hold: 's', rise: 2, release: 2, controlled: 2, elevator: 4, waves: 's'}, SGL_RR_OPTS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30];
+const sglRest = (row, s) => row.r != null ? row.r : SGL_RDEF[row.ex] === 's' ? s : (SGL_RDEF[row.ex] || 0);
 const SGL_REST_OPTS = [0, 5, 10, 15, 20, 30], SGL_N_OPTS = [3, 4, 5, 6, 8, 10, 12, 15, 20], SGL_S_OPTS = [3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 45, 60, 90, 120];
 const sglLog = () => (S.seagull && S.seagull.sessions) || [];
 const sglMine = () => (S.seagull && S.seagull.routines) || [];
@@ -15824,18 +15886,19 @@ const sglVol = () => S.seagull ? S.seagull.vol : 0.7, sglSoundOn = () => !S.seag
 // one exercise at a level: its phases. a, b = the squeeze level at the start and end (0-1); e = how it moves (step: quickly, ramp: over the
 // whole phase, wave: a held base with a flick to full every 1.5 s); cue = the sound as it starts (up, down, tick)
 function sglSegs(row, L){
-  const out = [], ex = row.ex, n = sglVal(row, 'n', L), s = sglVal(row, 's', L), T = L >= 6 ? 4 : 3;
+  const out = [], ex = row.ex, n = sglVal(row, 'n', L), s = sglVal(row, 's', L), T = L >= 6 ? 4 : 3, R = sglRest(row, s);
   const P = (w, sec, a, b, e, cue, rep, N, sub) => out.push({w, s: sec, a, b, e, cue, rep, N, sub: sub || ''});
   if (ex === 'quick') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 1, 'step', 'tick', r, n); P('Release', 1, 1, 0, 'step', '', r, n); }
-  if (ex === 'hold') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 1, 'step', 'up', r, n); P('Hold', s, 1, 1, 'step', '', r, n); P('Release', 1, 1, 0, 'step', 'down', r, n); if (r < n - 1) P('Rest', s, 0, 0, 'step', '', r, n); }
-  if (ex === 'rise') for (let r = 0; r < n; r++){ P('Squeeze', T, 0, 1, 'ramp', 'up', r, n, 'Slowly'); P('Release', 1, 1, 0, 'step', 'down', r, n); if (r < n - 1) P('Rest', 2, 0, 0, 'step', '', r, n); }
-  if (ex === 'release') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 1, 'step', 'up', r, n); P('Release', T, 1, 0, 'ramp', 'down', r, n, 'Slowly'); if (r < n - 1) P('Rest', 2, 0, 0, 'step', '', r, n); }
+  if (ex === 'hold') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 1, 'step', 'up', r, n); P('Hold', s, 1, 1, 'step', '', r, n); P('Release', 1, 1, 0, 'step', 'down', r, n); if (r < n - 1 && R) P('Rest', R, 0, 0, 'step', '', r, n); }
+  if (ex === 'rise') for (let r = 0; r < n; r++){ P('Squeeze', T, 0, 1, 'ramp', 'up', r, n, 'Slowly'); P('Release', 1, 1, 0, 'step', 'down', r, n); if (r < n - 1 && R) P('Rest', R, 0, 0, 'step', '', r, n); }
+  if (ex === 'release') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 1, 'step', 'up', r, n); P('Release', T, 1, 0, 'ramp', 'down', r, n, 'Slowly'); if (r < n - 1 && R) P('Rest', R, 0, 0, 'step', '', r, n); }
+  if (ex === 'controlled') for (let r = 0; r < n; r++){ P('Squeeze', T, 0, 1, 'ramp', 'up', r, n, 'Slowly'); P('Release', T, 1, 0, 'ramp', 'down', r, n, 'Slowly'); if (r < n - 1 && R) P('Rest', R, 0, 0, 'step', '', r, n); }   /* kegel2-v1 */
   if (ex === 'pulses') for (let r = 0; r < s; r++){ P('Squeeze', 0.5, 0, 1, 'step', 'tick', r, s); P('Release', 0.5, 1, 0, 'step', '', r, s); }
   if (ex === 'elevator') for (let r = 0; r < n; r++){
     P('Squeeze', 2, 0, 1 / 3, 'step', 'up', r, n, 'Floor 1'); P('Squeeze', 2, 1 / 3, 2 / 3, 'step', 'tick', r, n, 'Floor 2'); P('Squeeze', 2, 2 / 3, 1, 'step', 'tick', r, n, 'Floor 3');
     P('Hold', 2, 1, 1, 'step', '', r, n, 'Top floor'); P('Release', 2, 1, 2 / 3, 'step', 'down', r, n, 'Floor 2'); P('Release', 2, 2 / 3, 1 / 3, 'step', 'down', r, n, 'Floor 1'); P('Release', 2, 1 / 3, 0, 'step', 'down', r, n, 'Ground');
-    if (r < n - 1) P('Rest', 4, 0, 0, 'step', '', r, n); }
-  if (ex === 'waves') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 0.6, 'step', 'up', r, n); P('Hold', s, 0.6, 0.6, 'wave', '', r, n, 'Flick with each tick'); P('Release', 1, 0.6, 0, 'step', 'down', r, n); if (r < n - 1) P('Rest', s, 0, 0, 'step', '', r, n); }
+    if (r < n - 1 && R) P('Rest', R, 0, 0, 'step', '', r, n); }
+  if (ex === 'waves') for (let r = 0; r < n; r++){ P('Squeeze', 1, 0, 0.6, 'step', 'up', r, n); P('Hold', s, 0.6, 0.6, 'wave', '', r, n, 'Flick with each tick'); P('Release', 1, 0.6, 0, 'step', 'down', r, n); if (r < n - 1 && R) P('Rest', R, 0, 0, 'step', '', r, n); }
   if (ex === 'letgo') P('Rest', s, 0, 0, 'step', '', 0, 0);   /* seagull2-v1 */ // a plain rest: the disc at rest, the time arc, no tones
   return out;
 }
@@ -16107,7 +16170,7 @@ function sglQuickHtml(){
     return `<div class="qmhead">Stop ${esc(cur)}?</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">One timer runs at a time.</span></div></div>` + item('swap', 'seagull', 'Stop it and start this one') + item('keep', 'x', 'Keep it running'); }
   if (c.kind === 'sglrow'){ const rows = sglDraft && sglDraft.rows, i = rows ? rows.findIndex(x => x.id === c.rid) : -1; if (i < 0){ qmCtx = null; return ''; } const row = rows[i], D0 = SGL_DEF[row.ex], L = sglLv().level;
     const v = (k, unit) => row[k] != null ? `${row[k]}${unit}` : row.ex === 'letgo' ? `${sglVal(row, k, L)}${unit}` : `Level (${sglVal(row, k, L)}${unit})`;
-    return `<div class="qmhead">${esc(D0.name)}</div>` + item('ex', 'list', `Exercise · ${esc(D0.name)}`) + (D0.n ? item('n', 'reroll', `Reps · ${v('n', '')}`) : '') + (D0.s ? item('s', 'clock', `${D0.sl} · ${v('s', ' s')}`) : '')
+    return `<div class="qmhead">${esc(D0.name)}</div>` + item('ex', 'list', `Exercise · ${esc(D0.name)}`) + (D0.n ? item('n', 'reroll', `Reps · ${v('n', '')}`) : '') + (D0.s ? item('s', 'clock', `${D0.sl} · ${v('s', ' s')}`) : '') + (SGL_RDEF[row.ex] != null ? item('r', 'bed', `Rest between reps · ${row.r != null ? row.r + ' s' : (SGL_RDEF[row.ex] === 's' ? 'as long as the hold' : 'built in') + ' (' + sglRest(row, sglVal(row, 's', L)) + ' s)'}`) : '')
       + item('dup', 'copy', 'Duplicate') + (rows.length > 1 ? item('del', 'trash', c.del ? 'Tap again to delete' : 'Delete', 'danger') : ''); }
   const t = sglFind(c.id); if (!t){ qmCtx = null; return ''; } const mine = !t.id.startsWith('p:'), L = sglLv().level;
   return qmTop(t.name, '', `${sglMin(sglLen(t, L))} at Level ${L} · ${t.rows.length} exercise${t.rows.length === 1 ? '' : 's'}`) + item('start', 'seagull', 'Start') + (mine ? item('edit', 'pencil', 'Edit routine') : '') + item('dup', 'copy', mine ? 'Duplicate' : 'Make a copy to edit') + (mine ? item('del', 'trash', c.del ? 'Tap again to delete' : 'Delete', 'danger') : '');
@@ -16116,7 +16179,7 @@ function sglQuickAct(act){
   const c = qmCtx;
   if (c.kind === 'sglask'){ if (act === 'swap'){ closeQuick(); stwRun = null; stwUp = null; stwAwake(false); sglGo(c.id); return; } closeQuick(); return; }
   if (c.kind === 'sglrow'){ const rows = sglDraft && sglDraft.rows, i = rows ? rows.findIndex(x => x.id === c.rid) : -1; if (i < 0) return closeQuick();
-    if (act === 'ex' || act === 'n' || act === 's'){ const b = document.querySelector(`#qmcard [data-qmact="${act}"]`); if (b) openPick(`sgl.${act}~${c.rid}`, b); return; }
+    if (act === 'ex' || act === 'n' || act === 's' || act === 'r'){ const b = document.querySelector(`#qmcard [data-qmact="${act}"]`); if (b) openPick(`sgl.${act}~${c.rid}`, b); return; }
     if (act === 'dup'){ closeQuick(); if (rows.length < SGL_ROWS){ const id = sglRid(); rows.push({...rows[i], id}); sglRenderEditor(); stepFlash(id, true); } return; }   // stepgrab-v1
     if (act === 'del'){ if (rows.length < 2) return closeQuick(); if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); sglDraft.rows = rows.filter(x => x.id !== c.rid); sglRenderEditor(); return; }
     return; }
@@ -16161,16 +16224,17 @@ function sglOpenEditor(id){
 }
 function sglRead(){ if (!sglDraft || document.getElementById('sheet').hidden) return; const n = document.getElementById('sglName'); if (n) sglDraft.name = n.value; }
 function sglRenderEditor(){
-  const t = sglDraft, L = sglLv().level, pill = (row, k, unit) => { const lv = row[k] == null && row.ex !== 'letgo'; return `<button type="button" class="stwpill${lv ? ' sgllvp' : ''}" data-pk="sgl.${k}~${esc(row.id)}" aria-label="${k === 'n' ? 'Reps' : 'Seconds'}: ${lv ? 'follows the level' : sglVal(row, k, L)}">${lv ? 'Lv · ' : ''}${sglVal(row, k, L)}${unit}</button>`; };   /* seagull7-v1 */ // a Rest row's seconds don't follow the level
+  const t = sglDraft, L = sglLv().level, pill = (row, k, unit) => { const lv = row[k] == null && row.ex !== 'letgo'; return `<button type="button" class="stwpill${lv ? ' sgllvp' : ''}" data-pk="sgl.${k}~${esc(row.id)}" aria-label="${k === 'n' ? 'Reps' : 'Seconds'}: ${lv ? 'follows the level' : sglVal(row, k, L)}">${sglVal(row, k, L)}${unit}</button>`; };   // kegel2-v1: grey = follows the level (no "Lv ·", so the name fits)   /* seagull7-v1 */ // a Rest row's seconds don't follow the level
   document.getElementById('sheetBody').innerHTML = `
     <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? 'New routine' : 'Edit routine'}</b><button class="edok" data-sgl="save" aria-label="Save">${svg('check',20,2.8)}</button></div>
     <div class="ednamewrap"><input class="edname" type="text" id="sglName" maxlength="40" value="${esc(t.name)}" placeholder="Name this routine" aria-label="Name"></div>
     <div class="edcard"><div class="edhd stwhd"><span>Exercises</span><span class="stwtot" id="sglTot">${sglMin(sglLen(t, L))} at Level ${L}</span></div>
       <div class="edsteps" data-sdlist="sgl">${t.rows.map((row, i) => { const D0 = SGL_DEF[row.ex];
-        return `<div class="edstep stwstep sglstep" data-sid="${esc(row.id)}"><button type="button" class="stwsbtn" data-sgl="rmenu|${esc(row.id)}" aria-label="${i + 1}: ${esc(D0.name)}. Tap for options, press and hold to move">${esc(D0.name)}</button><span class="sglpills">${D0.n ? pill(row, 'n', '×') : ''}${D0.s ? pill(row, 's', ' s') : ''}</span></div>`; }).join('')}</div>
+        const rp = SGL_RDEF[row.ex] != null ? `<button type="button" class="stwpill${row.r == null ? ' sgllvp' : ''}" data-pk="sgl.r~${esc(row.id)}" aria-label="Rest between reps: ${sglRest(row, sglVal(row, 's', L))} seconds">Rest ${sglRest(row, sglVal(row, 's', L))} s</button>` : '';   // kegel2-v1
+        return `<div class="edstep stwstep sglstep" data-sid="${esc(row.id)}"><button type="button" class="stwsbtn" data-sgl="rmenu|${esc(row.id)}" aria-label="${i + 1}: ${esc(D0.name)}. Tap for options; drag the grip to move">${esc(D0.name)}</button><span class="sglpills">${D0.n ? pill(row, 'n', '×') : ''}${D0.s ? pill(row, 's', ' s') : ''}${rp}</span><span class="sglgrip" aria-hidden="true">${svg('grip3', 18, 2.2)}</span></div>`; }).join('')}</div>
       ${t.rows.length < SGL_ROWS ? edAdd('data-sgl="add"') : ''}</div>
     <div class="edcard">${edRow('sgl.rest', 'Rest between exercises', t.rest ? `${t.rest} s` : 'Off', 'bed')}</div>
-    <p class="how small">“Lv” follows your Seagull level; pick a number to fix it.</p>
+    <p class="how small">Grey numbers follow your Seagull level, or the exercise's built-in rest; pick one to fix it. Drag ≡ to reorder.</p>
     <p class="how small" id="sglErr" role="alert"></p>
     <div class="edfoot">${t.isNew ? '<span></span>' : `<button type="button" class="edtrashbtn ${sglDelArm ? 'armed' : ''}" data-sgl="rdel" aria-label="Delete routine">${svg('trash',18,2.2)}${sglDelArm ? '<span>Tap again to delete</span>' : ''}</button>`}<button type="button" class="btn primary" data-sgl="save">Save</button></div>`;
 }
@@ -16188,6 +16252,9 @@ function sglPickOpts(k){
   if (k === 'add') return {title: 'Add exercise', opts: SGL_EX.map(ex => pkOpt(ex, SGL_DEF[ex].name, false, null, {sub: sglRowTxt({ex}, L)}))};
   const [kk, rid] = k.split('~'), row = sglDraft.rows.find(x => x.id === rid); if (!row) return null;
   if (kk === 'ex') return {title: 'Exercise', opts: SGL_EX.map(ex => pkOpt(ex, SGL_DEF[ex].name, row.ex === ex))};
+  if (kk === 'r'){ if (SGL_RDEF[row.ex] == null) return null; const cur = row.r, s = sglVal(row, 's', L), dflt = SGL_RDEF[row.ex] === 's' ? s : SGL_RDEF[row.ex];   /* kegel2-v1 */
+    return {title: 'Rest between reps', num: {val: cur != null && !SGL_RR_OPTS.includes(cur) ? cur : '', ph: 'Seconds, like 7'},
+      opts: [pkOpt('lv', SGL_RDEF[row.ex] === 's' ? 'As long as the hold' : 'Built in', cur == null, null, {sub: `${dflt} s${SGL_RDEF[row.ex] === 's' ? ' now' : ''}`}), ...SGL_RR_OPTS.map(v => pkOpt(v, v ? `${v} s` : 'No rest', cur === v))]}; }
   if (kk === 'n' || kk === 's'){ const D0 = SGL_DEF[row.ex]; if (!D0[kk]) return null; const cur = row[kk], list = kk === 'n' ? SGL_N_OPTS : SGL_S_OPTS, u = kk === 'n' ? '' : ' s';
     return {title: kk === 'n' ? 'Reps' : D0.sl === 'Hold' ? 'Hold (seconds)' : D0.sl === 'Wave' ? 'Wave (seconds)' : 'Seconds', num: {val: cur != null && !list.includes(cur) ? cur : '', ph: kk === 'n' ? 'Reps, like 7' : 'Seconds, like 7'},
       opts: [pkOpt('lv', `Follow the level`, cur == null, null, {sub: `${sglVal({ex: row.ex}, kk, L)}${u} at Level ${L}`}), ...list.map(v => pkOpt(v, `${v}${u}`, cur === v))]}; }
@@ -16198,7 +16265,8 @@ function sglApplyPick(k, v){
   if (k === 'rest') sglDraft.rest = clamp(n || 0, 0, 300);
   else if (k === 'add'){ if (SGL_EX.includes(v) && sglDraft.rows.length < SGL_ROWS) sglDraft.rows.push({id: sglRid(), ex: v}); }
   else { const [kk, rid] = k.split('~'), row = sglDraft.rows.find(x => x.id === rid);
-    if (row && kk === 'ex' && SGL_EX.includes(v)){ row.ex = v; if (!SGL_DEF[v].n) delete row.n; if (!SGL_DEF[v].s) delete row.s; }
+    if (row && kk === 'ex' && SGL_EX.includes(v)){ row.ex = v; if (!SGL_DEF[v].n) delete row.n; if (!SGL_DEF[v].s) delete row.s; if (SGL_RDEF[v] == null) delete row.r; }
+    else if (row && kk === 'r'){ if (v === 'lv') delete row.r; else if (v !== '' && !isNaN(n)) row.r = clamp(n, 0, 300); }   /* kegel2-v1 */
     else if (row && (kk === 'n' || kk === 's')){ if (v === 'lv') delete row[kk]; else if (n > 0) row[kk] = clamp(n, 1, kk === 'n' ? SGL_MAX : 600); } }
   sglRenderEditor(); if (qmCtx && qmCtx.kind === 'sglrow') renderQuick();
 }
@@ -16211,6 +16279,8 @@ var sglHold = null, sglDragged = false;
 document.addEventListener('pointerdown', e => { const row = e.target.closest && e.target.closest('.sglstep[data-sid]');
   if (!row || !sglDraft || e.target.closest('.stwpill') || sdrag || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
   sglDragged = false; if (sglHold) clearTimeout(sglHold.t); const list = row.closest('[data-sdlist]'), pid = e.pointerId;
+  // kegel2-v1: the grip lifts the row straight away (no hold), so it moves even where a press-and-hold turns into a scroll (iPhone sheets)
+  if (e.target.closest('.sglgrip')){ e.preventDefault(); sglDragged = true; sglHold = {pid, x: e.clientX, y: e.clientY, row, on: true, t: 0}; document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, e.clientY); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} return; }
   row.classList.add('sholding');   // stepgrab-v1
   sglHold = {pid, x: e.clientX, y: e.clientY, row, on: false, t: setTimeout(() => { if (!sglHold || sglHold.row !== row || !row.isConnected) return; sglHold.on = true; sglDragged = true;
     row.classList.remove('sholding'); document.body.classList.add('dragmode'); sdrag = sdragFloat(row, list, pid, sglHold.y); try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){} }, 130)};   // stepgrab-v3: a shorter hold (was 0.38 s, then 0.2 s)
