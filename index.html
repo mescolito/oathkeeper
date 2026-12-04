@@ -166,7 +166,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .skill.ready{box-shadow:inset 0 0 0 2px var(--ink)}
 .sname{font-size:17px;font-weight:700}
 .kind{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}
-.kind.relief{background:var(--sage)} .kind.dmg{background:var(--pink)} .kind.buff{background:var(--blue)}
+.kind.relief{background:var(--sage)} .kind.dmg{background:var(--pink)} .kind.buff{background:var(--blue)} .kind.heal{background:var(--sage)} .kind.rally{background:var(--blue)}
 .lvpips{display:inline-flex;gap:5px}
 .lvpips i{width:10px;height:10px;border-radius:50%;background:var(--track)}
 .lvpips i.on{background:var(--ink)}
@@ -1292,7 +1292,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'b39a3d4a41';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '563b048b6c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1368,7 +1368,7 @@ const ROULETTES = [
 ];
 /* Gear: weapons add damage and crits; armor adds defense (less damage from boss attacks) and dodge. */
 /* Play styles: Warrior (Might, attack), Guardian (Defense, HP), Rogue (Mobility, dodge, crits), Caster (Focus, MP, skill damage). */
-const STYLES = {war:{name:'Warrior', c:'#f2d982'}, guard:{name:'Guardian', c:'#a9b97c'}, rogue:{name:'Rogue', c:'#eeb7d8'}, cast:{name:'Caster', c:'#c9b8f0'}, novice:{name:'Novice', c:'#d9d3c3'}, mon:{name:'Master of None', c:'#d9d3c3'}};
+const STYLES = {war:{name:'Warrior', c:'#f2d982'}, guard:{name:'Guardian', c:'#a9b97c'}, rogue:{name:'Assassin', c:'#eeb7d8'}, cast:{name:'Caster', c:'#c9b8f0'}, novice:{name:'Novice', c:'#d9d3c3'}, mon:{name:'Hybrid', c:'#d9d3c3'}};
 /* Gear comes in tiers so any build can start early: a plain Novice set anyone can wear at level 1, then a set per build
    at level 5 (Early), 15 (Mid), 30 (Late), 45 (Elite, for the Burnout) and 80 (End, to prepare for Leviathan), each with a specialty
    piece for a different take on the build. End gear leans on what the final boss needs: big hits and stopping its healing. */
@@ -1674,18 +1674,30 @@ const skillEqd = id => (S.skillEq || []).includes(id);
 // Sanctuary also heals 10% of max HP per level above 1. Casts keep what they did then (waives, lightens and the cast's own heal are saved).
 const reliefN = l => [1, 1, 2, 2, 3][Math.max(1, Math.min(5, l || 1)) - 1];
 // relieflim-v1: limits so they can't replace doing the work: Second Wind once a day, Lighten the Load and Sanctuary once a week
-const RELIEF_LIM = {wind: 'day', lighten: 'week', sanct: 'week'};
-const reliefUsed = (id, k) => { const per = RELIEF_LIM[id]; if (!per) return false; const wk = weekKey(k); return (S.skillLog || []).some(u => u.id === id && u.date && (per === 'day' ? u.date === k : weekKey(u.date) === wk)); };
+// skills2-v1 (Dec 4): Mend, Rally and Restoration once a day; Catch Your Breath once a week, twice from level 3
+const RELIEF_LIM = {wind: 'day', lighten: 'week', sanct: 'week', mend: 'day', rally: 'day', resto: 'day', catch: 'week'};
+const reliefMax = id => id === 'catch' && (S.skills.catch || 0) >= 3 ? 2 : 1;
+const reliefUsed = (id, k) => { const per = RELIEF_LIM[id]; if (!per) return false; const wk = weekKey(k); return (S.skillLog || []).filter(u => u.id === id && u.date && (per === 'day' ? u.date === k : weekKey(u.date) === wk)).length >= reliefMax(id); };
+// skills2-v1: numbers for the new skills and Expose's poison
+const MEND_PCT = l => 0.10 + 0.03 * (Math.max(1, l) - 1), RESTO_PCT = l => 0.25 + 0.05 * (Math.max(1, l) - 1), VIGOR_PCT = l => 0.10;   // Vigor's heal: a flat 10% (Sean)
+const RALLY_N = l => [3, 3, 4, 4, 5][Math.max(1, Math.min(5, l || 1)) - 1], RALLY_B = l => 8 + 2 * (Math.max(1, l) - 1);
+const PSN_CHANCE = l => 0.20 + 0.05 * (Math.max(1, l) - 1), PSN_NIGHTS = 2, PSN_PCT = 0.015;
 const SKILLS = [
   {id:'strike',  branch:'core', name:'Power Strike',     kind:'dmg',    unlock:1,  cost:l => 25 - 2*(l-1),   power:l => 30 + 12*(l-1),
     text:l => `Hit the boss for ${30 + 12*(l-1)} damage.`},
-  {id:'wind',    branch:'core', name:'Second Wind',      kind:'relief', unlock:1,  cost:l => 45 - 4*(l-1),
+  {id:'wind',    branch:'rogue', name:'Second Wind',     kind:'relief', unlock:2,  cost:l => 45 - 4*(l-1),
     text:l => `Rest ${reliefN(l) === 1 ? 'one' : reliefN(l)} of today's dailies. Your streak holds, the boss doesn't heal from ${reliefN(l) === 1 ? 'it' : 'them'}, and it can't hit you for ${reliefN(l) === 1 ? 'it' : 'them'}. Once a day.`},
   {id:'expose',  branch:'rogue', needStat:{MOB:4}, name:'Expose Weakness',  kind:'dmg',    unlock:3,  cost:l => 40 - 3*(l-1),  power:(l, lv) => Math.round((10 + 8*lv) * (1 + 0.25*(l-1))),
-    text:(l, lv) => `Damage grows with your weakness stat. Right now: ${Math.round((10 + 8*lv) * (1 + 0.25*(l-1)))} damage.`},
+    text:(l, lv) => `Damage grows with your weakness stat. Right now: ${Math.round((10 + 8*lv) * (1 + 0.25*(l-1)))} damage. ${pctTxt(PSN_CHANCE(l))} chance to poison the boss: it loses ${PSN_PCT * 100}% of its HP each night for ${PSN_NIGHTS} nights.`},
   {id:'lighten', branch:'core', name:'Lighten the Load', kind:'relief', unlock:4,  cost:l => 60 - 5*(l-1),
     text:l => `Drop one weekly goal's target by ${reliefN(l)} for this week (minimum 1). Once a week.`},
-  {id:'sanct',   branch:'core', name:'Sanctuary',        kind:'relief', unlock:8,  cost:l => 100 - 8*(l-1),
+  {id:'catch',   branch:'core', name:'Catch Your Breath', kind:'relief', unlock:3, cost:l => 40 - 3*(l-1),
+    text:l => `Rest one of today's dailies. Your streak holds, the boss doesn't heal from it, and it can't hit you for it. ${l >= 3 ? 'Twice' : 'Once'} a week.`},
+  {id:'mend',    branch:'core', name:'Mend',             kind:'heal',   unlock:2,  cost:l => 30 - 2*(l-1),
+    text:l => `Heal ${pctTxt(MEND_PCT(l))} of your max HP. Once a day.`},
+  {id:'rally',   branch:'core', name:'Rally',            kind:'rally',  unlock:5,  cost:l => 30 - 2*(l-1),
+    text:l => `The next ${RALLY_N(l)} tasks you finish today each hit for +${RALLY_B(l)} damage. Once a day.`},
+  {id:'sanct',   branch:'war', name:'Sanctuary',         kind:'relief', unlock:8,  cost:l => 100 - 8*(l-1),
     text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you.${l > 1 ? ` Heals ${10 * (l - 1)}% of your max HP.` : ''} Once a week.`},
   // boosts: temporary stat points, like a short rune you cast with MP
   {id:'bulwark', branch:'guard', name:'Bulwark',          kind:'buff',   unlock:2,  cost:l => 30 - 2*(l-1),  stat:'ARM', amt:l => 1 + l, days:2,
@@ -1695,9 +1707,11 @@ const SKILLS = [
   {id:'quick',   branch:'rogue', name:'Quickstep',        kind:'buff',   unlock:6,  cost:l => 30 - 2*(l-1),  stat:'MOB', amt:l => 1 + l, days:2,
     text:l => `+${1 + l} ${STATS.MOB.name} for 2 days: dodge more boss hits.`},
   {id:'vigor',   branch:'guard', needStat:{STA:5}, name:'Vigor',            kind:'buff',   unlock:7,  cost:l => 40 - 3*(l-1),  stat:'STA', amt:l => 1 + l, days:2,
-    text:l => `+${1 + l} ${STATS.STA.name} for 2 days: more max HP.`},
+    text:l => `+${1 + l} ${STATS.STA.name} for 2 days: more max HP. Heals ${pctTxt(VIGOR_PCT(l))} of your max HP when cast.`},
   {id:'wave',    branch:'cast', name:'Tidal Wave',       kind:'dmg',    unlock:10, cost:l => 80 - 6*(l-1),  power:l => 140 + 45*(l-1),
     text:l => `Crash a wave on the boss for ${140 + 45*(l-1)} damage.`},
+  {id:'resto',   branch:'cast', name:'Restoration',      kind:'heal',   unlock:8,  cost:l => 60 - 4*(l-1),
+    text:l => `Heal ${pctTxt(RESTO_PCT(l))} of your max HP and cure poison and paralysis. Once a day.`},
   // build skills whose damage grows with a stat (e = your stats including gear)
   {id:'cleave',  branch:'war', name:'Cleave', kind:'dmg', unlock:6, cost:l => 35 - 2*(l-1), power:(l, lv, e) => 35 + 4*e.MGT + 10*(l-1),
     text:(l, lv, e) => `A heavy swing that grows with ${STATS.MGT.name}: ${35 + 4*e.MGT + 10*(l-1)} damage right now.`},
@@ -1706,7 +1720,7 @@ const SKILLS = [
   {id:'bolt',    branch:'cast', needStat:{HRT:5}, name:'Arcane Bolt', kind:'dmg', unlock:5, cost:l => 30 - 2*(l-1), power:(l, lv, e) => 10 + 6*e.HRT + 8*(l-1),
     text:(l, lv, e) => `A focused bolt that grows with ${STATS.HRT.name}: ${10 + 6*e.HRT + 8*(l-1)} damage right now.`}
 ];
-const BRANCHES = [['core','Core','Anyone can learn these'],['war','Warrior','Might and heavy weapons'],['guard','Guardian','Shields, Defense and HP'],['rogue','Rogue','Mobility, dodges and crits'],['cast','Caster','Focus, wands and skill damage']];
+const BRANCHES = [['core','Core','Anyone can use these; Master of None uses only these'],['war','Warrior','Might and heavy weapons'],['guard','Guardian','Shields, Defense and HP'],['rogue','Assassin','Mobility, dodges, crits and poison'],['cast','Caster','Focus, wands, skill damage and healing']];
 const SKILL_BY = Object.assign(Object.create(null), Object.fromEntries(SKILLS.map(s => [s.id, s])));
 /* Help that doesn't come from finishing a task costs gold: rerolls double in price each time on the same day. */
 const rerollPrice = n => 10 * Math.pow(2, n);
@@ -2192,6 +2206,7 @@ function sglDerive(sessions, today, inn){
   return {level, run, total, days: T.size, today: T.has(today), toNext: level >= 10 ? 0 : 3 - run % 3, best};
 }
 const LOOK_REFUND_TS = 1795968000000, LOOK_REFUND_DATE = '2026-11-29';   /* lookrefund-v1 */
+const RESPEC_TS = 1796360400000, RESPEC_DATE = '2026-12-03', RESPEC_IDS = ['wind', 'sanct'];   /* skills2-v1 */
 function sanitize(s, created){
   const out = {};
   out.created = isDate(s.created) ? s.created : created;
@@ -2244,10 +2259,18 @@ function sanitize(s, created){
   out.skills = {}; if (obj(s.skills)) for (const k of Object.keys(s.skills)) if (SKILL_BY[k]){ const l = int(s.skills[k], 0, SKILL_MAX, 0); if (l) out.skills[k] = l; }
   if (Array.isArray(s.skillEq)) out.skillEq = Array.from(new Set(s.skillEq.filter(id => typeof id === 'string' && SKILL_BY[id] && out.skills[id]))).slice(0, SKILL_SLOTS);
   out.skillUnlock = {}; if (obj(s.skillUnlock)) for (const k of Object.keys(s.skillUnlock)) if (SKILL_BY[k]) out.skillUnlock[k] = num(s.skillUnlock[k], 0);
-  out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40); if (Array.isArray(u.tasks)) o.tasks = u.tasks.filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 40)); if (u.heal != null) o.heal = Math.max(0, Math.min(1, num(u.heal, 0)));   /* relieflv-v1 */
+  out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40); if (Array.isArray(u.tasks)) o.tasks = u.tasks.filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 40)); if (u.heal != null) o.heal = Math.max(0, Math.min(1, num(u.heal, 0)));   /* relieflv-v1 */ if (u.psn) o.psn = 1; if (u.cure) o.cure = 1; if (obj(u.rally)) o.rally = {n: int(u.rally.n, 0, 10, 0), b: int(u.rally.b, 0, 100, 0)};   /* skills2-v1 */
     if (SKILL_BY[u.id].kind === 'buff' && obj(u.buff) && obj(u.buff.st)){ const st = {}; for (const k of SK) if (u.buff.st[k] != null) st[k] = int(u.buff.st[k], 0, 20, 0); o.buff = {st, days: int(u.buff.days, 1, 7, 2)}; }
     return o; });
   out.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => obj(b) && (b.kind === 'reroll' || b.kind === 'skilleq' || b.kind === 'weather' || b.kind === 'weatherbuy' || b.kind === 'weatheruse' || b.kind === 'sirenoff' || b.kind === 'song' || b.kind === 'push' || (b.kind === 'look' && ITEM[b.id]) || (b.kind === 'gear' && GEAR_BY[b.id]))).map(b => { const o = {kind: b.kind, id: str(b.id, 40), ts: num(b.ts, 0), g: int(b.g, 0, 100000, 0)}; if (isDate(b.date)) o.date = b.date; return o; });
+  /* skills2-v1 */ // Second Wind (now Assassin) and Sanctuary (now Warrior) changed class on Dec 4: every point in them comes back once, and a slot
+  // they were in is emptied with its 50 G fee paid back. A level counts as learned again only if it was learned after the change (skillUnlock is
+  // stamped then), so a copy from an older build can't bring the old levels back. The fee refund is a 0 G skill-slot record with a fixed stamp
+  // (older builds keep those), so both devices write the same one and sync counts it once.
+  for (const id of RESPEC_IDS){ if (!out.skills[id] || num(out.skillUnlock[id], 0) > RESPEC_TS) continue;
+    delete out.skills[id];
+    if (Array.isArray(out.skillEq) && out.skillEq.includes(id)){ out.skillEq = out.skillEq.filter(x => x !== id);
+      if (!out.buys.some(b => b.kind === 'skilleq' && b.id === 'refund:' + id)) out.buys.push({kind: 'skilleq', id: 'refund:' + id, ts: RESPEC_TS, g: 0, date: RESPEC_DATE}); } }
   // pushed dailies (only there once one was pushed): known task, real dates, a later day within reach, one per task and day
   if ('pushes' in s){ const ids = new Set((out.tasks || [...DEFAULT_TASKS, ...ROULETTES]).map(t => t.id));
     out.pushes = (Array.isArray(s.pushes) ? s.pushes : []).filter(p => obj(p) && typeof p.id === 'string' && ids.has(p.id) && isDate(p.from) && isDate(p.to) && p.to > p.from && dayIdx(p.to) - dayIdx(p.from) <= 800)
@@ -2515,7 +2538,8 @@ function fxOf(g, runes, buffs, ts){
   if (ts != null && ts >= balTs()){ fx.bal = true;   // bal3-v1
     fx.rogueHand = [g.weapon, g.offhand].some(id => id && GEAR_BY[id] && GEAR_BY[id].style === 'rogue');
     const b = Object.entries(lean).filter(([k]) => BRANCH_STYLES.includes(k)).sort((x, y) => y[1] - x[1]);
-    if (b.length === 2 && b[0][1] === 2 && b[1][1] === 2 && Object.keys(lean).length === 2) fx.all += 0.10; }   // Master of None
+    if (b.length === 2 && b[0][1] === 2 && b[1][1] === 2 && Object.keys(lean).length === 2) fx.all += 0.10;   // Hybrid (was called Master of None)
+    else if (ts >= RESPEC_TS && !(b.length && b[0][1] >= 2)) fx.all += 0.10; }   // skills2-v1: Master of None (no class: core skills only) gets +10% damage from Dec 4
   for (const r of (runes || [])){ const rr = RUNE_BY[r.id]; if (rr) addFx(fx, rr.fx); }
   for (const u of (buffs || [])) addFx(fx, u.buff);
   return fx;
@@ -2544,9 +2568,10 @@ function buildLean(){ const n = {}; for (const id of [...Object.values(S.gear), 
   return {style: best[0][0], n: best[0][1]}; }
 const BRANCH_STYLES = ['war', 'guard', 'rogue', 'cast'], MON_TAX = 0.25;
 const leanHas = (L, b) => !!L && (L.style === b || (L.style === 'mon' && L.pair.includes(b)));
+const aName = n => (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n;   // skills2-v1: an Assassin build
 const skillStatOk = (sk, statLv) => Object.entries(sk.needStat || {}).every(([k, v]) => (statLv[k] || 0) >= v);
 const skillGearOk = sk => !sk.branch || sk.branch === 'core' || leanHas(buildLean(), sk.branch);
-const skillNeedText = sk => [...Object.entries(sk.needStat || {}).map(([k, v]) => `${STATS[k].name} ${v} to learn`), ...(sk.branch && sk.branch !== 'core' ? [`a ${STYLES[sk.branch].name} build to use`] : [])].join(' · ');
+const skillNeedText = sk => [...Object.entries(sk.needStat || {}).map(([k, v]) => `${STATS[k].name} ${v} to learn`), ...(sk.branch && sk.branch !== 'core' ? [`${aName(STYLES[sk.branch].name)} build to use`] : [])].join(' · ');
 const buffUntil = u => addDays(u.date, (u.buff.days || 1) - 1);
 function buffsAt(ts, d){ return S.skillLog.filter(u => u.buff && u.date && u.date <= d && buffUntil(u) >= d && u.ts <= ts); }
 const fxAt = (ts, d) => { const fx = fxOf(gearAt(ts), runesAt(ts, d), buffsAt(ts, d), ts); for (const h of habitFxAt(ts)) addFx(fx, h.fx); return fx; };
@@ -2787,6 +2812,7 @@ function derive(){
   for (const r of S.runeBuys) if (r.bag) bag[r.id] = (bag[r.id] || 0) - 1;
   for (const r of Object.values(S.slumpLog || {})) if (r.item && r.kind === 'bag') bag[r.item] = (bag[r.item] || 0) - 1;   // what the Slump ate
   let streak = 0, lastCheck = null, curLv = 1, innSpent = 0, sBoost = null;   // sBoost: the latest Streak Boost {from, to, n, ts}
+  let rally = null; const psnLog = {};   /* skills2-v1 */ // rally: today's Rally {d, ts, n, b}; psnLog: what poison did to the boss each night
   let perfRun = 0, berserk = null, bzPrev = null;   /* berserk-v1 */ // perfect days in a row; the latest Berserk Boost {from, to, n, ts}; yesterday's tally
   const todoPaid = new Set();
   const partial = {}, todoDone = Object.create(null); for (const L of S.todos.lists) if (L.kind !== 'plain') for (const it of L.items) if (it.doneOn) todoDone[it.id] = it.doneOn;
@@ -2909,6 +2935,7 @@ function derive(){
           const weak = stats.some(x => foe.weak.includes(x));
           let dmg = (10 + 2*(live ? sl[prim] + (fx.st[prim]||0) : sl[prim]) + (live ? C.atk + (fx.bal ? fx.flat || 0 : 0) : (fx.flat||0))) * (weak ? 2 : 1) * (1 + fx.all + (fx.pct[prim]||0)) * boost;
           if (live && roll('crit|' + d + '|' + e.tid) < C.crit) dmg *= C.critX;
+          if (rally && rally.d === d && rally.n > 0 && e.ts >= rally.ts){ dmg += rally.b; rally.n--; }   /* skills2-v1 */
           if (statusOn('para', d)) dmg *= 0.5;
           if (hv !== 1) dmg *= hv;
           if (foe === F.boss) hitBoss(F, d, e.tid, Math.round(dmg), e.ts); else hitMini(e.tid, Math.round(dmg), d, e.ts);
@@ -2948,7 +2975,10 @@ function derive(){
         mp = Math.max(0, mp - cost);
         if (e.u.dmg && bossAlive() && !innAtD(d, e.ts)) hitBoss(F, d, 'skill:' + e.u.id, e.u.dmg, e.ts);
         else if (e.u.dmg && miniLive(e.ts) && !innAtD(d, e.ts) && hitMini('skill:' + e.u.id, e.u.dmg, d, e.ts)) lvUp(fx);
-        if (e.u.heal){ C = combatOf(statLvNow(), lvlNow(), fx); hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * e.u.heal)); }   // relieflv-v1: Sanctuary's heal
+        if (e.u.heal){ C = combatOf(statLvNow(), lvlNow(), fx); hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * e.u.heal)); }   // relieflv-v1: Sanctuary's heal (and Mend, Restoration, Vigor)
+        if (e.u.cure){ status.poison = null; status.para = null; }   /* skills2-v1 */
+        if (e.u.rally && !innAtD(d, e.ts)) rally = {d, ts: e.ts, n: e.u.rally.n, b: e.u.rally.b};
+        if (e.u.psn && bossAlive() && !innAtD(d, e.ts)) F.psn = addDays(d, PSN_NIGHTS - 1);   // poisons tonight and the next night; casting again starts it over
       } else if (e.k === 'pot'){
         dyn += e.p.g || 0; C = combatOf(statLvNow(), lvlNow(), fx);
         const id = e.p.id, lim = d >= BAL_FROM && (id === 'pot_mp' || id === 'pot_elixir'), spent = lim && mpPotDay === d;   // bal3-v1: one a day from Dec 1
@@ -2959,7 +2989,7 @@ function derive(){
         if (id === 'pot_remedy' || (id === 'pot_elixir' && !spent)) status.para = null;
         if (id === 'pot_elixir' && !spent){ hp = C.maxHP; mp = C.maxMP; }
       } else if (e.k === 'rune'){ dyn += e.r.g || 0; }
-      else if (e.k === 'buy'){ if (e.b.kind !== 'push' || pushPaid(e.b)) dyn += e.b.g || 0; if (e.b.kind === 'weather' || e.b.kind === 'weatheruse') smog = 0; }
+      else if (e.k === 'buy'){ if (e.b.kind !== 'push' || pushPaid(e.b)) dyn += e.b.g || 0; if (e.b.kind === 'skilleq' && typeof e.b.id === 'string' && e.b.id.slice(0, 7) === 'refund:') gold += SKILL_EQ_FEE;   /* skills2-v1 */ if (e.b.kind === 'weather' || e.b.kind === 'weatheruse') smog = 0; }
       else if (e.k === 'sell'){ dyn += e.x.cost; gold += e.x.g; }
       else if (e.k === 'tlog'){ if (e.x.kind === 'reset'){ dyn += e.x.cost || 0; hp = Math.max(1, hp - (e.x.hp || 0)); } else { xp += e.x.xp || 0; gold += e.x.g || 0; lvUp(fx); } }
     }
@@ -2978,6 +3008,8 @@ function derive(){
       if (actDay.has(d)){ emptyRun = 0; if (slump) slump.back++; }
       else { emptyRun++; if (slump){ slump.back = 0; slumpBite(d, combatOf(statLvNow(), lvlNow(), fxAt(endOf(d), d))); } }
     }
+    // skills2-v1: a poisoned boss loses PSN_PCT of its HP each night it's poisoned (no crits, nothing boosts it)
+    if (d < today && F.psn && d <= F.psn && bossAlive() && !inn){ const pd = Math.max(1, Math.round(F.hp * PSN_PCT)); hitBoss(F, d, 'poison', pd, endOf(d)); psnLog[d] = {boss: F.boss.name, dmg: pd}; }   // no poison while you're at the Inn (the fight is paused)
     // end of day: the boss strikes back for each missed daily (and heals a little from each)
     if (d < today && d >= S.created && bossAlive() && !inn){
       const missed = S.tasks.filter(t => dailyOn(t,d) && !covered(d,t.id));
@@ -3065,7 +3097,7 @@ function derive(){
   const fights = Object.values(cyc).sort((a,b) => a.c - b.c).map(F => {
     if (F.frozen) return {...F, ...F.frozen, boss: F.boss, c: F.c, start: F.start, end: F.end};
     const status2 = F.wonOn ? 'won' : (F.c < cycleOf(today) ? 'lost' : 'now');
-    const out = {c:F.c, boss:F.boss, start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs};
+    const out = {c:F.c, boss:F.boss, start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
     if (F.c < freezeBefore) newResults[F.c] = {boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {})};
     return out;
   });
@@ -3106,7 +3138,7 @@ function derive(){
     status: M.wonOn || (M.frozen && M.frozen.status === 'won') ? 'won' : M.ranOn || (M.frozen && M.frozen.status === 'ran') ? 'ran' : M.fledOn || (M.frozen && M.frozen.status === 'fled') ? 'fled' : 'now',
     on: M.wonOn || M.ranOn || M.fledOn || (M.frozen ? M.frozen.on : null)});
   const miniList = minis.map(miniOut), miniNow = miniList.length && miniList[miniList.length - 1].status === 'now' ? miniList[miniList.length - 1] : null;
-  return {mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: gold - spent - lost, stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
+  return {mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: gold - spent - lost, stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
 /* ---------- persistence ---------- */
@@ -12973,7 +13005,8 @@ function vitals(compact){
   const pb = (cls, key, label, aria) => `<button class="${cls} chip-siren" data-pill="${key}" aria-haspopup="menu" aria-label="${esc(aria)}. Show details"><span class="cst">${label}</span></button>`;   /* pills-v1 */
   const st = Object.keys(D.status).map(k => pb('chip-status', 'status:' + k, `${esc(STATUS[k].name)} · ${D.status[k].left}d`, STATUS[k].name)).join('');
   const runes = D.activeRunes.map((r, i) => pb('chip-rune', 'rune:' + i, `${esc(runeName(RUNE_BY[r.id]))} · ${dayIdx(runeUntil(r)) - dayIdx(D.today) + 1}d`, runeName(RUNE_BY[r.id]))).join('')
-    + D.activeBuffs.map((u, i) => pb('chip-rune chip-buff', 'buff:' + i, `${esc(SKILL_BY[u.id].name)} +${Object.values(u.buff.st)[0]} ${esc(STATS[Object.keys(u.buff.st)[0]].abbr)} · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d`, SKILL_BY[u.id].name)).join('');
+    + D.activeBuffs.map((u, i) => pb('chip-rune chip-buff', 'buff:' + i, `${esc(SKILL_BY[u.id].name)} +${Object.values(u.buff.st)[0]} ${esc(STATS[Object.keys(u.buff.st)[0]].abbr)} · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d`, SKILL_BY[u.id].name)).join('')
+    + (D.rallyNow ? pb('chip-rune chip-buff', 'rally', `Rally +${D.rallyNow.b} · ${D.rallyNow.n} left`, 'Rally') : '');   /* skills2-v1 */
   const sp = compact ? '' : sirenPill();
   if (S.settings.collapse.vitals) return `<div class="mini vmini"><button class="minimain" data-collapse="vitals" aria-expanded="false" aria-label="Show HP, XP and MP">
     <span class="vm"><i>HP</i>${bar(100*D.hp/C.maxHP, 'var(--hpc)', 'vbar')}</span><span class="vm"><i>XP</i>${bar(100*lv.into/lv.need, 'var(--yellow)', 'vbar')}</span><span class="vm"><i>MP</i>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}</span></button><button class="minitog" data-collapse="vitals" aria-expanded="false" aria-label="Show HP, XP and MP">${svg('back',16,2.6)}</button></div>`;
@@ -13010,6 +13043,8 @@ function pillCard(key){
     return {title: s.name, what: s.text, when: left(v.left), note: cure ? `${cure.name} cures it.` : ''}; }
   if (t === 'rune'){ const r = D.activeRunes[+a], it = r && RUNE_BY[r.id]; if (!it) return null;
     return {title: runeName(it), what: fxText(it.fx), when: left(dayIdx(runeUntil(r)) - dayIdx(D.today) + 1)}; }
+  if (t === 'rally'){ const r = D.rallyNow; if (!r) return null;   /* skills2-v1 */
+    return {title: 'Rally', what: `Your next ${r.n} task${r.n === 1 ? '' : 's'} today hit${r.n === 1 ? 's' : ''} for +${r.b} damage`, when: 'Ends tonight', note: 'From your skill.'}; }
   if (t === 'buff'){ const u = D.activeBuffs[+a], sk = u && SKILL_BY[u.id]; if (!sk) return null;
     return {title: sk.name, what: fxText(u.buff), when: left(dayIdx(buffUntil(u)) - dayIdx(D.today) + 1), note: 'From your skill.'}; }
   return null;
@@ -13336,23 +13371,26 @@ function renderToday(){
 }
 function skillTargets(id){
   const k = D.today;
-  if (id === 'wind') return active().filter(t => t.cad === 'day' && isDue(t,k) && !covered(k,t.id));
+  if (id === 'wind' || id === 'catch') return active().filter(t => t.cad === 'day' && isDue(t,k) && !covered(k,t.id));
   if (id === 'lighten') return active().filter(t => t.cad === 'week' && effTarget(t,k) > 1 && weekCount(t.id,k) < effTarget(t,k));
   return null;
 }
 // why a learned skill can't be used right now ('' when it can)
 function skillWhy(sk){
   const k = D.today, bossLive = D.cur.status === 'now' || !!D.mini, targets = skillTargets(sk.id);
-  if (!skillGearOk(sk)) return `Needs a ${STYLES[sk.branch].name} build`;
+  if (!skillGearOk(sk)) return `Needs ${aName(STYLES[sk.branch].name)} build`;
   if (sk.kind === 'dmg' && !bossLive) return 'Boss defeated';
-  if (targets && !targets.length) return sk.id === 'wind' ? 'No open dailies' : 'No habit to lighten';
+  if (targets && !targets.length) return sk.id === 'wind' || sk.id === 'catch' ? 'No open dailies' : 'No habit to lighten';
   if (sk.id === 'sanct' && S.waives[k] && S.waives[k]['*']) return 'Already a rest day';
   if (reliefUsed(sk.id, k)) return RELIEF_LIM[sk.id] === 'day' ? 'Used today' : 'Used this week';   // relieflim-v1
   if (sk.kind === 'dmg' && D.inn) return 'Resting at the Inn';
+  if (sk.kind === 'rally' && !bossLive) return 'Boss defeated';   /* skills2-v1 */
+  if (sk.kind === 'rally' && D.inn) return 'Resting at the Inn';
+  if (sk.kind === 'heal' && D.hp >= D.C.maxHP && !(sk.id === 'resto' && (D.status.poison || D.status.para))) return 'HP is full';
   if (sk.kind === 'buff'){ const u = D.activeBuffs.find(x => x.id === sk.id); if (u) return `Active · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d left`; }
   return '';
 }
-const KIND_TXT = {dmg:'Damage', relief:'Relief', buff:'Boost'};
+const KIND_TXT = {dmg:'Damage', relief:'Relief', buff:'Boost', heal:'Heal', rally:'Boost'};
 const pipsOf = l => { let p = ''; for (let i=0;i<SKILL_MAX;i++) p += `<i class="${i<l?'on':''}"></i>`; return `<span class="lvpips" aria-label="Level ${l} of ${SKILL_MAX}">${p}</span>`; };
 let skillSwap = null;   // a skill waiting to be swapped into a full slot
 /* skmenu-v1 */ // a skill's half menu, like a task's: what it does, then the task it works on, Use, Swap and Take off (equipped),
@@ -13366,7 +13404,7 @@ function skillQuickHtml(){
     return `<div class="qmhead">Empty slot</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">${rest.length ? `Put a learned skill here for ${fee}. Taking one off is free.` : 'No other learned skills yet. Learn one in the Skill tree.'}</span></div>${rest.length ? gold : ''}</div>`
       + rest.map(sk => item('skeq|' + sk.id, 'plus', `${esc(sk.name)} · ${fee}`, !rich)).join('') + (rest.length ? '' : item('sktree', 'star', 'Open the Skill tree')); }
   const sk = SKILL_BY[c.id], st = sk && D.skills[c.id]; if (!st || !st.l) return null;
-  const on = eq.includes(sk.id), why = on ? skillWhy(sk) : !skillGearOk(sk) ? `Needs a ${STYLES[sk.branch].name} build to use` : '';
+  const on = eq.includes(sk.id), why = on ? skillWhy(sk) : !skillGearOk(sk) ? `Needs ${aName(STYLES[sk.branch].name)} build to use` : '';
   const info = [`<span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span>${pipsOf(st.l)}<span class="small muted">Level ${st.l} of ${SKILL_MAX}</span>`, `<span class="qminfo">${esc(skText(sk, st.l))}</span>`, `${st.cost} MP${on && !why && !st.ready ? ' · not enough MP' : ''}`];
   if (why) info.push(`<span class="qmnotetxt">${esc(why)}</span>`);
   let acts = '';
@@ -13416,7 +13454,7 @@ function skillCards(){
   const restRows = rest.map(sk => { const st = D.skills[sk.id];
     const btn = skillSwap === sk.id ? `<button class="btn sm" data-skswapcancel>Cancel</button>`
       : `<button class="btn sm gold" ${full ? `data-skarm="${sk.id}"` : `data-skeq="${sk.id}"`} ${D.balance >= SKILL_EQ_FEE ? '' : 'disabled'}>${full ? 'Swap in' : 'Equip'} · ${SKILL_EQ_FEE} G</button>`;
-    return `<button class="sprow" data-skmenu="${sk.id}" aria-haspopup="menu"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span></span><span class="tmeta">${pipsOf(st.l)} ${esc(skText(sk, st.l))} · ${st.cost} MP</span>${!skillGearOk(sk) ? `<span class="sneed">Needs a ${STYLES[sk.branch].name} build to use</span>` : ''}</span></button>`; }).join('');   // skmenu-v1
+    return `<button class="sprow" data-skmenu="${sk.id}" aria-haspopup="menu"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span></span><span class="tmeta">${pipsOf(st.l)} ${esc(skText(sk, st.l))} · ${st.cost} MP</span>${!skillGearOk(sk) ? `<span class="sneed">Needs ${aName(STYLES[sk.branch].name)} build to use</span>` : ''}</span></button>`; }).join('');   // skmenu-v1
   return `<div class="skgrid" id="skgrid">${tiles.join('')}</div>
     ${skillSwap ? `<p class="how small">Pick a slot above for <b>${esc(SKILL_BY[skillSwap].name)}</b>, or <button class="linkbtn" data-skswapcancel>cancel</button>.</p>` : ''}
     ${rest.length ? `<div class="skmore ${open ? 'open' : ''}" id="skmore"><button class="skmorehead" data-clopen="skmore" aria-expanded="${open}"><b>Other skills (${rest.length})</b><span class="small muted">Taking one off is free</span><span class="clchev">${svg(open ? 'up' : 'down',16,2.4)}</span></button>${open ? `<div class="sprows">${restRows}</div>` : ''}</div>` : ''}`;
@@ -13559,7 +13597,7 @@ function renderBattleMain(){
   ${battleTabs()}
   ${battleSec === 'you' ? `
   ${slumpNote()}
-  ${a ? `<div class="card attack"><b>Last night</b><span>${a.shield ? `The Slump blocked ${esc(a.boss)}'s hits` : `${esc(a.boss)} hit you for <b>${a.dmg} HP</b>`} · ${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.counters ? `, ${a.counters} counter${a.counters === 1 ? '' : 's'}` : ''}${a.sp ? ` · ${SPECIAL_NAME[a.sp.stat]} ${a.sp.dmg} HP${a.sp.mp ? `, ${a.sp.mp} MP` : ''} (${STATS[a.sp.stat].name} blocked ${a.sp.res}%)` : ''}${a.status ? ` · ${esc(STATUS[a.status].name)}` : ''}</span></div>` : ''}
+  ${a ? `<div class="card attack"><b>Last night</b><span>${a.shield ? `The Slump blocked ${esc(a.boss)}'s hits` : `${esc(a.boss)} hit you for <b>${a.dmg} HP</b>`} · ${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.counters ? `, ${a.counters} counter${a.counters === 1 ? '' : 's'}` : ''}${a.sp ? ` · ${SPECIAL_NAME[a.sp.stat]} ${a.sp.dmg} HP${a.sp.mp ? `, ${a.sp.mp} MP` : ''} (${STATS[a.sp.stat].name} blocked ${a.sp.res}%)` : ''}${a.status ? ` · ${esc(STATUS[a.status].name)}` : ''}${D.lastPsn ? ` · poison took ${D.lastPsn.dmg} HP from it` : ''}</span></div>` : D.lastPsn ? `<div class="card attack"><b>Last night</b><span>Poison took <b>${D.lastPsn.dmg} HP</b> from ${esc(D.lastPsn.boss)}</span></div>` : ''}
   <div class="sec-h youline"><span class="muted small">Block ${pctTxt(C.def)} · Dodge ${pctTxt(C.dodge)} · Crit ${pctTxt(C.crit)}${C.critX > 1.5 ? ` ×${C.critX.toFixed(1)}` : ''}${C.counter ? ` · Counter ${pctTxt(C.counter)}` : ''}</span></div>
   ${vitals()}
   ${potionRow()}` : battleSec === 'inn' ? innCard() : battleSec === 'info' ? `
@@ -13577,7 +13615,7 @@ function renderBattleMain(){
     <b>${f.status==='won' ? 'Defeated on' : 'Escapes after'}</b><span>${f.status==='won' ? fmtDow(f.wonOn) : fmtDow(f.end)}</span>
     <b>Reward</b><span>${BOSS_REWARD(b)} G + ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' + ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}</span>
   </div>
-  ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id === 'counter' ? {name:'Counterattacks'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
+  ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id === 'counter' ? {name:'Counterattacks'} : id === 'poison' ? {name:'Poison'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
     return `<div class="tl"><span class="chip-s" style="background:${sk ? 'var(--blue)' : STATS[s0||'MGT'].c}">${sk ? 'SKILL' : esc(STATS[s0||'MGT'].abbr)}</span><span>${esc(sk ? sk.name : (t||{name:id}).name)}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">${d}</span></div>`; }).join('')}</div>` : ''}
   <div class="sec-h"><h2>Boss calendar</h2><span class="muted small">new boss every 2 weeks</span></div>
   <div class="list">${upcoming.map(u => `<div class="tl"><span class="pill ${u.boss.rite ? 'rite' : u.boss.titan||u.boss.seasonal?'now':'next'}">${tag(u.boss)}</span><span>${esc(u.boss.name)}</span><span class="small muted">${fmt(u.start)}</span></div>`).join('')}</div>
@@ -13588,7 +13626,7 @@ function renderBattleMain(){
   ${D.minis.some(x => x.status !== 'now') ? `<div class="sec-h"><h2>Mini-bosses</h2><span class="muted small">show up between bosses</span></div><div class="list">${D.minis.filter(x => x.status !== 'now').reverse().slice(0, 8).map(x => `<div class="tl"><span class="pill ${x.status === 'won' ? 'won' : 'lost'}">${x.status === 'won' ? 'Won' : x.status === 'ran' ? 'Escaped' : 'Ran off'}</span><span>${esc(x.m.name)}</span><span class="small muted">${fmt(x.from)}</span></div>`).join('')}</div>` : ''}
   ${past.length ? `<div class="sec-h"><h2>Past fights</h2></div><div class="list">${past.map(p => `<div class="tl"><span class="pill ${p.status==='won'?'won':'lost'}">${p.status==='won'?'Won':p.boss.rite?'Continues':'Escaped'}</span><span>${esc(p.boss.name)}</span><span class="small muted">${fmt(p.start)}</span></div>`).join('')}</div>` : ''}
   ` : `
-  ${(() => { const L = buildLean(); return `<div class="leanline">${L ? `<span class="bdot" style="--bc:${STYLES[L.style].c}"></span> Build: <b>${STYLES[L.style].name}</b>${L.style === 'mon' ? ` <span class="small muted">(${L.pair.map(x => STYLES[x].name).join(' + ')} skills, +${Math.round(MON_TAX*100)}% MP)</span>` : ''}` : 'Build: <b>none yet</b> · equip 2+ items of one style'}</div>`; })()}
+  ${(() => { const L = buildLean(); return `<div class="leanline">${L ? `<span class="bdot" style="--bc:${STYLES[L.style].c}"></span> Build: <b>${STYLES[L.style].name}</b>${L.style === 'mon' ? ` <span class="small muted">(${L.pair.map(x => STYLES[x].name).join(' + ')} skills, +10% damage)</span>` : ''}` : 'Build: <b>Master of None</b> · core skills only, +10% damage · equip 2+ items of one class for a class'}</div>`; })()}
   <button class="card bagrow" data-plus="stats" data-gopts><span><b>Skill tree</b><span class="muted small" style="display:block">${D.points ? `${D.points} skill point${D.points===1?'':'s'} to spend` : 'Learn new skills and level up equipped ones'}</span></span><span class="bagopen">${D.points ? `<span class="ptsdot">${D.points}</span>` : ''}Open ›</span></button>
   ${SKILLS.some(sk => D.skills[sk.id].l) ? skillCards() : `<p class="how">No skills yet. Learn one in the Skill tree.</p>`}`}`;
   const mm = D.mini;
@@ -13627,7 +13665,7 @@ function renderBattleMain(){
     <div style="margin-top:10px">${bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
-  <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${b.atk + Math.floor((f.lvl || D.lv.level)/3)} per missed daily</span></div>
+  <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${b.atk + Math.floor((f.lvl || D.lv.level)/3)} per missed daily</span>${D.bossPsn ? `<span class="chip-s" style="background:#a9b97c;font-size:13px;padding:5px 12px">Poisoned · ${D.bossPsn.left === 1 ? 'tonight' : `${D.bossPsn.left} nights`}</span>` : ''}</div>
   ${battleBottom()}`;
 }
 
@@ -14570,7 +14608,7 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
       : nextCost > D.C.maxMP ? `<button class="btn sm" disabled>Needs ${nextCost} max MP</button>`
       : l && !eqd ? `<button class="btn sm" disabled>Equip to level</button>`
       : `<button class="btn ${pts ? 'gold' : ''} sm" data-learn="${sk.id}" ${pts ? '' : 'disabled'}>${l ? 'Level up' : 'Learn'}</button>`;
-    return `<div class="sprow node ${locked ? 'locked' : ''} ${l ? 'learned' : ''}"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${{dmg:'Damage', relief:'Relief', buff:'Boost'}[sk.kind]}</span>${eqd ? ' <span class="eqtag">Equipped</span>' : ''}</span><span class="tmeta"><span class="lvpips">${pips}</span> ${esc(skText(sk, Math.max(1, l)))}</span>${sk.needStat || (sk.branch && sk.branch !== 'core') ? `<span class="sneed ${statOk && skillGearOk(sk) ? 'ok' : ''}">${l && !skillGearOk(sk) ? 'Learned · ' : ''}Needs ${esc(skillNeedText(sk))}</span>` : ''}</span>${btn}</div>`; };
+    return `<div class="sprow node ${locked ? 'locked' : ''} ${l ? 'learned' : ''}"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span>${eqd ? ' <span class="eqtag">Equipped</span>' : ''}</span><span class="tmeta"><span class="lvpips">${pips}</span> ${esc(skText(sk, Math.max(1, l)))}</span>${sk.needStat || (sk.branch && sk.branch !== 'core') ? `<span class="sneed ${statOk && skillGearOk(sk) ? 'ok' : ''}">${l && !skillGearOk(sk) ? 'Learned · ' : ''}Needs ${esc(skillNeedText(sk))}</span>` : ''}</span>${btn}</div>`; };
   const lean = buildLean();
   const skillRows = BRANCHES.map(([b, name, sub]) => { const list = SKILLS.filter(sk => (sk.branch || 'core') === b).sort((x, y) => x.unlock - y.unlock); if (!list.length) return '';
     const col = b === 'core' ? 'var(--track)' : STYLES[b].c;
@@ -14581,8 +14619,9 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
   ${page ? '' : `<div class="seg wide" role="tablist" aria-label="Stats or skills"><button role="tab" data-ssec="stats" class="${statsSec==='stats'?'on':''}" aria-selected="${statsSec==='stats'}">Stats</button><button role="tab" data-ssec="skills" class="${statsSec==='skills'?'on':''}" aria-selected="${statsSec==='skills'}">Skill tree${pts ? ` · ${pts}` : ''}</button></div>`}
   ${statsSec === 'skills' ? `
   <div class="skillpage"><div class="sec-h" id="ptsH"><h2>Skill points</h2><span class="count">${pts} to spend</span></div>
-  ${lean && lean.style === 'mon' ? `<div class="card leancard" style="--bc:${STYLES.mon.c}"><span class="bdot"></span><span><b>Master of None build</b><span class="small muted" style="display:block">Both branches work, +${Math.round(MON_TAX*100)}% MP cost, no class perk.</span></span></div>`
-    : `<p class="how"><b>Master of None</b> (2 + 2 styles): both branches, +${Math.round(MON_TAX*100)}% MP cost.</p>`}
+  ${lean && lean.style === 'mon' ? `<div class="card leancard" style="--bc:${STYLES.mon.c}"><span class="bdot"></span><span><b>Hybrid build</b><span class="small muted" style="display:block">${lean.pair.map(x => STYLES[x].name).join(' + ')}: both branches' skills work, +10% damage, no class perk.</span></span></div>`
+    : !lean ? `<div class="card leancard" style="--bc:${STYLES.mon.c}"><span class="bdot"></span><span><b>Master of None</b><span class="small muted" style="display:block">No class: core skills only, +10% damage. Wear 2 or more pieces of one class to open its branch.</span></span></div>`
+    : `<p class="how"><b>Hybrid</b> (2 pieces each of two classes): both branches' skills, +10% damage.</p>`}
   ${lean && lean.style !== 'mon' ? `<div class="card leancard" style="--bc:${STYLES[lean.style].c}"><span class="bdot"></span><span><b>Your build leans ${STYLES[lean.style].name}</b><span class="small muted" style="display:block">${lean.n} ${STYLES[lean.style].name} pieces equipped: that branch's skills work.</span></span></div>` : lean ? '' : ``}
   <div class="tree">${skillRows}</div></div>
   <button class="btn" data-gobattle>Use skills in Battle ›</button>` : `
@@ -14593,7 +14632,7 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
     <b>Crit chance</b><span>${pctTxt(C.crit)} <span class="muted small">from ${esc(STATS.MGT.name)}</span></span>
     <b>Dodge</b><span>${pctTxt(C.dodge)} <span class="muted small">from ${esc(STATS.MOB.name)}</span></span>
     <b>Damage blocked</b><span>${pctTxt(C.def)} <span class="muted small">from ${esc(STATS.ARM.name)} · cap ${D.fx.lean === 'guard' ? '70% (Guardian build)' : '60%'}</span></span>
-    <b>Crit damage</b><span>×${C.critX.toFixed(2)} <span class="muted small">${D.fx.lean === 'rogue' ? 'Rogue build: crit past 50% adds to this' : 'a Rogue build turns crit past 50% into more'}</span></span>
+    <b>Crit damage</b><span>×${C.critX.toFixed(2)} <span class="muted small">${D.fx.lean === 'rogue' ? 'Assassin build: crit past 50% adds to this' : 'an Assassin build turns crit past 50% into more'}</span></span>
     ${D.fx.lean === 'rogue' ? `<b>Counterattack</b><span>${pctTxt(C.counter)} <span class="muted small">of dodged hits strike back for ${C.counterDmg}</span></span>` : ''}
   </div>
   <div class="list">${cards}</div>
@@ -15137,7 +15176,7 @@ function cast(id, el){
   const sk = SKILL_BY[id], st = D.skills[id], k = D.today;
   if (!st || !st.ready || !st.l) return;
   if (!skillEqd(id)){ toast(`Equip ${sk.name} first`); return; }
-  if (!skillGearOk(sk)){ toast(`${sk.name} needs a ${STYLES[sk.branch].name} build`); return; }
+  if (!skillGearOk(sk)){ toast(`${sk.name} needs ${aName(STYLES[sk.branch].name)} build`); return; }
   { const why = skillWhy(sk); if (why){ toast(why); return; } }   // relieflim-v1: the same checks as the menu
   const use = {id, ts: Date.now(), date: k, cost: st.cost};
   let msg = '';
@@ -15146,15 +15185,21 @@ function cast(id, el){
     if (D.activeBuffs.some(u => u.id === id)){ toast(`${sk.name} is already active`); return; }
     use.buff = {st: {[sk.stat]: sk.amt(st.l)}, days: sk.days};
     msg = `${sk.name}: +${sk.amt(st.l)} ${STATS[sk.stat].name} for ${sk.days} days`;
+    if (id === 'vigor'){ use.heal = +VIGOR_PCT(st.l).toFixed(2); msg += ` · +${pctTxt(VIGOR_PCT(st.l))} HP`; }   /* skills2-v1 */
   }
+  /* skills2-v1 */
+  if (id === 'expose' && D.cur.status === 'now' && Math.random() < PSN_CHANCE(st.l)){ use.psn = 1; msg += ` · ${D.cur.boss.name} is poisoned for ${PSN_NIGHTS} nights`; }
+  if (sk.kind === 'heal'){ const f = id === 'resto' ? RESTO_PCT(st.l) : MEND_PCT(st.l); use.heal = +f.toFixed(2); msg = `${sk.name}: +${pctTxt(f)} HP`;
+    if (id === 'resto'){ use.cure = 1; const c = [D.status.poison && 'poison', D.status.para && 'paralysis'].filter(Boolean); if (c.length) msg += ` · cured ${c.join(' and ')}`; } }
+  if (sk.kind === 'rally'){ if ((D.cur.status !== 'now' && !D.mini) || D.inn) return; use.rally = {n: RALLY_N(st.l), b: RALLY_B(st.l)}; msg = `Rally: your next ${use.rally.n} tasks today hit for +${use.rally.b}`; }
   // backstop: replay the day with this cast and refuse it if MP would run short anywhere
   S.skillLog.push(use); const chk = derive(); S.skillLog.pop();
   if (chk.castDeficit > D.castDeficit){ toast('Not enough MP'); return; }
-  if (id === 'wind' || id === 'lighten'){
+  if (id === 'wind' || id === 'lighten' || id === 'catch'){
     const sel = document.getElementById('sel-' + id); const ids = [...new Set((sel && sel.value || '').split(',').filter(Boolean))];   // relieflv-v1: Second Wind can rest more than one
     const ts = ids.map(x => S.tasks.find(t => t.id === x)).filter(Boolean).slice(0, id === 'wind' ? reliefN(st.l) : 1); if (!ts.length) return; const t = ts[0];
     use.task = t.id; if (ts.length > 1) use.tasks = ts.map(x => x.id);
-    if (id === 'wind'){ for (const x of ts) (S.waives[k] || (S.waives[k] = {}))[x.id] = true; msg = `${ts.map(x => x.name).join(', ')} ${ts.length > 1 ? 'are' : 'is'} rested for today`; }
+    if (id === 'wind' || id === 'catch'){ for (const x of ts) (S.waives[k] || (S.waives[k] = {}))[x.id] = true; msg = `${ts.map(x => x.name).join(', ')} ${ts.length > 1 ? 'are' : 'is'} rested for today`; }
     else { const wk = weekKey(k); const m = S.lightens[wk] || (S.lightens[wk] = {}); m[t.id] = (m[t.id]||0) + reliefN(st.l); msg = `${t.name}: target is ${effTarget(t,k)} this week`; }
   }
   if (id === 'sanct'){ (S.waives[k] || (S.waives[k] = {}))['*'] = true; msg = 'Sanctuary: today is a rest day'; if (st.l > 1){ use.heal = +(0.1 * (st.l - 1)).toFixed(2); msg += ` · +${10 * (st.l - 1)}% HP`; } }
@@ -15400,7 +15445,7 @@ function pickOpts(key){
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
   if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || [], i = qmCtx.slot || 0, cur = qmCtx.tgts || [qmCtx.tgt], other = cur.filter((x, j) => j !== i);   // relieflv-v1: each row its own daily
-    return {title: qmCtx.id === 'wind' ? 'Rest which daily' : 'Lighten which habit', opts: [...(i > 0 ? [pkOpt('-', 'None', cur[i] === '-')] : []), ...tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))]}; }   // windnone-v1   /* skmenu-v1 */
+    return {title: qmCtx.id === 'wind' || qmCtx.id === 'catch' ? 'Rest which daily' : 'Lighten which habit', opts: [...(i > 0 ? [pkOpt('-', 'None', cur[i] === '-')] : []), ...tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))]}; }   // windnone-v1   /* skmenu-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
     if (k === 'sec'){ const L = S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
@@ -16124,7 +16169,7 @@ function sglIntroHtml(){
     <h2 class="ptitle stwh">${esc(t.name)}</h2>
     <div class="psub sglmeta">${sglMin(sglLen(t, L))} at Level ${L}</div>
     ${one && one.how ? `<p class="sglhow">${esc(one.how)}</p>` : ''}
-    <div class="brrows">${t.rows.map((row, i) => `<div class="brline sglirow"><span class="stwnm"><b>${i + 1}. ${esc(SGL_DEF[row.ex].name)}</b><small>${sglRowTxt(row, L)}${one || !SGL_DEF[row.ex].how ? '' : ' · ' + esc(SGL_DEF[row.ex].how)}</small></span></div>`).join('')}</div>
+    <div class="brrows">${t.rows.map((row, i) => `<div class="brline sglirow"><span class="stwnm"><b>${i + 1}. ${esc(SGL_DEF[row.ex].name)}</b><small>${sglRowTxt(row, L)}${row.r != null && SGL_RDEF[row.ex] != null ? (row.r ? ` · ${row.r} s rest` : ' · no rest') : ''}${one || !SGL_DEF[row.ex].how ? '' : ' · ' + esc(row.r != null && row.ex === 'hold' ? 'Squeeze, keep it steady, then let go.' : SGL_DEF[row.ex].how)}</small></span></div>`).join('')}</div>
     ${t.rest && !t.single ? `<div class="stwof">${t.rest} s rest between exercises</div>` : ''}
     <button class="btn primary sglstart" data-sgl="start|${esc(t.id)}">Start</button>
   </section>`;
@@ -16746,7 +16791,7 @@ function onClick(e){
     if (sk.cost(l + 1) > D.C.maxMP){ toast(`${sk.name} costs ${sk.cost(l + 1)} MP at that level. Your max is ${D.C.maxMP}.`); return; }
     if (l && !skillEqd(sk.id)){ toast(`Equip ${sk.name} in Battle to level it up`); return; }
     if (D.points >= 1 && D.lv.level >= sk.unlock && l < SKILL_MAX){
-      S.skills[sk.id] = l + 1; if (!S.skillUnlock[sk.id]) S.skillUnlock[sk.id] = Date.now();
+      S.skills[sk.id] = l + 1; if (!S.skillUnlock[sk.id] || (!l && RESPEC_IDS.includes(sk.id) && S.skillUnlock[sk.id] <= RESPEC_TS)) S.skillUnlock[sk.id] = Math.max(Date.now(), RESPEC_TS + 1);   // skills2-v1: learned again after the class change
       let slotted = false; if (!l){ S.skillEq = (S.skillEq || []).slice(); if (S.skillEq.length < SKILL_SLOTS){ S.skillEq.push(sk.id); slotted = true; } }
       save(); render(); gs('levelup'); toast(l ? `${sk.name} is now Lv ${l+1}` : slotted ? `Learned ${sk.name} and equipped it` : `Learned ${sk.name}. Your ${SKILL_SLOTS} slots are full, so swap it in from Battle.`); } return; }
   // equipping costs gold (it's help that doesn't come from finishing a task); taking a skill off is free
