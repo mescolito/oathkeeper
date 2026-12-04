@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'a0475f1e3a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '289249965c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1308,7 +1308,7 @@ const SK = Object.keys(STATS);
 const STATS_BASE = JSON.parse(JSON.stringify(STATS));
 const ABBR = {MGT:'MGT', STA:'STA', MOB:'MOB', ARM:'DEF', HRT:'FOC'};   // internal keys stay; ARM shows as Defense, HRT as Focus
 SK.forEach(k => { STATS[k].abbr = ABBR[k]; STATS[k].icon = k; STATS_BASE[k].abbr = ABBR[k]; STATS_BASE[k].icon = k; });
-const LOFI_KEYS = ['chill', 'upbeat', 'dreamy', 'afro', 'bloom', 'pulse', 'chip', 'glade', 'palmwine'];   // every Focus song (the ones after Lock-in come from Riff)
+const LOFI_KEYS = ['phase', 'chill', 'upbeat', 'dreamy', 'afro', 'bloom', 'pulse', 'chip', 'glade', 'palmwine'];   // every Focus song (the ones after Pulse come from Riff); Phase is the default
 const STAT_ICONS = ['MGT','STA','MOB','ARM','HRT','wave','flame','leaf','star','book','moon','bolt'];
 // a task's own icon: one of the app's pixel-line icons, or any emoji ("e:" + the emoji)
 const TASK_ICONS = [...STAT_ICONS, 'sword', 'timer', 'bed', 'list', 'gift', 'sun', 'broom'];
@@ -2014,7 +2014,7 @@ function defaults(){
     log:{}, pickLog:{}, rerolls:{}, owned:['dawn','axo'], equip:{hat:null, bg:'dawn', color:'axo'},
     gear:{weapon:null, offhand:null, armor:null}, outfit:{weapon:null, offhand:null, armor:null, hat:null}, gearLog:[], bag:[], seenDrops:[],
     skills:{}, skillUnlock:{}, skillLog:[], waives:{}, lightens:{}, buys:[], snap:{}, firstTs:{}, picks:{}, results:{}, statMeta:{}, wkTg:{}, wkBn:{},
-    todos:{lists:[{id:'l_home', name:'House repairs', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'chill', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxLvl:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
+    todos:{lists:[{id:'l_home', name:'House repairs', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'phase', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxLvl:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
 }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = v => typeof v === 'string' && DATE_RE.test(v);
@@ -2315,7 +2315,7 @@ function sanitize(s, created){
   out.inn = (Array.isArray(s.inn) ? s.inn : []).filter(st => obj(st) && isDate(st.from) && (st.to == null || isDate(st.to))).map(st => ({from: st.from, to: st.to || null, ts: num(st.ts, 0), paid: isDate(st.paid) ? st.paid : null})).filter(st => !st.to || st.to >= st.from).sort((a,b) => a.from < b.from ? -1 : 1);
   { let open = false; out.inn = out.inn.filter(st => { if (st.to) return true; if (open) return false; open = true; return true; }); }
   if (obj(s.pomo)){ const c = obj(s.pomo.cfg) ? s.pomo.cfg : {}; const r = s.pomo.run;
-    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'chill', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60},
+    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'phase', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60},
       run: obj(r) && ['focus','short','long'].includes(r.phase) ? {phase: r.phase, startTs: num(r.startTs, 0), pausedMs: num(r.pausedMs, 0), pauseAt: r.pauseAt ? num(r.pauseAt, 0) : null, n: int(r.n, 0, 999, 0), idle: !!r.idle, ...(r.mins ? {mins: int(r.mins, 5, 90, 25)} : {}), ...(r.extra ? {extra: int(r.extra, 0, 3600000, 0)} : {})} : null}; }
   if ('seagull' in s) out.seagull = cleanSeagull(obj(s.seagull) ? s.seagull : {});   /* seagull-v1 */ // the Seagull trainer (absent until used)
   if ('stopwatch' in s) out.stopwatch = cleanStopwatch(obj(s.stopwatch) ? s.stopwatch : {});   /* stopwatch-v1 */ // saved multi-step timers (absent until one is saved)
@@ -14300,12 +14300,12 @@ const mmss = ms => { const t = Math.ceil(ms / 1000); return `${Math.floor(t/60)}
 // the lo-fi toggle sits at the top of the focus screen, always in reach
 function musicBtn(){
   const on = S.pomo.cfg.music;
-  return `<button class="fpill fmusic ${on ? 'on' : ''}" data-musicmenu aria-expanded="${musicMenu}" aria-label="Lo-fi music: ${on ? (LOFI_STYLES[S.pomo.cfg.lofi] || LOFI_STYLES.chill).label : 'off'}. Tap for options">${on ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'} ${on ? (LOFI_STYLES[S.pomo.cfg.lofi] || LOFI_STYLES.chill).label : 'Lo-fi off'}</button>`;
+  return `<button class="fpill fmusic ${on ? 'on' : ''}" data-musicmenu aria-expanded="${musicMenu}" aria-label="Lo-fi music: ${on ? (LOFI_STYLES[S.pomo.cfg.lofi] || LOFI_STYLES.phase).label : 'off'}. Tap for options">${on ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'} ${on ? (LOFI_STYLES[S.pomo.cfg.lofi] || LOFI_STYLES.phase).label : 'Lo-fi off'}</button>`;
 }
 var musicMenu = false;
 function musicMenuHtml(){
   if (!musicMenu) return '';
-  const c = S.pomo.cfg, cur = c.music ? (c.lofi || 'chill') : 'off';
+  const c = S.pomo.cfg, cur = c.music ? (c.lofi || 'phase') : 'off';
   const opt = (k, label, note) => `<button class="lofiopt ${cur === k ? 'on' : ''}" data-lofi="${k}" aria-pressed="${cur === k}"><b>${label}</b><span>${note}</span></button>`;
   return `<div class="lofimenu" role="group" aria-label="Lo-fi music">${Object.entries(LOFI_STYLES).filter(([k]) => songOwned(k)).map(([k, st]) => opt(k, st.label, st.note)).join('')}${opt('off', 'Off', 'No music')}</div>`;
 }
@@ -17572,6 +17572,14 @@ const LOFI_PROGS = {
 };
 // focus/break: tempo, swing, chord + lead instruments, bass, beat, how often the lead plays, drum and backdrop levels
 const LOFI_STYLES = {
+  // built on Woods et al. 2024 (Brain.fm, Communications Biology): at 120 BPM a 32nd note is exactly 16 Hz, so the instruments'
+  // 200 Hz–1 kHz band pulses at 16 Hz locked to the beat, during focus only, easing in over the first 20 s. Steady and low-novelty:
+  // one chord every two bars, a soft arpeggio on the eighths, a kick on every beat, light offbeat hats, no melody, no vocals
+  phase: {label: 'Phase', note: '120 BPM with a 16 Hz pulse for focus', key: 0, gain: 0.95, vinyl: 0, wow: 0, bassv: 0.4, am: 0.5, amRamp: 20,
+    progs: {focus: [[[45,52,55,59,60,64],[41,53,57,60,64,67],[48,52,55,59,62,64],[43,55,59,62,64,67]]],
+            break: [[[41,57,60,64,67],[43,55,59,62,69],[40,55,59,62,64],[45,57,60,64,71]]]},
+    focus: {bpm: 120, swing: 0, am: true, chord: 'held', padSnd: 'glow', padv: 0.042, padFlat: true, hold: 2, arp: true, lead: 'softpluck', oct: 12, lead_p: 1, leadv: 0.03, bass: 'pulse', bassSnd: 'pulsebass', beat: 'phase', drums: 1, amb: 0.0001, warm: 7000},
+    break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
   chill: {label: 'Chill', note: 'Dusty Rhodes and boom-bap', key: 0, gain: 0.4,
     focus: {bpm: 72, swing: 0.18, chord: 'rhodes', lead: 'rhodes', bass: 'round', beat: 'dusty', lead_p: 0.22, drums: 1, amb: 0.0001, warm: 4200},
     break: {bpm: 60, swing: 0.1, chord: 'pad', lead: 'musicbox', bass: 'round', beat: 'none', lead_p: 0.85, arp: true, drums: 0.0001, amb: 0.13, warm: 3000}, amb: 'rain'},
@@ -17635,7 +17643,7 @@ const LOFI_BASS_PAT = {
 };
 const songOwned = k => !!LOFI_STYLES[k] && (!LOFI_STYLES[k].price || (S.buys || []).some(b => b.kind === 'song' && b.id === k));
 var songPrevT = 0, lofiPrev = null, lofiIdleUntil = 0;   // a short preview from Riff's stall: {style, until}
-const lofiKey = () => lofiPrev ? lofiPrev.style : (LOFI_STYLES[S.pomo.cfg.lofi] && songOwned(S.pomo.cfg.lofi) ? S.pomo.cfg.lofi : 'chill');
+const lofiKey = () => lofiPrev ? lofiPrev.style : (LOFI_STYLES[S.pomo.cfg.lofi] && songOwned(S.pomo.cfg.lofi) ? S.pomo.cfg.lofi : 'phase');
 const lofiStyle = () => LOFI_STYLES[lofiKey()];
 let lofi = null;
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -17705,13 +17713,16 @@ function lofiStart(mode, delay = 0, fadeIn = 2.5){
   const bus = (v, send) => { const g = actx.createGain(); g.gain.value = v; g.connect(master); if (send){ const s2 = actx.createGain(); s2.gain.value = send; g.connect(s2); s2.connect(verb); } return g; };
   const drums = bus(part.drums, sty.drumVerb || 0.08), amb = bus(part.amb, 0);
   // the instruments pass through a "pump" that dips a little on each kick, the classic lo-fi breathing
-  const keys = bus(1, 0.42), pump = actx.createGain();
+  const keys = bus(1, sty.am ? 0.22 : 0.42), pump = actx.createGain();   // a modulated style sends less to the reverb, so the 16 Hz pulse isn't smeared
   let am = null;
   if (sty.am){   // split the pads in three bands and pulse only 200 Hz–1 kHz at 16 Hz (32nd notes at 120 BPM)
     const lo = actx.createBiquadFilter(), m1 = actx.createBiquadFilter(), m2 = actx.createBiquadFilter(), hi = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), dep = actx.createGain();
     lo.type = 'lowpass'; lo.frequency.value = 200; m1.type = 'highpass'; m1.frequency.value = 200; m2.type = 'lowpass'; m2.frequency.value = 1000; hi.type = 'highpass'; hi.frequency.value = 1000;
     pump.connect(lo); lo.connect(keys); pump.connect(m1); m1.connect(m2); m2.connect(g); g.connect(keys); pump.connect(hi); hi.connect(keys);
-    const d = part.am ? sty.am : 0; g.gain.value = 1 - d / 2; dep.gain.value = d / 2; lfo.frequency.value = 16; lfo.connect(dep); dep.connect(g.gain); lfo.start(now + 0.15);
+    const d = part.am ? sty.am : 0, t0 = now + 0.15 + delay;   // the LFO starts on the first beat, so its phase sits on the grid
+    if (d && sty.amRamp){ g.gain.setValueAtTime(1, now); dep.gain.setValueAtTime(0, now); g.gain.setValueAtTime(1, t0); dep.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1 - d / 2, t0 + sty.amRamp); dep.gain.linearRampToValueAtTime(d / 2, t0 + sty.amRamp); }   // depth eases in
+    else { g.gain.value = 1 - d / 2; dep.gain.value = d / 2; }
+    lfo.frequency.value = 16; lfo.connect(dep); dep.connect(g.gain); lfo.start(t0);
     am = {g, dep, lfo};
   } else pump.connect(keys);
   const bassBus = bus(1, 0.03), bassIn = actx.createGain(); bassIn.gain.value = sty.bassv || 1; bassIn.connect(bassBus);   // bass stays dry so the reverb doesn't get muddy
@@ -17859,6 +17870,9 @@ function lofiBeat(kind, L, st, t){
     for (let k = 0; k < 2; k++) lofiNoise(L, j() + k * e / 2, 0.05, 'bandpass', 5500, (k ? 0.13 : 0.08) * (0.7 + Math.random() * 0.6));
     if ((st === 2 || st === 6) && Math.random() < 0.7) lofiNoise(L, j(), 0.035, 'bandpass', 2800, 0.16);
     if ((st === 7 || st === 4) && Math.random() < 0.3) lofiConga(L, j(), st === 7 ? 200 : 260, 0.1);
+  } else if (kind === 'phase'){   // a soft kick on every beat, light offbeat hats, a quiet rim on 2 and 4
+    if (st % 2 === 0) lofiPulseKick(L, t, 0.22); else lofiHat(L, t, 0.018);
+    if (st === 2 || st === 6) lofiNoise(L, t, 0.03, 'bandpass', 2400, 0.035);
   } else if (kind === 'pulse' || kind === 'pulsesoft'){   // a felt kick that makes everything breathe, ticks on the beat
     const soft = kind === 'pulsesoft';
     if (st % 2 === 0){ if (soft) lofiPump(L, t); else lofiPulseKick(L, t, st === 0 ? 0.3 : 0.26); }
