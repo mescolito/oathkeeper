@@ -1294,7 +1294,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '1f1cf85ecf';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'aeec3a5ef4';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15303,7 +15303,7 @@ function renderEditor(){
   document.getElementById('sheetBody').innerHTML = `
     <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? (t.pool ? 'New roulette' : 'New task') : 'Edit task'}</b><button class="edok" data-savetask aria-label="Save">${svg('check',20,2.8)}</button></div>
     <div class="ednamewrap"><input class="edname" type="text" id="tName" maxlength="40" value="${esc(t.name)}" placeholder="${t.pool ? 'Name this roulette' : 'What will you do?'}" aria-label="Name"><button type="button" class="edicon" data-pk="t.icon" style="background:${STATS[prim].c}" aria-label="Icon">${tIcon(t, prim, 18)}</button></div>
-    ${t.pool ? `<div class="edcard" style="padding:10px 14px;gap:8px"><div class="edhd" style="padding-top:4px">Routines</div>
+    ${t.pool ? `<div class="edcard" style="gap:8px;padding-bottom:16px"><div class="edhd" style="padding-bottom:2px">Routines</div>
       ${t.pool.map((o,i) => { const lt = linkTimer(o.timer); return `<div class="opt">   <!-- roptui-v1 (Sean): name + trash, then the stat and timer pickers side by side -->
         <div class="row"><input type="text" id="oName${i}" maxlength="40" value="${esc(o.name)}" placeholder="Routine ${i+1}" aria-label="Routine ${i+1} name"><button type="button" class="opttrash" data-odel="${i}" ${t.pool.length<=2?'disabled':''} aria-label="Remove routine ${i+1}">${svg('trash',18,2)}</button></div>
         <div class="optsel"><button type="button" class="optpill" data-pk="t.ostat~${i}" aria-label="Assigned Stat for routine ${i+1}: ${o.stats.map(k => esc(STATS[k].name)).join(', ')}">${sIcon(o.stats[0], 15)}<span>${o.stats.map(k => esc(STATS[k].abbr)).join(' · ')}</span>${svg('down',12,2.4)}</button><button type="button" class="optpill ${lt ? '' : 'off'}" data-pk="t.otimer~${i}" aria-label="Timer for routine ${i+1}: ${lt ? esc(lt.name) : 'none'}">${svg('timer',15,2.2)}<span>${lt ? esc(lt.name) : 'No timer'}</span>${svg('down',12,2.4)}</button></div>
