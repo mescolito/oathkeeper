@@ -1292,7 +1292,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '2d5beda137';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b39a3d4a41';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16241,7 +16241,7 @@ function sglRenderEditor(){
 function sglSave(){
   sglRead(); const t = sglDraft, name = (t.name || '').trim().slice(0, 40), now = Date.now();
   if (!name){ const e = document.getElementById('sglErr'); if (e) e.textContent = 'Give the routine a name first.'; return; }
-  const o = {id: t.id, name, rows: t.rows.slice(0, SGL_ROWS).map(r => { const x = {id: r.id, ex: r.ex}; if (r.n != null) x.n = clamp(Math.round(r.n), 1, SGL_MAX); if (r.s != null) x.s = clamp(Math.round(r.s), 1, 600); return x; }), rest: clamp(Math.round(t.rest) || 0, 0, 300), updated: now, created: t.created || now};
+  const o = {id: t.id, name, rows: t.rows.slice(0, SGL_ROWS).map(r => { const x = {id: r.id, ex: r.ex}; if (r.n != null) x.n = clamp(Math.round(r.n), 1, SGL_MAX); if (r.s != null) x.s = clamp(Math.round(r.s), 1, 600); if (r.r != null) x.r = clamp(Math.round(r.r), 0, 300); return x; })   /* kegel2-v2: keep the custom rest */, rest: clamp(Math.round(t.rest) || 0, 0, 300), updated: now, created: t.created || now};
   const sg = sglEnsure(), i = sg.routines.findIndex(x => x.id === o.id); if (i >= 0) sg.routines[i] = o; else sg.routines.push(o); delete sg.gone[o.id];
   save(); closeEditor(); sglDraft = null; render(); toast(t.isNew ? `Saved ${name}` : 'Saved');
 }
