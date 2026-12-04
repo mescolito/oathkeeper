@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7c3c109b14';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '34d9f3a9a5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1308,7 +1308,7 @@ const SK = Object.keys(STATS);
 const STATS_BASE = JSON.parse(JSON.stringify(STATS));
 const ABBR = {MGT:'MGT', STA:'STA', MOB:'MOB', ARM:'DEF', HRT:'FOC'};   // internal keys stay; ARM shows as Defense, HRT as Focus
 SK.forEach(k => { STATS[k].abbr = ABBR[k]; STATS[k].icon = k; STATS_BASE[k].abbr = ABBR[k]; STATS_BASE[k].icon = k; });
-const LOFI_KEYS = ['phase', 'drift', 'chill', 'upbeat', 'dreamy', 'afro', 'bloom', 'pulse', 'chip', 'glade', 'palmwine'];   // every Focus song (the ones after Pulse come from Riff); Phase is the default
+const LOFI_KEYS = ['phase', 'drift', 'prowl', 'undertow', 'halo', 'velvet', 'chill', 'upbeat', 'dreamy', 'afro', 'bloom', 'pulse', 'chip', 'glade', 'palmwine'];   // every Focus song (the ones after Pulse come from Riff); Phase is the default
 const STAT_ICONS = ['MGT','STA','MOB','ARM','HRT','wave','flame','leaf','star','book','moon','bolt'];
 // a task's own icon: one of the app's pixel-line icons, or any emoji ("e:" + the emoji)
 const TASK_ICONS = [...STAT_ICONS, 'sword', 'timer', 'bed', 'list', 'gift', 'sun', 'broom'];
@@ -17578,7 +17578,7 @@ const LOFI_STYLES = {
   phase: {label: 'Phase', note: '120 BPM with a 16 Hz pulse for focus', key: 0, gain: 0.95, vinyl: 0, wow: 0, bassv: 0.3, am: 0.3, amRamp: 30,
     progs: {focus: [[[45,52,55,59,60,64],[41,53,57,60,64,67],[48,52,55,59,62,64],[43,55,59,62,64,67]]],
             break: [[[41,57,60,64,67],[43,55,59,62,69],[40,55,59,62,64],[45,57,60,64,71]]]},
-    focus: {bpm: 120, swing: 0, am: true, amSkip: ['softpluck'], chord: 'held', padSnd: 'vox', padv: 0.075, padFlat: true, hold: 2, arp: true, lead: 'softpluck', oct: 12, lead_p: 1, leadv: 0.03,   /* v325 (Sean: keep the v322 band, change the pulsing pad): the choir-like vox pad replaces glow; the pluck arpeggio is back */ bass: 'pulse', bassSnd: 'pulsebass', beat: 'phase', drums: 1, amb: 0.0001, warm: 7000},
+    focus: {bpm: 120, swing: 0, am: true, amSkip: ['softpluck', 'bell'], seq: seqPhase, drums: 1, amb: 0.0001, warm: 7000},   /* v326: Phase is arranged (seqPhase): same band (vox pad, pluck arpeggio, pulse bass, soft drums), now with sections and a tune */
     break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
   // Phase's method with a contrasting band (Sean: Phase's tones sounded like Afro and Chill): a silky detuned-synth pad carries the 16 Hz pulse,
   // a glassy filtered pluck drifts over it with gaps, a round sub bass holds long notes, and a half-time beat (felt kick, a soft brush on 3, a low hand drum)
@@ -17587,6 +17587,14 @@ const LOFI_STYLES = {
             break: [[[41,57,60,64,67],[36,55,59,62,64],[38,53,57,60,64],[43,55,59,62,65]]]},
     focus: {bpm: 120, swing: 0, am: true, amSkip: ['glass'], chord: 'held', padSnd: 'silk', padv: 0.05, padFlat: true, hold: 2, arp: true, lead: 'glass', oct: 12, lead_p: 0.55, leadv: 0.035, bass: 'twofeel', bassSnd: 'round', beat: 'drift', drums: 1, amb: 0.0001, warm: 6000},
     break: {bpm: 80, swing: 0.08, chord: 'rhodes', lead: 'glass', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.03, mix: 1.2}, amb: 'waves'},
+  prowl: {label: 'Prowl', note: 'Dark and minimal: 808 and growl', key: 0, gain: 0.6, vinyl: 0, wow: 0, bassv: 1, am: 0.3, amRamp: 20, amHz: 131 / 60 * 8, verb: 0.4,
+    focus: {bpm: 131, swing: 0, am: true, amSkip: ['bell'], seq: seqProwl, drums: 1, amb: 0.0001, warm: 6000}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
+  undertow: {label: 'Undertow', note: 'Warm keys, picked bass, slow groove', key: 5, gain: 1.0, vinyl: 0.1, wow: 3, bassv: 0.6, am: 0.3, amRamp: 20, amHz: 110 / 60 * 8, verb: 0.38,
+    focus: {bpm: 110, swing: 0, am: true, amSkip: ['bell'], seq: seqUndertow, drums: 1, amb: 0.0001, warm: 3400}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
+  halo: {label: 'Halo', note: 'Dreamy, airy pads, sliding bass', key: 1, gain: 0.6, vinyl: 0, wow: 2, bassv: 1, am: 0.4, amRamp: 20, amHz: 146 / 60 * 8, verb: 0.5,
+    focus: {bpm: 146, swing: 0, am: true, amSkip: ['glide', 'glass'], seq: seqHalo, drums: 1, amb: 0.0001, warm: 9000}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
+  velvet: {label: 'Velvet', note: 'Lo-fi jazzy house', key: -3, gain: 0.85, vinyl: 0.16, wow: 4, bassv: 0.5, am: 0.3, amRamp: 20, verb: 0.3,
+    focus: {bpm: 120, swing: 0, am: true, amSkip: ['stab', 'vibes'], seq: seqVelvet, drums: 1, amb: 0.0001, warm: 7000}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
   chill: {label: 'Chill', note: 'Dusty Rhodes and boom-bap', key: 0, gain: 0.4,
     focus: {bpm: 72, swing: 0.18, chord: 'rhodes', lead: 'rhodes', bass: 'round', beat: 'dusty', lead_p: 0.22, drums: 1, amb: 0.0001, warm: 4200},
     break: {bpm: 60, swing: 0.1, chord: 'pad', lead: 'musicbox', bass: 'round', beat: 'none', lead_p: 0.85, arp: true, drums: 0.0001, amb: 0.13, warm: 3000}, amb: 'rain'},
@@ -17720,7 +17728,7 @@ function lofiStart(mode, delay = 0, fadeIn = 2.5){
   const bus = (v, send) => { const g = actx.createGain(); g.gain.value = v; g.connect(master); if (send){ const s2 = actx.createGain(); s2.gain.value = send; g.connect(s2); s2.connect(verb); } return g; };
   const drums = bus(part.drums, sty.drumVerb || 0.08), amb = bus(part.amb, 0);
   // the instruments pass through a "pump" that dips a little on each kick, the classic lo-fi breathing
-  const keys = bus(1, sty.am ? 0.22 : 0.42), pump = actx.createGain();   // a modulated style sends less to the reverb, so the 16 Hz pulse isn't smeared
+  const keys = bus(1, sty.verb != null ? sty.verb : sty.am ? 0.22 : 0.42), pump = actx.createGain();   // a modulated style sends less to the reverb, so the 16 Hz pulse isn't smeared
   let am = null;
   if (sty.am){   // split the pads in three bands and pulse only 200 Hz–1 kHz at 16 Hz (32nd notes at 120 BPM)
     // Linkwitz-Riley crossovers (two Butterworth stages each), so the three bands add back up flat; plain biquads left phase
@@ -17733,7 +17741,7 @@ function lofiStart(mode, delay = 0, fadeIn = 2.5){
     const d = part.am ? sty.am : 0, t0 = now + 0.15 + delay;   // the LFO starts on the first beat, so its phase sits on the grid
     if (d && sty.amRamp){ g.gain.setValueAtTime(1, now); dep.gain.setValueAtTime(0, now); g.gain.setValueAtTime(1, t0); dep.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1 - d / 2, t0 + sty.amRamp); dep.gain.linearRampToValueAtTime(d / 2, t0 + sty.amRamp); }   // depth eases in
     else { g.gain.value = 1 - d / 2; dep.gain.value = d / 2; }
-    lfo.frequency.value = 16; lfo.connect(dep); dep.connect(g.gain); lfo.start(t0);
+    lfo.frequency.value = sty.amHz || 16; lfo.connect(dep); dep.connect(g.gain); lfo.start(t0);
     am = {g, dep, lfo};
   } else pump.connect(keys);
   const dry = actx.createGain(); dry.connect(keys);   // notes listed in a part's amSkip go here, around the pulse
@@ -17801,6 +17809,7 @@ function lofiSchedule(){
     const part = sty[L.mode];
     L.bpm += Math.max(-0.5, Math.min(0.5, part.bpm - L.bpm));   // tempo drifts, it doesn't jump
     const eighth = 60 / L.bpm / 2, st = L.step % 8, t = L.next + (st % 2 ? eighth * part.swing : 0);
+    if (part.seq){ part.seq(L, st, t, eighth, sty, part); L.next += eighth; L.step++; if (L.step % 8 === 0) L.bar++; continue; }   // sequenced songs write every note themselves
     const hold = part.hold || 1, cyc = L.prog.length * hold;   // 'hold' keeps each chord for that many bars
     if (st === 0 && (L.swap ? L.bar % (hold > 1 ? hold : 2) === 0 : (L.bar % cyc === 0 && L.bar && Math.random() < 0.35))){ L.prog = lofiPick(L.mode, L.style); L.swap = false; L.bar = 0; }
     const ch = L.prog[Math.floor(L.bar / hold) % L.prog.length].map(m => m + sty.key), root = ch[0], tones = ch.slice(1);
@@ -17912,11 +17921,11 @@ function lofiBeat(kind, L, st, t){
   }
 }
 // the instruments
-function lofiInst(kind, L, m, t, dur, vol){
-  const f = midiHz(m), out = (g0 => (g0.gain.value = 0, g0))(actx.createGain()), osc = (type, fr, det) => { const o = actx.createOscillator(); o.type = type; o.frequency.value = fr; if (det) o.detune.value = det; if (fr > 30) L.wow.connect(o.detune); return o; };
+function lofiInst(kind, L, m, t, dur, vol, opt){
+  const f = midiHz(m), out = (g0 => (g0.gain.value = 0, g0))(actx.createGain()), osc = (type, fr, det) => { const o = actx.createOscillator(); o.type = type; o.frequency.value = fr; if (det) o.detune.value = det; if (opt && opt.bend){ o.detune.setValueAtTime((det || 0) + opt.bend * 100, t); o.detune.linearRampToValueAtTime(det || 0, t + (opt.bendT || 0.2)); } if (opt && opt.fall){ o.detune.setValueAtTime(det || 0, t + dur - (opt.fallT || 0.15)); o.detune.linearRampToValueAtTime((det || 0) - opt.fall * 100, t + dur + 0.06); } if (fr > 30) L.wow.connect(o.detune); return o; };
   const run = (nodes, end) => nodes.forEach(o => { o.start(t); o.stop(end); });
   // spread notes a little across the stereo field
-  if (actx.createStereoPanner){ const pan = actx.createStereoPanner(); pan.pan.value = Math.max(-0.6, Math.min(0.6, (m - 62) / 24 + (Math.random() - 0.5) * 0.2)); const dest = L.amSkip && L.dry && L.amSkip.includes(kind) ? L.dry : L.keys; out.connect(pan); pan.connect(dest); } else out.connect(L.amSkip && L.dry && L.amSkip.includes(kind) ? L.dry : L.keys);
+  if (actx.createStereoPanner){ const pan = actx.createStereoPanner(); pan.pan.value = opt && opt.pan != null ? opt.pan : Math.max(-0.6, Math.min(0.6, (m - 62) / 24 + (Math.random() - 0.5) * 0.2)); const dest = L.amSkip && L.dry && L.amSkip.includes(kind) ? L.dry : L.keys; out.connect(pan); pan.connect(dest); } else out.connect(L.amSkip && L.dry && L.amSkip.includes(kind) ? L.dry : L.keys);
   if (kind === 'rhodes'){   // a sine with a quieter detuned triangle: soft attack, long fade
     const a = osc('sine', f), b = osc('triangle', f, 7), bg = actx.createGain(), h = osc('sine', f * 2), hg = actx.createGain(), tine = osc('sine', f * 7.02), tg = actx.createGain();
     bg.gain.value = 0.6; hg.gain.setValueAtTime(0.45, t); hg.gain.exponentialRampToValueAtTime(0.08, t + 1.6); tg.gain.setValueAtTime(0.22, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
@@ -17987,6 +17996,51 @@ function lofiInst(kind, L, m, t, dur, vol){
     const a = osc('sine', f), b = osc('triangle', f, 5), c = osc('triangle', f, -5); a.connect(out); b.connect(lp); c.connect(lp);
     out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 3); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 6);
     run([a, b, c], t + dur + 6.1);
+  } else if (kind === 'organ'){   // a warm drawbar organ with a slow rotary sway
+    const rot = actx.createOscillator(), rg = actx.createGain(), rd = actx.createGain(), sway = actx.createGain(); rot.frequency.value = 0.9; rg.gain.value = 0.18; rd.gain.value = 5; sway.gain.value = 0.82; rot.connect(rg); rg.connect(sway.gain); sway.connect(out);
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.3; lp.connect(sway); const nodes = [rot]; rot.connect(rd);
+    for (const [h, a] of [[0.5, 0.35], [1, 1], [2, 0.55], [3, 0.3], [4, 0.18]]){ const o = osc('sine', f * h), g = actx.createGain(); g.gain.value = a * 0.4; rd.connect(o.detune); o.connect(g); g.connect(lp); nodes.push(o); }
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 0.35); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 1.2);
+    run(nodes, t + dur + 1.3);
+  } else if (kind === 'airpad'){   // a breathy pad: noise tuned by narrow band-passes at the note and its overtones, over a faint sine
+    const nodes = [];
+    for (const [h, q, a] of [[1, 60, 1.5], [2, 70, 0.8], [3, 80, 0.35]]){ const n = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain(); n.buffer = L.noise; n.loop = true; bp.type = 'bandpass'; bp.frequency.value = f * h; bp.Q.value = q; g.gain.value = a * 2.2; n.connect(bp); bp.connect(g); g.connect(out); nodes.push(n); }
+    const c = osc('sine', f), cg = actx.createGain(); cg.gain.value = 0.12; c.connect(cg); cg.connect(out); nodes.push(c);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 2.2); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 3);
+    run(nodes, t + dur + 3.1);
+  } else if (kind === 'growl'){   // a low, buzzy, horn-like bass voice: driven saws through a fixed resonance near 670 Hz (the part that makes it talk), over a sine
+    if (!L.cGrowl){ const c = new Float32Array(1024); for (let i = 0; i < 1024; i++){ const x = i / 511.5 - 1; c[i] = Math.tanh(4 * x) / Math.tanh(4); } L.cGrowl = c; }
+    const pre = actx.createGain(), sh = actx.createWaveShaper(), pk = actx.createBiquadFilter(), lp = actx.createBiquadFilter(); pre.gain.value = 0.7; sh.curve = L.cGrowl;
+    pk.type = 'peaking'; pk.frequency.value = 670; pk.Q.value = 3; pk.gain.value = 6; lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.7;
+    const a = osc('sawtooth', f, -8), b = osc('sawtooth', f, 8), c2 = osc('square', f * 2, 3), cg = actx.createGain(), sn = osc('sine', f), sg = actx.createGain(); cg.gain.value = 0.25; sg.gain.value = 0.3;
+    a.connect(pre); b.connect(pre); c2.connect(cg); cg.connect(pre); pre.connect(sh); sh.connect(pk); pk.connect(lp); lp.connect(out); sn.connect(sg); sg.connect(out);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 0.02); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.09);
+    run([a, b, c2, sn], t + dur + 0.1);
+  } else if (kind === 'ep'){   // an FM electric piano: a tine bark that settles into a warm, bell-like tone, with a slow tremolo
+    const c = osc('sine', f), mo = osc('sine', f), mg = actx.createGain(), tine = osc('sine', f * 4), tg = actx.createGain(), trem = actx.createOscillator(), td = actx.createGain(), body = actx.createGain(), hold = Math.max(0.1, dur);
+    mg.gain.setValueAtTime(f * 2.4, t); mg.gain.exponentialRampToValueAtTime(f * 0.5, t + 0.6); mo.connect(mg); mg.connect(c.frequency);
+    tg.gain.setValueAtTime(0.16, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); tine.connect(tg); tg.connect(body); c.connect(body);
+    trem.frequency.value = 4.2; td.gain.value = 0.1; body.gain.value = 0.9; trem.connect(td); td.connect(body.gain); body.connect(out);
+    out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(vol, t + 0.006); out.gain.setTargetAtTime(vol * 0.5, t + 0.006, 0.3); out.gain.setTargetAtTime(0.0001, t + hold, 0.09);
+    run([c, mo, tine, trem], t + hold + 0.7);
+  } else if (kind === 'stab'){   // a deep-house chord stab: saw and square through a filter that snaps shut
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(420, t + 0.22); lp.connect(out);
+    const a = osc('sawtooth', f, -6), b = osc('square', f, 6), bg = actx.createGain(); bg.gain.value = 0.4; a.connect(lp); b.connect(bg); bg.connect(lp);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 0.004); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    run([a, b], t + 0.32);
+  } else if (kind === 'halo'){   // an airy, wide synth pad: three detuned saws and an octave sine, thinned below and softened above, slow swell
+    const hp = actx.createBiquadFilter(), lp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220; lp.type = 'lowpass'; lp.Q.value = 0.5;
+    lp.frequency.setValueAtTime(1400, t); lp.frequency.linearRampToValueAtTime(3000, t + dur * 0.5); lp.frequency.linearRampToValueAtTime(1800, t + dur + 2); hp.connect(lp); lp.connect(out); const nodes = [];
+    for (const d of [-11, 0, 11]){ const o = osc('sawtooth', f, d), g = actx.createGain(); g.gain.value = 0.3; o.connect(g); g.connect(hp); nodes.push(o); }
+    const o2 = osc('sine', f * 2), g2 = actx.createGain(); g2.gain.value = 0.12; o2.connect(g2); g2.connect(hp); nodes.push(o2);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 0.9); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 2.2);
+    run(nodes, t + dur + 2.3);
+  } else if (kind === 'glide'){   // a singing lead that slides between notes: a sine with a soft octave, vibrato coming in as it holds
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+    const a = osc('sine', f), b = osc('triangle', f * 2), bg = actx.createGain(), vib = actx.createOscillator(), vd = actx.createGain(); bg.gain.value = 0.12; a.connect(lp); b.connect(bg); bg.connect(lp);
+    vib.frequency.value = 5; vd.gain.setValueAtTime(0, t); vd.gain.setValueAtTime(0, t + 0.3); vd.gain.linearRampToValueAtTime(9, t + 0.9); vib.connect(vd); vd.connect(a.detune); vd.connect(b.detune);
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + 0.07); out.gain.setValueAtTime(vol, t + dur); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6);
+    run([a, b, vib], t + dur + 0.7);
   } else if (kind === 'vox'){   // a soft "ooh" choir pad: two detuned saws shaped into a vowel by two resonant band-passes (the vowel slowly drifts), over a quiet sine; long swell in and out
     const v1 = actx.createBiquadFilter(), v2 = actx.createBiquadFilter(), mix = actx.createGain(), lp = actx.createBiquadFilter(); mix.gain.value = 1;
     v1.type = v2.type = 'bandpass'; v1.Q.value = 5; v2.Q.value = 7; v1.frequency.setValueAtTime(420, t); v1.frequency.linearRampToValueAtTime(480, t + dur * 0.6); v1.frequency.linearRampToValueAtTime(430, t + dur + 3);
@@ -18105,6 +18159,135 @@ function lofiRoomSnare(L, t, vol){   // a soft snare that rings in two resonance
   for (const [fq, a] of [[1200, 1], [2000, 0.8]]){ const n = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); n.buffer = L.noise; g.gain.value = 0; f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = 3;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * a, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26); n.connect(f); f.connect(g); g.connect(L.drums); n.start(t, Math.random() * 0.5); n.stop(t + 0.3); }
   const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(160, t + 0.08); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.4, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g); g.connect(L.drums); o.start(t); o.stop(t + 0.16); }
+function lofi808(L, m, t, dur, vol, glides, o8){   // an 808 bass that can slide: glides = [[seconds in, to (MIDI note), over seconds], ...]. Driven so phones hear its overtones.
+  // o8: {boom: true} hits and dies away instead of holding; {drop, dropT} = how many semitones above the note the attack starts and how long it takes to fall
+  if (!L.c808){ const c = new Float32Array(1024); for (let i = 0; i < 1024; i++){ const x = i / 511.5 - 1; c[i] = Math.tanh(3.2 * x) / Math.tanh(3.2); } L.c808 = c; }
+  const o = actx.createOscillator(), pre = actx.createGain(), sh = actx.createWaveShaper(), lp = actx.createBiquadFilter(), hp = actx.createBiquadFilter(), sf = actx.createBiquadFilter(), g = actx.createGain(), ck = actx.createGain(); let f = midiHz(m);
+  g.gain.value = 0; sh.curve = L.c808; lp.type = 'lowpass'; lp.frequency.value = 1100; hp.type = 'highpass'; hp.frequency.value = 34; sf.type = 'lowshelf'; sf.frequency.value = 95; sf.gain.value = -8;   // the shelf trades sub for overtones a phone can play
+  const dT = o8 && o8.dropT || 0.03; o.type = 'sine'; o.frequency.setValueAtTime(f * (o8 && o8.drop != null ? Math.pow(2, o8.drop / 12) : 1.5), t); o.frequency.exponentialRampToValueAtTime(f, t + dT);
+  for (const [at, to, over] of glides || []){ o.frequency.setValueAtTime(f, t + Math.max(dT + 0.005, at)); f = midiHz(to); o.frequency.exponentialRampToValueAtTime(f, t + Math.max(dT + 0.005, at) + over); }
+  pre.gain.setValueAtTime(1.3, t); pre.gain.exponentialRampToValueAtTime(0.6, t + Math.max(0.2, dur));
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  if (o8 && o8.boom){ g.gain.setTargetAtTime(vol * 0.1, t + 0.05, Math.max(0.12, dur * 0.4)); g.gain.setTargetAtTime(0.0001, t + dur, 0.035); } else { g.gain.setValueAtTime(vol, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.14); }
+  o.connect(pre); pre.connect(sh); sh.connect(lp); lp.connect(hp); hp.connect(sf); sf.connect(g); g.connect(ck); ck.connect(L.bassIn || L.bassBus); o.start(t); o.stop(t + dur + 0.3);
+  if (L.g808){ L.g808.gain.setValueAtTime(1, t); L.g808.gain.linearRampToValueAtTime(0, t + 0.03); } L.g808 = ck; }   // the note before is choked on its own gain, so nothing scheduled is cancelled (cancelling made a click)
+function lofiKickRound(L, t, vol, from = 150, len = 0.3, duck = 0.8){   // a round kick: `from` sets how much knock it has, `duck` how far the instruments dip under it
+  const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.type = 'sine'; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(47, t + 0.09);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(L.drums); o.start(t); o.stop(t + len + 0.02);
+  const pg = L.pump.gain; pg.setValueAtTime(1, t); pg.linearRampToValueAtTime(duck, t + 0.02); pg.linearRampToValueAtTime(1, t + len); }
+function lofiClapSoft(L, t, vol){ for (let k = 0; k < 3; k++) lofiNoise(L, t + k * 0.011, 0.05, 'bandpass', 1300, vol * 0.6); lofiNoise(L, t + 0.03, 0.16, 'bandpass', 1700, vol); }
+function lofiRoll(L, t, n, span, vol){ for (let k = 0; k < n; k++) lofiNoise(L, t + k * span / n, 0.025, 'highpass', 8500, vol * (0.5 + 0.5 * k / n)); }
+function lofiSweep(L, t, hz, secs){ const p = L.warm.frequency; p.cancelScheduledValues(t); p.setTargetAtTime(hz, t, secs / 3); }
+// which section a bar is in: plan = [[name, bars], ...], looping
+function skSec(bar, plan){ let total = 0; for (const [, n] of plan) total += n; let b = bar % total; const lap = Math.floor(bar / total);
+  for (const [name, n] of plan){ if (b < n) return {name, i: b, n, lap}; b -= n; } }
+// events on a step grid: ev = [[step (may be fractional), ...rest]], fired on the step they start in
+function skAt(ev, st, fn){ for (const x of ev) if (Math.floor(x[0]) === st) fn(x, x[0] - st); }
+
+/* PROWL: dark and minimal, after a hard 808 instrumental. 131 BPM felt in half-time, E phrygian. What makes that kind of beat hit is a
+   call and response in the bass: a clean 808 booms and dies away, a buzzy horn-like growl answers it a fourth or a third up, and some
+   downbeats are left empty. Around that: a clap on 3, steady quiet hats with the odd roll, a faint drone that carries the pulse. */
+function seqProwl(L, st, t, e, sty){
+  const P = skSec(L.bar, [['intro', 4], ['a', 8], ['b', 8], ['brk', 4]]), s = P.name, i4 = P.i % 4, k = sty.sk || 0, E = 28 + k, drums = s === 'a' || s === 'b', stop = s === 'a' && P.i === P.n - 1 && st >= 4;
+  if (st === 0 && P.i === 0) lofiSweep(L, t, {intro: 2600, a: 6000, b: 7500, brk: 3000}[s], e * 6);
+  if (st === 0 && P.i % 2 === 0) (s === 'b' && i4 === 0 ? [48, 55, 64] : [52, 59, 64]).forEach((m, j) => lofiInst('silk', L, m + k, t + j * 0.04, e * 16, 0.035));
+  if (stop) return;   // the last half-bar before the second half is left empty
+  // b = an 808 boom [step, semitones from E, length, glides, attack]; g = a growl [step, semitones from E, length, fall]
+  const bw = {drop: 2.5, dropT: 0.12, boom: true}, big = {drop: 5.5, dropT: 0.15, boom: true}, gr = s === 'b' ? [8, 5, 0, 8] : [3, 5, 0, 3];
+  const bars = [
+    [['b', 0, 0, 2.6], ['g', 3, gr[0], 2.6], ['b', 6.5, 0, 1.4]],
+    [['b', 1, 0, 2.4], ['g', 3.5, gr[1], 2.6, 2], ['b', 7, 0, 1]],
+    [['b', 0, 0, 2.4], ['b', 2.5, 5, 1.8, [[e * 0.1, E + 5, e * 1.1]], {drop: 2, dropT: 0.05, boom: true}], ['b', 4.5, 12, 0.9], ['b', 5.5, 0, 2.4]],
+    [['g', 1, gr[3], 2.2, s === 'b' ? 1 : 0], ['b', 4, 0, 3.6, [[e * 2.2, E + 1, e * 0.9]], big]]];
+  const line = drums ? bars[i4] : s === 'intro' ? (i4 === 0 || i4 === 2 ? [['b', 0, 0, 3]] : i4 === 1 ? [['g', 3.5, 5, 2.6, 2]] : bars[3]) : (P.i < 2 ? [['g', 2, P.i ? 3 : 5, 4, 2]] : P.i === 2 ? [['b', 0, 0, 3]] : [['b', 0, 0, 7.6, [[e * 4, E + 12, e * 3.4]], {drop: 2.5, dropT: 0.12}]]);
+  skAt(line.map(x => [x[1], ...x]), st, ([, kind, , semi, len, x4, x5], off) => {
+    if (kind === 'g') lofiInst('growl', L, E + semi, t + off * e, e * len, drums ? 0.15 : 0.1, {pan: 0, bend: -3, bendT: 0.07, fall: x4 || 0, fallT: 0.16});
+    else { lofi808(L, E + semi, t + off * e, e * len, drums ? 0.26 : 0.18, x4, x5 || bw); if (drums) lofiKickRound(L, t + off * e, 0.26, 170, 0.2, 0.9); } });
+  if (drums && st === 4) lofiClapSoft(L, t, 0.38);
+  if (drums || s === 'brk'){
+    if (i4 === 3 && st === 6) lofiRoll(L, t, 6, e * 2, 0.04); else if (P.i % 8 === 5 && st === 3) lofiRoll(L, t, 3, e, 0.038);
+    else if (!(i4 === 3 && st === 7)) lofiNoise(L, t, 0.03, 'highpass', 8500, st % 2 ? 0.032 : 0.05); }
+  const motif = P.i % 2 === 0 ? [[2, 79], [3.5, 77], [5, 76]] : [[1, 72], [4, 71], [6.5, 64]];
+  if (s === 'brk' || (s === 'b' && P.i >= 4)) skAt(motif, st, ([, m], off) => { lofiInst('bell', L, m + k, t + off * e, e * 3, 0.04); lofiInst('bell', L, m + k, t + (off + 3) * e, e * 3, 0.016); });
+  if (P.i === P.n - 2 && st === 0) lofiInst('airpad', L, 76 + k, t, e * 12, 0.04);
+}
+
+/* UNDERTOW: warm and lush, after a slow future-garage / R&B track. 110 BPM, D minor. Chopped electric-piano chords that trade bars with
+   held ones, a picked bass with octave pops, a round kick and a roomy snare, almost no hats, and a glockenspiel-like bell tune later on. */
+const UND_CH = [[38, [53, 57, 60, 64]], [43, [53, 57, 60, 62]], [38, [57, 60, 64, 65]], [43, [53, 59, 64, 69]], [46, [57, 60, 62, 65]], [45, [55, 60, 62, 64]], [43, [53, 57, 58, 62]], [45, [55, 62, 64]]];
+function seqUndertow(L, st, t, e, sty){
+  const P = skSec(L.bar, [['intro', 4], ['groove', 8], ['lift', 8], ['brk', 4]]), s = P.name, k = sty.sk || 0, h = e / 2, ci = s === 'intro' ? P.i % 4 : P.i % 8, [root, v] = UND_CH[ci], next = UND_CH[(ci + 1) % 8][0];
+  if (st === 0 && P.i === 0) lofiSweep(L, t, {intro: 2800, groove: 4200, lift: 6000, brk: 3000}[s], e * 8);
+  const chop = s === 'groove' && P.i >= 4 && P.i % 2 === 0, gate = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0];   // the chopped chords wait until the groove has settled (Sean: the start was too busy)
+  if (chop){ for (const x of [0, 1]) if (gate[st * 2 + x]) v.forEach((m, j) => lofiInst('ep', L, m + k, t + x * h + j * 0.004, h * 0.8, 0.045)); }
+  else { if (st === 0) v.forEach((m, j) => lofiInst('ep', L, m + k, t + j * (s === 'intro' ? 0.03 : 0.012), e * 6.5, s === 'intro' ? 0.04 : 0.05));
+    if (s === 'lift' && (st === 6 || st === 7)) v.forEach(m => lofiInst('ep', L, m + k, t + (st === 6 ? h : 0), h * 0.8, 0.032));
+    if (ci === 7 && st === 4) lofiInst('ep', L, 61 + k, t, e * 3, 0.045); }
+  const bass = s === 'intro' ? (P.i === 3 ? [[7, 12, 1], [7.5, 0, 1]] : []) : s === 'brk' ? [[0, 0, 12]] : s === 'groove' && P.i < 4 ? [[0, 0, 3], [5, 0, 2], [7.5, next - root - 1, 1]] : [[0, 0, 3], [3.5, 12, 1], [5, 0, 2], [6.5, 7, 1.2], [7.5, next - root - 1, 1]];
+  skAt(bass, st, ([, semi, len], off) => lofiBass('pluck', L, root + semi + k, t + off * e, h * len));
+  if ((s === 'groove' || s === 'lift') && st === 0) lofiBass('round', L, root - (root > 40 ? 12 : 0) + k, t, e * 4);
+  if (s === 'groove' || s === 'lift'){
+    skAt([[0], [3.5], [5]], st, ([p], off) => lofiKickRound(L, t + off * e, p ? 0.2 : 0.27, 130, 0.26, 0.86));
+    if (st === 2 || st === 6) lofiRoomSnare(L, t, 0.15);
+    if (st === 7 && Math.random() < 0.4) lofiConga(L, t + h, 200, 0.06);
+    if (s === 'lift' && st % 2) lofiNoise(L, t, 0.05, 'bandpass', 5200, 0.011); }
+  if (s === 'lift' || s === 'brk'){ const mel = [[[1, 69], [2.5, 72], [4, 74], [7, 77], [9.5, 76], [11, 74], [13, 69]], [[0, 74], [1.5, 76], [3, 77], [5, 81], [9, 79], [12, 76], [14, 74]]][(P.i >> 1) % 2], base = (P.i % 2) * 8;
+    skAt(mel.filter(x => x[0] >= base && x[0] < base + 8).map(x => [x[0] - base, x[1]]), st, ([, m], off) => lofiInst('bell', L, m + k, t + off * e, e * 3, 0.03)); }
+}
+
+/* HALO: dreamy and weightless, after an ambient-trap type beat. 146 BPM felt in half-time, B flat minor. An airy pad whose notes bend
+   into place, long 808s that slide from chord to chord, a clap on 3, sparse hats with rolls, a lead that sings and slides. */
+const HALO_CH = [[34, [61, 65, 68, 72]], [30, [61, 65, 68, 70]], [37, [63, 65, 68, 73]], [32, [61, 63, 68, 70]]];
+function seqHalo(L, st, t, e, sty){
+  const P = skSec(L.bar, [['intro', 4], ['build', 2], ['drop', 16], ['brk', 4]]), s = P.name, k = sty.sk || 0, h = e / 2, two = P.i % 2, ci = s === 'build' ? 3 : (P.i >> 1) % 4, [root, v] = HALO_CH[ci], next = HALO_CH[(ci + 1) % 4][0], s16 = two * 8 + st;
+  if (st === 0 && P.i === 0) lofiSweep(L, t, {intro: 3500, build: 5000, drop: 9000, brk: 4000}[s], e * 6);
+  if (st === 0 && !two){ v.forEach((m, j) => lofiInst('halo', L, m + k, t + j * 0.03, e * 15, 0.06, {bend: -1, bendT: 0.35})); lofiInst('halo', L, v[3] + 12 + k, t, e * 15, 0.024, {bend: -1, bendT: 0.5}); }
+  const R = root + k, line = s === 'drop' ? [[0, 0, 6.6], [7, 0, 0.9], [8, 0, 4.6], [13, 12, 2.8, [[e * 0.5, R, e * 1.2], [e * 2.2, next + k, e * 0.5]]]] : s === 'build' ? [[0, 0, 15.6, [[e * 11, R + 12, e * 4.4]]]] : s === 'brk' ? [[0, 0, 7]] : [];
+  skAt(line, s16, ([, semi, len, gl], off) => { lofi808(L, R + semi, t + off * e, e * len, s === 'drop' ? 0.22 : 0.14, gl); if (s === 'drop') lofiKickRound(L, t, 0.24, 170, 0.2, 0.88); });
+  if (s === 'drop'){
+    if (st === 4) lofiClapSoft(L, t, 0.28);
+    if (s16 === 11 && ci % 2 === 0) lofiRoll(L, t, 3, e, 0.028); else if (s16 === 14) lofiRoll(L, t, 6, e * 2, 0.03);
+    else if ([1, 2, 5, 6, 9, 10, 13].includes(s16)) lofiNoise(L, t, 0.03, 'highpass', 8500, 0.03);
+    if (P.i >= 8 && Math.random() < 0.4) lofiInst('glass', L, v[Math.floor(Math.random() * v.length)] + 12 + k, t + (Math.random() < 0.5 ? h : 0), e * 2, 0.035); }
+  if (s === 'build' && two) lofiRoll(L, t, 2 + st, e, 0.006 + st * 0.002);
+  if (s === 'intro' || s === 'brk' || (s === 'drop' && P.i >= 8)){ const ph = (P.i >> 2) % 2 ? [[0, 77, 6], [8, 80, 3.5], [12, 77, 3.5], [16, 75, 9], [27, 73, 4]] : [[0, 77, 6], [8, 80, 3.5], [12, 75, 3.5], [16, 73, 9], [27, 72, 4]];
+    skAt(ph, (P.i % 4) * 8 + st, ([, m, len]) => { lofiInst('glide', L, m + k, t, e * len, s === 'drop' ? 0.05 : 0.07, L.gl ? {bend: L.gl - m, bendT: 0.18} : null); L.gl = m; }); }
+}
+
+/* VELVET: lo-fi jazzy house, after a mellow house track. 120 BPM, F sharp minor. Rich electric-piano chords, offbeat house stabs,
+   a round four-on-the-floor kick that first comes in broken, an offbeat bass, soft claps and hats, vibraphone licks, vinyl hiss. */
+const VEL_CH = [[[42, [52, 56, 57, 61]], [44, [54, 59, 61, 63]], [45, [56, 59, 61, 64]], [49, [53, 59, 64]]], [[50, [54, 57, 61, 64]], [49, [52, 56, 59, 63]], [47, [50, 54, 57, 61]], [49, [54, 59, 63]]]];
+function seqVelvet(L, st, t, e, sty){
+  const P = skSec(L.bar, [['intro', 4], ['in', 4], ['full', 16], ['brk', 4]]), s = P.name, k = sty.sk || 0, h = e / 2, loop = (s === 'full' && (P.i >> 2) % 2 === 1) || s === 'brk' ? 1 : 0, [root, v] = VEL_CH[loop][P.i % 4];
+  if (st === 0 && P.i === 0) lofiSweep(L, t, {intro: 3200, in: 5500, full: 9000, brk: 2400}[s], e * 8);
+  if (st === 0){ v.forEach((m, j) => lofiInst('ep', L, m + k, t + j * 0.015, e * 7, 0.062)); lofiInst('ep', L, v[v.length - 1] + 12 + k, t + 0.06, e * 7, 0.03); }
+  if (s === 'in' || s === 'full') skAt([[1.5], [3], [5.5], [7]], st, (x, off) => v.forEach(m => lofiInst('stab', L, m + 12 + k, t + off * e, h, s === 'in' ? 0.028 : 0.045)));
+  skAt(s === 'in' ? [[0], [3], [4], [5.5]] : s === 'full' ? [[0], [2], [4], [6]] : [], st, (x, off) => lofiKickRound(L, t + off * e, 0.23, 140, 0.34, 0.76));
+  if (s === 'full'){ if (st === 2 || st === 6) lofiClapSoft(L, t, 0.17); if (st % 2) lofiNoise(L, t, 0.06, 'highpass', 8000, 0.03); for (const x of [0, 1]) lofiNoise(L, t + x * h, 0.02, 'bandpass', 6000, 0.012); }
+  if (s === 'in' && st % 2) lofiNoise(L, t, 0.05, 'highpass', 8000, 0.018);
+  skAt(s === 'intro' ? [] : s === 'brk' ? [[0, 0, 14]] : [[1, 0, 1.5], [2.5, 0, 1], [5, 12, 1.5], [7, 7, 1.5]], st, ([, semi, len], off) => lofiBass('pulsebass', L, root + semi + k, t + off * e, h * len));
+  if (s === 'full' && P.i >= 4 && P.i % 4 >= 2){ const lick = [[[1, 73], [2, 76], [3.5, 78], [5, 76], [6.5, 73], [9, 71], [10.5, 69], [12, 73]], [[0, 78], [1.5, 76], [3, 73], [4.5, 71], [6, 73], [9.5, 69], [11, 66], [13, 69]]][(P.i >> 2) % 2], base = (P.i % 2) * 8;
+    skAt(lick.filter(x => x[0] >= base && x[0] < base + 8).map(x => [x[0] - base, x[1]]), st, ([, m], off) => lofiInst('vibes', L, m + k, t + off * e, e * 1.5, 0.05)); }
+  if (s === 'full' && P.i === P.n - 2 && st === 0) lofiInst('airpad', L, v[v.length - 1] + 12 + k, t, e * 14, 0.045);
+}
+
+/* PHASE, ARRANGED: Phase's own instruments, but it goes somewhere. Three chord loops, sections of 8 bars (16 s): the pad and arpeggio
+   alone, the groove, a second arpeggio figure, a break where the drums drop and a bell tune comes in, the full band with the tune, a lift. */
+const PHA_CH = [[[45, 52, 55, 59, 60, 64], [41, 53, 57, 60, 64, 67], [48, 52, 55, 59, 62, 64], [43, 55, 59, 62, 64, 67]], [[38, 53, 57, 60, 64, 65], [40, 52, 55, 59, 62, 67], [41, 53, 57, 60, 64, 67], [43, 53, 57, 60, 64, 69]], [[41, 53, 57, 60, 64, 67], [43, 55, 59, 62, 64, 69], [45, 52, 55, 60, 64, 67], [40, 52, 55, 60, 64, 67]]];
+function seqPhase(L, st, t, e, sty){
+  const P = skSec(L.bar, L.bar < 8 ? [['intro', 8]] : [['a', 8], ['a2', 8], ['brk', 8], ['b', 8], ['lift', 8]]), s = L.bar < 8 ? 'intro' : skSec(L.bar - 8, [['a', 8], ['a2', 8], ['brk', 8], ['b', 8], ['lift', 8]]).name, i = L.bar % 8, k = sty.sk || 0;
+  const loop = s === 'brk' || s === 'b' ? 1 : s === 'lift' ? 2 : 0, ch = PHA_CH[loop][(i >> 1) % 4].map(m => m + k), root = ch[0], tones = ch.slice(1), drums = s === 'a' || s === 'a2' || s === 'b' || s === 'lift', last = i === 7;
+  if (st === 0 && i === 0) lofiSweep(L, t, {intro: 4500, a: 7000, a2: 7000, brk: 2600, b: 7000, lift: 10000}[s], e * 8);
+  if (st === 0 && i % 2 === 0) tones.forEach((m, j) => lofiInst('vox', L, m, t + j * 0.05, e * 16, 0.075));
+  const walk = s === 'a2' || s === 'b' ? [0, 2, 1, 3, 0, 3, 2, 4][st] : [0, 1, 2, 3, 2, 1, 3, 1][st], rest = s === 'intro' ? st % 2 === 1 : (s === 'a2' || s === 'b') && (st === 3 || st === 7) && Math.random() < 0.6;
+  if (!rest) lofiInst('softpluck', L, tones[walk % tones.length] + (s === 'lift' && st % 2 ? 24 : 12), t, e * 2, (st % 2 ? 0.035 : 0.05) * 0.75);
+  if (drums){ for (const [s0, semi, len, pr] of LOFI_BASS_PAT.pulse) if (s0 === st && (pr == null || Math.random() < pr)){ const n = root + semi; lofiBass('pulsebass', L, n - 12 + (n - 12 < 28 ? 12 : 0), t, e * len); }
+    if (!(last && st >= 6)) lofiBeat('phase', L, st, t); else lofiConga(L, t, st === 6 ? 200 : 160, 0.08); }
+  else if (s === 'brk' && st === 0 && i % 2 === 0) lofiBass('pulsebass', L, root - 12 + (root - 12 < 28 ? 12 : 0), t, e * 14);
+  if (s === 'brk' || s === 'b' || s === 'lift'){ const tune = [[[2, 76], [5, 79], [8, 81], [14, 79], [18, 76], [22, 74], [26, 72]], [[0, 84], [3, 81], [6, 79], [12, 76], [16, 74], [19, 76], [24, 72]]][(i >> 2) % 2], at = (i % 4) * 8 + st;
+    if (s !== 'b' || i >= 4) skAt(tune, at, ([, m]) => lofiInst('bell', L, m + k, t, e * 4, s === 'brk' ? 0.04 : 0.03)); }
+  if (last && st === 0 && (s === 'brk' || s === 'intro')) lofiInst('airpad', L, tones[tones.length - 1] + 12, t, e * 6, 0.04);
+}
 function lofiHat(L, t, vol, open){ lofiNoise(L, t, open ? 0.28 : 0.035, 'highpass', 7500, vol); }
 function lofiPulseKick(L, t, vol, click = 1){   // a soft round kick on every beat; the bass ducks under it and swells back between beats
   const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.07);
