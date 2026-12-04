@@ -789,6 +789,7 @@ html[data-mode="dark"] .pill.rite{background:#f1eee4;color:#171614}
 
 .leanline{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .leanline b{color:var(--ink)}
+.leantxt{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.leanmp{flex:none;width:156px;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}.leanmp .vnum b{font-size:14px}
 
 /* ---- compact lists (Tiimo-sized rows) ---- */
 .list,.tdlist{gap:7px}
@@ -1294,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'aeec3a5ef4';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a0475f1e3a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13640,7 +13641,7 @@ function renderBattleMain(){
   ${D.minis.some(x => x.status !== 'now') ? `<div class="sec-h"><h2>Mini-bosses</h2><span class="muted small">show up between bosses</span></div><div class="list">${D.minis.filter(x => x.status !== 'now').reverse().slice(0, 8).map(x => `<div class="tl"><span class="pill ${x.status === 'won' ? 'won' : 'lost'}">${x.status === 'won' ? 'Won' : x.status === 'ran' ? 'Escaped' : 'Ran off'}</span><span>${esc(x.m.name)}</span><span class="small muted">${fmt(x.from)}</span></div>`).join('')}</div>` : ''}
   ${past.length ? `<div class="sec-h"><h2>Past fights</h2></div><div class="list">${past.map(p => `<div class="tl"><span class="pill ${p.status==='won'?'won':'lost'}">${p.status==='won'?'Won':p.boss.rite?'Continues':'Escaped'}</span><span>${esc(p.boss.name)}</span><span class="small muted">${fmt(p.start)}</span></div>`).join('')}</div>` : ''}
   ` : `
-  ${(() => { const L = buildLean(); return `<div class="leanline">${L ? `<span class="bdot" style="--bc:${STYLES[L.style].c}"></span> Build: <b>${STYLES[L.style].name}</b>${L.style === 'mon' ? ` <span class="small muted">(${L.pair.map(x => STYLES[x].name).join(' + ')} skills, +10% damage)</span>` : ''}` : 'Build: <b>Master of None</b> · core skills only, +10% damage · equip 2+ items of one class for a class'}</div>`; })()}
+  ${(() => { const L = buildLean(); return `<div class="leanline"><span class="leantxt">${L ? `<span class="bdot" style="--bc:${STYLES[L.style].c}"></span> Build: <b>${STYLES[L.style].name}</b>${L.style === 'mon' ? ` <span class="small muted">${L.pair.map(x => STYLES[x].name).join(' + ')}</span>` : ''}` : 'Build: <b>Master of None</b>'}</span><span class="leanmp" aria-label="MP ${D.mp} of ${D.C.maxMP}"><span class="vlbl">MP</span>${bar(100 * D.mp / D.C.maxMP, 'var(--blue)', 'vbar')}<span class="vnum"><b>${D.mp}</b>/${D.C.maxMP}</span></span></div>`; })()}<!-- leanmp-v1 (Sean): your MP beside the build line -->
   <button class="card bagrow" data-plus="stats" data-gopts><span><b>Skill tree</b><span class="muted small" style="display:block">${D.points ? `${D.points} skill point${D.points===1?'':'s'} to spend` : 'Learn new skills and level up equipped ones'}</span></span><span class="bagopen">${D.points ? `<span class="ptsdot">${D.points}</span>` : ''}Open ›</span></button>
   ${SKILLS.some(sk => D.skills[sk.id].l) ? skillCards() : `<p class="how">No skills yet. Learn one in the Skill tree.</p>`}`}`;
   const mm = D.mini;
