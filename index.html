@@ -119,6 +119,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .check[disabled]{opacity:.3;cursor:default}
 .trow.rested{opacity:.7}
 .trow.rested .check{border-style:dashed}
+.optimer{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:2px;padding:7px 12px;min-height:36px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;max-width:100%}.optimer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.optimer.on{color:var(--ink)}
 .tlen{font-size:.82em;font-weight:500;color:var(--muted);white-space:nowrap}   /* timerlen-v1 */
 .check.playc{color:var(--ink)}.check.playc svg{margin-left:1px}   /* tasktimer-v1: a task linked to a timer plays it */
 .cl{grid-column:1/-1;margin:2px -12px -12px;border-top:1px solid var(--line);border-radius:0 0 22px 22px;overflow:hidden}
@@ -1292,7 +1293,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '338a1fec46';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '18ba02ebb4';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2227,7 +2228,7 @@ function sanitize(s, created){
     const dl = dayList(t.days); if (dl && dl.length && dl.length < 7) o.days = dl;
     if (t.archived) o.archived = true;
     { const rp = o.cad === 'day' ? cleanRep(t.rep) : null; if (rp) o.rep = rp; }
-    if (Array.isArray(t.pool)){ const pool = t.pool.filter(obj).map(p => ({name: str(p.name, 40).trim(), stats: statList(p.stats)})).filter(p => p.name).slice(0, 12); if (pool.length >= 2){ o.pool = pool; o.stats = pool[0].stats.slice(); } }
+    if (Array.isArray(t.pool)){ const pool = t.pool.filter(obj).map(p => ({name: str(p.name, 40).trim(), stats: statList(p.stats), ...(typeof p.timer === 'string' && STW_ID.test(p.timer) ? {timer: p.timer} : {})})).filter(p => p.name).slice(0, 12); if (pool.length >= 2){ o.pool = pool; o.stats = pool[0].stats.slice(); } }
     if (Array.isArray(t.sched)) o.sched = t.sched.filter(e => obj(e) && isDate(e.from)).map(e => { const dl2 = dayList(e.days); const en = {from: e.from, cad: e.cad === 'week' ? 'week' : 'day', days: dl2 && dl2.length && dl2.length < 7 ? dl2 : null}; const rp = en.cad === 'day' ? cleanRep(e.rep, true) : null; if (rp){ if (!rp.start) rp.start = e.from; en.rep = rp; } return en; });
     if (Array.isArray(t.off)) o.off = t.off.filter(p => Array.isArray(p) && isDate(p[0])).map(p => [p[0], isDate(p[1]) ? p[1] : null]);
     if (taskIconOk(t.icon)) o.icon = t.icon;
@@ -2392,13 +2393,15 @@ function sanitize(s, created){
 }
 /* Saves carry a schema number. Older builds drop fields they don't know, so a save without it may have lost
    newer things (repeating schedules, checklists, icons); sync puts them back from the other copy. */
-const SCHEMA = 3;   // pass19: 3 = to-do sync stamps (ed, ck, ord, del) and to-do timer links; a save from an older build gets them back from this device's copy
+const SCHEMA = 4;   // pass19: 3 = to-do sync stamps (ed, ck, ord, del) and to-do timer links; a save from an older build gets them back from this device's copy
+// rtimer-v1 (Dec 4): 4 = a timer on each roulette routine (pool[i].timer)
 const isStripped = raw => !!raw && typeof raw === 'object' && !(Number(raw.schema) >= SCHEMA);
 // what the build that wrote an unstamped save already knew, so a deliberate removal there isn't undone
 const knewOf = raw => ({rep: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && (t.rep || (Array.isArray(t.sched) && t.sched.some(e => e && e.rep))))),
   checklist: !!(raw && raw.checks && typeof raw.checks === 'object'), icon: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && t.icon)),
   // pass19b: a build that already linked timers (it left sync stamps or a link behind), so a link it removed stays removed
-  timer: !!(raw && ((raw.todos && (raw.todos.ord || raw.todos.del || (Array.isArray(raw.todos.lists) && raw.todos.lists.some(L => L && (L.ord || (L.items || []).some(i => i && (i.ed || i.timer))))))) || (Array.isArray(raw.tasks) && raw.tasks.some(t => t && t.timer))))});
+  timer: !!(raw && ((raw.todos && (raw.todos.ord || raw.todos.del || (Array.isArray(raw.todos.lists) && raw.todos.lists.some(L => L && (L.ord || (L.items || []).some(i => i && (i.ed || i.timer))))))) || (Array.isArray(raw.tasks) && raw.tasks.some(t => t && t.timer)))),
+  otimer: !!(raw && Array.isArray(raw.tasks) && raw.tasks.some(t => t && Array.isArray(t.pool) && t.pool.some(o => o && o.timer)))});   // rtimer-v1
 const TASK_KNOWN = new Set(['id','name','stats','cad','created','target','bonus','days','archived','rep','pool','sched','off','checklist','icon','tod','timer']);
 function normalize(s){
   const d = defaults();
@@ -3407,6 +3410,7 @@ function restoreLost(target, source, knew){
     const st = source.tasks.find(x => x && x.id === t.id); if (!st) continue;
     if (!knew.checklist && !t.checklist && st.checklist) t.checklist = clone(st.checklist);
     if (!knew.icon && !t.icon && st.icon) t.icon = st.icon;
+    if (!knew.otimer && Array.isArray(t.pool) && Array.isArray(st.pool)) for (const o of t.pool){ const so = st.pool.find(x => x && x.name === o.name); if (so && so.timer && !o.timer) o.timer = so.timer; }   // rtimer-v1: a routine's timer, matched by name
     if (Array.isArray(t.sched) && Array.isArray(st.sched)) for (const e of t.sched){
       const se = st.sched.find(x => x.from === e.from && x.rep); if (!se || se.cad !== e.cad) continue;
       if (!e.rep && !knew.rep) e.rep = clone(se.rep);
@@ -12900,6 +12904,8 @@ const motionOK = !window.matchMedia || !window.matchMedia('(prefers-reduced-moti
 /* tasktimer-v1 */ // the saved Stopwatch timer a task or to-do is linked to (gone if it was deleted)
 /* pausebig-v1 (Sean): every timer pauses like Seagull: a dark veil over the character with a big pause mark; tap it to resume */
 const pauseVeil = (on, act) => `<button type="button" class="sglpause tpause${on ? ' on' : ''}" ${act} aria-label="Paused: tap to resume"${on ? '' : ' tabindex="-1" aria-hidden="true"'}><i></i><i></i></button>`;
+/* rtimer-v1 */ // the timer a task runs on day k: a roulette's rolled routine can have its own (else the task's)
+const taskTimerId = (t, k) => { if (t.pool && t.pool.length){ const p = pickFor(t, k || D.today), o = p && p.idx >= 0 ? t.pool[p.idx] : null; if (o && o.timer) return o.timer; } return t.timer; };
 const linkTimer = id => id && S.stopwatch && Array.isArray(S.stopwatch.timers) ? S.stopwatch.timers.find(x => x.id === id) || null : null;
 const tlenTag = id => { const tm = linkTimer(id); return tm ? `<span class="tlen"> · ${esc(stwFmtTotal(tm))}</span>` : ''; };   // timerlen-v1 (Sean): the linked timer's length beside the name
 const todoCheck = (L, it, plain) => { const lt = !it.doneOn && linkTimer(it.timer); return lt ? `<button class="check round playc" data-tplay="d|${esc(L.id)}|${esc(it.id)}" aria-label="Start ${esc(lt.name)} for ${esc(it.text)}">${svg('playc',18,0)}</button>` : plain; };
@@ -13107,9 +13113,9 @@ function taskRow(t, k){
   }
   return `<div class="trow ${isD?'done':''} ${rested?'rested':''} ${closed?'closed':''}" data-qm="t|${esc(t.id)}">
     <span class="ticon" style="background:${STATS[prim].c}">${tIcon(t, prim)}</span>
-    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${tlenTag(t.timer)}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
+    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
       <span class="tmeta">${isD ? `<span>Done${cad === 'week' ? ` · ${weekCount(t.id,k)} of ${effTarget(t,k)} this week` : ''}</span>` : `${stats.map(chipS).join('')}${weak ? '<span class="chip-weak">2× dmg</span>' : ''}<span>${esc(meta)}</span>`}</span>${rr}</div>
-    ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(t.timer);   /* tasktimer-v1 */ // linked to a timer: the circle plays it
+    ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(taskTimerId(t, k));   /* tasktimer-v1 */ // linked to a timer: the circle plays it
       return lt ? `<button class="check playc" data-tplay="t|${esc(t.id)}" aria-label="Start ${esc(lt.name)} for ${esc(name)}">${svg('playc',20,0)}</button>`
         : `<button class="check" data-toggle="${esc(t.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(name)}" ${disabled?'disabled':''}>${svg('check',18,2.8)}</button>`; })()}
     ${checklistBlock(t, k, disabled || closed)}
@@ -15258,6 +15264,7 @@ function openEditor(t, roulette, fromPlus){
   draft = t ? clone(t) : {id:'t'+Date.now().toString(36), name:'', stats:['MGT'], cad:'day', target:3, created:D.today, isNew:true};
   if (!t && roulette) draft.pool = [{name:'', stats:['MGT']}, {name:'', stats:['MOB']}];
   if (!draft.days || !draft.days.length) draft.days = [0,1,2,3,4,5,6];
+  if (draft.pool && linkTimer(draft.timer)){ draft.pool.forEach(o => { if (!o.timer) o.timer = draft.timer; }); delete draft.timer; }   // rtimer-v1: a roulette's one timer becomes each routine's
   draft.start = (t && startOf(t, D.today)) || D.today;
   archArm = false; renderEditor(); showSheet(draft.isNew ? (draft.pool ? 'New roulette' : 'New task') : 'Edit task'); sheetFull(true);
   setTimeout(() => { const n = document.getElementById('tName'); if (n) n.focus(); }, 30);
@@ -15299,12 +15306,13 @@ function renderEditor(){
       ${t.pool.map((o,i) => `<div class="opt">
         <div class="row"><input type="text" id="oName${i}" maxlength="40" value="${esc(o.name)}" placeholder="Routine ${i+1}" aria-label="Routine ${i+1} name"><button class="btn danger" data-odel="${i}" ${t.pool.length<=2?'disabled':''} aria-label="Remove routine ${i+1}">✕</button></div>
         <div class="chips">${SK.map(k => { const j = o.stats.indexOf(k); return `<button class="chip ${j>=0?'on':''}" data-ostat="${i}:${k}" style="${j>=0?`background:${STATS[k].c};border-color:${STATS[k].c}`:''}" aria-pressed="${j>=0}">${j===0?'★ ':''}${esc(STATS[k].abbr)}</button>`; }).join('')}</div>
+        ${(() => { const lt = linkTimer(o.timer); return `<button type="button" class="optimer ${lt ? 'on' : ''}" data-pk="t.otimer~${i}" aria-label="Timer for routine ${i+1}: ${lt ? esc(lt.name) : 'none'}">${svg('timer',14,2.2)}<span>${lt ? `${esc(lt.name)} · ${esc(stwFmtTotal(lt))}` : 'No timer'}</span>${svg('down',12,2.4)}</button>`; })()}<!-- rtimer-v1 -->
       </div>`).join('')}
       <button class="btn" data-oadd ${t.pool.length>=8?'disabled':''}>+ Add routine</button></div>` : ''}
     <div class="edcard">
       ${t.pool ? '' : edRow('t.stat', 'Assigned Stat', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
       ${t.cad === 'week' ? '' : edRow('t.tod', 'Time of day', tod.label, tod.icon)}
-      ${edRow('t.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1 -->
+      ${t.pool ? '' : edRow('t.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1; a roulette sets one per routine (rtimer-v1) -->
       ${edRow('t.repeat', 'Repeat', repeatLabel(t), 'reroll')}
       ${t.cad === 'week' ? (() => { const hb = !t.isNew && D.habits.lv[t.id]; return `<div class="edrow"><span>Habit level</span><span class="edval plain">${hb ? `${HABIT_LV[hb.lv].name} · ${hb.shown} pt${hb.shown === 1 ? '' : 's'}` : HABIT_LV[0].name}</span></div>`; })() : ''}
       ${t.cad === 'week' ? edRow('t.target', 'Weekly goal', `${t.target || 1}× a week`) + edRow('t.bonus', 'Bonus goal', t.bonus ? `${t.bonus}× a week` : 'None') : ''}
@@ -15472,6 +15480,7 @@ function pickOpts(key){
     if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
     if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
+    if (k.slice(0, 7) === 'otimer~'){ const o = (t.pool || [])[+k.slice(7)]; return timerPick(o && o.timer); }   /* rtimer-v1 */
     if (k === 'repeat'){ const rv = repeatOf(t); return {title: 'Repeat', opts: [pkOpt('day', 'Daily', rv === 'day', null, {sub: 'Pick which days under Days'}), {h: 'Habit'}, pkOpt('week', 'Times per week', rv === 'week', null, {sub: 'Lives on the Habits tab'}), {h: 'Every few'}, ...REPEAT_OPTS.slice(2).map(([v, l]) => pkOpt(v, l.replace('Every few ', '').replace(/^./, m => m.toUpperCase()), rv === v))]}; }
     if (k === 'days'){ const key = t.days.slice().sort().join('');
       return {title: t.rep ? 'Day of the week' : 'Days it shows up', multi: true, opts: [...(t.rep ? [] : DAY_PRESETS.map(([v, l, ds]) => pkOpt(v, l, ds.join('') === key))), ...(t.rep ? [] : [{h: 'Or pick days'}]), ...DOW_ORDER.map(d => pkOpt(d, ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d], t.days.includes(d)))]}; }
@@ -15572,6 +15581,7 @@ function applyPick(key, v){
     if (k === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ readEditorFields(); if (draft.rep) draft.rep.first = v; else draft.start = v; closePick(); renderEditor(); return; }
     if (k === 'tod'){ closePick(); runAction({ttod: v}); return; }
     if (k === 'timer'){ readEditorFields(); draft.timer = linkTimer(v) ? v : undefined; closePick(); renderEditor(); return; }   /* tasktimer-v1 */
+    if (k.slice(0, 7) === 'otimer~'){ readEditorFields(); const o = (draft.pool || [])[+k.slice(7)]; if (o){ if (linkTimer(v)) o.timer = v; else delete o.timer; } closePick(); renderEditor(); return; }   /* rtimer-v1 */
     readEditorFields();
     if (k === 'repeat') setRepeat(v);
     if (k === 'target'){ draft.target = clamp(parseInt(v) || 1, 1, 7); if (draft.bonus && draft.bonus <= draft.target) draft.bonus = undefined; }
@@ -15662,7 +15672,7 @@ const timerPick = cur => { const T = stwTimers(); return {title: 'Timer', opts: 
 const stwFmtTotal = t => { try { const ms = stwPlan(t).total, m = Math.round(ms / 60000); if (ms < 60000) return `${Math.round(ms / 1000)} s`; return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : `${m} min`; } catch(e){ return ''; } };
 function tplay(spec){
   const [kind, a, b] = spec.split('|');
-  if (kind === 't'){ const t = S.tasks.find(x => x.id === a), tm = t && linkTimer(t.timer); if (!tm) return; vday = 'today'; stwGo({timer: tm, link: {kind: 't', id: a, back: tab, day: D.today}}); return; }
+  if (kind === 't'){ const t = S.tasks.find(x => x.id === a), tm = t && linkTimer(taskTimerId(t, D.today)); if (!tm) return; vday = 'today'; stwGo({timer: tm, link: {kind: 't', id: a, back: tab, day: D.today}}); return; }
   const {it} = todoFind(a, b), tm = it && linkTimer(it.timer); if (!tm) return; stwGo({timer: tm, link: {kind: 'd', lid: a, iid: b, back: tab}});
 }
 // the linked task is checked off where it lives, so it gets its own animation; the timer's celebration sound plays over it
@@ -16910,7 +16920,7 @@ function onClick(e){
     const startAt = !draft.rep && draft.start && draft.start > D.today ? draft.start : null, fresh = !S.tasks.some(x => x.id === draft.id) || out.created > D.today;
     if (fresh) out.created = startAt || (out.created > D.today ? D.today : out.created);   // not started yet: the start date is when it begins
     if (draft.pool){
-      const pool = draft.pool.map(o => ({name:o.name.trim(), stats:o.stats.slice(0,2)})).filter(o => o.name);
+      const pool = draft.pool.map(o => ({name:o.name.trim(), stats:o.stats.slice(0,2), ...(linkTimer(o.timer) ? {timer: o.timer} : linkTimer(draft.timer) ? {timer: draft.timer} : {})})).filter(o => o.name);   // rtimer-v1: a task-wide timer (from before) becomes each routine's default
       if (pool.length < 2){ document.getElementById('edErr').textContent = 'A roulette needs at least two named routines.'; return; }
       out.pool = pool; out.stats = pool[0].stats.slice();
     }
@@ -16923,7 +16933,7 @@ function onClick(e){
     if (cl.length) out.checklist = cl;
     if (taskIconOk(draft.icon)) out.icon = draft.icon;
     if (TOD_KEYS.includes(draft.tod)) out.tod = draft.tod;
-    if (linkTimer(draft.timer)) out.timer = draft.timer;   /* tasktimer-v1 */
+    if (linkTimer(draft.timer) && !out.pool) out.timer = draft.timer;   /* tasktimer-v1 (a roulette keeps its timers on its routines) */
     if (draft.note && draft.note.trim()) out.note = draft.note.slice(0, 500);
     const i = S.tasks.findIndex(t => t.id === out.id), old = i >= 0 ? S.tasks[i] : null;
     let relock = [];
