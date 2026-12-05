@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'e5be2240a0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd021c0b103';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18187,14 +18187,19 @@ function skAt(ev, st, fn){ for (const x of ev) if (Math.floor(x[0]) === st) fn(x
 // one legato low voice for Prowl: notes = [[step, MIDI note], ...] slide into each other, and the pitch sways once a beat (v327)
 function lofiWob(L, t, e, notes, steps, vol, hz, fc = [620, 900]){
   if (!L.wobBus){ L.wobBus = actx.createGain(); L.wobBus.connect(L.keys); }
-  const lp = actx.createBiquadFilter(), hp = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain(), end = t + steps * e;
+  const lp = actx.createBiquadFilter(), hp = actx.createBiquadFilter(), g = actx.createGain(), ar = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain(), end = t + steps * e;
+  const joined = L.wobEnd != null && Math.abs(t - L.wobEnd) < 0.05, from = joined ? L.wobLast : notes[0][1];   // joined = the last phrase ran right up to this one, so this one picks up on its last note
   lp.type = 'lowpass'; lp.Q.value = 2.5; lp.frequency.setValueAtTime(fc[0], t); lp.frequency.linearRampToValueAtTime(fc[1], t + steps * e / 2); lp.frequency.linearRampToValueAtTime(fc[2] || fc[0], end); hp.type = 'highpass'; hp.frequency.value = 80; g.gain.value = 0;   // the tone opens and closes once a phrase (v329); the bottom is left to the 808
-  lfo.type = 'sine'; lfo.frequency.value = hz; lg.gain.value = 30; lfo.connect(lg);   // the sway: 30 cents either way
-  const oscs = [[-8, -0.7, 1], [8, 0.7, 1], [0, 0, 0.6]].map(([det, pan, lv]) => { const o = actx.createOscillator(), og = actx.createGain(); o.type = 'sawtooth'; o.detune.value = det; og.gain.value = lv; lg.connect(o.detune);
-    o.frequency.setValueAtTime(midiHz(notes[0][1]), t); for (const [stp, m] of notes.slice(1)) o.frequency.setTargetAtTime(midiHz(m), t + stp * e, 0.05);
+  lfo.type = 'sine'; lfo.frequency.value = hz; lg.gain.value = 22; lfo.connect(lg);   // the sway: 22 cents either way, passing through true pitch on every beat
+  // v330 (Sean: note changes were garbled and off beat): each change is one quick slide that lands on the beat, with a slight dip in level across it so the new note reads as a new note
+  const moves = notes.slice(1).map(([stp, m]) => [t + stp * e, m]); if (from !== notes[0][1]) moves.unshift([t + 0.03, notes[0][1]]);
+  const oscs = [[0, 0, 1], [-4, -0.6, 0.4], [4, 0.6, 0.4]].map(([det, pan, lv]) => { const o = actx.createOscillator(), og = actx.createGain(); o.type = 'sawtooth'; o.detune.value = det; og.gain.value = lv; lg.connect(o.detune);   // one clear voice in the centre, two quiet ones just off pitch at the sides (v330: three equal ones 8 cents apart cancelled each other in mono about once a second)
+    o.frequency.setValueAtTime(midiHz(from), t); let cur = from; for (const [at, m] of moves){ o.frequency.setValueAtTime(midiHz(cur), Math.max(t, at - 0.03)); o.frequency.exponentialRampToValueAtTime(midiHz(m), at + 0.012); cur = m; }
     o.connect(og); if (actx.createStereoPanner){ const pn = actx.createStereoPanner(); pn.pan.value = pan; og.connect(pn); pn.connect(lp); } else og.connect(lp); return o; });
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.08); g.gain.setTargetAtTime(0.0001, end - 0.03, 0.06);
-  lp.connect(hp); hp.connect(g); g.connect(L.wobBus); [lfo, ...oscs].forEach(o => { o.start(t); o.stop(end + 0.5); }); }
+  ar.gain.setValueAtTime(1, t); for (const [at] of moves) if (at - 0.03 > t){ ar.gain.setValueAtTime(1, at - 0.03); ar.gain.linearRampToValueAtTime(0.6, at - 0.004); ar.gain.linearRampToValueAtTime(1, at + 0.05); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (joined ? 0.03 : 0.08)); g.gain.setTargetAtTime(0.0001, end - 0.012, 0.018);
+  L.wobEnd = end; L.wobLast = notes[notes.length - 1][1];
+  lp.connect(hp); hp.connect(ar); ar.connect(g); g.connect(L.wobBus); [lfo, ...oscs].forEach(o => { o.start(t); o.stop(end + 0.3); }); }
 function lofiWobDuck(L, t, to = 0.45){ if (!L.wobBus) return; const p = L.wobBus.gain; p.setValueAtTime(1, t); p.linearRampToValueAtTime(to, t + 0.025); p.setTargetAtTime(1, t + 0.06, 0.09); }   // the 808 punches a hole in the voice, which swells back
 
 /* PROWL: dark and minimal, after a hard 808 instrumental. 131 BPM felt in half-time, E phrygian. What makes that kind of beat hit (measured from
@@ -18207,12 +18212,12 @@ function seqProwl(L, st, t, e, sty){
   if (st === 0 && P.i % 2 === 0){   // the low voice, two bars at a time, around A (a fourth above the 808)
     const A = E + 5, odd = (P.i >> 1) % 2, last = s === 'a' && P.i === P.n - 2;
     const N = (...x) => x.map((v, j) => j % 2 ? A + v : v).reduce((r, v, j) => (j % 2 ? r[r.length - 1].push(v) : r.push([v]), r), []);   // N(step, semitones from A, step, semitones, ...)
-    const lines = {   // v329 (Sean: the voice needs to move around more, especially in the intro): it leans on A but keeps walking, dipping under it before a bar line and sliding down onto it from above
-      intro: [N(0, -5, 1, 0, 6, 3, 8, 2, 10, 0, 13, -2, 15, -1), N(0, 0, 3, 5, 5, 3, 7, 2, 8, 0, 11, -2, 12, -4, 14, -2, 15, -1)],
-      a: [N(0, -2, 1, 0, 7, 2, 8, 3, 10, 2, 12, 0, 14, -2, 15, -1), N(0, 0, 4, 5, 6, 3, 7, 2, 8, 0, 12, -4, 14, -2)],
-      b: [N(0, 0, 2, 3, 4, 2, 6, 0, 8, 5, 10, 3, 12, 2, 14, 0), N(0, 7, 3, 5, 5, 3, 6, 2, 8, 0, 10, -2, 12, 0, 14, 2, 15, 3)],
-      brk: [N(0, 0, 6, -2, 8, -4, 12, -2, 14, 0), N(0, -4, 4, -2, 8, 0, 10, 2, 12, 3, 14, 2)]};
-    lofiWob(L, t, e, lines[s][odd], last ? 12 : 16, s === 'intro' ? 0.036 : s === 'brk' ? 0.034 : 0.04, 1 / (2 * e), s === 'intro' ? (odd ? [760, 1000, 700] : [420, 760]) : s === 'brk' ? [520, 800] : [620, 900]); }
+    const lines = {   // v329: the voice moves around. v330: every move sits on a beat, in short runs with holds between, and only notes that sit well over the 808's E
+      intro: [N(0, -5, 2, 0, 8, 3, 10, 2, 12, 0), N(0, 0, 4, 5, 6, 3, 8, 2, 10, 0, 14, -2)],
+      a: [N(0, 0, 8, 3, 10, 2, 12, 0), N(0, 0, 4, 5, 6, 3, 8, 0, 14, -2)],
+      b: [N(0, 0, 4, 3, 6, 2, 8, 0, 12, 5, 14, 3), N(0, 7, 4, 5, 6, 3, 8, 2, 10, 0, 14, -2)],
+      brk: [N(0, 0, 8, -2, 12, 0), N(0, -5, 4, -2, 8, 0, 12, 3, 14, 2)]};
+    lofiWob(L, t, e, lines[s][odd], last ? 12 : 16, s === 'intro' ? 0.047 : s === 'brk' ? 0.044 : 0.052, 1 / (2 * e), s === 'intro' ? (odd ? [760, 1000, 700] : [420, 760]) : s === 'brk' ? [520, 800] : [620, 900]); }
   if (stop) return;   // the last half-bar before the second half is left empty
   // an 808 boom = ['b', step, semitones from E, length, glides, attack]
   const bw = {drop: 2.5, dropT: 0.12, boom: true}, big = {drop: 5.5, dropT: 0.15, boom: true};
