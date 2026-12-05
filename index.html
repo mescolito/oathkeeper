@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'f9a650bdfe';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '45c72260ca';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12001,13 +12001,14 @@ function heroCharGroups(build, j, hair, eyes){
    shards along slanted breaks and put back in dark steel with each shard hanging a little apart and drifting on its own. The breaks hold Pop light
    (still in the figure, moving in the 'shards' effect), and three loose chips hover beside them. */
 const HERO_OATH = ['1c0809', '3d0e12', '6e161b', 'a8262a', 'e2564a', 'ffb59c'], OATH0 = 240;   // the blade's own reds, in palette slots no art uses (Sean: a colour that stands out from the character's)
-const SHARD = {cuts: [[0.2, 0.35], [0.4, -0.15], [0.6, 0.3], [0.8, -0.25]], off: [[0, 0], [-1, 0], [1, 0], [-1, 0], [1, 0]], ph: [0, 0.5, 1.0, 1.5, 2.0],
-  chips: [[0.4, 1, 3, -2, 0.7], [0.6, -1, 3, 1, 2.2], [0.8, 1, 2, 0, 3.9]], far: [[-17, 0.25, 1.1], [18, 0.55, 3.4]]};   // cuts: [how far down the blade, slant]; chips: [at which break, side, how far out, down, phase]; far: the two big loose shards [x from the blade, how far down, phase]
+const SHARD = {cuts: [[0.2, 0.35], [0.4, -0.15], [0.6, 0.3], [0.8, -0.25]], off: [[0, 0], [-1, 0], [1, 0], [-1, 0], [1, 0], [-11, -2], [11, 1]], ph: [0, 0.5, 1.0, 1.5, 2.0, 2.6, 0.9],
+  wedges: [[5, -1, 0.31], [6, 1, 0.51]]};   // off: where each piece hangs when apart (pieces 0-4 down the blade, 5 and 6 the two wedges); wedges: [piece, which edge, how far down]: a barbed wedge of each edge breaks off and flies clear   // cuts: [how far down the blade, slant]; chips: [at which break, side, how far out, down, phase]; far: the two big loose shards [x from the blade, how far down, phase]
 const heroRealW = () => HERO.force ? HERO.force.weapon : ((S && S.gear && looks()) || {}).weapon;
 const heroShard = () => { const id = heroRealW(); return !!(id && GEAR_BY[id] && GEAR_BY[id].shard); };
 const heroFxW = () => heroShard() ? heroRealW() : heroItem('weapon');   // whose effect the weapon hand shows
 // v332 (Sean: or it switches from a broken to a solid state): over each idle loop the blade stands whole, breaks apart, hangs in pieces, then pulls back together. 0 = whole, 1 = apart.
-const heroShardSpread = p => { const e = x => x * x * (3 - 2 * x); return p < 0.3 ? 0 : p < 0.42 ? e((p - 0.3) / 0.12) : p < 0.86 ? 1 : 1 - e((p - 0.86) / 0.14); };
+const heroShardSpread = p => { const f = p * HERO_DATA.n; if (f < 12) return 0;   // v333 (Sean: the animation wasn't smooth): whole for 12 frames, 8 frames bursting apart (past the mark, then settling), 12 apart, 7 pulling back in, faster and faster, then locked
+  if (f < 20){ const x = (f - 12) / 8 - 1, c = 1.70158; return 1 + (c + 1) * x * x * x + c * x * x; } if (f < 32) return 1; if (f < 39){ const x = (f - 32) / 7; return 1 - x * x * x; } return 0; };
 function heroShatter(build, withW, under){   // v331b (Sean: the final sword must look bigger and more aggressive than the others): only the greatsword's place and grip are kept; the blade and guard are drawn here
   const A = HERO_FX.sunderblade.b[build], W = HERO_DATA.w, cx = A.ax[0], oy = A.ax[1], t0 = A.t0, hw = A.hw[0], P0 = 1 + HERO_DATA.grey.length, n = withW.length, R = OATH0;
   const x0 = Math.floor(cx - hw - 2.5), x1 = Math.ceil(cx + hw + 2.5), y0 = Math.floor(oy + t0), y1 = Math.min(HERO_DATA.h - 1, A.gy + 1), out = [], gaps = [];
@@ -12019,18 +12020,15 @@ function heroShatter(build, withW, under){   // v331b (Sean: the final sword mus
     const half = T => { const b = T < 2 ? 4.5 + T : T < 0.68 * L ? 6.5 : 6.5 * (1 - Math.pow((T - 0.68 * L) / (0.32 * L), 1.25));   // v332 (Sean: it didn't look like a sword): straight edges, a long body, a clear point; still half as wide again as the other greatswords
       const hook = c => { const dT = T - c * L; return dT >= 0 && dT < 2 ? 1.5 : dT >= 2 && dT < 3 ? 0.75 : 0; }; return b + Math.max(hook(0.3), hook(0.5)); };   // two small barbs down each edge
     for (let T = 0; T <= L; T++){ const h = half(T), y = top + T; for (let x = Math.ceil(cx - h); x <= Math.floor(cx + h); x++){ const dxr = x - cx;
-        let j = 0, slit = false, lit = false; for (const [c, sl] of SHARD.cuts){ const dd = (T - c * L) - sl * dxr; if (dd > 0) j++; if (sp < 0.5){ if (dd > -0.5 && dd <= 0.5) lit = true; } else if (dd > -sp && dd <= sp) slit = true; else if (dd > -sp - 1 && dd <= -sp) lit = true; }   // whole: each break is a seam of Pop light; apart: a gap, with the light on its face
-        if (slit) continue;   // each break is a 2 px gap (v332: tighter; the pieces drift nearly together, so they stay one sword); lit = the face of the break on the hilt's side, which holds Pop light
+        let j = 0, slit = false, lit = false;
+        for (const [i, side, c] of SHARD.wedges){ const dw = side * dxr - (h - 4 + Math.abs(T - c * L) * 0.8); if (dw > 0) j = i; else if (dw > -1) lit = true; }   // v333 (Sean: the big shards morphed out of nowhere): they are cut from the blade's own edges, so they leave a notch and fly back into it
+        if (!j) for (const [c, sl] of SHARD.cuts){ const dd = (T - c * L) - sl * dxr; if (dd > 0) j++; if (sp < 0.5){ if (dd > -0.5 && dd <= 0.5) lit = true; } else if (dd > -sp && dd <= sp) slit = true; else if (dd > -sp - 1 && dd <= -sp) lit = true; }   // whole: each break is a seam of Pop light; apart: a gap, with the light on its face
+        if (slit) continue;
         const [bx, by] = SHARD.off[j], dx = j ? Math.round(sp * (bx + 0.45 * Math.sin(ang + SHARD.ph[j] * 1.7))) : 0, dy = j ? Math.round(sp * (by + 0.9 * Math.sin(ang + SHARD.ph[j]))) : 0;
         put(x + dx, y + dy, lit ? P0 + 2 : Math.abs(dxr) < 1 ? (dxr < 0 ? R + 4 : R) : dxr < 0 ? (dxr <= 1 - h ? R + 5 : R + 3) : (dxr >= h - 1 ? R + 1 : R + 2), lit); } }   // v332: two flat faces (lit left, shaded right), a spine down the middle, a bright cutting edge: no rounding
     for (const [ry, gh, c] of [[-4, 8, 14], [-3, 12, 10], [-2, 12, 10], [-1, 7, 5]]) for (let x = Math.ceil(cx - gh); x <= Math.floor(cx + gh); x++) put(x, top + ry, Math.abs(x - cx) > gh - 2 && ry !== -4 ? 8 : c);   // a wide steel guard
     for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) put(Math.round(cx + sx * (11.5 + (i > 1 ? 1 : 0))), top - 1 + i, i === 3 ? 5 : 10);   // its ends hook down
     for (const [xx, yy, c] of [[-0.5, -3, 3], [0.5, -3, 3], [-0.5, -2, 2], [0.5, -2, 2]]) put(cx + xx, top + yy, P0 + c);   // a Pop stone in its middle
-    for (const [fx, fr, ph] of sp > 0.2 ? SHARD.far : []){ const sx = Math.round(cx + Math.sign(fx) * 5 + (fx - Math.sign(fx) * 5 + 0.8 * Math.sin(ang + ph * 1.3)) * sp), sy = Math.round(top + fr * L + 1.6 * Math.sin(ang + ph));   // two big shards hang loose beside the hero
-      for (let r = -4; r <= 4; r++){ const hh = Math.floor((4.6 - Math.abs(r)) / 2.1); for (let xx = -hh; xx <= hh; xx++) put(sx + xx, sy + r, xx < 0 ? R + 3 : xx === 0 ? R + 4 : R + 2); }
-      put(sx, sy + 4, P0 + 2, true); }
-    for (const [c, side, far, down, ph] of sp > 0.35 ? SHARD.chips : []){ const px = Math.round(cx + side * (6 + (1 + far) * sp) + 0.6 * Math.sin(ang + ph * 1.3)), py = Math.round(top + c * L + down + 0.9 * Math.sin(ang + ph));
-      put(px, py, R + 3); put(px, py + 1, R + 1); put(px - side, py, R + 1); }
     for (let y = Math.max(1, top - 6); y <= A.gy; y++) for (let x = Math.max(1, Math.floor(cx) - 34); x <= Math.min(W - 2, Math.floor(cx) + 34); x++){ const q = y * W + x; if (cover[q]) continue;   // a dark line round every piece, so it stands clear of what's behind it
       if (cover[q - 1] || cover[q + 1] || cover[q - W] || cover[q + W]) o[q] = 1; }
     out.push(o); gaps.push(gp); }
@@ -12330,7 +12328,7 @@ const fxEdges = A => { const e = A.edge, o = []; for (let i = 0; i < e.length; i
 const HERO_FX_DRAW = {
 shards(C, A, k){   // oathkeeper-v1: light runs down the breaks between the shards, and a slow mote or two lifts off them
   const G = (HERO.shGaps && HERO.shGaps[k]) || []; if (!G.length) return; const ang = FXT * k / FXN;
-  if (k >= FXN - 2 || k < 2 || (k >= 12 && k < 15)){ for (const q of G) C.px(q % 128, (q / 128) | 0, 'e'); return; }   // a flash along the breaks as it locks together and as it lets go
+  if (k >= FXN - 1 || k < 2){ for (const q of G) C.px(q % 128, (q / 128) | 0, 'e'); return; }   // one flash along the seams as it locks together
   for (const q of G){ const x = q % 128, y = (q / 128) | 0, w = Math.sin(ang * 2 - y * 0.45), r = fxH(x * 131 + y, k >> 2) / 4294967296;
     if (w > 0.55) C.px(x, y, r < 0.5 ? 'e' : 'd'); else if (w > -0.1 && r < 0.6) C.px(x, y, 'd'); }
   for (let i = 0; i < 3; i++){ const age = fxM(k - (i * 13 + 5), FXN); if (age >= 18) continue; const q = G[fxH(i, 7) % G.length], side = i % 2 ? 1 : -1;
@@ -14883,7 +14881,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '5d1aae6f', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '838d7f51', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
