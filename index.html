@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '13a53d04ed';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ec808a4733';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12003,7 +12003,7 @@ function heroCharGroups(build, j, hair, eyes){
    (still in the figure, moving in the 'shards' effect), and three loose chips hover beside them. */
 const HERO_OATH = ['1c0809', '3d0e12', '6e161b', 'a8262a', 'e2564a', 'ffb59c'], OATH0 = 240;   // the blade's own reds, in palette slots no art uses (Sean: a colour that stands out from the character's)
 const SHARD = {cuts: [[0.2, 0.35], [0.4, -0.15], [0.6, 0.3], [0.8, -0.25]], off: [[0, 0], [-1, 0], [1, 0], [-1, 0], [1, 0], [-11, -2], [11, 1]], ph: [0, 0.5, 1.0, 1.5, 2.0, 2.6, 0.9],
-  wedges: [[5, -1, 0.31], [6, 1, 0.51]], hilt: [OATH0 + 4, OATH0 + 3, OATH0 + 2, OATH0], hiltHex: HERO_OATH.map(h => '#' + h), guard: 'plain',   // v334: all red, hilt and blade (Sean's pick of five). hilt: the guard and pommel's palette slots [top light, body, ends, underside]; hiltHex: the icon's hilt colours, dark to light; guard: 'plain' or 'big'
+  wedges: [[5, -1, 0.31], [6, 1, 0.51]], hilt: [OATH0 + 4, OATH0 + 3, OATH0 + 2, OATH0], hiltHex: HERO_OATH.map(h => '#' + h), guard: 'big', glow: 0,   // v335: the bigger hilt (Sean's pick). glow: 0 = the seams and runes light in Pop; or a palette slot, for a blade whose own colour is too close to Pop   // v334: all red, hilt and blade (Sean's pick of five). hilt: the guard and pommel's palette slots [top light, body, ends, underside]; hiltHex: the icon's hilt colours, dark to light; guard: 'plain' or 'big'
   runes: [['.#.', '#.#', '.#.', '.#.', '.#.'], ['#.#', '.#.', '...', '#.#', '.#.'], ['.#.', '###', '#.#', '###', '.#.']]};   // three marks cut into the blade, one on each middle piece; they light one by one before it breaks   // off: where each piece hangs when apart (pieces 0-4 down the blade, 5 and 6 the two wedges); wedges: [piece, which edge, how far down]: a barbed wedge of each edge breaks off and flies clear   // cuts: [how far down the blade, slant]; chips: [at which break, side, how far out, down, phase]; far: the two big loose shards [x from the blade, how far down, phase]
 const heroRealW = () => HERO.force ? HERO.force.weapon : ((S && S.gear && looks()) || {}).weapon;
 const heroShard = () => { const id = heroRealW(); return !!(id && GEAR_BY[id] && GEAR_BY[id].shard); };
@@ -12016,7 +12016,7 @@ function heroShatter(build, withW, under){   // v331b (Sean: the final sword mus
   const x0 = Math.floor(cx - hw - 2.5), x1 = Math.ceil(cx + hw + 2.5), y0 = Math.floor(oy + t0), y1 = Math.min(HERO_DATA.h - 1, A.gy + 1), out = [], gaps = [], geo = [];
   for (let k = 0; k < n; k++){
     const a = withW[k], u = under[k], o = a.slice(), cover = new Uint8Array(o.length), ang = 2 * Math.PI * k / n, gp = [], sp = heroShardSpread(k / n), shake = k >= 8 && k < 12 ? (k % 2 ? -1 : 1) : 0; let top = 999;   // v334 (Sean: more energy before it explodes): the runes light, then it shakes for four frames
-    const runeCol = i => k < 4 + i * 2 ? R : k < 8 ? P0 + 3 : k < 12 ? P0 + 4 : k < 32 ? P0 + 2 : k < 39 ? P0 + 3 : P0 + 4;   // cut dark, lit one by one, bright as it shakes, dim while apart, bright again at the lock
+    const GL = SHARD.glow, runeCol = i => k < 4 + i * 2 ? R : GL ? GL : k < 8 ? P0 + 3 : k < 12 ? P0 + 4 : k < 32 ? P0 + 2 : k < 39 ? P0 + 3 : P0 + 4;   // cut dark, lit one by one, bright as it shakes, dim while apart, bright again at the lock
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const q = y * W + x; if (a[q] && a[q] !== u[q]){ o[q] = u[q]; if (y < top) top = y; } }   // the drawn blade comes off
     if (top > 200){ out.push(o); gaps.push(gp); geo.push(null); continue; }
     const L = A.gy - top, put = (x, y, c, lit) => { if (x < 0 || x >= W || y < 0 || y > A.gy) return; const q = y * W + x; o[q] = c; cover[q] = 1; if (lit) gp.push(q); };
@@ -12029,7 +12029,7 @@ function heroShatter(build, withW, under){   // v331b (Sean: the final sword mus
         if (slit) continue;
         const [bx, by] = SHARD.off[j], dx = shake + (j ? Math.round(sp * (bx + 0.45 * Math.sin(ang + SHARD.ph[j] * 1.7))) : 0), dy = j ? Math.round(sp * (by + 0.9 * Math.sin(ang + SHARD.ph[j]))) : 0;
         let rune = -1; if (!lit && dxr > -2 && dxr < 1) for (let i = 0; i < 3; i++){ const rT = Math.round(T - (0.3 + 0.2 * i) * L) + 2; if (rT >= 0 && rT < 5 && SHARD.runes[i][rT][Math.round(dxr + 1.5)] === '#') rune = i; }
-        put(x + dx, y + dy, rune >= 0 ? runeCol(rune) : lit ? P0 + 2 : Math.abs(dxr) < 1 ? (dxr < 0 ? R + 4 : R) : dxr < 0 ? (dxr <= 1 - h ? R + 5 : R + 3) : (dxr >= h - 1 ? R + 1 : R + 2), lit); } }   // v332: two flat faces (lit left, shaded right), a spine down the middle, a bright cutting edge: no rounding
+        put(x + dx, y + dy, rune >= 0 ? runeCol(rune) : lit ? GL || P0 + 2 : Math.abs(dxr) < 1 ? (dxr < 0 ? R + 4 : R) : dxr < 0 ? (dxr <= 1 - h ? R + 5 : R + 3) : (dxr >= h - 1 ? R + 1 : R + 2), lit); } }   // v332: two flat faces (lit left, shaded right), a spine down the middle, a bright cutting edge: no rounding
     const HC = SHARD.hilt;
     if (SHARD.guard === 'big'){   // the bigger hilt: a crescent guard with upswept tips, hooks at its ends, two fangs down beside the blade, a spiked pommel
       for (const [ry, a0, b0, c] of [[-7, 14, 15.5, 0], [-6, 12.5, 15.5, 1], [-5, 0, 14.5, 0], [-4, 0, 13.5, 1], [-3, 0, 10.5, 1], [-3, 10.5, 12.5, 2], [-2, 0, 8.5, 3], [-2, 10.5, 12.5, 2], [-1, 0, 5.5, 3], [-1, 11, 12.5, 1], [0, 7.5, 9.5, 1], [0, 11.5, 12.5, 3], [1, 7.5, 9.5, 1], [2, 8, 9.5, 2], [3, 8.5, 9.5, 3],
@@ -14898,7 +14898,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '5605bb9b', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'd90edb23', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
