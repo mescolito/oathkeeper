@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'ec808a4733';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'c3530c668a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -5106,7 +5106,7 @@ const oathIconCv = {};
 function oathIcon(n){
   const pop = popId(), key = n + '|' + pop; if (oathIconCv[key]) return oathIconCv[key];
   const A = POP_RAMPS[pop] || POP_RAMPS.blush, s = n / 64, cv = document.createElement('canvas'); cv.width = n; cv.height = n; const g = cv.getContext('2d');
-  const BIG = SHARD.guard === 'big', ST = SHARD.hiltHex || ['#2a2724', '#403b36', '#57514b', '#756e66', '#8e867b', '#c9c2b6'], RC = HERO_OATH.map(h => '#' + h), OUT = '#615b54', col = new Array(n * n).fill(''), hard = new Uint8Array(n * n);
+  const BIG = SHARD.guard === 'big', RC = oathRamp(A).map(h => '#' + h), ST = SHARD.hiltHex || RC, OUT = '#615b54', col = new Array(n * n).fill(''), hard = new Uint8Array(n * n);
   const Px = 10, Py = 55, Tx = 51, Ty = 12, L = Math.hypot(Tx - Px, Ty - Py), ux = (Tx - Px) / L, uy = (Ty - Py) / L, vx = uy, vy = -ux;   // v points up and left, the lit side
   const cuts = [[23, 0.4], [31, 0.1], [39, -0.2], [47, 0.3]], off = [[0, 0], [1.2, -1.1], [2.4, 1], [3.6, -1.1], [4.8, 0.7]], gapW = Math.max(0.7, 0.6 / s), litW = gapW + Math.max(1.3, 0.9 / s), hk = (t, c) => t >= c && t < c + 2.2 ? 1.9 : t >= c + 2.2 && t < c + 3.4 ? 0.9 : 0,
     bw = t => (t < 16.5 ? 4.5 + (t - 14.5) : t < 45 ? 6.5 : 6.5 * (1 - Math.pow((t - 45) / (L - 45), 1.25))) + 0.6 * Math.max(hk(t, 26), hk(t, 34.5));   // straight edges, two small barbs, a clear point
@@ -12001,9 +12001,12 @@ function heroCharGroups(build, j, hair, eyes){
    steel, Pop light in the cracks). It has no art of its own: the planted greatsword's frames are taken, the blade is lifted off, cut into five
    shards along slanted breaks and put back in dark steel with each shard hanging a little apart and drifting on its own. The breaks hold Pop light
    (still in the figure, moving in the 'shards' effect), and three loose chips hover beside them. */
-const HERO_OATH = ['1c0809', '3d0e12', '6e161b', 'a8262a', 'e2564a', 'ffb59c'], OATH0 = 240;   // the blade's own reds, in palette slots no art uses (Sean: a colour that stands out from the character's)
+const OATH0 = 240;   // the blade's own colours live in palette slots 240-246, which no art uses
+// v336 (Sean's pick, after trying red, black, teal, gold and white): the whole sword, hilt and blade, is in the hero's accent colour (Pop; gold during a boost, like the other accents). Six tones from a Pop ramp, dark to light; slot 246 is the white its seams and runes light in.
+const oathRamp = P => { const c = P.map(h => { const v = parseInt(h.slice(-6), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }), hx = a => a.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+  return [hx(c[0].map(x => x * 0.47)), hx(c[0].map(x => x * 0.83)), hx(c[0].map((x, i) => x + (c[1][i] - x) * 0.6)), hx(c[1]), hx(c[2]), hx(c[4])]; };
 const SHARD = {cuts: [[0.2, 0.35], [0.4, -0.15], [0.6, 0.3], [0.8, -0.25]], off: [[0, 0], [-1, 0], [1, 0], [-1, 0], [1, 0], [-11, -2], [11, 1]], ph: [0, 0.5, 1.0, 1.5, 2.0, 2.6, 0.9],
-  wedges: [[5, -1, 0.31], [6, 1, 0.51]], hilt: [OATH0 + 4, OATH0 + 3, OATH0 + 2, OATH0], hiltHex: HERO_OATH.map(h => '#' + h), guard: 'big', glow: 0,   // v335: the bigger hilt (Sean's pick). glow: 0 = the seams and runes light in Pop; or a palette slot, for a blade whose own colour is too close to Pop   // v334: all red, hilt and blade (Sean's pick of five). hilt: the guard and pommel's palette slots [top light, body, ends, underside]; hiltHex: the icon's hilt colours, dark to light; guard: 'plain' or 'big'
+  wedges: [[5, -1, 0.31], [6, 1, 0.51]], hilt: [OATH0 + 4, OATH0 + 3, OATH0 + 2, OATH0], hiltHex: null, guard: 'big', glow: OATH0 + 6,   // v335: the bigger hilt (Sean's pick). glow: 0 = the seams and runes light in Pop; or a palette slot, for a blade whose own colour is too close to Pop   // v334: all red, hilt and blade (Sean's pick of five). hilt: the guard and pommel's palette slots [top light, body, ends, underside]; hiltHex: the icon's hilt colours, dark to light; guard: 'plain' or 'big'
   runes: [['.#.', '#.#', '.#.', '.#.', '.#.'], ['#.#', '.#.', '...', '#.#', '.#.'], ['.#.', '###', '#.#', '###', '.#.']]};   // three marks cut into the blade, one on each middle piece; they light one by one before it breaks   // off: where each piece hangs when apart (pieces 0-4 down the blade, 5 and 6 the two wedges); wedges: [piece, which edge, how far down]: a barbed wedge of each edge breaks off and flies clear   // cuts: [how far down the blade, slant]; chips: [at which break, side, how far out, down, phase]; far: the two big loose shards [x from the blade, how far down, phase]
 const heroRealW = () => HERO.force ? HERO.force.weapon : ((S && S.gear && looks()) || {}).weapon;
 const heroShard = () => { const id = heroRealW(); return !!(id && GEAR_BY[id] && GEAR_BY[id].shard); };
@@ -12152,7 +12155,7 @@ function heroPal(acc, drained){
   HERO_CHAR.grey.forEach((h, i) => put(1 + HERO_DATA.grey.length + HERO_DATA.pop.length + HERO_ARMOUR.grey.length + HERO_ITEMS.grey.length + i, ...hex(h)));   // hair and eyes
   HERO_HAT.grey.forEach((h, i) => put(1 + HERO_DATA.grey.length + HERO_DATA.pop.length + HERO_ARMOUR.grey.length + HERO_ITEMS.grey.length + HERO_CHAR.grey.length + i, ...hex(h)));   // the hats' own colours
   HERO_FXG.forEach((h, i) => put(1 + HERO_DATA.grey.length + HERO_DATA.pop.length + HERO_ARMOUR.grey.length + HERO_ITEMS.grey.length + HERO_CHAR.grey.length + HERO_HAT.grey.length + i, ...hex(h)));   // legend2-v1: the legendary gold, appended last (no slot moves)
-  HERO_OATH.forEach((h, i) => put(OATH0 + i, ...hex(h)));   // oathkeeper-v1: the final blade's reds
+  oathRamp(POP_RAMPS[acc] || POP_RAMPS.blush).forEach((h, i) => { let [r, g, b] = hex(h); if (drained){ r = g = b = Math.round(0.299 * r + 0.587 * g + 0.114 * b); } put(OATH0 + i, r, g, b); }); put(OATH0 + 6, 0xfd, 0xf7, 0xe6);   // oathkeeper-v1: the final blade, in the accent colour
   HERO.palKey = key; HERO.pal = pal; HERO.pxKey = ''; return pal;
 }
 function heroPanel(){   // the bosses' panel, built the same way if no boss tile has made it yet
@@ -14898,7 +14901,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'd90edb23', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '7b56dad6', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
