@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd021c0b103';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '76ed991652';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1476,7 +1476,9 @@ const GEAR = [
   // titan drops: unique, can't be bought
   {id:'anchor', style:'guard', slot:'armor',  name:'Anchor of Calm',  boss:'doldrums', fx:{st:{ARM:6, HRT:4}}},
   {id:'fang',   style:'rogue', slot:'weapon', name:'Undertow Fang',   boss:'undertow', fx:{st:{MGT:4, MOB:2}, crit:.1}},
-  {id:'cloak',  style:'rogue', slot:'armor',  name:'Fogwalker Cloak', boss:'colossus', fx:{st:{ARM:4, MOB:5}}}
+  {id:'cloak',  style:'rogue', slot:'armor',  name:'Fogwalker Cloak', boss:'colossus', fx:{st:{ARM:4, MOB:5}}},
+  // oathkeeper-v1: the final boss's prize: a two-handed greatsword broken into floating shards. art = whose hero art it is cut from; shard = drawn shattered
+  {id:'oathkeeper', style:'war', slot:'weapon', name:'Oathkeeper', boss:'leviathan', art:'sunderblade', shard:true, fx:{st:{MGT:26, ARM:8, HRT:4}, all:.6, crit:.12, flat:18}}
 ];
 // Armor used to cut boss healing; kept so days before combat keep the result they had.
 const LEGACY_WARD = {vest:.3, guards:.5, plate:.75};
@@ -1765,7 +1767,7 @@ const RITES = [
   {id:'hydra',     name:'The Hydra of Someday', levels:[30,35], weak:['MGT','HRT'], shape:'hydra', rite:true, atk:14, status:'para', beaten:"Every head droops and the dial's hand stops. Someday became today.", flavor:'Cut off one "later" and two more grow back. A rite of passage for level 30.', drop:'hydracrown'},
   {id:'burnout',   name:'The Burnout',          levels:[55,60], weak:['STA','MOB'], shape:'candle', rite:true, atk:18, status:'poison', beaten:'The coals go dark and the wax giant settles into a puddle. Rested and steady, you snuffed it out.', flavor:'A melted giant that lives on overwork. Rest is the only blade that cuts it. A rite of passage for level 55.', drop:'emberhelm'},
   {id:'maw',       name:'The Maw of Routine',   levels:[75,80], weak:['MOB','HRT'], shape:'maw', rite:true, atk:21, status:'para', beaten:'The wheel grinds to a stop and its eyes close one by one. You broke the loop.', flavor:'A wheel of teeth that swallows your days whole, each one the same as the last. A rite of passage for level 75.', drop:'mawcrown'},
-  {id:'leviathan', name:'Leviathan, the Last Tide', levels:[95,100], weak:SK.slice(), shape:'leviathan', rite:true, final:true, atk:25, status:'poison', beaten:'The black sun dims and the tide falls flat. Every oath kept.', flavor:'The tide that swallows every habit you ever built. Too big to see all at once. The final boss.', drop:'abysscrown'}
+  {id:'leviathan', name:'Leviathan, the Last Tide', levels:[95,100], weak:SK.slice(), shape:'leviathan', rite:true, final:true, atk:25, status:'poison', beaten:'The black sun dims and the tide falls flat. Every oath kept.', flavor:'The tide that swallows every habit you ever built. Too big to see all at once. The final boss.', drop:'abysscrown', drop2:'oathkeeper'}
 ];
 const ALL_BOSSES = [...BOSSES, ...TITANS, ...SEASONAL, ...RITES];
 /* Mini-bosses: after a boss is beaten early, each day that starts with no boss or mini-boss live has a 1 in 5 chance of one.
@@ -4124,7 +4126,7 @@ function drawGear(g, x0, y0, w, h, ground, f, motion, sp, on, knight){
       maelstrom:  [[[hx+1,hy-9,1,13],[hx-1,hy-14,5,5]], [[hx,hy-13,3,1],[hx+2,hy-12,1,2],[hx,hy-11,2,1]]],
       deeprod:    [[[hx+1,hy-11,1,15],[hx,hy-14,4,3],[hx+3,hy-15,2,2]], [[hx+1,hy-13,1,1]]]
     };
-    const WA = {sunderblade:'stormsplit', worldsplit:'stormsplit', quakeaxe:'cleaver', tidebane:'tidebreaker', ironwave:'halberd', abyssglaive:'halberd', stormfangs:'kris', voidfangs:'moonfang', chainwhip:'grapple', stormstaff:'staff', tidesong:'maelstrom', eclipsewand:'wand'};
+    const WA = {oathkeeper:'stormsplit', sunderblade:'stormsplit', worldsplit:'stormsplit', quakeaxe:'cleaver', tidebane:'tidebreaker', ironwave:'halberd', abyssglaive:'halberd', stormfangs:'kris', voidfangs:'moonfang', chainwhip:'grapple', stormstaff:'staff', tidesong:'maelstrom', eclipsewand:'wand'};
     if (!W[g.weapon] && WA[g.weapon]) W[g.weapon] = W[WA[g.weapon]];
     if (g.weapon === 'whip'){ const pts = []; for (let i=0;i<8;i++) pts.push([hx+1+Math.round(Math.sin((i + (motion?f:0)*0.5)/1.5)*1.5), hy-1-i, 1, 1]); shape([[hx,hy,2,2], ...pts]); }
     else if (W[g.weapon]) shape(W[g.weapon][0], W[g.weapon][1]);
@@ -5098,7 +5100,34 @@ const GEAR_ICON_ART = {
 const gearIconId = id => GEAR_ICON_ART[id] ? id : (typeof GEAR_BY !== 'undefined' && GEAR_BY[id] && GEAR_BY[id].pair && GEAR_ICON_ART[GEAR_BY[id].pair]) ? GEAR_BY[id].pair : '';
 const gearIconHas = id => !!gearIconId(id);
 const gearIx = {}, gearCv = {};
+
+// oathkeeper-v1: Oathkeeper's icon is drawn here, not stored: a dark steel greatsword lying corner to corner, in five shards a little apart, Pop light in the breaks, three loose chips
+const oathIconCv = {};
+function oathIcon(n){
+  const pop = popId(), key = n + '|' + pop; if (oathIconCv[key]) return oathIconCv[key];
+  const A = POP_RAMPS[pop] || POP_RAMPS.blush, s = n / 64, cv = document.createElement('canvas'); cv.width = n; cv.height = n; const g = cv.getContext('2d');
+  const ST = ['#2a2724', '#403b36', '#57514b', '#756e66', '#8e867b', '#c9c2b6'], RC = HERO_OATH.map(h => '#' + h), OUT = '#615b54', col = new Array(n * n).fill(''), hard = new Uint8Array(n * n);
+  const Px = 11, Py = 54, Tx = 47, Ty = 16, L = Math.hypot(Tx - Px, Ty - Py), ux = (Tx - Px) / L, uy = (Ty - Py) / L, vx = uy, vy = -ux;   // v points up and left, the lit side
+  const cuts = [[22, 0.4], [29, 0.1], [36, -0.2], [43, 0.3]], off = [[0, 0], [2, -2.2], [4.2, 2], [6.4, -2.2], [9, 1.4]], gapW = Math.max(0.9, 0.7 / s), litW = gapW + Math.max(1.3, 0.9 / s), hk = (t, c) => t >= c && t < c + 2.2 ? 1.9 : t >= c + 2.2 && t < c + 3.4 ? 0.9 : 0,
+    bw = t => (t < 17.5 ? 4.5 + (t - 14.5) * 1.2 : t < 37 ? 8.1 - (t - 17.5) * 0.04 : 7.3 * (1 - Math.pow((t - 37) / (L - 37), 1.6))) + Math.max(hk(t, 25), hk(t, 33.5));   // broad shoulders, two barbs, a fast taper
+  const part = (t, v) => { let j = 0, near = 99, face = 99; for (const [c, k] of cuts){ const dd = (t - c) - k * v; if (dd > 0) j++; near = Math.min(near, Math.abs(dd)); if (dd < 0) face = Math.min(face, -dd); } return [j, near, face]; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ const px = (x + 0.5) / s - Px, py = (y + 0.5) / s - Py, t = px * ux + py * uy, v = px * vx + py * vy, q = y * n + x; let c = '';
+    if (t >= -3 && t < 1 && Math.hypot(t + 1, v) <= 2.7) c = Math.hypot(t + 1, v) < 1.2 ? A[3] : v > 0.6 ? ST[3] : ST[1];   // the pommel, a Pop stone in it
+    else if (t >= 1 && t < 11 && Math.abs(v) <= 1.7) c = Math.floor(t / 2) % 2 ? ST[0] : ST[1];   // the wrapped grip
+    else if (t >= 11 && t < 14.5 && Math.abs(v) <= 11) c = Math.abs(v) < 1.3 && t > 11.8 && t < 13.8 ? A[3] : Math.abs(v) > 9.4 ? ST[2] : t > 13.4 ? ST[1] : v > 0 ? ST[4] : ST[3];   // the wide guard, a Pop stone in it
+    else if (t >= 14.5 && t < 17.6 && Math.abs(v) > 9.3 && Math.abs(v) <= 11) c = ST[2];   // its ends hook down toward the blade
+    else for (let j = 4; j >= 0 && !c; j--){ const ts = t - off[j][0], vs = v - off[j][1], w = bw(ts); if (ts < 14.5 || ts > L || Math.abs(vs) > w) continue; const [jj, near, face] = part(ts, vs); if (jj !== j || near <= gapW) continue;
+      const r = vs / Math.max(w, 0.01); if (face <= litW){ c = face <= gapW + (litW - gapW) * 0.5 ? A[4] : A[3]; hard[q] = 2; }   // the broken edge holds the light
+      else c = Math.abs(r) < 0.12 && ts < 46 ? RC[1] : r > 0.78 ? RC[4] : r > 0.3 ? RC[3] : r > -0.45 ? RC[2] : r > -0.8 ? RC[1] : RC[0]; }
+    if (c){ col[q] = c; if (!hard[q]) hard[q] = 1; } }
+  for (const [cc, side, far] of [[32, 1, 3.4], [41, -1, 4], [50.5, 1, 3.2]]){ const t = cc + 1, v = side * (8 + far), cx = Math.round((Px + t * ux + v * vx) * s - 0.5), cy = Math.round((Py + t * uy + v * vy) * s - 0.5), r = n >= 48 ? 1 : 0;
+    for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++){ if (Math.abs(xx) + Math.abs(yy) > r) continue; const q = (cy + yy) * n + cx + xx; if (q >= 0 && q < n * n && !col[q]){ col[q] = xx + yy < 0 ? RC[4] : RC[2]; hard[q] = 1; } } }
+  for (let q = 0; q < n * n; q++){ if (col[q]) continue; const x = q % n; if ((x > 0 && hard[q - 1]) || (x < n - 1 && hard[q + 1]) || (q >= n && hard[q - n]) || (q < n * n - n && hard[q + n])){ g.fillStyle = OUT; g.fillRect(x, (q / n) | 0, 1, 1); } }
+  for (let q = 0; q < n * n; q++) if (col[q]){ g.fillStyle = col[q]; g.fillRect(q % n, (q / n) | 0, 1, 1); }
+  return oathIconCv[key] = cv;
+}
 function gearIcon(id){
+  if (id === 'oathkeeper') return oathIcon(24);
   const gid = gearIconId(id); if (!gid) return null;
   const pop = popId(), key = gid + '|' + pop; if (gearCv[key]) return gearCv[key];
   let ix = gearIx[gid];
@@ -5312,6 +5341,7 @@ function seasonMark(g, id, A){
   rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; g.fillStyle = ch === 'K' ? A[2] : SEASON_COL[ch]; g.fillRect(54 + i, 3 + j, 1, 1); }));
 }
 function iconHd(id){
+  if (id === 'oathkeeper') return oathIcon(64);
   const gid = iconHdId(id); if (!gid) return null;
   const pop = popId(), key = gid + '|' + pop; if (iconHdCv[key]) return iconHdCv[key];
   let ix = iconHdIx[gid];
@@ -11862,10 +11892,10 @@ const heroItem0 = slot => { const L = S && S.gear && looks(); let id = L && L[sl
 /* openhands-v1 */ // open hands: an item held in the other hand from the one it was drawn for is drawn mirrored. heroItem gives only the items in
 // their own hand; heroSwaps the art ids held in the other hand. A second copy (id_2) is drawn as its first. HERO.force (internal) pins both hands.
 const HERO_MIRROR = {broad: 129, soft: 127};   // x -> s - x maps one hand onto the other on each build
-const heroArtId = id => !id ? '' : HERO_ITEMS.items.broad[id] ? id : (GEAR_BY[id] && GEAR_BY[id].pair && HERO_ITEMS.items.broad[GEAR_BY[id].pair]) ? GEAR_BY[id].pair : '';
+const heroArtId = id => !id ? '' : HERO_ITEMS.items.broad[id] ? id : (GEAR_BY[id] && GEAR_BY[id].pair && HERO_ITEMS.items.broad[GEAR_BY[id].pair]) ? GEAR_BY[id].pair : (GEAR_BY[id] && GEAR_BY[id].art && HERO_ITEMS.items.broad[GEAR_BY[id].art]) ? GEAR_BY[id].art : '';   // oathkeeper-v1: art = drawn from another item's art
 const heroArtHand = a => (GEAR_BY[a] || {}).slot === 'offhand' ? 'offhand' : 'weapon';
 const heroHeld = slot => { const id = heroItem0(slot) || ((S && S.gear && looks()) || {})[slot]; return heroArtId(id); };
-const heroItem = slot => { if (HERO.force) return HERO.force[slot] || ''; const a = heroHeld(slot); return a && heroArtHand(a) === slot ? a : ''; };
+const heroItem = slot => { if (HERO.force) return heroArtId(HERO.force[slot]) || ''; const a = heroHeld(slot); return a && heroArtHand(a) === slot ? a : ''; };
 const heroSwaps = () => { if (HERO.force) return []; const out = []; for (const sl of ['weapon', 'offhand']){ const a = heroHeld(sl); if (a && heroArtHand(a) !== sl) out.push(a); } return out; };   // katar2h-v1: a katar is a pair, a blade in each hand
 const heroKit = () => !!(HERO.forceKit || heroArm() || heroItem('weapon') || heroItem('offhand') || heroHat() || heroSwaps().length);   // openhands-v1: forceKit, swaps   // a hat, like armour, puts the hero on the level-12 body
 const heroB64 = s => { const bin = atob(s), n = bin.length, buf = new Uint8Array(n); for (let i = 0; i < n; i++) buf[i] = bin.charCodeAt(i); return buf; };
@@ -11965,7 +11995,55 @@ function heroCharGroups(build, j, hair, eyes){
 // openhands-v1: the frames with the items in their own hands, then each item held in the other hand added mirrored: its pixels (and the
 // arm it moves) as they'd be in its own hand, taken against the same hero with empty hands, flipped onto the other side; bits of the empty
 // arm that the move cut loose from the body are cleared
+
+/* oathkeeper-v1: Oathkeeper, the final boss's blade (Sean: a two-handed weapon broken into floating pieces; planted like the other two-handers, dark
+   steel, Pop light in the cracks). It has no art of its own: the planted greatsword's frames are taken, the blade is lifted off, cut into five
+   shards along slanted breaks and put back in dark steel with each shard hanging a little apart and drifting on its own. The breaks hold Pop light
+   (still in the figure, moving in the 'shards' effect), and three loose chips hover beside them. */
+const HERO_OATH = ['1c0809', '3d0e12', '6e161b', 'a8262a', 'e2564a', 'ffb59c'], OATH0 = 240;   // the blade's own reds, in palette slots no art uses (Sean: a colour that stands out from the character's)
+const SHARD = {cuts: [[0.2, 0.35], [0.4, -0.15], [0.6, 0.3], [0.8, -0.25]], off: [[0, 0], [-2, 0], [3, 1], [-3, 0], [2, -1]], ph: [0, 1.3, 2.9, 4.4, 5.6],
+  chips: [[0.4, 1, 4, -2, 0.7], [0.6, -1, 4, 1, 2.2], [0.8, 1, 3, 0, 3.9]], far: [[-25, 0.2, 1.1], [26, 0.5, 3.4]]};   // cuts: [how far down the blade, slant]; chips: [at which break, side, how far out, down, phase]; far: the two big loose shards [x from the blade, how far down, phase]
+const heroRealW = () => HERO.force ? HERO.force.weapon : ((S && S.gear && looks()) || {}).weapon;
+const heroShard = () => { const id = heroRealW(); return !!(id && GEAR_BY[id] && GEAR_BY[id].shard); };
+const heroFxW = () => heroShard() ? heroRealW() : heroItem('weapon');   // whose effect the weapon hand shows
+function heroShatter(build, withW, under){   // v331b (Sean: the final sword must look bigger and more aggressive than the others): only the greatsword's place and grip are kept; the blade and guard are drawn here
+  const A = HERO_FX.sunderblade.b[build], W = HERO_DATA.w, cx = A.ax[0], oy = A.ax[1], t0 = A.t0, hw = A.hw[0], P0 = 1 + HERO_DATA.grey.length, n = withW.length, R = OATH0;
+  const x0 = Math.floor(cx - hw - 2.5), x1 = Math.ceil(cx + hw + 2.5), y0 = Math.floor(oy + t0), y1 = Math.min(HERO_DATA.h - 1, A.gy + 1), out = [], gaps = [];
+  for (let k = 0; k < n; k++){
+    const a = withW[k], u = under[k], o = a.slice(), cover = new Uint8Array(o.length), ang = 2 * Math.PI * k / n, gp = []; let top = 999;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const q = y * W + x; if (a[q] && a[q] !== u[q]){ o[q] = u[q]; if (y < top) top = y; } }   // the drawn blade comes off
+    if (top > 200){ out.push(o); gaps.push(gp); continue; }
+    const L = A.gy - top, put = (x, y, c, lit) => { if (x < 0 || x >= W || y < 0 || y > A.gy) return; const q = y * W + x; o[q] = c; cover[q] = 1; if (lit) gp.push(q); };
+    const half = T => { const b = T < 3 ? 4.5 + T * 1.5 : T < 0.55 * L ? 9 - (T - 3) * 0.05 : (9 - (0.55 * L - 3) * 0.05) * (1 - Math.pow((T - 0.55 * L) / (0.45 * L), 1.6));   // broad shoulders, a long heavy body, a fast taper to the point
+      const hook = c => { const dT = T - c * L; return dT >= 0 && dT < 2 ? 2 : dT >= 2 && dT < 3 ? 1 : 0; }; return b + Math.max(hook(0.27), hook(0.48)); };   // two barbs down each edge
+    for (let T = 0; T <= L; T++){ const h = half(T), y = top + T; for (let x = Math.ceil(cx - h); x <= Math.floor(cx + h); x++){ const dxr = x - cx;
+        let j = 0, slit = false, lit = false; for (const [c, sl] of SHARD.cuts){ const dd = (T - c * L) - sl * dxr; if (dd > 0) j++; if (dd > -1.5 && dd <= 1.5) slit = true; else if (dd > -2.6 && dd <= -1.5) lit = true; }
+        if (slit) continue;   // each break is a 3 px gap you can see through; lit = the face of the break on the hilt's side, which holds Pop light
+        const [bx, by] = SHARD.off[j], dx = j ? bx + Math.round(0.55 * Math.sin(ang + SHARD.ph[j] * 1.7)) : 0, dy = j ? by + Math.round(0.9 * Math.sin(ang + SHARD.ph[j])) : 0, r = dxr / Math.max(h, 1);
+        put(x + dx, y + dy, lit ? P0 + 2 : Math.abs(dxr) < 1 ? R + 1 : r < -0.8 ? R + 4 : r < -0.35 ? R + 3 : r < 0.45 ? R + 2 : r < 0.85 ? R + 1 : R, lit); } }
+    for (const [ry, gh, c] of [[-4, 8, 14], [-3, 12, 10], [-2, 12, 10], [-1, 7, 5]]) for (let x = Math.ceil(cx - gh); x <= Math.floor(cx + gh); x++) put(x, top + ry, Math.abs(x - cx) > gh - 2 && ry !== -4 ? 8 : c);   // a wide steel guard
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) put(Math.round(cx + sx * (11.5 + (i > 1 ? 1 : 0))), top - 1 + i, i === 3 ? 5 : 10);   // its ends hook down
+    for (const [xx, yy, c] of [[-0.5, -3, 3], [0.5, -3, 3], [-0.5, -2, 2], [0.5, -2, 2]]) put(cx + xx, top + yy, P0 + c);   // a Pop stone in its middle
+    for (const [fx, fr, ph] of SHARD.far){ const sx = Math.round(cx + fx + 0.8 * Math.sin(ang + ph * 1.3)), sy = Math.round(top + fr * L + 1.6 * Math.sin(ang + ph));   // two big shards hang loose beside the hero
+      for (let r = -5; r <= 5; r++){ const hh = Math.floor((5.6 - Math.abs(r)) / 2.1); for (let xx = -hh; xx <= hh; xx++) put(sx + xx + (r > 1 ? 1 : 0), sy + r, xx < 0 ? R + 3 : xx === 0 ? R + 2 : R + 1); }
+      put(sx - 1, sy + 3, P0 + 2, true); put(sx, sy + 4, P0 + 2, true); }
+    for (const [c, side, far, down, ph] of SHARD.chips){ const px = Math.round(cx + side * (9 + far) + 0.6 * Math.sin(ang + ph * 1.3)), py = Math.round(top + c * L + down + 0.9 * Math.sin(ang + ph));
+      put(px, py, R + 3); put(px, py + 1, R + 1); put(px - side, py, R + 1); }
+    for (let y = Math.max(1, top - 6); y <= A.gy; y++) for (let x = Math.max(1, Math.floor(cx) - 34); x <= Math.min(W - 2, Math.floor(cx) + 34); x++){ const q = y * W + x; if (cover[q]) continue;   // a dark line round every piece, so it stands clear of what's behind it
+      if (cover[q - 1] || cover[q + 1] || cover[q - W] || cover[q + W]) o[q] = 1; }
+    out.push(o); gaps.push(gp); }
+  HERO.shGaps = gaps; return out;
+}
 function heroFramesAll(build, st, arm){
+  if (!heroShard()) return heroFramesAll1(build, st, arm);
+  const art = heroItem('weapon'), key = ['shard', build, st, arm, art, heroHat(), heroHair(), heroEyes()].join('|');
+  if (HERO.figKey === key) return HERO.frames;
+  const f0 = HERO.force, k0 = HERO.forceKit, run = force => { HERO.force = force; HERO.forceKit = true; HERO.figKey = '';
+    try { return heroFramesAll0(build, st, arm).map(a => a.slice()); } finally { HERO.force = f0; HERO.forceKit = k0; } };
+  const out = heroShatter(build, run({weapon: art, offhand: ''}), run({weapon: '', offhand: ''}));
+  HERO.figKey = key; HERO.frames = out; HERO.pxKey = ''; return out;
+}
+function heroFramesAll1(build, st, arm){
   const sw = heroSwaps(); if (!sw.length) return heroFramesAll0(build, st, arm);
   const key = ['oh', build, st, arm, heroItem('weapon'), heroItem('offhand'), sw.join(','), heroHat(), heroHair(), heroEyes()].join('|');
   if (HERO.figKey === key) return HERO.frames;
@@ -12062,6 +12140,7 @@ function heroPal(acc, drained){
   HERO_CHAR.grey.forEach((h, i) => put(1 + HERO_DATA.grey.length + HERO_DATA.pop.length + HERO_ARMOUR.grey.length + HERO_ITEMS.grey.length + i, ...hex(h)));   // hair and eyes
   HERO_HAT.grey.forEach((h, i) => put(1 + HERO_DATA.grey.length + HERO_DATA.pop.length + HERO_ARMOUR.grey.length + HERO_ITEMS.grey.length + HERO_CHAR.grey.length + i, ...hex(h)));   // the hats' own colours
   HERO_FXG.forEach((h, i) => put(1 + HERO_DATA.grey.length + HERO_DATA.pop.length + HERO_ARMOUR.grey.length + HERO_ITEMS.grey.length + HERO_CHAR.grey.length + HERO_HAT.grey.length + i, ...hex(h)));   // legend2-v1: the legendary gold, appended last (no slot moves)
+  HERO_OATH.forEach((h, i) => put(OATH0 + i, ...hex(h)));   // oathkeeper-v1: the final blade's reds
   HERO.palKey = key; HERO.pal = pal; HERO.pxKey = ''; return pal;
 }
 function heroPanel(){   // the bosses' panel, built the same way if no boss tile has made it yet
@@ -12247,6 +12326,13 @@ const fxPt = (ax, t, w = 0) => [ax[0] + ax[2] * t + ax[4] * w, ax[1] + ax[3] * t
 const fxHw = (A, q) => A.hw[0] * Math.min(1, (1 - q) * A.hw[1] + A.hw[2]);
 const fxEdges = A => { const e = A.edge, o = []; for (let i = 0; i < e.length; i += 2) o.push([e[i], e[i + 1]]); return o; };
 const HERO_FX_DRAW = {
+shards(C, A, k){   // oathkeeper-v1: light runs down the breaks between the shards, and a slow mote or two lifts off them
+  const G = (HERO.shGaps && HERO.shGaps[k]) || []; if (!G.length) return; const ang = FXT * k / FXN;
+  for (const q of G){ const x = q % 128, y = (q / 128) | 0, w = Math.sin(ang * 2 - y * 0.45), r = fxH(x * 131 + y, k >> 2) / 4294967296;
+    if (w > 0.55) C.px(x, y, r < 0.5 ? 'e' : 'd'); else if (w > -0.1 && r < 0.6) C.px(x, y, 'd'); }
+  for (let i = 0; i < 3; i++){ const age = fxM(k - (i * 13 + 5), FXN); if (age >= 18) continue; const q = G[fxH(i, 7) % G.length], side = i % 2 ? 1 : -1;
+    C.px((q % 128) + side * (2 + age / 5), ((q / 128) | 0) - age * 0.55, age < 6 ? 'e' : age < 12 ? 'd' : 'c', false); }
+},
 fire(C, A, k){
   const ax = A.ax, t0 = A.t0, t1 = A.t1, L = t1 - t0, ox = ax[4] > 0 ? 1 : -1;
   for (let i = 0; i < 24; i++){
@@ -12550,7 +12636,7 @@ function heroFxRun(id, build, k, fr, body){ const e = HERO_FX[id]; if (!e || !e.
 // draw the effects of what the hero holds onto g, the figure's top-left at (ox, oy); o as for heroFig. Off: Reduce Motion, asleep, paused.
 function heroFx(g, o, ox, oy){
   if (!o.motion || o.state === 'sleep' || o.state === 'paused') return;
-  const ids = [S && S.equip && S.equip.color === 'cosmic' ? 'cosmic' : '', heroArm(), heroHat(), heroItem('offhand'), heroItem('weapon')].filter(id => id && HERO_FX[id]); if (!ids.length && !heroSwaps().some(id => HERO_FX[id])) return;   // openhands-v1   // legend-v1: the pet colour and the hat too
+  const ids = [S && S.equip && S.equip.color === 'cosmic' ? 'cosmic' : '', heroArm(), heroHat(), heroItem('offhand'), heroFxW()].filter(id => id && HERO_FX[id]); if (!ids.length && !heroSwaps().some(id => HERO_FX[id])) return;   // openhands-v1   // legend-v1: the pet colour and the hat too
   const b = heroBuild(), f = o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n, fr = heroFramesAll(b, heroSt(o.lv), heroArm())[f], pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK()), P0 = 1 + HERO_DATA.grey.length;
   const cv = heroCv('fx', 128, 128), cg = cv.getContext('2d'); if (!HERO.fxImg) HERO.fxImg = cg.createImageData(128, 128);
   const d = new Uint32Array(HERO.fxImg.data.buffer); d.fill(0);
@@ -12579,6 +12665,7 @@ function heroFxBody(b, k, fr){
    owns gets a band of light running round its frame; the three legendary runes also get a ring breathing behind the rune, a glint orbiting it and
    sparkles popping on it. Drawn over a snapshot of the tile's own art, 10 fps, only while motion is allowed and the page is visible; with Reduce
    Motion the tiles stay exactly as drawn. Colours: the gold ramp (the Wellspring: Mana + Agility liquids). */
+HERO_FX.oathkeeper = {fx: 'shards', b: HERO_FX.sunderblade.b};   // oathkeeper-v1
 const HERO_LEG_IDS = {tidebreaker: 1, aegis: 1, leviathan: 1, starcrown: 1, cosmic: 1, lrune_dawn: 2, lrune_hoard: 2, lrune_well: 2};
 const HERO_LEG_GOLD = ['#5c4114', '#a1772a', '#d9a948', '#f1d895', '#fdf7e6'], HERO_LEG_WELL = ['#22408c', '#3b7ade', '#22ae9f', '#8ce9da', '#f1eee4'];
 const heroLegOwned = id => !!(S && (HERO_LEG_IDS[id] === 2 ? ((S.lrunes && S.lrunes[id]) || (D && D.altar && D.altar.got && D.altar.got.includes(id))) : ((S.owned || []).includes(id) || (S.legends && S.legends[id]))));
@@ -14793,7 +14880,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'e9ccf5c7', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'ab4867c7', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -18212,11 +18299,11 @@ function seqProwl(L, st, t, e, sty){
   if (st === 0 && P.i % 2 === 0){   // the low voice, two bars at a time, around A (a fourth above the 808)
     const A = E + 5, odd = (P.i >> 1) % 2, last = s === 'a' && P.i === P.n - 2;
     const N = (...x) => x.map((v, j) => j % 2 ? A + v : v).reduce((r, v, j) => (j % 2 ? r[r.length - 1].push(v) : r.push([v]), r), []);   // N(step, semitones from A, step, semitones, ...)
-    const lines = {   // v329: the voice moves around. v330: every move sits on a beat, in short runs with holds between, and only notes that sit well over the 808's E
-      intro: [N(0, -5, 2, 0, 8, 3, 10, 2, 12, 0), N(0, 0, 4, 5, 6, 3, 8, 2, 10, 0, 14, -2)],
-      a: [N(0, 0, 8, 3, 10, 2, 12, 0), N(0, 0, 4, 5, 6, 3, 8, 0, 14, -2)],
-      b: [N(0, 0, 4, 3, 6, 2, 8, 0, 12, 5, 14, 3), N(0, 7, 4, 5, 6, 3, 8, 2, 10, 0, 14, -2)],
-      brk: [N(0, 0, 8, -2, 12, 0), N(0, -5, 4, -2, 8, 0, 12, 3, 14, 2)]};
+    const lines = {   // v329: the voice moves around. v330: clean moves on the grid, only notes that sit well over the 808's E. v331 (Sean: every move at the same speed was too basic): long stretched holds, then quick runs in eighths and 16ths
+      intro: [N(0, -5, 1.5, -2, 2, 0, 10, 3, 10.5, 2, 11, 0, 14, -2, 15, 0), N(0, 0, 6, 5, 7, 3, 7.5, 2, 8, 0, 13, 3, 13.5, 5, 14, 7, 15, 5)],
+      a: [N(0, 0, 9, 2, 9.5, 3, 10, 2, 11, 0, 15, -2), N(0, 0, 2, 3, 3, 5, 3.5, 7, 4, 5, 5, 3, 6, 0, 14, 2, 14.5, 3, 15, 2)],
+      b: [N(0, 0, 1, 2, 2, 3, 6, 5, 6.5, 7, 7, 5, 8, 3, 12, 2, 13, 0), N(0, 7, 5, 5, 5.5, 3, 6, 2, 6.5, 0, 7, -2, 8, 0, 15, 3, 15.5, 2)],
+      brk: [N(0, 0, 12, -2, 14, 0), N(0, -5, 6, -2, 7, 0, 11, 2, 11.5, 3, 12, 5, 14, 3, 15, 2)]};
     lofiWob(L, t, e, lines[s][odd], last ? 12 : 16, s === 'intro' ? 0.047 : s === 'brk' ? 0.044 : 0.052, 1 / (2 * e), s === 'intro' ? (odd ? [760, 1000, 700] : [420, 760]) : s === 'brk' ? [520, 800] : [620, 900]); }
   if (stop) return;   // the last half-bar before the second half is left empty
   // an 808 boom = ['b', step, semitones from E, length, glides, attack]
