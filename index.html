@@ -1295,7 +1295,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'c3530c668a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '361b30e261';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2515,7 +2515,7 @@ function pickFor(t, k, depth = 0){
   if (snap) return {idx: byName(snap.n), name: snap.n, stats: snap.s};
   const lock = S.picks[k] && S.picks[k][t.id];
   if (lock && byName(lock.n) >= 0){ const i = byName(lock.n); return {idx:i, name:pool[i].name, stats:pool[i].stats}; }
-  { const pp = depth < 6 && S.pushes && S.pushes.length ? pushTo(k, t.id) : null; if (pp && !isDueBase(t, k)) return pickFor(t, pp.from, depth + 1); }   // a pushed copy keeps its routine
+  { const pp = depth < 40 && S.pushes && S.pushes.length ? pushTo(k, t.id) : null; if (pp && !isDueBase(t, k)) return pickFor(t, pp.from, depth + 1); }   // a pushed copy keeps its routine
   let cands = pool.map((o,i) => i);
   if (n > 1 && depth < 6){ const pd = prevDue(t,k); if (pd){ const pp = pickFor(t, pd, depth+1); const c2 = cands.filter(i => pool[i].name !== pp.name); if (c2.length) cands = c2; } }
   const idx = cands[hash(k + '|' + t.id) % cands.length];
@@ -2676,12 +2676,18 @@ const covered = (k, id) => done(k,id) || waived(k,id);
    day before it next comes up on its own (PUSH_MAX_DAYS at most). It costs pushCost(level) gold up front, logged in S.buys as
    kind 'push'; that buy only counts while its push is live, so a sync can't charge twice. The day it was pushed from counts
    as rested, like Second Wind (no miss, no boss heal or hit, streaks hold). On the new day it's due once, and finishing it
-   there is worth PUSH_MUL of the usual XP, gold and boss damage; missing it is a normal miss. One push per instance: a
-   pushed copy can't be pushed again. S.pushes = [{id, from, to, ts, g}] is only written once a push is made.
-   A push is void if the task got done on its from-day anyway (two devices): that day counts as done, the gold comes back. */
+   there is worth PUSH_MUL of the usual XP, gold and boss damage; missing it is a normal miss. A pushed copy can be pushed
+   again (push-v2), still only up to the day before the daily next comes up on its own and PUSH_MAX_DAYS from the day it
+   started on; each push in a row costs double the last (pushCostAt), and the day it leaves counts as rested like the first.
+   S.pushes = [{id, from, to, ts, g}] is only written once a push is made; a chain is one entry per hop (A to B, B to C).
+   A push is void if the task got done on its from-day anyway (two devices), or if the hop that brought it there is void:
+   that day counts as done, the gold comes back. */
 const PUSH_MUL = 0.5, PUSH_MAX_DAYS = 30;
 const pushCost = lv => Math.min(200, 20 + 10 * Math.floor((Math.max(1, lv || 1) - 1) / 5));   // 20 G at Lv 1–5, +10 G every 5 levels, 200 G at most
-const pushLive = p => !(S.log[p.from] && S.log[p.from][p.id]);
+const pushLive = (p, n = 0) => { if (S.log[p.from] && S.log[p.from][p.id]) return false; const q = n < 60 && (S.pushes || []).find(x => x.id === p.id && x.to === p.from); return !q || pushLive(q, n + 1); };
+// how a daily got to day k: n pushes in a row (0 on its own day) and root, the day it first came up on
+const pushChain = (k, id) => { let n = 0, d = k; if (S.pushes && S.pushes.length) for (let p = pushTo(d, id); p && n < 60; p = pushTo(d, id)){ n++; d = p.from; } return {n, root: d}; };
+const pushCostAt = (lv, n) => pushCost(lv) * Math.pow(2, Math.min(Math.max(0, n || 0), 12));   // the first push is pushCost, each one after it in the same chain doubles
 const pushTo = (k, id) => (S.pushes && S.pushes.length && S.pushes.find(p => p.to === k && p.id === id && pushLive(p))) || null;
 const pushFrom = (k, id) => (S.pushes && S.pushes.length && S.pushes.find(p => p.from === k && p.id === id && pushLive(p))) || null;
 const pushPaid = b => !!(S.pushes && S.pushes.some(p => p.id === b.id && p.from === b.date && p.ts === b.ts && pushLive(p)));
@@ -2689,15 +2695,15 @@ const pushPaid = b => !!(S.pushes && S.pushes.some(p => p.id === b.id && p.from 
 const pushHalf = (t, k) => S.pushes && S.pushes.length && schedAt(t, k).cad === 'day' && pushTo(k, t.id) && !isDueBase(t, k) ? PUSH_MUL : 1;
 // the days a daily due on k can be pushed to: tomorrow up to the day before it next comes up on its own (none if that's tomorrow)
 function pushDays(t, k){
-  const out = [];
+  const out = [], used = dayIdx(k) - dayIdx(pushChain(k, t.id).root);   // days a pushed copy has already travelled
   for (let i = 1; i <= 800; i++){ const d = addDays(k, i);
     if (schedAt(t, d).cad !== 'day') return out;                 // it turns into a habit first
     if (offOn(t, d)) continue;                                    // paused that day
     if (isDueBase(t, d)) return out;                              // comes up again on its own
-    if (i <= PUSH_MAX_DAYS) out.push(d); }
+    if (i + used <= PUSH_MAX_DAYS) out.push(d); }
   return [];                                                      // never comes up again: nothing to push it next to
 }
-const canPush = (t, k) => !!t && !t.archived && dailyOn(t, k) && isDueBase(t, k) && !done(k, t.id) && !waived(k, t.id) && !pushTo(k, t.id) && pushDays(t, k).length > 0;
+const canPush = (t, k) => !!t && !t.archived && dailyOn(t, k) && !done(k, t.id) && !waived(k, t.id) && pushDays(t, k).length > 0;
 // a push made on day k can be taken back that same day while the pushed copy isn't done
 const pushUndo = (t, k) => { const p = t && pushFrom(k, t.id); return p && !done(p.to, t.id) ? p : null; };
 function weekTarget(t, k){ const wk = weekKey(k); if (wk === weekKey(todayKey())) return t.target || 1; let tg = ((S.wkTg[wk]||{})[t.id]) || 0; for (let i=0;i<7;i++){ const sn = (S.snap[addDays(wk,i)]||{})[t.id]; if (sn && sn.w) tg = Math.max(tg, sn.tg || 1); } if (wk === weekKey(todayKey()) || !tg) tg = Math.max(tg, t.target || 1); return tg; }
@@ -15510,7 +15516,7 @@ function renderQuick(){
   else if (qmCtx.kind === 't'){ const t = S.tasks.find(x => x.id === qmCtx.id), pk = vday === 'today' && !recoveryMode, k = D.today;
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
-    else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
+    else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', pushChain(k, t.id).n ? 'Reschedule again' : 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
   else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = timerResetHp(Date.now());
     html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${rhp} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? timerDelTxt(tm) : 'Delete timer', 'danger'); }
   else { const {L, it} = todoFind(qmCtx.lid, qmCtx.iid), plain = L.kind === 'plain';
@@ -15544,10 +15550,10 @@ function qmStage(spec){
 let qmHideT = 0;
 // Reschedule (push-v1): the days it can go to as chips, the price and what it's worth, one button to confirm
 function pushSheet(t, k){
-  const days = pushDays(t, k), to = days.includes(qmCtx.push.to) ? qmCtx.push.to : days[0], g = pushCost(D.lv.level), ok = D.balance >= g;
+  const days = pushDays(t, k), to = days.includes(qmCtx.push.to) ? qmCtx.push.to : days[0], n = pushChain(k, t.id).n, g = pushCostAt(D.lv.level, n), ok = D.balance >= g;
   qmCtx.push.to = to;
   return `<div class="qmhead">${esc(t.name)}</div><div class="qmsecs"><div class="qmsec qmpush"><div class="chips" role="group" aria-label="Push to">${days.map(d => `<button class="chip ${d === to ? 'on' : ''}" data-qmact="pto|${d}" aria-pressed="${d === to}" aria-label="${esc(fmtDow(d))}">${pushLabel(d, k)}</button>`).join('')}</div></div>`
-    + `<div class="qmsec"><span>${g} G now · Worth half when done</span></div></div>`
+    + `<div class="qmsec"><span>${n ? `Push ${n + 1} · ` : ''}${g} G now · Worth half when done · Costs double each time you push it again</span></div></div>`
     + `<div class="qmpushgo"><button class="btn gold" data-qmact="pgo" ${ok ? '' : 'disabled'}>${ok ? `Push to ${pushLabel(to, k)} · ${g} G` : `Not enough gold · ${g} G`}</button></div>`;
 }
 // the name on top; a note, if there is one, sits between two dividers above the actions
@@ -15721,7 +15727,7 @@ function quickAct(act){
     if (act === 'copy'){ closeQuick(); openEditor(t); runAction({copytask: ''}); return; }
     if (act === 'push'){ if (vday !== 'today' || !canPush(t, D.today)) return closeQuick(); c.push = {to: null}; renderQuick(); return; }
     if (act.slice(0, 4) === 'pto|'){ if (c.push) c.push.to = act.slice(4); renderQuick(); return; }
-    if (act === 'pgo'){ const k = D.today, to = c.push && c.push.to, g = pushCost(D.lv.level);
+    if (act === 'pgo'){ const k = D.today, to = c.push && c.push.to, g = pushCostAt(D.lv.level, pushChain(k, t.id).n);
       if (vday !== 'today' || !canPush(t, k) || !pushDays(t, k).includes(to)) return closeQuick();
       if (D.balance < g){ toast(`Not enough gold: ${g} G`); return; }
       const ts = Date.now(); (S.pushes || (S.pushes = [])).push({id: t.id, from: k, to, ts, g}); S.buys.push({kind: 'push', id: t.id, ts, g, date: k});
