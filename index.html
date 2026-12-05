@@ -56,6 +56,17 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .dlg{border:2px solid #f1eee4;padding:2px;border-radius:4px}
 .dlg-in{border:1px solid #f1eee4;padding:9px 11px;color:#f1eee4;font-family:var(--pixel);font-size:11px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
 .dlg-h{display:flex;justify-content:space-between;gap:10px;text-transform:uppercase;font-size:12px}
+/* mastery-v1: the frame the name plate earns past Lv 100. Ornaments are drawn on .pfc (plateFrameDraw); the plaques' lettering is 9.6px so its capitals are exactly 6px, 3px from the top and bottom of the 14px box (top:-.75px puts the baseline on a whole pixel) */
+.pf{position:relative}.pf1{margin-bottom:4px}.pf2{margin-top:2px;margin-bottom:4px}.pf3{margin-top:10px;margin-bottom:8px}.pf4{margin-top:20px;margin-bottom:8px}
+.game .pf .pfc{position:absolute;left:-24px;top:-40px;image-rendering:pixelated;pointer-events:none;aspect-ratio:auto;border-radius:0}
+.pf2 .dlg-in{border-color:var(--pfp)}
+.pf3 .dlg{border-color:#d9a948}.pf3 .dlg-in{border-color:var(--pfp)}.pf3 .dlg-h span:first-child{color:#f1d895}
+.pf4 .dlg{border-color:#f1d895;box-shadow:0 0 0 1px #a1772a,0 0 12px 2px var(--pfg)}.pf4 .dlg-in{border-color:#d9a948;border-style:double;border-width:3px;padding:7px 9px}.pf4 .dlg-h span:first-child{color:#fdf7e6}
+.pftab{position:absolute;box-sizing:border-box;bottom:-6px;left:25%;transform:translateX(-50%);background:#141312;color:#f1eee4;border:1px solid #f1eee4;border-radius:2px;padding:0 6px;font-family:var(--pixel);font-size:9.6px;text-transform:uppercase;line-height:12px;height:14px;white-space:nowrap;text-align:center;z-index:2}
+.pftab.tide{left:75%}.pftab.solo{left:50%}.pftab.snap{transform:none;bottom:auto}
+.pftab i{font-style:normal;position:relative;top:-.75px;display:block}
+.pf1 .pftab.rank,.pf2 .pftab{color:var(--pfpl)}.pf3 .pftab{color:#f1d895;border-color:#d9a948}.pf4 .pftab{color:#f1d895;border-color:#f1d895}
+.pfdemo{margin-top:14px;box-shadow:none;border-radius:18px;padding:34px 22px 24px}
 .dlg-name{color:#fff;font-weight:700}
 .vclose{border:0;background:rgba(255,255,255,.12);color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;margin:-7px -6px -7px 0}
 .vline{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
@@ -1295,7 +1306,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '361b30e261';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '555ce583a6';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2503,7 +2514,25 @@ applyStatMeta();
 /* ---------- game math ---------- */
 const statLevel = x => 1 + Math.floor(Math.sqrt(x/15));
 const statProg = x => { const L = statLevel(x); const lo = 15*(L-1)**2, hi = 15*L**2; return (x-lo)/(hi-lo); };
-function levelInfo(xp){ let L = 1, need = 100; while (xp >= need){ xp -= need; L++; need = 100 + 25*(L-1); } return {level:L, into:xp, need}; }
+/* Mastery (mastery-v1): the level stops at LV_CAP. XP past it fills Mastery ranks, MASTERY_XP each, with no limit; nothing is lost or reset.
+   At the cap, levelInfo().into / .need describe the current rank, so the XP bar keeps filling. The rank shows as a frame on Today's
+   name plate (plateWrap / plateFrameDraw in d_ui.js): tiers at ranks 1, 5, 10 and 20 (mastTier). */
+const LV_CAP = 100, MASTERY_XP = 2500;
+function levelInfo(xp){ let L = 1, need = 100; while (xp >= need && L < LV_CAP){ xp -= need; L++; need = 100 + 25*(L-1); }
+  if (L >= LV_CAP){ const m = Math.floor(xp / MASTERY_XP); return {level: L, into: xp - m * MASTERY_XP, need: MASTERY_XP, mastery: m}; }
+  return {level:L, into:xp, need, mastery: 0}; }
+const mastTier = m => m >= 20 ? 4 : m >= 10 ? 3 : m >= 5 ? 2 : m >= 1 ? 1 : 0;
+const roman = n => { n = Math.floor(n); if (!(n > 0) || n > 3999) return String(n); let s = ''; for (const [v, r] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v){ s += r; n -= v; } return s; };
+/* Testing menu (test-v1): Settings > Testing holds previews of things nobody can reach yet (first: the mastery frame).
+   Its choices are device-only: kept under TEST_KEY, never in the save, never synced.
+   ACCOUNTS: once logins exist (wiki: 14 Accounts & Party Plan), testerOK() must be true ONLY for Sean's own account.
+   No other player should see the Testing tab or get its previews. Today it is true for everyone because there is one player. */
+const TEST_KEY = 'oathkeeper-testing-v1';
+const testerOK = () => true;
+let TESTING = (() => { const z = {mast: 0, tide: 0}; try { const o = JSON.parse(localStorage.getItem(TEST_KEY) || 'null'); return o && typeof o === 'object' ? {mast: Math.max(0, Math.floor(+o.mast || 0)), tide: Math.max(0, Math.floor(+o.tide || 0))} : z; } catch(e){ return z; } })();
+const testSet = patch => { TESTING = {...TESTING, ...patch}; try { localStorage.setItem(TEST_KEY, JSON.stringify(TESTING)); } catch(e){} };
+// what Today's name plate shows: the real mastery rank, or the Testing menu's preview (tides aren't built yet, so a tide only ever comes from the preview)
+const plateState = () => { const pv = testerOK() ? TESTING : {mast: 0, tide: 0}; return {m: pv.mast || (typeof D !== 'undefined' && D && D.lv && D.lv.mastery) || 0, tide: pv.tide || 0, preview: !!(pv.mast || pv.tide)}; };
 function rewardOf(t, cad){ cad = cad || t.cad; return (cad === 'week' || (t.pool && t.pool.length)) ? {xp:15, gold:12} : {xp:10, gold:8}; }
 function snapOf(t, stats, k){ const cad = (k && typeof schedAt === 'function') ? schedAt(t,k).cad : t.cad; const r = rewardOf(t, cad); return {xp:r.xp, g:r.gold, s:stats.slice(0,2), w: cad === 'week' ? 1 : 0, tg: t.target || 1, bn: t.bonus || 0, at: Date.now()}; }
 function hash(str){ let h = 2166136261; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -13483,10 +13512,7 @@ function renderToday(){
   return `
   <section class="game" aria-label="${heroOn() ? 'You' : 'Your pet'}">
     <canvas id="scene" width="${heroOn() ? 128 : SW}" height="${heroOn() ? 128 : SH}"${heroOn() ? ' style="aspect-ratio:1"' : ''} role="img" aria-label="${esc(S.petName)}${heroOn() ? '' : ', your pixel pet'}"></canvas>
-    <div class="dlg"><div class="dlg-in">
-      <div class="dlg-h"><span>${esc(S.petName)}</span><span>Lv ${lv.level} · ${PET_TITLE(st, petCls())}</span></div>
-      <p>${esc(D.statusText)}</p>
-    </div></div>
+    ${plateWrap(plateDlg(esc(S.petName), `Lv ${lv.level} · ${PET_TITLE(st, petCls())}`, esc(D.statusText)), plateState())}
   </section>
   ${vitals()}
   ${todayPopHook()}
@@ -14639,7 +14665,18 @@ function updateFocusClock(){
 /* ---------- settings ---------- */
 const TASK_FILTERS = [['all','All'],['daily','Daily'],['weekly','Weekly'],['roulette','Roulettes'],['archived','Archived']];
 function renderSettings(){
-  const segHtml = `<div class="seg wide" role="group" aria-label="Settings section"><button data-settab="general" class="${setTab==='general'?'on':''}">General</button><button data-settab="tasks" class="${setTab==='tasks'?'on':''}">Tasks</button></div>`;
+  const segHtml = `<div class="seg wide" role="group" aria-label="Settings section"><button data-settab="general" class="${setTab==='general'?'on':''}">General</button><button data-settab="tasks" class="${setTab==='tasks'?'on':''}">Tasks</button>${testerOK() ? `<button data-settab="testing" class="${setTab==='testing'?'on':''}">Testing${plateState().preview ? ' •' : ''}</button>` : ''}</div>`;
+  // Testing (test-v1): previews of things nobody can reach yet. ACCOUNTS: only Sean's account may see this tab (testerOK in b_logic.js).
+  if (setTab === 'testing' && testerOK()){ const mOpts = [[0, 'Off'], [3, '1–4'], [7, '5–9'], [12, '10–19'], [23, '20+']], lv = D.lv, ps = plateState();
+    return `${segHtml}
+    <p class="how">Previews of things nobody can reach yet. They show on this device only and never change your save.</p>
+    <div class="sec-h"><h2>Mastery frame</h2></div>
+    <div class="card"><div class="small muted" style="margin-bottom:8px">Mastery rank on the name plate (earned past Lv ${LV_CAP}, ${MASTERY_XP.toLocaleString('en-US')} XP a rank)</div>
+      <div class="seg wide" role="group" aria-label="Mastery frame preview">${mOpts.map(([v, l]) => `<button data-testmast="${v}" class="${TESTING.mast === v ? 'on' : ''}" aria-pressed="${TESTING.mast === v}">${l}</button>`).join('')}</div>
+      <div class="small muted" style="margin:14px 0 8px">Tide plaque (tides aren't built yet)</div>
+      <div class="seg wide" role="group" aria-label="Tide plaque preview">${[[0, 'Off'], [5, 'On']].map(([v, l]) => `<button data-testtide="${v}" class="${TESTING.tide === v ? 'on' : ''}" aria-pressed="${TESTING.tide === v}">${l}</button>`).join('')}</div>
+      <div class="game pfdemo">${plateWrap(plateDlg(esc(S.petName), `Lv ${ps.preview ? LV_CAP : lv.level} · ${ps.preview ? PET_TITLE(4, petCls()) : PET_TITLE(stage(lv.level), petCls())}`, esc(D.statusText)), ps)}</div>
+      <p class="how" style="margin-top:12px">${ps.preview ? 'Today shows this frame too while a preview is on (your real level stays on the plate there). Set both to Off to go back.' : lv.mastery ? `Your real rank is Mastery ${pfNum(lv.mastery)}.` : 'Off: the plate shows your real rank, which is none until Lv ' + LV_CAP + '.'}</p></div>`; }
   if (setTab === 'tasks'){
     const match = t => taskFilter === 'archived' ? t.archived : !t.archived && (taskFilter === 'all' || (taskFilter === 'roulette' ? (t.pool && t.pool.length) : taskFilter === 'daily' ? (t.cad === 'day' && !(t.pool && t.pool.length)) : (t.cad === 'week' && !(t.pool && t.pool.length))));
     const list = S.tasks.filter(match);
@@ -14805,7 +14842,7 @@ function showRecovery(){
 function render(){
   if (recoveryMode){ showRecovery(); return; }
   try { todoSnap(); } catch(e){}   // todosync-v1: the baseline the next save compares against
-  try { renderInner(); musicSync(); }
+  try { renderInner(); plateFrameDraw(); musicSync(); }
   catch(err){ console.error(err); enterRecovery(String(err && err.message || err)); showRecovery(); }
 }
 function renderInner(){
@@ -14962,7 +14999,71 @@ function drawIcons(root){
   });
   if (bq.length) beastTileQueue(bq);
 }
+/* Mastery frame (mastery-v1; Sean, Dec 5: "more ornate so it feels like a reward you'd want"). The name plate under the hero earns a frame
+   by Mastery rank (mastTier): 1-4 steel brackets with Pop stones; 5-9 Pop filigree and a small winged crest; 10-19 gold with a winged shield,
+   studs and a pendant; 20+ a crown, longer wings, corner spikes, rune stones and a glow. Rules: every ornament mirrors left to right about the
+   plate's centre (the hero's centre); only the crest sits on the top edge; "Mastery XII" and "Tide V" are small plaques on the bottom edge,
+   centred on its quarter points (one plaque alone sits in the middle). plateWrap returns the markup, plateFrameDraw draws the ornaments in
+   2 px blocks on the canvas over the plate and snaps the plaques to whole pixels. */
+const PF_BM = {
+  c1: ['.####+.', '##...#.', '#.oo...', '#.oo...', '+......', '.#.....', '.......'],
+  c2: ['..####+#.', '.##...##.', '##.oo..##', '#.oOOo..#', '#.oOOo...', '#..oo....', '+#.......', '###......', '.#.......'],
+  c3: ['...#####+##.', '..##+...###.', '.##.oOo..##.', '##.oOOOo..##', '#+.OOOOO...#', '#..oOOOo..#.', '#...oOo.....', '+#...o......', '###.........', '###..#......', '.##.........', '....#.......'],
+  gem: ['..#..', '.#o#.', '#oOo#', '.#o#.', '..#..'],
+  crest2: ['...#...', '..#+#..', '.#ooo#.', '#+oOo+#', '.#ooo#.', '..#+#..', '...#...'],
+  shield: ['..#####..', '.#+++++#.', '#+ooooo+#', '#+oOOOo+#', '#+oOOOo+#', '#+ooooo+#', '.#+ooo+#.', '..#+o+#..', '...#+#...', '....#....'],
+  crown: ['o...o...o', '#...#...#', '##.###.##', '#########', '#+o+O+o+#', '#########'],
+  pend: ['#######', '.#+o+#.', '..#O#..', '..#o#..', '...#...']};
+let PF_GEN = 0;   // bumped when fonts finish loading or the window changes size, so the plaques are measured again
+const pfNum = n => n <= 39 ? roman(n) : String(n);   // I to XXXIX as numerals, plain numbers after that so the plaque stays short
+function plateWrap(dlg, o){
+  const t = mastTier(o.m), rank = o.m > 0, tide = o.tide > 1; if (!t && !tide) return dlg;
+  const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, solo = rank && tide ? '' : ' solo';
+  return `<div class="pf pf${t}" data-pf="${t}" style="--pfp:${pop[2]};--pfpl:${pop[3]};--pfg:${pop[2]}77"><canvas class="pfc" aria-hidden="true"></canvas>${dlg}${rank ? `<span class="pftab rank${solo}"><i>Mastery ${pfNum(o.m)}</i></span>` : ''}${tide ? `<span class="pftab tide${solo}"><i>Tide ${pfNum(o.tide)}</i></span>` : ''}</div>`;
+}
+function plateFrameDraw(){
+  document.querySelectorAll('.pf').forEach(w => { const d = w.querySelector('.dlg'), cv = w.querySelector('.pfc'); if (!d || !cv) return;
+    const t = +w.dataset.pf || 0, R = d.getBoundingClientRect(), wd = Math.round(R.width), h = Math.round(R.height); if (!wd || !h) return;
+    const tabs = [...w.querySelectorAll('.pftab')], key = [t, wd, h, popId(), PF_GEN, tabs.map(e => e.textContent).join('|')].join(',');
+    if (cv.dataset.k === key) return; cv.dataset.k = key;
+    let soloW = 0, inner = wd;   // inner: how close a plaque comes to the middle of the bottom edge
+    tabs.forEach(e => { e.classList.remove('snap'); e.style.width = e.style.left = e.style.top = '';
+      const tw = Math.ceil(e.getBoundingClientRect().width / 2) * 2, solo = e.classList.contains('solo'), at = solo ? 0.5 : e.classList.contains('tide') ? 0.75 : 0.25, left = Math.round(wd * at - tw / 2);
+      e.style.width = tw + 'px'; e.style.left = left + 'px'; e.style.top = h - 8 + 'px'; e.classList.add('snap');
+      if (solo) soloW = tw; else inner = Math.min(inner, Math.abs(wd / 2 - (at < 0.5 ? left + tw : left))); });
+    const odd = wd % 2, we = wd + odd, u = 2, X = 24, Y = 40, g = cv.getContext('2d');   // an odd-width plate is drawn 1 px wider and set half a pixel left, so the two sides still mirror exactly
+    cv.width = we + 48; cv.height = h + 64; cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; cv.style.left = (-24 - odd / 2) + 'px';
+    if (t < 1) return;
+    const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, P = pop[2], PL = pop[3], PW = pop[4], W1 = '#f1eee4', G = '#d9a948', GL = '#f1d895', GW = '#fdf7e6', GD = '#a1772a', GK = '#5c4114';
+    const col = t >= 3 ? {'#': G, '+': GL, 'o': P, 'O': t >= 4 ? PW : PL} : t === 2 ? {'#': P, '+': PL, 'o': PL, 'O': PW} : {'#': W1, '+': '#ffffff', 'o': P, 'O': PL};
+    const px = (x, y, c, n = 1, m = 1) => { g.fillStyle = c; g.fillRect(x, y, u * n, u * m); };
+    const bm = (rows, x, y, fx, fy, cm = col) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; px(x + (fx ? r.length - 1 - i : i) * u, y + (fy ? rows.length - 1 - j : j) * u, cm[ch]); }));
+    const cx = X + we / 2, cy = Y + Math.round(h / 2 / u) * u, mir = (dx, f) => { f(cx + dx); f(cx - dx - u); };
+    const cn = t >= 3 ? PF_BM.c3 : t === 2 ? PF_BM.c2 : PF_BM.c1, cw = cn[0].length * u, ch2 = cn.length * u, o = t >= 3 ? 2 * u : u;
+    bm(cn, X - o, Y - o, 0, 0); bm(cn, X + we + o - cw, Y - o, 1, 0); bm(cn, X - o, Y + h + o - ch2, 0, 1); bm(cn, X + we + o - cw, Y + h + o - ch2, 1, 1);   // the four corners
+    if (t >= 4) for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 3; i <= 6; i++) px((sx < 0 ? X : X + we - u) + sx * i * u, (sy < 0 ? Y : Y + h - u) + sy * i * u, i >= 5 ? GW : GL);   // spikes off the corners
+    const gemC = t === 1 ? {'#': W1, 'o': P, 'O': PL} : {'#': P, 'o': PL, 'O': PW};
+    if (t === 1) bm(PF_BM.gem, cx - 5, Y - 4, 0, 0, gemC);
+    if (t <= 2 && !soloW) bm(PF_BM.gem, cx - 5, Y + h - 6, 0, 0, gemC);   // a gem at the middle of the bottom edge, unless a plaque sits there
+    if (t >= 2){ const mid = t >= 3 ? {'#': G, 'o': P, 'O': PL} : gemC; bm(PF_BM.gem, X - 4, cy - 5, 0, 0, mid); bm(PF_BM.gem, X + we - 6, cy - 5, 0, 0, mid); }   // a stone on each side
+    if (t === 2){ bm(PF_BM.crest2, cx - 7, Y - 6, 0, 0); for (let k = 0; k < 9; k++) mir(8 + k * u, x => { px(x, Y - Math.floor(k / 3) * u, k === 8 ? PW : PL); if (k % 3 === 2) px(x, Y + u - Math.floor(k / 3) * u, P); }); }
+    if (t >= 3){ const sw = 9 * u, sx = cx - sw / 2, sy = Y - 12, n = t >= 4 ? 4 : 3;
+      for (let i = 0; i < n; i++){ const len = (t >= 4 ? 30 : 20) - i * 5, y0 = sy + 4 + i * 4;   // feathers that lift as they go out, longest on top
+        for (let k = 0; k < len; k++) mir(sw / 2 + k * u, x => { const yy = y0 - Math.floor(k * (t >= 4 ? 0.34 : 0.26)) * u; px(x, yy, k >= len - 2 ? GW : i === 0 ? GL : G); px(x, yy + u, k % 4 === 3 ? GK : GD); }); }
+      bm(PF_BM.shield, sx, sy, 0, 0);
+      if (t >= 4) bm(PF_BM.crown, sx, sy - 7 * u, 0, 0, {'#': G, '+': GL, 'o': PL, 'O': PW});
+      for (let dx = (t >= 4 ? 84 : 60); dx < we / 2 - 30; dx += 16) mir(dx, x => px(x, Y, GW));   // studs along the top, counted out from the crest
+      if (!soloW) bm(PF_BM.pend, cx - 7, Y + h - u, 0, 0, {'#': G, '+': GL, 'o': P, 'O': t >= 4 ? PW : PL});   // a pendant under the bottom edge
+      if (t >= 4 && (soloW ? soloW / 2 + 30 < we / 2 - 30 : inner > 34)) for (let i = 0; i < 2; i++) mir((soloW ? soloW / 2 + 6 : 12) + i * 8, x => { px(x - 1, Y + h + 2, i % 2 ? PL : PW, 2, 2); px(x, Y + h + 6, G); }); }   // rune stones beside the pendant (or beside a lone plaque)
+  });
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });   // a font that arrives late changes the plaques' width
+window.addEventListener('resize', () => { PF_GEN++; });
+// the hero's name plate: name, level and title, the mood line; framed by Mastery rank (or the Testing menu's preview)
+const plateDlg = (name, right, line) => `<div class="dlg"><div class="dlg-in"><div class="dlg-h"><span>${name}</span><span>${right}</span></div><p>${line}</p></div></div>`;
 function draw(heroOnly){   // heroOnly: just the canvases the new hero is on (its own 10 fps step)
+  if (document.querySelector('.pf')) plateFrameDraw();   // cheap: it only redraws when the plate's size, tier, colour or labels change
   const now = Date.now();
   const sc = document.getElementById('scene');
   if (sc){ const so = {smog: D.inn || !D.smog.pts ? 0 : D.smog.pts >= 9 ? 3 : D.smog.pts >= 4 ? 2 : 1, slump: D.slump && D.slump.on, bg: D.inn ? 'inn' : S.equip.bg, color:S.equip.color, hat:looks().hat, gear:looksGear(), stage:stage(D.lv.level), cls: petCls(), mood: D.inn ? 'sleep' : now < jumpUntil ? 'happy' : D.mood, f:frame, motion:motionOK, jump: !D.inn && now < jumpUntil && (Math.floor(now/120)%2===0)};   // resting at the Inn: asleep all day, no hop
@@ -16724,6 +16825,8 @@ function onClick(e){
     toast('The app is paused. Reload to keep going.'); return;
   }
   if (el.dataset.settab){ setTab = el.dataset.settab; resetArmed = false; restoreArmed = false; render(); return; }
+  if (el.dataset.testmast != null && testerOK()){ testSet({mast: +el.dataset.testmast || 0}); render(); return; }   // test-v1: device-only previews
+  if (el.dataset.testtide != null && testerOK()){ testSet({tide: +el.dataset.testtide || 0}); render(); return; }
   if (el.dataset.tfilter){ taskFilter = el.dataset.tfilter; render(); return; }
   if (el.dataset.pop){ if (POP_IDS.includes(el.dataset.pop)){ S.settings.pop = el.dataset.pop; save(); render(); } return; }
   if (el.dataset.herobuild){ if (el.dataset.herobuild === 'soft') S.settings.heroBuild = 'soft'; else delete S.settings.heroBuild; save(); render(); return; }
