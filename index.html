@@ -1313,7 +1313,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '5b12d2bc83';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '5fb68e3894';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1713,7 +1713,7 @@ const reliefN = l => [1, 1, 2, 2, 3][Math.max(1, Math.min(5, l || 1)) - 1];
 // relieflim-v1: limits so they can't replace doing the work: Second Wind once a day, Lighten the Load and Sanctuary once a week
 // skills2-v1 (Dec 4): Mend, Rally and Restoration once a day; Catch Your Breath once a week, twice from level 3
 const RELIEF_LIM = {wind: 'day', lighten: 'week', sanct: 'week', mend: 'day', rally: 'day', resto: 'day', catch: 'week'};
-const reliefMax = id => id === 'catch' && (S.skills.catch || 0) >= 3 ? 2 : 1;
+const reliefMax = id => id === 'catch' ? ((S.skills.catch || 0) >= 3 ? 3 : 2) : 1;   // Catch Your Breath: twice a week, three times from skill level 3 (Sean, Dec 6; it was once, twice from level 3)
 const reliefUsed = (id, k) => { const per = RELIEF_LIM[id]; if (!per) return false; const wk = weekKey(k); return (S.skillLog || []).filter(u => u.id === id && u.date && (per === 'day' ? u.date === k : weekKey(u.date) === wk)).length >= reliefMax(id); };
 // skills2-v1: numbers for the new skills and Expose's poison
 const MEND_PCT = l => 0.10 + 0.03 * (Math.max(1, l) - 1), RESTO_PCT = l => 0.25 + 0.05 * (Math.max(1, l) - 1), VIGOR_PCT = l => 0.10;   // Vigor's heal: a flat 10% (Sean)
@@ -1729,7 +1729,7 @@ const SKILLS = [
   {id:'lighten', branch:'core', name:'Lighten the Load', kind:'relief', unlock:4,  cost:l => 60 - 5*(l-1),
     text:l => `Drop one weekly goal's target by ${reliefN(l)} for this week (minimum 1). Once a week.`},
   {id:'catch',   branch:'core', name:'Catch Your Breath', kind:'relief', unlock:3, cost:l => 40 - 3*(l-1),
-    text:l => `Rest one of today's dailies. Your streak holds, the boss doesn't heal from it, and it can't hit you for it. ${l >= 3 ? 'Twice' : 'Once'} a week.`},
+    text:l => `Rest one of today's dailies. Your streak holds, the boss doesn't heal from it, and it can't hit you for it. ${l >= 3 ? 'Three times' : 'Twice'} a week.`},
   {id:'mend',    branch:'core', name:'Mend',             kind:'heal',   unlock:2,  cost:l => 30 - 2*(l-1),
     text:l => `Heal ${pctTxt(MEND_PCT(l))} of your max HP. Once a day.`},
   {id:'rally',   branch:'core', name:'Rally',            kind:'rally',  unlock:5,  cost:l => 30 - 2*(l-1),
@@ -15717,7 +15717,7 @@ function renderQuick(){
   else if (qmCtx.kind === 'pill'){ const c = pillCard(qmCtx.key); if (!c){ qmCtx = null; qm.hidden = true; return; }   /* pills-v1 */
     html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), c.note ? `<span class="qmnotetxt">${esc(c.note)}</span>` : ''].filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'plate'){ const ps = plateState(), lv = D.lv, tide = qmCtx.key === 'tide', n = v => v.toLocaleString('en-US');   // the name plate's plaques explained, in the Siren card's layout (no actions)
-    const rows = tide ? ['<span class="qminfo">A tide is one run through the bosses, ending with Leviathan, the Last Tide.</span>', 'Beat it and the next tide opens: the bosses come back stronger.', '<span class="qmnotetxt">You keep everything: level, gear and gold.</span>']
+    const rows = tide ? ['<span class="qminfo">A tide is one run through the bosses, ending with the final boss.</span>', 'Beat it and the next tide opens: the bosses come back stronger.', '<span class="qmnotetxt">You keep everything: level, gear and gold.</span>']
       : [`<span class="qminfo">Past Lv ${LV_CAP}, every ${n(MASTERY_XP)} XP earns a Mastery rank.</span>`, 'Ranks change this frame: a star every 5 ranks, a new metal every 25.', lv.mastery && !(testerOK() && TESTING.mast) ? `<span class="qmnotetxt">${n(lv.into)} / ${n(lv.need)} XP to the next rank</span>` : ''];
     html = `<div class="qmhead">${tide ? 'Tide ' + pfNum(ps.tide) : 'Mastery ' + pfNum(ps.m)}</div><div class="qmsecs">${rows.filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'siren'){ const c = sirenCard(); if (!c){ qmCtx = null; qm.hidden = true; return; }   // her card: title, then what / when / her note between the sheet's dividers (no actions)
