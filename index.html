@@ -1312,7 +1312,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'e5ab3beb27';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e31f475cc5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15032,6 +15032,7 @@ const PF_BM = {
   shield: ['..#####..', '.#+++++#.', '#+ooooo+#', '#+oOOOo+#', '#+oOOOo+#', '#+ooooo+#', '.#+ooo+#.', '..#+o+#..', '...#+#...', '....#....'],
   crown: ['o...o...o', '#...#...#', '##.###.##', '#########', '#+o+O+o+#', '#########'],
   pend: ['#######', '.#+o+#.', '..#O#..', '..#o#..', '...#...']};
+let PF_PH = 0;   // prismatic: how far its colours have travelled along the frame (0 to 1, one pass every PF_PRISM_MS)
 let PF_GEN = 0;   // bumped when fonts finish loading or the window changes size, so the plaques are measured again
 // the frame's accent follows the hero's (Sean, Dec 6: reactive to blessing and curse colours): your Pop, gold while a blessing or boost is on, the curse's red while cursed. The Testing menu can force it.
 const pfAcc = () => { if (testerOK() && TESTING.acc && TESTING.mast) return TESTING.acc; try { return heroAcc(); } catch(e){ return popId(); } };
@@ -15043,7 +15044,7 @@ const PF_METALS = {
   silver: () => ({'@G': '#aeb9c6', '@L': '#dfe6ee', '@W': '#ffffff', '@D': '#76828f', '@K': '#434b56'}),
   gold: () => ({'@G': '#d9a948', '@L': '#f1d895', '@W': '#fdf7e6', '@D': '#a1772a', '@K': '#5c4114'}),
   obsidian: () => ({'@G': '#3d3a47', '@L': '#6b6780', '@W': '#ffffff', '@D': '#26242d', '@K': '#17161b'}),
-  prismatic: () => (c, f) => { const h = 190 + Math.max(0, Math.min(1, f)) * 250; return c === '@W' ? '#ffffff' : c === '@L' ? PF_HS(h, 85, 82) : c === '@G' ? PF_HS(h, 62, 66) : c === '@D' ? PF_HS(h, 48, 46) : PF_HS(h, 40, 26); }};
+  prismatic: () => (c, f) => { const h = 190 + Math.max(0, Math.min(1, f)) * 250 - PF_PH * 360; return c === '@W' ? '#ffffff' : c === '@L' ? PF_HS(h, 85, 82) : c === '@G' ? PF_HS(h, 62, 66) : c === '@D' ? PF_HS(h, 48, 46) : PF_HS(h, 40, 26); }};
 // Obsidian is black glass with every large piece outlined in the player's Pop (Sean, Dec 6: plain dark metal blended into the background and felt like a step down from gold; he picked the Pop rim of three options)
 const PF_RIM = {obsidian: pop => pop[3]};
 const PF_STAR = ['..+..', '##W##', '.#W#.', '##.##', '+...+'];   // a small five-point star (not a plus: no crosses in the art)
@@ -15062,13 +15063,18 @@ function plateFrameDraw(){
     const root = document.documentElement.getBoundingClientRect(), cur = parseFloat(w.style.top) || 0, natY = R.top - root.top - cur, fy = natY - Math.floor(natY), offY = fy < 0.02 || fy > 0.98 ? 0 : fy < 0.5 ? -fy : 1 - fy;
     if (Math.abs(offY - cur) > 0.01) w.style.top = offY ? offY + 'px' : '';
     const tabs = [...w.querySelectorAll('.pftab')], acc = pfAcc(), key = [t, wd, h, acc, PF_GEN, w.dataset.metal, w.dataset.stars, tabs.map(e => e.textContent).join('|')].join(',');
-    if (cv.dataset.k === key) return; cv.dataset.k = key; cv._base = null;
-    { const pp = pfPop(), st = w.style; st.setProperty('--pfp', pp[2]); st.setProperty('--pfpl', pp[3]); st.setProperty('--pfg', pp[2] + '77'); st.setProperty('--pfg2', pp[2] + 'aa'); }   // the plate's own lines and glow follow the accent too, even between renders
+    const pk = w.dataset.metal === 'prismatic' ? Math.round(PF_PH * PF_PRISM_STEPS) : 0;   // prismatic repaints as its colours travel; nothing else about the plate is measured again for that
+    if (cv.dataset.k === key && cv._pk === pk) return;
+    const relay = cv.dataset.k !== key; cv.dataset.k = key; cv._pk = pk; cv._base = null;
     let soloW = 0, inner = wd;   // inner: how close a plaque comes to the middle of the bottom edge
-    tabs.forEach(e => { e.classList.remove('snap'); e.style.width = e.style.left = e.style.top = '';
-      const tw = Math.ceil(e.getBoundingClientRect().width / 2) * 2, solo = e.classList.contains('solo'), at = solo ? 0.5 : e.classList.contains('tide') ? 0.75 : 0.25, left = Math.round(wd * at - tw / 2);
-      e.style.width = tw + 'px'; e.style.left = left + 'px'; e.style.top = h - 8 + 'px'; e.classList.add('snap');
-      if (solo) soloW = tw; else inner = Math.min(inner, Math.abs(wd / 2 - (at < 0.5 ? left + tw : left))); });
+    if (relay){
+      { const pp = pfPop(), st = w.style; st.setProperty('--pfp', pp[2]); st.setProperty('--pfpl', pp[3]); st.setProperty('--pfg', pp[2] + '77'); st.setProperty('--pfg2', pp[2] + 'aa'); }   // the plate's own lines and glow follow the accent too, even between renders
+      tabs.forEach(e => { e.classList.remove('snap'); e.style.width = e.style.left = e.style.top = '';
+        const tw = Math.ceil(e.getBoundingClientRect().width / 2) * 2, solo = e.classList.contains('solo'), at = solo ? 0.5 : e.classList.contains('tide') ? 0.75 : 0.25, left = Math.round(wd * at - tw / 2);
+        e.style.width = tw + 'px'; e.style.left = left + 'px'; e.style.top = h - 8 + 'px'; e.classList.add('snap');
+        if (solo) soloW = tw; else inner = Math.min(inner, Math.abs(wd / 2 - (at < 0.5 ? left + tw : left))); });
+      cv._lay = {soloW, inner};
+    } else if (cv._lay){ soloW = cv._lay.soloW; inner = cv._lay.inner; }
     const odd = wd % 2, we = wd + odd, u = 2, X = 24, Y = 40, g = cv.getContext('2d');   // an odd-width plate is drawn 1 px wider and set half a pixel left, so the two sides still mirror exactly
     cv.width = we + 48; cv.height = h + 64; cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; cv.style.left = (-24 - odd / 2) + 'px';
     cv._geo = {X, Y, we, h, t};
@@ -15098,6 +15104,7 @@ function plateFrameDraw(){
       { const sm = rim ? {'#': rim, '+': P, 'W': '#ffffff'} : {'#': GL, '+': G, 'W': GW}; for (const [dx, up] of PF_STAR_AT[Math.min(4, +w.dataset.stars || 0)]){ bm(PF_STAR, cx + dx - 5, Y - up, 0, 0, sm); if (dx) bm(PF_STAR, cx - dx - 5, Y - up, 0, 0, sm); } }   // stars over the crown: one in the middle, a pair, the middle and a pair, two pairs
       for (let dx = 60; dx < we / 2 - 30; dx += 16) mir(dx, x => px(x, Y, GW));   // studs along the top, counted out from the crest
       if (t >= 4 && (soloW ? soloW / 2 + 30 < we / 2 - 30 : inner > 34)) for (let i = 0; i < 2; i++) mir((soloW ? soloW / 2 + 6 : 12) + i * 8, x => { px(x - 1, Y + h + 2, i % 2 ? PL : PW, 2, 2); px(x, Y + h + 6, G); }); }   // rune stones beside the pendant (or beside a lone plaque)
+    if (pfShineT0 && performance.now() - pfShineT0 < PF_SHINE_MS) pfShinePaint(cv, performance.now());   // a repaint in the middle of a sweep keeps the band
   });
 }
 /* The frame's shine (Sean, Dec 6: "a reflective shine animation"): every PF_SHINE_EVERY ms a slanted band of light crosses the frame left to right
@@ -15105,20 +15112,36 @@ function plateFrameDraw(){
    Nothing runs between sweeps, with Reduce Motion, or while the page is hidden. */
 const PF_SHINE_EVERY = 5200, PF_SHINE_MS = 1100, PF_SHINE_BAND = [[0, 0.16], [2, 0.34], [4, 0.6], [6, 0.85], [8, 0.6], [10, 0.34], [12, 0.16], [22, 0.3], [24, 0.45], [26, 0.3]];
 let pfShineT0 = 0;
-function plateShineFrame(now){
-  const p = (now - pfShineT0) / PF_SHINE_MS, done = p >= 1; let any = false;
-  document.querySelectorAll('.pf .pfc').forEach(cv => { const G = cv._geo; if (!G || G.t < 1) return; any = true;
-    if (!cv._base){ const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height; b.getContext('2d').drawImage(cv, 0, 0); cv._base = b; }
-    const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.drawImage(cv._base, 0, 0);
-    if (done) return;
-    const lean = 0.5, x0 = Math.round((-40 + p * (W + 40 + H * lean + 30)) / 2) * 2, lines = [[G.Y, 2], [G.Y + 4, 1], [G.Y + G.h - 5, 1], [G.Y + G.h - 2, 2]];
-    g.globalCompositeOperation = 'source-atop';   // on the ornaments: only where they already have pixels
-    for (let y = 0; y < H; y += 2){ const xs = x0 - Math.floor(y * lean / 2) * 2; for (const [dx, a] of PF_SHINE_BAND){ const x = xs - dx; if (x < -2 || x > W) continue; g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(x, y, 2, 2); } }
-    g.globalCompositeOperation = 'destination-over';   // on the plate's own lines, which are borders under the canvas: lit behind the ornaments
-    for (const [ly, lh] of lines){ const xs = x0 - Math.floor(ly * lean / 2) * 2; for (const [dx, a] of PF_SHINE_BAND){ const x = xs - dx; if (x < G.X || x > G.X + G.we - 2) continue; g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(x, ly, 2, lh); } }
-    g.globalCompositeOperation = 'source-over'; });
-  if (any && !done) requestAnimationFrame(plateShineFrame);
+// paint one canvas's shine for this moment; false once the sweep is over (the canvas is left clean)
+function pfShinePaint(cv, now){
+  const G = cv._geo; if (!G || G.t < 1) return false;
+  const p = (now - pfShineT0) / PF_SHINE_MS, done = p >= 1;
+  if (!cv._base){ const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height; b.getContext('2d').drawImage(cv, 0, 0); cv._base = b; }
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.drawImage(cv._base, 0, 0);
+  if (done) return false;
+  const lean = 0.5, x0 = Math.round((-40 + p * (W + 40 + H * lean + 30)) / 2) * 2, lines = [[G.Y, 2], [G.Y + 4, 1], [G.Y + G.h - 5, 1], [G.Y + G.h - 2, 2]];
+  g.globalCompositeOperation = 'source-atop';   // on the ornaments: only where they already have pixels
+  for (let y = 0; y < H; y += 2){ const xs = x0 - Math.floor(y * lean / 2) * 2; for (const [dx, a] of PF_SHINE_BAND){ const x = xs - dx; if (x < -2 || x > W) continue; g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(x, y, 2, 2); } }
+  g.globalCompositeOperation = 'destination-over';   // on the plate's own lines, which are borders under the canvas: lit behind the ornaments
+  for (const [ly, lh] of lines){ const xs = x0 - Math.floor(ly * lean / 2) * 2; for (const [dx, a] of PF_SHINE_BAND){ const x = xs - dx; if (x < G.X || x > G.X + G.we - 2) continue; g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(x, ly, 2, lh); } }
+  g.globalCompositeOperation = 'source-over'; return true;
 }
+function plateShineFrame(now){
+  let any = false; document.querySelectorAll('.pf .pfc').forEach(cv => { if (pfShinePaint(cv, now)) any = true; });
+  if (any) requestAnimationFrame(plateShineFrame);
+}
+/* Prismatic's colours travel along the frame (Sean, Dec 6: yes to the moving version): one pass every PF_PRISM_MS, in PF_PRISM_STEPS steps.
+   Ten times a second, only while a prismatic frame is on screen and the page is showing; still with Reduce Motion. Each step repaints the
+   ornaments and moves the plate's line gradient and the plaque's border with them. */
+const PF_PRISM_MS = 4000, PF_PRISM_STEPS = 40;
+function pfPrismTick(){
+  if (document.hidden) return; const ws = document.querySelectorAll('.pf.pfm-prismatic'); if (!ws.length) return;
+  PF_PH = (performance.now() % PF_PRISM_MS) / PF_PRISM_MS; const ph = Math.round(PF_PH * PF_PRISM_STEPS) / PF_PRISM_STEPS; PF_PH = ph;
+  const grad = 'linear-gradient(90deg,' + Array.from({length: 11}, (_, i) => PF_HS(190 + i / 10 * 250 - ph * 360, 70, 74)).join(',') + ') 1', mid = PF_HS(190 + 125 - ph * 360, 70, 78);
+  ws.forEach(w => { const d = w.querySelector('.dlg'), di = w.querySelector('.dlg-in'); if (d) d.style.borderImage = grad; if (di) di.style.borderImage = grad; w.querySelectorAll('.pftab').forEach(e => { e.style.borderColor = mid; }); });
+  try { plateFrameDraw(); } catch(e){}
+}
+if (motionOK) setInterval(pfPrismTick, 100);
 if (motionOK) setInterval(() => { if (document.hidden || !document.querySelector('.pf .pfc')) return; pfShineT0 = performance.now(); requestAnimationFrame(plateShineFrame); }, PF_SHINE_EVERY);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });   // a font that arrives late changes the plaques' width
