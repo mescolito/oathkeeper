@@ -56,15 +56,17 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .dlg{border:2px solid #f1eee4;padding:2px;border-radius:4px}
 .dlg-in{border:1px solid #f1eee4;padding:9px 11px;color:#f1eee4;font-family:var(--pixel);font-size:11px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
 .dlg-h{display:flex;justify-content:space-between;gap:10px;text-transform:uppercase;font-size:12px}
-/* mastery-v1: the frame the name plate earns past Lv 100. Ornaments are drawn on .pfc (plateFrameDraw); the plaques' lettering is 9.6px so its capitals are exactly 6px, 3px from the top and bottom of the 14px box (top:-.75px puts the baseline on a whole pixel) */
-.pf{position:relative}.pf1{margin-bottom:4px}.pf2{margin-top:2px;margin-bottom:4px}.pf3{margin-top:10px;margin-bottom:8px}.pf4{margin-top:20px;margin-bottom:8px}
+/* mastery-v1: the frame the name plate earns past Lv 100. Ornaments are drawn on .pfc (plateFrameDraw); the plaques' lettering is 9.6px so its capitals are exactly 6px, 3px from the top and bottom of the 14px box */
+.pf{position:relative}.pf1{margin-bottom:4px}.pf2{margin-bottom:4px}.pf3{margin-top:4px;margin-bottom:8px}.pf4{margin-top:14px;margin-bottom:8px}
 .game .pf .pfc{position:absolute;left:-24px;top:-40px;image-rendering:pixelated;pointer-events:none;aspect-ratio:auto;border-radius:0}
 .pf2 .dlg-in{border-color:var(--pfp)}
 .pf3 .dlg{border-color:#d9a948}.pf3 .dlg-in{border-color:var(--pfp)}.pf3 .dlg-h span:first-child{color:#f1d895}
 .pf4 .dlg{border-color:#f1d895;box-shadow:0 0 0 1px #a1772a,0 0 12px 2px var(--pfg)}.pf4 .dlg-in{border-color:#d9a948;border-style:double;border-width:3px;padding:7px 9px}.pf4 .dlg-h span:first-child{color:#fdf7e6}
-.pftab{position:absolute;box-sizing:border-box;bottom:-6px;left:25%;transform:translateX(-50%);background:#141312;color:#f1eee4;border:1px solid #f1eee4;border-radius:2px;padding:0 6px;font-family:var(--pixel);font-size:9.6px;text-transform:uppercase;line-height:12px;height:14px;white-space:nowrap;text-align:center;z-index:2}
+.pftab{position:absolute;box-sizing:border-box;bottom:-6px;left:25%;transform:translateX(-50%);background:#141312;color:#f1eee4;border:1px solid #f1eee4;border-radius:2px;padding:0 6px;font-family:var(--pixel);font-size:9.6px;text-transform:uppercase;line-height:6px;height:14px;white-space:nowrap;text-align:center;z-index:2}
 .pftab.tide{left:75%}.pftab.solo{left:50%}.pftab.snap{transform:none;bottom:auto}
-.pftab i{font-style:normal;position:relative;top:-.75px;display:block}
+/* the lettering's baseline is set by a 9px strut, not by the font's ascent and descent (browsers round those differently: on iPhone the old offset left the text about half a pixel high). Baseline 9px under the box's inner top, capitals 6px tall: 3px above, 3px below, in every browser */
+.pftab::before{content:'';display:inline-block;width:0;height:9px;vertical-align:baseline}
+.pftab i{font-style:normal}
 .pf1 .pftab.rank,.pf2 .pftab{color:var(--pfpl)}.pf3 .pftab{color:#f1d895;border-color:#d9a948}.pf4 .pftab{color:#f1d895;border-color:#f1d895}
 .pfdemo{margin-top:14px;box-shadow:none;border-radius:18px;padding:34px 22px 24px}
 .dlg-name{color:#fff;font-weight:700}
@@ -1306,7 +1308,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '555ce583a6';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '9fa2e0b135';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15024,8 +15026,12 @@ function plateWrap(dlg, o){
 function plateFrameDraw(){
   document.querySelectorAll('.pf').forEach(w => { const d = w.querySelector('.dlg'), cv = w.querySelector('.pfc'); if (!d || !cv) return;
     const t = +w.dataset.pf || 0, R = d.getBoundingClientRect(), wd = Math.round(R.width), h = Math.round(R.height); if (!wd || !h) return;
+    // Sit the whole plate on a whole pixel of the page. The content above it can leave it a fraction of a pixel down, and then a browser rounds the
+    // plaque's border and its lettering separately (on iPhone the lettering ended up a third of a pixel high). nat = where it would sit untouched.
+    const root = document.documentElement.getBoundingClientRect(), cur = parseFloat(w.style.top) || 0, natY = R.top - root.top - cur, fy = natY - Math.floor(natY), offY = fy < 0.02 || fy > 0.98 ? 0 : fy < 0.5 ? -fy : 1 - fy;
+    if (Math.abs(offY - cur) > 0.01) w.style.top = offY ? offY + 'px' : '';
     const tabs = [...w.querySelectorAll('.pftab')], key = [t, wd, h, popId(), PF_GEN, tabs.map(e => e.textContent).join('|')].join(',');
-    if (cv.dataset.k === key) return; cv.dataset.k = key;
+    if (cv.dataset.k === key) return; cv.dataset.k = key; cv._base = null;
     let soloW = 0, inner = wd;   // inner: how close a plaque comes to the middle of the bottom edge
     tabs.forEach(e => { e.classList.remove('snap'); e.style.width = e.style.left = e.style.top = '';
       const tw = Math.ceil(e.getBoundingClientRect().width / 2) * 2, solo = e.classList.contains('solo'), at = solo ? 0.5 : e.classList.contains('tide') ? 0.75 : 0.25, left = Math.round(wd * at - tw / 2);
@@ -15033,6 +15039,7 @@ function plateFrameDraw(){
       if (solo) soloW = tw; else inner = Math.min(inner, Math.abs(wd / 2 - (at < 0.5 ? left + tw : left))); });
     const odd = wd % 2, we = wd + odd, u = 2, X = 24, Y = 40, g = cv.getContext('2d');   // an odd-width plate is drawn 1 px wider and set half a pixel left, so the two sides still mirror exactly
     cv.width = we + 48; cv.height = h + 64; cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; cv.style.left = (-24 - odd / 2) + 'px';
+    cv._geo = {X, Y, we, h, t};
     if (t < 1) return;
     const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, P = pop[2], PL = pop[3], PW = pop[4], W1 = '#f1eee4', G = '#d9a948', GL = '#f1d895', GW = '#fdf7e6', GD = '#a1772a', GK = '#5c4114';
     const col = t >= 3 ? {'#': G, '+': GL, 'o': P, 'O': t >= 4 ? PW : PL} : t === 2 ? {'#': P, '+': PL, 'o': PL, 'O': PW} : {'#': W1, '+': '#ffffff', 'o': P, 'O': PL};
@@ -15043,20 +15050,41 @@ function plateFrameDraw(){
     bm(cn, X - o, Y - o, 0, 0); bm(cn, X + we + o - cw, Y - o, 1, 0); bm(cn, X - o, Y + h + o - ch2, 0, 1); bm(cn, X + we + o - cw, Y + h + o - ch2, 1, 1);   // the four corners
     if (t >= 4) for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 3; i <= 6; i++) px((sx < 0 ? X : X + we - u) + sx * i * u, (sy < 0 ? Y : Y + h - u) + sy * i * u, i >= 5 ? GW : GL);   // spikes off the corners
     const gemC = t === 1 ? {'#': W1, 'o': P, 'O': PL} : {'#': P, 'o': PL, 'O': PW};
-    if (t === 1) bm(PF_BM.gem, cx - 5, Y - 4, 0, 0, gemC);
-    if (t <= 2 && !soloW) bm(PF_BM.gem, cx - 5, Y + h - 6, 0, 0, gemC);   // a gem at the middle of the bottom edge, unless a plaque sits there
-    if (t >= 2){ const mid = t >= 3 ? {'#': G, 'o': P, 'O': PL} : gemC; bm(PF_BM.gem, X - 4, cy - 5, 0, 0, mid); bm(PF_BM.gem, X + we - 6, cy - 5, 0, 0, mid); }   // a stone on each side
-    if (t === 2){ bm(PF_BM.crest2, cx - 7, Y - 6, 0, 0); for (let k = 0; k < 9; k++) mir(8 + k * u, x => { px(x, Y - Math.floor(k / 3) * u, k === 8 ? PW : PL); if (k % 3 === 2) px(x, Y + u - Math.floor(k / 3) * u, P); }); }
-    if (t >= 3){ const sw = 9 * u, sx = cx - sw / 2, sy = Y - 12, n = t >= 4 ? 4 : 3;
-      for (let i = 0; i < n; i++){ const len = (t >= 4 ? 30 : 20) - i * 5, y0 = sy + 4 + i * 4;   // feathers that lift as they go out, longest on top
-        for (let k = 0; k < len; k++) mir(sw / 2 + k * u, x => { const yy = y0 - Math.floor(k * (t >= 4 ? 0.34 : 0.26)) * u; px(x, yy, k >= len - 2 ? GW : i === 0 ? GL : G); px(x, yy + u, k % 4 === 3 ? GK : GD); }); }
+    // every jewel sits centred on the plate's lines (Sean, Dec 6): the lines run from the edge to 5 px in, so a 10 px gem starts 2 px outside the edge
+    if (t === 1) bm(PF_BM.gem, cx - 5, Y - 2, 0, 0, gemC);
+    if (t <= 2 && !soloW) bm(PF_BM.gem, cx - 5, Y + h - 8, 0, 0, gemC);   // a gem at the middle of the bottom edge, unless a plaque sits there
+    if (t >= 2){ const mid = t >= 3 ? {'#': G, 'o': P, 'O': PL} : gemC; bm(PF_BM.gem, X - 2, cy - 5, 0, 0, mid); bm(PF_BM.gem, X + we - 8, cy - 5, 0, 0, mid); }   // a stone on each side
+    if (t === 2){ bm(PF_BM.crest2, cx - 7, Y - 4, 0, 0); for (let k = 0; k < 9; k++) mir(8 + k * u, x => { px(x, Y + u - Math.floor(k / 3) * u, k === 8 ? PW : PL); if (k % 3 === 2) px(x, Y + 2 * u - Math.floor(k / 3) * u, P); }); }
+    if (t >= 3){ const sw = 9 * u, sx = cx - sw / 2, sy = Y - 6, n = 3;   // the shield's stone sits on the plate's top lines; the top tier has the same wings plus a crown (Sean, Dec 6: the longer wings were too large)
+      for (let i = 0; i < n; i++){ const len = 20 - i * 5, y0 = sy + 4 + i * 4;   // feathers that lift as they go out, longest on top
+        for (let k = 0; k < len; k++) mir(sw / 2 + k * u, x => { const yy = y0 - Math.floor(k * 0.26) * u; px(x, yy, k >= len - 2 ? GW : i === 0 ? GL : G); px(x, yy + u, k % 4 === 3 ? GK : GD); }); }
       bm(PF_BM.shield, sx, sy, 0, 0);
       if (t >= 4) bm(PF_BM.crown, sx, sy - 7 * u, 0, 0, {'#': G, '+': GL, 'o': PL, 'O': PW});
-      for (let dx = (t >= 4 ? 84 : 60); dx < we / 2 - 30; dx += 16) mir(dx, x => px(x, Y, GW));   // studs along the top, counted out from the crest
+      for (let dx = 60; dx < we / 2 - 30; dx += 16) mir(dx, x => px(x, Y, GW));   // studs along the top, counted out from the crest
       if (!soloW) bm(PF_BM.pend, cx - 7, Y + h - u, 0, 0, {'#': G, '+': GL, 'o': P, 'O': t >= 4 ? PW : PL});   // a pendant under the bottom edge
       if (t >= 4 && (soloW ? soloW / 2 + 30 < we / 2 - 30 : inner > 34)) for (let i = 0; i < 2; i++) mir((soloW ? soloW / 2 + 6 : 12) + i * 8, x => { px(x - 1, Y + h + 2, i % 2 ? PL : PW, 2, 2); px(x, Y + h + 6, G); }); }   // rune stones beside the pendant (or beside a lone plaque)
   });
 }
+/* The frame's shine (Sean, Dec 6: "a reflective shine animation"): every PF_SHINE_EVERY ms a slanted band of light crosses the frame left to right
+   in PF_SHINE_MS. It lights the ornaments (drawn only where they already have pixels) and the plate's top and bottom lines, in 2 px steps like the rest.
+   Nothing runs between sweeps, with Reduce Motion, or while the page is hidden. */
+const PF_SHINE_EVERY = 5200, PF_SHINE_MS = 1100, PF_SHINE_BAND = [[0, 0.16], [2, 0.34], [4, 0.6], [6, 0.85], [8, 0.6], [10, 0.34], [12, 0.16], [22, 0.3], [24, 0.45], [26, 0.3]];
+let pfShineT0 = 0;
+function plateShineFrame(now){
+  const p = (now - pfShineT0) / PF_SHINE_MS, done = p >= 1; let any = false;
+  document.querySelectorAll('.pf .pfc').forEach(cv => { const G = cv._geo; if (!G || G.t < 1) return; any = true;
+    if (!cv._base){ const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height; b.getContext('2d').drawImage(cv, 0, 0); cv._base = b; }
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.drawImage(cv._base, 0, 0);
+    if (done) return;
+    const lean = 0.5, x0 = Math.round((-40 + p * (W + 40 + H * lean + 30)) / 2) * 2, lines = [[G.Y, 2], [G.Y + 4, 1], [G.Y + G.h - 5, 1], [G.Y + G.h - 2, 2]];
+    g.globalCompositeOperation = 'source-atop';   // on the ornaments: only where they already have pixels
+    for (let y = 0; y < H; y += 2){ const xs = x0 - Math.floor(y * lean / 2) * 2; for (const [dx, a] of PF_SHINE_BAND){ const x = xs - dx; if (x < -2 || x > W) continue; g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(x, y, 2, 2); } }
+    g.globalCompositeOperation = 'destination-over';   // on the plate's own lines, which are borders under the canvas: lit behind the ornaments
+    for (const [ly, lh] of lines){ const xs = x0 - Math.floor(ly * lean / 2) * 2; for (const [dx, a] of PF_SHINE_BAND){ const x = xs - dx; if (x < G.X || x > G.X + G.we - 2) continue; g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(x, ly, 2, lh); } }
+    g.globalCompositeOperation = 'source-over'; });
+  if (any && !done) requestAnimationFrame(plateShineFrame);
+}
+if (motionOK) setInterval(() => { if (document.hidden || !document.querySelector('.pf .pfc')) return; pfShineT0 = performance.now(); requestAnimationFrame(plateShineFrame); }, PF_SHINE_EVERY);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });   // a font that arrives late changes the plaques' width
 window.addEventListener('resize', () => { PF_GEN++; });
