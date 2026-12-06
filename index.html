@@ -57,7 +57,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .dlg-in{border:1px solid #f1eee4;padding:9px 11px;color:#f1eee4;font-family:var(--pixel);font-size:11px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
 .dlg-h{display:flex;justify-content:space-between;gap:10px;text-transform:uppercase;font-size:12px}
 /* mastery-v1: the frame the name plate earns past Lv 100. Ornaments are drawn on .pfc (plateFrameDraw); the plaques' lettering is 9.6px so its capitals are exactly 6px, 3px from the top and bottom of the 14px box */
-.pf{position:relative}.pf1{margin-bottom:4px}.pf2{margin-bottom:4px}.pf3{margin-top:4px;margin-bottom:8px}.pf4{margin-top:14px;margin-bottom:8px}
+.pf{position:relative}.pf0,.pf1{margin-bottom:4px}.pf2{margin-bottom:4px}.pf3{margin-top:4px;margin-bottom:8px}.pf4{margin-top:14px;margin-bottom:8px}
 .game .pf .pfc{position:absolute;left:-24px;top:-40px;image-rendering:pixelated;pointer-events:none;aspect-ratio:auto;border-radius:0}
 .pf2 .dlg-in{border-color:var(--pfp)}
 /* metals (mastery-v2): --m body, --ml light, --mw highlight, --md dark are set on .pf by plateWrap for silver, gold, obsidian or prismatic */
@@ -1312,7 +1312,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '3059ee9d7a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b1b6127187';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2544,7 +2544,7 @@ const testerOK = () => true;
 let TESTING = (() => { const z = {mast: 0, tide: 0, acc: ''}; try { const o = JSON.parse(localStorage.getItem(TEST_KEY) || 'null'); return o && typeof o === 'object' ? {mast: Math.max(0, Math.floor(+o.mast || 0)), tide: Math.max(0, Math.floor(+o.tide || 0)), acc: o.acc === 'gold' || o.acc === 'curse' ? o.acc : ''} : z; } catch(e){ return z; } })();   // acc: preview the frame as if blessed ('gold') or cursed
 const testSet = patch => { TESTING = {...TESTING, ...patch}; try { localStorage.setItem(TEST_KEY, JSON.stringify(TESTING)); } catch(e){} };
 // what Today's name plate shows: the real mastery rank, or the Testing menu's preview (tides aren't built yet, so a tide only ever comes from the preview)
-const plateState = () => { const pv = testerOK() ? TESTING : {mast: 0, tide: 0}; return {m: pv.mast || (typeof D !== 'undefined' && D && D.lv && D.lv.mastery) || 0, tide: pv.tide || 0, preview: !!(pv.mast || pv.tide)}; };
+const plateState = () => { const pv = testerOK() ? TESTING : {mast: 0, tide: 0}; return {m: pv.mast || (typeof D !== 'undefined' && D && D.lv && D.lv.mastery) || 0, tide: pv.tide || 1, preview: !!(pv.mast || pv.tide)}; };   // everyone is on Tide 1 until tides are built; it shows from the start so players can tell the game comes round again (Sean, Dec 6)
 function rewardOf(t, cad){ cad = cad || t.cad; return (cad === 'week' || (t.pool && t.pool.length)) ? {xp:15, gold:12} : {xp:10, gold:8}; }
 function snapOf(t, stats, k){ const cad = (k && typeof schedAt === 'function') ? schedAt(t,k).cad : t.cad; const r = rewardOf(t, cad); return {xp:r.xp, g:r.gold, s:stats.slice(0,2), w: cad === 'week' ? 1 : 0, tg: t.target || 1, bn: t.bonus || 0, at: Date.now()}; }
 function hash(str){ let h = 2166136261; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -14695,8 +14695,8 @@ function renderSettings(){
       <div class="seg wide" role="group" aria-label="Stars preview">${[0, 1, 2, 3, 4].map(n => `<button data-testmast="${mBase[tMetal] + n * 5}" class="${tStars === n ? 'on' : ''}" aria-pressed="${tStars === n}">${n}</button>`).join('')}</div>` : ''}
       ${tm > 0 ? `<div class="small muted" style="margin:14px 0 8px">Accent (the frame follows a blessing or a curse)</div>
       <div class="seg wide" role="group" aria-label="Accent preview">${[['', 'Yours'], ['gold', 'Blessed'], ['curse', 'Cursed']].map(([v, l]) => `<button data-testacc="${v}" class="${(TESTING.acc || '') === v ? 'on' : ''}" aria-pressed="${(TESTING.acc || '') === v}">${l}</button>`).join('')}</div>` : ''}
-      <div class="small muted" style="margin:14px 0 8px">Tide plaque (tides aren't built yet)</div>
-      <div class="seg wide" role="group" aria-label="Tide plaque preview">${[[0, 'Off'], [5, 'On']].map(([v, l]) => `<button data-testtide="${v}" class="${TESTING.tide === v ? 'on' : ''}" aria-pressed="${TESTING.tide === v}">${l}</button>`).join('')}</div>
+      <div class="small muted" style="margin:14px 0 8px">Tide plaque (everyone is on Tide I; later tides aren't built yet)</div>
+      <div class="seg wide" role="group" aria-label="Tide plaque preview">${[[0, 'Tide I'], [5, 'Tide V']].map(([v, l]) => `<button data-testtide="${v}" class="${TESTING.tide === v ? 'on' : ''}" aria-pressed="${TESTING.tide === v}">${l}</button>`).join('')}</div>
       <div class="game pfdemo">${plateWrap(plateDlg(esc(S.petName), `Lv ${ps.preview ? LV_CAP : lv.level} · ${ps.preview ? PET_TITLE(4, titleCls()) : PET_TITLE(stage(lv.level), titleCls())}`, esc(D.statusText)), ps)}</div>
       <p class="how" style="margin-top:12px">${ps.preview ? 'Today shows this frame too while a preview is on (your real level stays on the plate there). Set both to Off to go back.' : lv.mastery ? `Your real rank is Mastery ${pfNum(lv.mastery)}.` : 'Off: the plate shows your real rank, which is none until Lv ' + LV_CAP + '.'}</p></div>`; }
   if (setTab === 'tasks'){
@@ -15055,7 +15055,7 @@ const PF_STAR = ['..+..', '##W##', '.#W#.', '##.##', '+...+'];   // a small five
 // where the stars sit for each count, as [across from the centre, up from the plate's top edge]: one dome-shaped arc over the crown, clear of the crown and the wings (Sean, Dec 6: four overlapped the wings and looked unbalanced)
 const PF_STAR_AT = [[], [[0, 36]], [[13, 34]], [[0, 36], [24, 30]], [[12, 34], [34, 26]]];
 function plateWrap(dlg, o){
-  const t = mastTier(o.m), rank = o.m > 0, tide = o.tide > 1; if (!t && !tide) return dlg;
+  const t = mastTier(o.m), rank = o.m > 0, tide = o.tide >= 1; if (!t && !tide) return dlg;
   const pop = pfPop(), solo = rank && tide ? '' : ' solo', metal = mastMetal(o.m), stars = mastStars(o.m), M = metal ? PF_METALS[metal](pop) : null, mv = M ? (typeof M === 'function' ? {'@G': M('@G', 0.5), '@L': M('@L', 0.5), '@W': '#ffffff', '@D': M('@D', 0.5)} : M) : null;
   return `<div class="pf pf${t}${metal ? ' pfm-' + metal : ''}" data-pf="${t}" data-metal="${metal}" data-stars="${stars}" style="--pfp:${pop[2]};--pfpl:${pop[3]};--pfg:${pop[2]}77;--pfg2:${pop[2]}aa${mv ? `;--m:${mv['@G']};--ml:${mv['@L']};--mw:${mv['@W']};--md:${mv['@D']}` : ''}"><canvas class="pfc" aria-hidden="true"></canvas>${dlg}${rank ? `<span class="pftab rank${solo}"><i>Mastery ${pfNum(o.m)}</i></span>` : ''}${tide ? `<span class="pftab tide${solo}"><i>Tide ${pfNum(o.tide)}</i></span>` : ''}</div>`;
 }
