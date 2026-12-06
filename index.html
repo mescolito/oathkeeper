@@ -71,6 +71,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 /* the lettering's baseline is set by a 9px strut, not by the font's ascent and descent (browsers round those differently: on iPhone the old offset left the text about half a pixel high). Baseline 9px under the box's inner top, capitals 6px tall: 3px above, 3px below, in every browser */
 .pftab::before{content:'';display:inline-block;width:0;height:9px;vertical-align:baseline}
 .pftab i{font-style:normal}
+.tidecard>b{white-space:nowrap}.tidestep{display:inline-flex;align-items:center;justify-content:flex-end;gap:10px}.tidestep .btn{min-width:36px;padding-left:0;padding-right:0}
 .pfhit{position:absolute;inset:-14px -10px -12px;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pf1 .pftab.rank,.pf2 .pftab{color:var(--pfpl)}.pf3 .pftab{color:var(--ml);border-color:var(--m)}.pf4 .pftab{color:var(--ml);border-color:var(--ml)}
 .pfdemo{margin-top:14px;box-shadow:none;border-radius:18px;padding:34px 22px 24px}
@@ -1313,7 +1314,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '5fb68e3894';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd48feeedbe';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1656,6 +1657,7 @@ const MP_FROM = '2026-12-03', MP_TASK_NEW = 6, MP_TODO_OLD = 5, MP_TODO_NEW = 3;
 const MP_PER_TASK = 10, SKILL_MAX = 5, TODO_CAP = 5, TODO_LISTS = 50, TODO_OPEN = 300;
 // skills you can use in battle: up to SKILL_SLOTS equipped at once; equipping one costs SKILL_EQ_FEE gold (taking one off is free)
 const SKILL_SLOTS = 4, SKILL_EQ_FEE = 50;
+const TIDE_TOP = 399;   // tides-v1: the highest tide (the plaque's numerals run out there); up here because the save cleaner reads it
 /* The Slump: 3 days in a row with nothing finished (Inn days don't count) and an amoeba glues itself to your pet.
    It blocks boss hits, but every further day you're away it eats: gold first (10%, at least 25 G), then one thing you
    bought (potions and runes, then gear and looks, cheapest first; prizes and legendaries are safe), then HP (15% a day).
@@ -2357,6 +2359,7 @@ function sanitize(s, created){
   if (s.taskOrd) out.taskOrd = num(s.taskOrd, 0); else delete out.taskOrd;   /* todosync-v1 */
   if (isDate(s.slumpFrom)) out.slumpFrom = s.slumpFrom; else delete out.slumpFrom;
   if (isDate(s.smogFrom)) out.smogFrom = s.smogFrom; else delete out.smogFrom;
+  { const by = new Map(); for (const t of (Array.isArray(s.tides) ? s.tides : [])) if (obj(t) && isDate(t.d)){ const o = {d: t.d, n: int(t.n, 1, TIDE_TOP, 1), ts: num(t.ts, 0)}, was = by.get(o.d); if (!was || o.ts >= was.ts) by.set(o.d, o); } out.tides = [...by.values()].sort((a, b) => a.d < b.d ? -1 : 1); }   // tides-v1: one choice a day, the latest wins
   if (isDate(s.sirenFrom)) out.sirenFrom = s.sirenFrom; else delete out.sirenFrom;
   if (isDate(s.bossFrom)) out.bossFrom = s.bossFrom; else delete out.bossFrom;
   if (isDate(s.innFeeFrom)) out.innFeeFrom = s.innFeeFrom; else delete out.innFeeFrom;
@@ -2404,7 +2407,7 @@ function sanitize(s, created){
   out.sells = (Array.isArray(s.sells) ? s.sells : []).filter(x => obj(x) && typeof x.id === 'string' && (GEAR_BY[x.id] || ITEM[x.id]) && isDate(x.date)).map(x => ({id: x.id, ts: num(x.ts, 0), date: x.date, cost: int(x.cost, 0, 100000, 0), g: int(x.g, 0, 50000, 0)}));
   out.results = {};
   if (obj(s.results)) for (const [c, r] of Object.entries(s.results)){ if (!/^-?\d+$/.test(c) || !obj(r) || !(ALL_BOSSES.some(b => b.id === r.boss))) continue;
-    out.results[c] = {boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {})}; }
+    out.results[c] = {boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {}), ...(int(r.tide, 1, TIDE_TOP, 1) > 1 ? {tide: int(r.tide, 1, TIDE_TOP, 1)} : {})}; }
   /* lookrefund-v1 */  // with the new hero, the old pet's patterns and scenes are gone from Riff: any you bought are taken back for the full price,
   // once each. Logged as a sale (cost = what it counted as, g = all of it back) with a fixed stamp, so both devices write the same record and sync
   // counts it once; an item that already has a refund record isn't refunded again (if it was bought back with the old pet).
@@ -2552,7 +2555,7 @@ const testerOK = () => true;
 let TESTING = (() => { const z = {mast: 0, tide: 0, acc: ''}; try { const o = JSON.parse(localStorage.getItem(TEST_KEY) || 'null'); return o && typeof o === 'object' ? {mast: Math.max(0, Math.floor(+o.mast || 0)), tide: Math.max(0, Math.floor(+o.tide || 0)), acc: o.acc === 'gold' || o.acc === 'curse' ? o.acc : ''} : z; } catch(e){ return z; } })();   // acc: preview the frame as if blessed ('gold') or cursed
 const testSet = patch => { TESTING = {...TESTING, ...patch}; try { localStorage.setItem(TEST_KEY, JSON.stringify(TESTING)); } catch(e){} };
 // what Today's name plate shows: the real mastery rank, or the Testing menu's preview (tides aren't built yet, so a tide only ever comes from the preview)
-const plateState = () => { const pv = testerOK() ? TESTING : {mast: 0, tide: 0}; return {m: pv.mast || (typeof D !== 'undefined' && D && D.lv && D.lv.mastery) || 0, tide: pv.tide || 1, preview: !!(pv.mast || pv.tide)}; };   // everyone is on Tide 1 until tides are built; it shows from the start so players can tell the game comes round again (Sean, Dec 6)
+const plateState = () => { const pv = testerOK() ? TESTING : {mast: 0, tide: 0}; return {m: pv.mast || (typeof D !== 'undefined' && D && D.lv && D.lv.mastery) || 0, tide: pv.tide || (typeof D !== 'undefined' && D && D.tide ? D.tide.now : 1), preview: !!(pv.mast || pv.tide)}; };   // everyone is on Tide 1 until tides are built; it shows from the start so players can tell the game comes round again (Sean, Dec 6)
 function rewardOf(t, cad){ cad = cad || t.cad; return (cad === 'week' || (t.pool && t.pool.length)) ? {xp:15, gold:12} : {xp:10, gold:8}; }
 function snapOf(t, stats, k){ const cad = (k && typeof schedAt === 'function') ? schedAt(t,k).cad : t.cad; const r = rewardOf(t, cad); return {xp:r.xp, g:r.gold, s:stats.slice(0,2), w: cad === 'week' ? 1 : 0, tg: t.target || 1, bn: t.bonus || 0, at: Date.now()}; }
 function hash(str){ let h = 2166136261; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -2819,6 +2822,28 @@ const LOAD_FROM = '2026-12-02', LOAD_BASE = 10, LOAD_CAP = 2;
 // the special: 3 missed dailies' worth of damage plus 12 MP, cut by 8% for each level of the resisting stat above 1 (at most 75%)
 const SPECIAL_CHANCE = 0.2, SPECIAL_HITS = 3, SPECIAL_MP = 12, specialResist = L => Math.min(0.75, Math.max(0, ((L || 1) - 1) * 0.08));
 const SPECIAL_NAME = {MGT: 'Overpower', STA: 'Winding Gust', MOB: 'Seize Up', ARM: 'Joint Crunch', HRT: 'Brain Fog'};
+/* tides-v1 (Sean, Dec 6: "it should be built out since we built the rest already"). Everything so far is Tide 1. Beating the final boss at tide n opens
+   tide n+1; raising or lowering the tide is the player's choice (S.tides: dated choices, each used by fights that START after its day, so a fight under way and
+   every past fight keep the tide they began with; a finished fight also stores its tide in its frozen result). At tide 2 and up the four rites come back in order, one every
+   third boss, and bosses get +20% HP, +8% attack, +10% healing, +2 points of special chance and +15% win gold per tide (capped). Tide 1 runs the exact
+   code it always did: every scaling below is skipped when the tide is 1. Twists (tide 3+) are not built. */
+const TIDE_HP = [20, 300], TIDE_ATK = [8, 180], TIDE_HEAL = [10, 200], TIDE_GOLD = [15, 250], TIDE_SPECIAL = [2, 40], TIDE_RITE_EVERY = 3;
+const tidePct = (p, n) => Math.min(p[1], 100 + p[0] * (Math.max(1, n || 1) - 1));
+const tideScale = (v, p, n) => (n || 1) > 1 ? Math.round(v * tidePct(p, n) / 100) : v;
+const tideSpecial = n => (n || 1) > 1 ? Math.min(TIDE_SPECIAL[1], 20 + TIDE_SPECIAL[0] * (n - 1)) / 100 : SPECIAL_CHANCE;
+const bossReward = (boss, tide) => tideScale(BOSS_REWARD(boss), TIDE_GOLD, tide);
+const tideOf = x => (x && x.tide) || 1;
+const tideWant = start => { let n = 1; for (const t of (S.tides || [])) if (t.d < start) n = t.n; return n; };
+const fightWon = x => !!(x.status ? x.status === 'won' : x.wonOn || (x.frozen && x.frozen.status === 'won'));
+const tideTop = list => Math.min(TIDE_TOP, 1 + list.reduce((m, x) => x.boss.final && fightWon(x) ? Math.max(m, tideOf(x)) : m, 0));
+// the rite due at cycle c of a tide (2 or higher), or null: the first one not yet beaten at this tide, if it is still here from the fight before or two other bosses have passed at this tide since the last rite
+const tideRitePick = (cyc, c, tide) => {
+  const wonN = new Set(); for (const x of Object.values(cyc)) if (tideOf(x) === tide && x.boss.rite && fightWon(x)) wonN.add(x.boss.id);
+  const next = RITES.find(r => !wonN.has(r.id)), prev = cyc[c - 1]; if (!next) return null;
+  if (prev && tideOf(prev) === tide && prev.boss.id === next.id) return next;
+  let n = 0; for (let k = c - 1; cyc[k]; k--){ const x = cyc[k]; if (tideOf(x) !== tide) continue; if (x.boss.rite) break; n++; }
+  return n >= TIDE_RITE_EVERY - 1 ? next : null;
+};
 const loadMemo = new Map();
 function bossLoad(c){ const k0 = cycleStart(c); if (loadMemo.has(k0)) return loadMemo.get(k0);
   let n = 0; for (let i = 0; i < 7; i++){ const d = addDays(k0, i); for (const t of S.tasks) if (dailyOn(t, d)) n++; }
@@ -2929,7 +2954,7 @@ function derive(){
     F.dmg += dmg; F.hits[key] = (F.hits[key]||0) + dmg;
     if (F.frozen || F.wonOn) return;
     F.rem -= dmg;
-    if (F.rem <= 0){ F.rem = 0; F.wonOn = d; F.wonTs = ts || 0; gold += BOSS_REWARD(F.boss); drops.add(F.boss.drop); if (F.boss.drop2) drops.add(F.boss.drop2); }
+    if (F.rem <= 0){ F.rem = 0; F.wonOn = d; F.wonTs = ts || 0; gold += bossReward(F.boss, F.tide); drops.add(F.boss.drop); if (F.boss.drop2) drops.add(F.boss.drop2); }
   };
   const miniLive = ts => !!(mini && !mini.fledOn && !mini.ranOn && (mini.frozen ? !((mini.frozen.status === 'won' || mini.frozen.status === 'ran') && ts > mini.frozen.ts) : !mini.wonOn));
   const miniPay = (M, d, ts) => { gold += M.g; xp += M.xp; if (M.prize === 'keys') for (let n = 1; n <= 3; n++) keysAll.push({key: M.from + '|mini' + n, ts, d}); else miniChests.push(...miniChestIds(M.from)); };
@@ -2939,12 +2964,13 @@ function derive(){
     if (!cyc[c]){
       const fr = c < freezeBefore && S.results[c];
       const won = new Set(Object.values(cyc).filter(x => x.boss.rite && (x.wonOn || (x.frozen && x.frozen.status === 'won'))).map(x => x.boss.id));
-      const boss = (fr && ALL_BOSSES.find(b => b.id === fr.boss)) || riteFor(lvlNow(), won, c) || bossFor(c);
-      const lvl = lvlBase(); let bhp = bossHp(boss, lvl, c), rem0 = bhp;
+      const tide = fr ? (fr.tide || 1) : clamp(tideWant(cycleStart(c)), 1, tideTop(Object.values(cyc)));   // tides-v1
+      const boss = (fr && ALL_BOSSES.find(b => b.id === fr.boss)) || (tide > 1 && tideRitePick(cyc, c, tide)) || riteFor(lvlNow(), won, c) || bossFor(c);
+      const lvl = lvlBase(); let bhp = tideScale(bossHp(boss, lvl, c), TIDE_HP, tide), rem0 = bhp;
       const prevF = cyc[c-1];
-      if (!fr && boss.rite && prevF && prevF.boss.id === boss.id){ const pr = prevF.frozen ? prevF.frozen.rem : prevF.rem; if (pr > 0){ bhp = prevF.frozen ? prevF.frozen.hp : prevF.hp; rem0 = pr; } }
-      cyc[c] = {c, boss, lvl, hp: bhp, rem: rem0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: fr || null, start: cycleStart(c), end: addDays(cycleStart(c), CYCLE-1)};
-      if (fr && fr.status === 'won'){ gold += BOSS_REWARD(boss); drops.add(boss.drop); if (boss.drop2) drops.add(boss.drop2); }
+      if (!fr && boss.rite && prevF && prevF.boss.id === boss.id && tideOf(prevF) === tide){ const pr = prevF.frozen ? prevF.frozen.rem : prevF.rem; if (pr > 0){ bhp = prevF.frozen ? prevF.frozen.hp : prevF.hp; rem0 = pr; } }
+      cyc[c] = {c, boss, tide, lvl, hp: bhp, rem: rem0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: fr || null, start: cycleStart(c), end: addDays(cycleStart(c), CYCLE-1)};
+      if (fr && fr.status === 'won'){ gold += bossReward(boss, tide); drops.add(boss.drop); if (boss.drop2) drops.add(boss.drop2); }
       if (smog && smogOn(d)) smog = Math.floor(smog / 2);   // the next boss blows half the toxic air away
     }
     const F = cyc[c];
@@ -3092,17 +3118,18 @@ function derive(){
         let raw = 0, dodged = 0;
         let counters = 0;
         for (const t of missed){ if (roll('dodge|' + d + '|' + t.id) < C.dodge){ dodged++; if (C.counter && !shielded && bossAlive() && roll('counter|' + d + '|' + t.id) < C.counter){ counters++; hitBoss(F, d, 'counter', C.counterDmg, endTs); } } else raw += (F.boss.atk + Math.floor(F.lvl / 3)) * (sirenCursed(t.id, d) ? 2 : 1); }
+        if (F.tide > 1) raw = raw * tidePct(TIDE_ATK, F.tide) / 100;   // tides-v1
         const taken = shielded ? 0 : Math.round(raw * (1 - C.def) * MOOD_HURT[mood]);
         hp -= taken;
         attacks[d] = {boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
         // load-v1: some nights the boss also uses a special (about 1 night in 5 with a daily missed); the stat it's weak to resists it
-        if (!shielded && d >= LOAD_FROM && roll('special|' + d + '|' + F.boss.id) < SPECIAL_CHANCE){
-          const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS;
+        if (!shielded && d >= LOAD_FROM && roll('special|' + d + '|' + F.boss.id) < tideSpecial(F.tide)){
+          const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS * (F.tide > 1 ? tidePct(TIDE_ATK, F.tide) / 100 : 1);
           const sdmg = Math.round(base * (1 - res) * MOOD_HURT[mood]), smp = Math.min(Math.max(0, mp), Math.round(SPECIAL_MP * (1 - res)));
           hp -= sdmg; mp -= smp; attacks[d].dmg += sdmg; attacks[d].sp = {stat: st, dmg: sdmg, mp: smp, res: Math.round(res * 100)};
         }
         if (!shielded && F.boss.status && missed.length >= 2){ status[F.boss.status] = {from: d, until: addDays(d, F.boss.status === 'poison' ? 3 : 2)}; attacks[d].status = F.boss.status; }
-        if (!F.frozen){ const anti = Math.min(1, fxE.antiheal || 0); const h = Math.round(missed.length * (F.boss.titan ? 10 : 6) * (1 - anti)); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
+        if (!F.frozen){ const anti = Math.min(1, fxE.antiheal || 0); const h = tideScale(Math.round(missed.length * (F.boss.titan ? 10 : 6) * (1 - anti)), TIDE_HEAL, F.tide); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
         if (hp <= 0) faint(d, C);
       }
     }
@@ -3167,8 +3194,8 @@ function derive(){
   const fights = Object.values(cyc).sort((a,b) => a.c - b.c).map(F => {
     if (F.frozen) return {...F, ...F.frozen, boss: F.boss, c: F.c, start: F.start, end: F.end};
     const status2 = F.wonOn ? 'won' : (F.c < cycleOf(today) ? 'lost' : 'now');
-    const out = {c:F.c, boss:F.boss, start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
-    if (F.c < freezeBefore) newResults[F.c] = {boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {})};
+    const out = {c:F.c, boss:F.boss, tide: F.tide || 1, start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
+    if (F.c < freezeBefore) newResults[F.c] = {boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {}), ...(F.tide > 1 ? {tide: F.tide} : {})};
     return out;
   });
   const ritesWon = new Set(fights.filter(x => x.boss.rite && x.status === 'won').map(x => x.boss.id));
@@ -3203,12 +3230,19 @@ function derive(){
   const spent = staticSpent + dyn;
   const newDrops = [...drops].filter(id => isDrop(id) && !S.seenDrops.includes(id));
   const nextRite = riteForL(levelInfo(xp).level, ritesWon);
+  // tides-v1: the tide of this fight, the one chosen for the next, the highest open, and the next four bosses (tide 1: exactly what the calendar always showed)
+  const tideInfo = (() => { const max = tideTop(fights), next = clamp(tideWant(cycleStart(cur.c + 1)), 1, max), sim = {...cyc}, ahead = [];
+    for (let k = cur.c + 1; k <= cur.c + 4; k++){ const b = next > 1 ? (tideRitePick(sim, k, next) || bossFor(k)) : (nextRite || bossFor(k)); ahead.push(b); sim[k] = {c: k, boss: b, tide: next, wonOn: 'sim'}; }
+    const ritesAt = t => RITES.filter(r => fights.some(x => tideOf(x) === t && x.boss.id === r.id && x.status === 'won')).map(r => r.id);
+    const lev = fights.filter(x => x.boss.final && x.status === 'won' && tideOf(x) === max - 1).pop();
+    return {now: tideOf(cur), next, max, ahead, ritesNow: ritesAt(tideOf(cur)), ritesNext: ritesAt(next), openedOn: lev ? lev.wonOn : null,
+      marks: fights.reduce((n, x) => n + (x.status === 'won' && x.boss.rite && tideOf(x) > 1 ? (x.boss.final ? 3 : 1) : 0), 0)}; })();
   const wb = S.buys || [], weatherOwned = Math.max(0, wb.filter(b => b.kind === 'weatherbuy').length - wb.filter(b => b.kind === 'weatheruse').length);   // you can hold one Weather Machine
   const miniOut = M => ({from: M.from, m: M.m, lvl: M.lvl, hp: M.hp, rem: M.rem, dmg: M.dmg, hits: M.hits, prize: M.prize, g: M.g, xp: M.xp, flees: M.flees,
     status: M.wonOn || (M.frozen && M.frozen.status === 'won') ? 'won' : M.ranOn || (M.frozen && M.frozen.status === 'ran') ? 'ran' : M.fledOn || (M.frozen && M.frozen.status === 'fled') ? 'fled' : 'now',
     on: M.wonOn || M.ranOn || M.fledOn || (M.frozen ? M.frozen.on : null)});
   const miniList = minis.map(miniOut), miniNow = miniList.length && miniList[miniList.length - 1].status === 'now' ? miniList[miniList.length - 1] : null;
-  return {mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: gold - spent - lost, stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
+  return {tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: gold - spent - lost, stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
 /* ---------- persistence ---------- */
@@ -3369,6 +3403,7 @@ function mergeSaves(a, b){
   if (out.seagull || o.seagull) out.seagull = mergeSeagull(out.seagull, o.seagull);   /* seagull-v1 */
   if (o.slumpFrom && (!out.slumpFrom || o.slumpFrom < out.slumpFrom)) out.slumpFrom = o.slumpFrom;
   if (o.smogFrom && (!out.smogFrom || o.smogFrom < out.smogFrom)) out.smogFrom = o.smogFrom;
+  if (Array.isArray(o.tides)){ const by = new Map(); for (const t of [...o.tides, ...(Array.isArray(out.tides) ? out.tides : [])]){ const was = by.get(t.d); if (!was || (t.ts || 0) >= (was.ts || 0)) by.set(t.d, t); } out.tides = [...by.values()].sort((a, b) => a.d < b.d ? -1 : 1); }   // tides-v1
   if (o.sirenFrom && (!out.sirenFrom || o.sirenFrom < out.sirenFrom)) out.sirenFrom = o.sirenFrom;
   if (o.bossFrom && (!out.bossFrom || o.bossFrom < out.bossFrom)) out.bossFrom = o.bossFrom;
   if (o.innFeeFrom && (!out.innFeeFrom || o.innFeeFrom < out.innFeeFrom)) out.innFeeFrom = o.innFeeFrom;
@@ -13317,8 +13352,8 @@ function assistMsg(){
   if (a && a.dmg > 0) return {k:`Last night · ${a.boss}`, p:`Hit you for ${a.dmg} HP for ${a.missed} missed dailies${a.dodged ? ` (you dodged ${a.dodged})` : ''}.${a.sp ? ` ${specialTxt(a.sp)}` : ''}${a.status ? ` You're ${STATUS[a.status].name.toLowerCase()}.` : ''}`, cta:'See battle'};
   if (D.mini){ const mm = D.mini, m = mm.m; return {k:`${m.name} · mini-boss`, p:`${mm.rem} HP to go. ${m.weak.map(x => STATS[x].name).join(' and ')} hit twice as hard. Prize: ${miniPrizeTxt(mm)}. Runs off ${fmtDow(mm.flees)}.`, cta:"Let's fight"}; }
   if (D.readyCount && f.status === 'now') return {k:`${S.petName} says`, p:`${D.readyCount} skill${D.readyCount===1?' is':'s are'} ready to use. Time to hit ${f.boss.name}.`, cta:'Use skills'};
-  if (miniDown()) return {k:'Victory', p:`You beat the ${miniDown().m.name}. ${(D.nextRite || bossFor(f.c+1)).name} shows up ${fmt(addDays(f.end,1))}.${S.altarFrom ? ' Until then, finished tasks earn Keystones.' : ''}`, cta:'See battle'};
-  if (f.status === 'won') return {k:'Victory', p:`You beat ${f.boss.name}. ${(D.nextRite || bossFor(f.c+1)).name} shows up ${fmt(addDays(f.end,1))}.${S.altarFrom ? ' Until then, finished tasks earn Keystones.' : ''}${D.smog.on ? ' Missed dailies will turn the air toxic.' : ''}`, cta:'See battle'};
+  if (miniDown()) return {k:'Victory', p:`You beat the ${miniDown().m.name}. ${D.tide.ahead[0].name} shows up ${fmt(addDays(f.end,1))}.${S.altarFrom ? ' Until then, finished tasks earn Keystones.' : ''}`, cta:'See battle'};
+  if (f.status === 'won') return {k:'Victory', p:`You beat ${f.boss.name}. ${D.tide.ahead[0].name} shows up ${fmt(addDays(f.end,1))}.${S.altarFrom ? ' Until then, finished tasks earn Keystones.' : ''}${D.smog.on ? ' Missed dailies will turn the air toxic.' : ''}`, cta:'See battle'};
   const weakTxt = f.boss.weak.length >= 5 ? 'Every stat hits it hard.' : `${f.boss.weak.map(s => STATS[s].name).join(' and ')} tasks hit twice as hard.`;
   return {k:`${f.boss.name} · ${daysLeft} day${daysLeft===1?'':'s'} left`, p:`${f.rem} HP to go. ${weakTxt}`, cta:"Let's fight"};
 }
@@ -13476,6 +13511,7 @@ function todayPopList(){
   const myst = D.mystery[today]; if (myst) add('myst', today, {icon: 'gift', kicker: 'Daily check-in', title: `+${myst.xp ? myst.xp + ' XP' : myst.gold + ' G'}`, sub: myst.x ? `${myst.n}-day streak: ${xTxt(myst.x)}` : 'A bonus for showing up today.', go: ''});   /* streakx-v1 */
   const sl = D.slump; if (sl && !D.inn){ if (sl.on) add('popslump', today, {icon: 'moon', kicker: 'The Slump', title: 'A Slump has hold of you', sub: `Finish something ${SLUMP_BACK} days in a row to lose it.`, go: 'battle'});
     else if (sl.emptyRun >= SLUMP_DAYS - 1 && !sl.todayActive) add('popslump', today, {icon: 'moon', kicker: 'Careful', title: `${sl.emptyRun} days with nothing finished`, sub: 'Finish one thing today or a Slump attaches tonight.', go: 'battle'}); }
+  if (D.tide.max > 1 && D.tide.openedOn && dayIdx(today) - dayIdx(D.tide.openedOn) <= 14) add('poptide', D.tide.openedOn, {icon: 'wave', kicker: 'The final boss is down', title: `Tide ${pfNum(D.tide.max)} is open`, sub: 'Raise the tide in Battle, under Info: stronger bosses, more gold.', go: 'battle'});   // tides-v1
   const sm = D.smog; if (sm && sm.pts && !D.inn) add('popsmog', today, {icon: 'wave', kicker: 'Toxic air', title: `The air is at ${sm.pts}`, sub: 'Each finished daily or to-do clears 1. The Weather Machine clears it all.', go: 'shop'});
   if (skillNote()) add('popskill', today, {icon: 'bolt', kicker: 'Skills', title: `${D.points} skill point${D.points === 1 ? '' : 's'} to spend`, sub: 'Learn a new skill or level one up.', go: 'skills'});
   const tm = timersLive().find(x => x.done && !x.finished); if (tm) add('poptimer', today, {icon: 'timer', kicker: 'Timer goal', title: `${popCut(tm.name, 28)} hit ${tm.goal} days`, sub: 'Keep it going, set a new goal or finish it.', go: 'timer'});
@@ -13679,6 +13715,19 @@ function runeState(r){
   const have = D.bag[r.id] || 0, act = D.activeRunes.find(x => x.id === r.id), full = D.activeRunes.length >= RUNE_SLOTS, ok = meetsReq(r, D.statLv);
   return {have, act, full, ok, canUse: have > 0 && !act && !full && ok, why: !have ? 'None in bag' : act ? 'Already active' : full ? 'Slots full' : !ok ? `Needs ${reqText(r)}` : ''};
 }
+// tides-v1: the Tides block on Battle > Info. Before the final boss falls it is one line; after, it shows the tide of this fight and a stepper for the next one
+const tideX = (p, n) => '×' + String(+(tidePct(p, n) / 100).toFixed(2));
+function tidesCard(){
+  const t = D.tide, T = n => 'Tide ' + pfNum(n);
+  if (t.max < 2) return `<div class="sec-h"><h2>Tides</h2><span class="muted small">${T(1)}</span></div><p class="how">Beat the final boss and ${T(2)} opens: the bosses come back stronger and pay more gold.</p>`;
+  return `<div class="sec-h"><h2>Tides</h2><span class="muted small">this fight: ${T(t.now)}</span></div>
+  <div class="card kv tidecard">
+    <b>Next fight</b><span class="tidestep"><button class="btn sm" data-tideset="${t.next - 1}" ${t.next > 1 ? '' : 'disabled'} aria-label="Lower the tide">−</button><b>${T(t.next)}</b><button class="btn sm" data-tideset="${t.next + 1}" ${t.next < t.max ? '' : 'disabled'} aria-label="Raise the tide">+</button></span>
+    ${t.next > 1 ? `<b>${T(t.next)} bosses</b><span>HP ${tideX(TIDE_HP, t.next)} · attack ${tideX(TIDE_ATK, t.next)} · healing ${tideX(TIDE_HEAL, t.next)} · special ${Math.round(tideSpecial(t.next) * 100)}% · gold ${tideX(TIDE_GOLD, t.next)}</span>
+    <b>Rites</b><span>${t.ritesNext.length} of ${RITES.length} beaten · one every third boss</span>` : `<b>${T(1)} bosses</b><span>The normal rotation</span>`}
+    <b>Highest open</b><span>${T(t.max)}</span>
+  </div>`;
+}
 // the Slump: a warning the day before it attaches, then what it's doing while it's stuck to you
 // toxic air between bosses: what it costs tonight, how to clear it, and the Weather Machine
 let weatherArm = false;
@@ -13773,7 +13822,7 @@ const battleTabs = () => `<div class="tdtabs btabs" role="tablist" aria-label="B
 function renderBattleMain(){
   const f = D.cur, b = f.boss, daysLeft = dayIdx(f.end) - dayIdx(D.today) + 1, C = D.C;
   const hits = Object.entries(f.hits).sort((a,b) => b[1]-a[1]).slice(0,5);
-  const upcoming = []; for (let c = f.c+1; c <= f.c+4; c++) upcoming.push({c, boss: D.nextRite || bossFor(c), start:cycleStart(c)});
+  const upcoming = []; for (let c = f.c+1; c <= f.c+4; c++) upcoming.push({c, boss: D.tide.ahead[c - f.c - 1], start:cycleStart(c)});   // tides-v1: at tide 2 and up the returning rites are in the calendar
   const past = D.fights.slice(0,-1).reverse();
   const tag = bb => bb.final ? 'Final' : bb.rite ? 'Rite' : bb.seasonal ? 'Holiday' : bb.titan ? 'Titan' : 'Next';
   const a = D.lastAttack;
@@ -13794,10 +13843,11 @@ function renderBattleMain(){
   <div class="card kv">
     <b>Your damage this fight</b><span>${f.dmg}</span>
     <b>Healed by missed dailies</b><span>+${f.heal}</span>
-    ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? `<b>Special</b><span>${SPECIAL_NAME[st]} · about 1 night in 5 with a daily missed · your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}%</span>` : ''; })()}
+    ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? `<b>Special</b><span>${SPECIAL_NAME[st]} · ${tideOf(f) > 1 ? `${Math.round(tideSpecial(f.tide) * 100)}% of nights` : 'about 1 night in 5'} with a daily missed · your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}%</span>` : ''; })()}
     ${f.c != null && bossLoadMul(f.c) > 1 ? `<b>Sized to your load</b><span>×${bossLoadMul(f.c).toFixed(2)} HP · ${bossLoad(f.c).perDay.toFixed(1)} tasks a day</span>` : ''}
     <b>${f.status==='won' ? 'Defeated on' : 'Escapes after'}</b><span>${f.status==='won' ? fmtDow(f.wonOn) : fmtDow(f.end)}</span>
-    <b>Reward</b><span>${BOSS_REWARD(b)} G + ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' + ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}</span>
+    ${tideOf(f) > 1 ? `<b>Tide ${pfNum(f.tide)}</b><span>HP ${tideX(TIDE_HP, f.tide)} · attack ${tideX(TIDE_ATK, f.tide)} · healing ${tideX(TIDE_HEAL, f.tide)} · gold ${tideX(TIDE_GOLD, f.tide)}</span>` : ''}
+    <b>Reward</b><span>${bossReward(b, f.tide)} G + ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' + ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}</span>
   </div>
   ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id === 'counter' ? {name:'Counterattacks'} : id === 'poison' ? {name:'Poison'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
     return `<div class="tl"><span class="chip-s" style="background:${sk ? 'var(--blue)' : STATS[s0||'MGT'].c}">${sk ? 'SKILL' : esc(STATS[s0||'MGT'].abbr)}</span><span>${esc(sk ? sk.name : (t||{name:id}).name)}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">${d}</span></div>`; }).join('')}</div>` : ''}
@@ -13806,7 +13856,7 @@ function renderBattleMain(){
   <div class="sec-h"><h2>Rites of passage</h2><span class="muted small">can't be bumped by holidays</span></div>
   <div class="list">${RITES.map(r => { const won = D.ritesWon.has(r.id), now = f.boss.id === r.id && f.status === 'now', reach = D.lv.level >= r.levels[0];
     return `<div class="tl"><span class="pill ${won ? 'won' : now ? 'rite' : 'next'}">${won ? 'Beaten' : now ? 'Now' : `Lv ${r.levels[0]}–${r.levels[1]}`}</span><span>${reach || won ? esc(r.name) : '???'}${r.final ? ' <b class="small">· Final boss</b>' : ''}</span><span class="small muted">${now ? `${f.rem} HP left` : ''}</span></div>`; }).join('')}</div>
-  
+  ${tidesCard()}
   ${D.minis.some(x => x.status !== 'now') ? `<div class="sec-h"><h2>Mini-bosses</h2><span class="muted small">show up between bosses</span></div><div class="list">${D.minis.filter(x => x.status !== 'now').reverse().slice(0, 8).map(x => `<div class="tl"><span class="pill ${x.status === 'won' ? 'won' : 'lost'}">${x.status === 'won' ? 'Won' : x.status === 'ran' ? 'Escaped' : 'Ran off'}</span><span>${esc(x.m.name)}</span><span class="small muted">${fmt(x.from)}</span></div>`).join('')}</div>` : ''}
   ${past.length ? `<div class="sec-h"><h2>Past fights</h2></div><div class="list">${past.map(p => `<div class="tl"><span class="pill ${p.status==='won'?'won':'lost'}">${p.status==='won'?'Won':p.boss.rite?'Continues':'Escaped'}</span><span>${esc(p.boss.name)}</span><span class="small muted">${fmt(p.start)}</span></div>`).join('')}</div>` : ''}
   ` : `
@@ -13824,7 +13874,7 @@ function renderBattleMain(){
     <div style="margin-top:10px">${bar(100*mm.rem/mm.hp, 'var(--pink)', 'thick')}</div>
   </div>
   <div class="chips">${mm.m.weak.map(s => `<span class="chip-s" style="background:${STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${esc(STATS[s].name)}</span>`).join('')}</div>
-  <p class="how">Prize: +${mm.g} G, +${mm.xp} XP and ${miniPrizeTxt(mm)}. No Keystones from tasks while it's here. Runs off when ${esc((D.nextRite || bossFor(f.c+1)).name)} arrives ${fmtDow(mm.flees)}.</p>
+  <p class="how">Prize: +${mm.g} G, +${mm.xp} XP and ${miniPrizeTxt(mm)}. No Keystones from tasks while it's here. Runs off when ${esc(D.tide.ahead[0].name)} arrives ${fmtDow(mm.flees)}.</p>
   ${runRow()}
   ${battleBottom()}`; }
   const md = miniDown();
@@ -14218,8 +14268,8 @@ function collLooksHtml(){
 /* ---------- the next boss, so you can prepare ---------- */
 function openNextBoss(){
   const el = document.getElementById('award'); if (!el) return;
-  const c = D.cur.c + 1, b = D.nextRite || bossFor(c), start = cycleStart(c), n = dayIdx(start) - dayIdx(D.today);
-  const lv = D.lv.level, hp = bossHp(b, lv, c), hit = b.atk + Math.floor(lv / 3);
+  const c = D.cur.c + 1, b = D.tide.ahead[0], start = cycleStart(c), n = dayIdx(start) - dayIdx(D.today);
+  const lv = D.lv.level, hp = tideScale(bossHp(b, lv, c), TIDE_HP, D.tide.next), hit = tideScale(b.atk + Math.floor(lv / 3), TIDE_ATK, D.tide.next);   // tides-v1
   const weak = b.weak.length >= 5 ? 'every stat' : b.weak.map(k => STATS[k].name).join(' and ');
   const prize = ITEM[b.drop] || GEAR_BY[b.drop], prize2 = b.drop2 && (ITEM[b.drop2] || GEAR_BY[b.drop2]);
   const kind = b.final ? 'Final boss' : b.rite ? 'Rite of passage' : b.seasonal ? 'Holiday boss' : b.titan ? 'Titan' : 'Boss';
@@ -15474,7 +15524,7 @@ function toggle(id, el){
   if (after.berserk && !before.berserk) toast(`${after.berserk.n} perfect days! Berserk Boost: dailies and habits pay 3× for 3 days.`);   /* berserk-v1 */
   else if (after.streakBoost && !before.streakBoost) toast(`${after.streakBoost.n}-day streak! Streak Boost: dailies and habits pay 1.5× through tomorrow.`);   /* streakboost-v1 */
   else if (after.lv.level > before.lv.level){ gs('levelup'); toast(stage(after.lv.level) > stage(before.lv.level) ? `Level ${after.lv.level}! ${S.petName} evolved.` : `Level ${after.lv.level}!`); }
-  else if (after.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${after.cur.boss.name} defeated! +${BOSS_REWARD(after.cur.boss)} G and ${dropName(after.cur.boss)}`); }
+  else if (after.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${after.cur.boss.name} defeated! +${bossReward(after.cur.boss, after.cur.tide)} G and ${dropName(after.cur.boss)}`); }
   else if (mWon){ gs('bossWin'); toast(mWon); }
   else { const t = S.tasks.find(x => x.id === id); if (t && t.cad === 'week' && dx > 0 && weekCount(id,k) === effTarget(t,k)){ gs('streak'); toast(`Weekly goal hit: ${t.name}. +30 G chest`); } }
   const bm = document.getElementById('bossmini'); if (bm && dd > 0){ bm.classList.remove('shake'); void bm.offsetWidth; bm.classList.add('shake'); }
@@ -15545,7 +15595,7 @@ function cast(id, el){
   gs('cast'); if (use.dmg) gs('bossHit', 0.42);   // gamesfx-v1: the hit lands with the flash
   if (use.dmg){ floatAt(r.left + r.width/2, r.top, `<span style="color:var(--hp)">-${use.dmg} HP</span>`); hurtUntil = Date.now() + 600; }
   else { floatAt(r.left + r.width/2, r.top, `<span style="color:var(--accent)">${esc(sk.name)}</span>`); jumpUntil = Date.now() + 700; }
-  if (D.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${D.cur.boss.name} defeated! +${BOSS_REWARD(D.cur.boss)} G and ${dropName(D.cur.boss)}`); }
+  if (D.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${D.cur.boss.name} defeated! +${bossReward(D.cur.boss, D.cur.tide)} G and ${dropName(D.cur.boss)}`); }
   else if (miniBeaten(before, D)){ gs('bossWin'); toast(miniBeaten(before, D)); }
   else toast(msg);
 }
@@ -15717,7 +15767,7 @@ function renderQuick(){
   else if (qmCtx.kind === 'pill'){ const c = pillCard(qmCtx.key); if (!c){ qmCtx = null; qm.hidden = true; return; }   /* pills-v1 */
     html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), c.note ? `<span class="qmnotetxt">${esc(c.note)}</span>` : ''].filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'plate'){ const ps = plateState(), lv = D.lv, tide = qmCtx.key === 'tide', n = v => v.toLocaleString('en-US');   // the name plate's plaques explained, in the Siren card's layout (no actions)
-    const rows = tide ? ['<span class="qminfo">A tide is one run through the bosses, ending with the final boss.</span>', 'Beat it and the next tide opens: the bosses come back stronger.', '<span class="qmnotetxt">You keep everything: level, gear and gold.</span>']
+    const rows = tide ? ['<span class="qminfo">A tide is one run through the bosses, ending with the final boss.</span>', 'Beat it and the next tide opens: the bosses come back stronger.', '<span class="qmnotetxt">You keep everything: level, gear and gold.</span>', D.tide.max > 1 ? 'Raise or lower the tide in Battle, under Info.' : '']
       : [`<span class="qminfo">Past Lv ${LV_CAP}, every ${n(MASTERY_XP)} XP earns a Mastery rank.</span>`, 'Ranks change this frame: a star every 5 ranks, a new metal every 25.', lv.mastery && !(testerOK() && TESTING.mast) ? `<span class="qmnotetxt">${n(lv.into)} / ${n(lv.need)} XP to the next rank</span>` : ''];
     html = `<div class="qmhead">${tide ? 'Tide ' + pfNum(ps.tide) : 'Mastery ' + pfNum(ps.m)}</div><div class="qmsecs">${rows.filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'siren'){ const c = sirenCard(); if (!c){ qmCtx = null; qm.hidden = true; return; }   // her card: title, then what / when / her note between the sheet's dividers (no actions)
@@ -16888,6 +16938,8 @@ function onClick(e){
     if (!secOk(L, sid)) return; qmCtx = {kind: 'sec', lid, sid, del: false}; renderQuick(); return; }
   if (el.dataset.pill){ if (!pillCard(el.dataset.pill)) return; qmCtx = {kind: 'pill', key: el.dataset.pill}; renderQuick(); return; }   /* pills-v1 */
   if ('sirenpill' in el.dataset){ if (!sirenCard()) return; qmCtx = {kind: 'siren'}; renderQuick(); return; }
+  if (el.dataset.tideset){ const n = clamp(parseInt(el.dataset.tideset, 10) || 1, 1, D.tide.max);   // tides-v1: one dated choice a day, used by fights that start after today
+    S.tides = (S.tides || []).filter(x => x.d !== D.today); if (n !== tideWant(cycleStart(D.cur.c + 1))) S.tides.push({d: D.today, n, ts: Date.now()}); S.tides.sort((a, b) => a.d < b.d ? -1 : 1); save(); render(); return; }
   if (el.dataset.plate === 'tide' || el.dataset.plate === 'mast'){ qmCtx = {kind: 'plate', key: el.dataset.plate}; renderQuick(); return; }   // the same half sheet a task opens
   if (el.dataset.siren){ const wk = sirenPending(); if (!wk) return; const now = Date.now(), day = sirenDayOf(wk);
     if (el.dataset.siren === 'off'){ const g = sirenOffPrice(D.lv.level); if (D.balance < g){ toast(`Waving her off costs ${g} G`); return; }
