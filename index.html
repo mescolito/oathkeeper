@@ -1312,7 +1312,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '60e1e03da8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '3059ee9d7a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18922,7 +18922,7 @@ function breathRustle(out){ const c = breathCtx, t = c.currentTime + 0.05, s = c
 // "Orange" copies Sean's recording: its level (dB) at each frequency, relative to the 50 Hz peak
 var SLEEP_CURVE = [[20,-29.9],[22.4,-24.8],[25.2,-16.9],[28.3,-9.6],[31.7,-5.1],[35.6,-2],[40,-.4],[44.9,-.2],[50.4,0],[56.6,-.1],[63.5,-.5],[71.3,-1.4],[80,-3.3],[89.8,-5.4],[100.8,-7.5],[113.1,-8.7],[127,-11.1],[142.5,-12.7],[160,-15.2],[179.6,-17.2],[201.6,-19.4],[226.3,-21.6],[254,-24],[285.1,-26.5],[320,-28.9],[359.2,-31.4],[403.2,-33.7],[452.5,-36.2],[508,-38.3],[570.2,-40.4],[640,-42.2],[718.4,-44.3],[806.3,-46],[905.1,-47.3],[1015.9,-48.8],[1140.4,-50],[1280,-51.2],[1436.8,-52.4],[1612.7,-53.6],[1810.2,-54.7],[2031.9,-55.9],[2280.7,-57.2],[2560,-58.6],[2873.5,-60],[3225.4,-61.7],[3620.4,-63.3],[4063.7,-64.9],[4561.4,-66.7],[5120,-68.3],[5747,-70.1],[6450.8,-71.8],[7240.8,-73.7],[8127.5,-75.8],[9122.8,-79.2],[10240,-88.9],[11025,-100]];
 // the deeper two tilt the highs further down (dB per octave above a corner), so they're lower and smoother
-var SLEEP_SOUNDS = {orange: {label: 'Orange', note: 'Warm and low', tilt: 0, from: 0}, deeper: {label: 'Deeper', note: 'Smoother', tilt: 3, from: 90}, deepest: {label: 'Deepest', note: 'A low rumble', tilt: 5, from: 70}};
+var SLEEP_SOUNDS = {orange: {label: 'Orange', note: 'Warm and low', tilt: 0, from: 0}, deeper: {label: 'Deeper', note: 'Smoother', tilt: 3, from: 90}, deepest: {label: 'Deepest', note: 'A low rumble', tilt: 5, from: 70, lvl: 0.56}};   // lvl: Deepest is stored 5 dB under the others (Sean, Dec 6: at 100% it crackled on his iPhone; the other two were perfect). Nearly all of it sits under 300 Hz, which a phone speaker distorts when driven hard, with little higher up to cover it
 var SLEEP_HRS = [8, 10, 12, 0], SLEEP_VOLS = [20, 40, 60, 80, 100], SLEEP_SR = 22050, SLEEP_N = 1 << 20, SLEEP_RMS = 0.25;   // a 47-second loop that repeats seamlessly
 var sleepCfg = () => { const c = S.pomo.cfg; return {snd: SLEEP_SOUNDS[c.sleepSnd] ? c.sleepSnd : 'orange', hrs: SLEEP_HRS.includes(c.sleepHrs) ? c.sleepHrs : 8, vol: SLEEP_VOLS.includes(c.sleepVol) ? c.sleepVol : 60}; };
 var sleepRun = null;
@@ -18951,7 +18951,7 @@ function sleepMake(kind){
      bass was rolled off, which left it very quiet: about -27 dBFS for Orange (peaks at 0.23 of full scale) and down to -32 for Deepest. Every sound is
      now made at SLEEP_RMS (-12 dBFS), about as loud as noise can be stored: only the rare peak past 0.8 (roughly 1 sample in 700) meets the soft limit below.
      That is +15 dB for Orange, +18 for Deeper, +20 for Deepest at 100%. sleepGainOf spreads the steps so 20% stays near where it was. */
-  const g = SLEEP_RMS / Math.sqrt(ss / N), out = new Float32Array(N);
+  const g = SLEEP_RMS * (snd.lvl || 1) / Math.sqrt(ss / N), out = new Float32Array(N);
   for (let i = 0; i < N; i++){ const x = re[i] * g, ax = Math.abs(x); out[i] = ax < 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((ax - 0.8) / 0.19)); }
   return (sleepPcm[kind] = out); }
 // playback runs through Web Audio: the loop is sample-exact (an <audio loop> element re-buffers at the wrap and skips).
