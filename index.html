@@ -1314,7 +1314,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd48feeedbe';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '00e2534c58';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1761,6 +1761,12 @@ const SKILLS = [
 ];
 const BRANCHES = [['core','Core','Anyone can use these; Master of None uses only these'],['war','Warrior','Might and heavy weapons'],['guard','Guardian','Shields, Defense and HP'],['rogue','Assassin','Mobility, dodges, crits and poison'],['cast','Caster','Focus, wands, skill damage and healing']];
 const SKILL_BY = Object.assign(Object.create(null), Object.fromEntries(SKILLS.map(s => [s.id, s])));
+/* skills3-v1 (Sean, Dec 6): each class is a chain, weakest to strongest (his OK on the order), and a skill can be learned only with SKILL_CHAIN_MIN points in the
+   one before it. The chain replaces the old level gates (the `unlock` numbers above are no longer checked); stat needs stay. Relief skills sit last. */
+const SKILL_CHAINS = {core: ['strike', 'mend', 'rally', 'lighten', 'catch'], war: ['warcry', 'cleave', 'sanct'], guard: ['bulwark', 'bash', 'vigor'], rogue: ['quick', 'expose', 'wind'], cast: ['bolt', 'resto', 'wave']}, SKILL_CHAIN_MIN = 2;
+const skillPrev = id => { const ch = SKILL_CHAINS[(SKILL_BY[id] || {}).branch || 'core'] || [], i = ch.indexOf(id); return i > 0 ? SKILL_BY[ch[i - 1]] : null; };
+const skillChainOk = (id, sk) => { const p = skillPrev(id); return !p || ((sk || S.skills)[p.id] || 0) >= SKILL_CHAIN_MIN; };
+const skillOrder = id => { const ch = SKILL_CHAINS[(SKILL_BY[id] || {}).branch || 'core'] || [], i = ch.indexOf(id); return i < 0 ? 99 : i; };
 /* Help that doesn't come from finishing a task costs gold: rerolls double in price each time on the same day. */
 const rerollPrice = n => 10 * Math.pow(2, n);
 const SLOTS = {weapon:'Main hand', offhand:'Off hand', armor:'Armor'};
@@ -2246,6 +2252,7 @@ function sglDerive(sessions, today, inn){
 }
 const LOOK_REFUND_TS = 1795968000000, LOOK_REFUND_DATE = '2026-11-29';   /* lookrefund-v1 */
 const RESPEC_TS = 1796360400000, RESPEC_DATE = '2026-12-03', RESPEC_IDS = ['wind', 'sanct'];   /* skills2-v1 */
+const RESPEC2_TS = 1796560560000, RESPEC2_DATE = '2026-12-06';   /* skills3-v1 */ // the chains arrived: every skill point learned before this moment comes back once
 function sanitize(s, created){
   const out = {};
   out.created = isDate(s.created) ? s.created : created;
@@ -2310,6 +2317,12 @@ function sanitize(s, created){
     delete out.skills[id];
     if (Array.isArray(out.skillEq) && out.skillEq.includes(id)){ out.skillEq = out.skillEq.filter(x => x !== id);
       if (!out.buys.some(b => b.kind === 'skilleq' && b.id === 'refund:' + id)) out.buys.push({kind: 'skilleq', id: 'refund:' + id, ts: RESPEC_TS, g: 0, date: RESPEC_DATE}); } }
+  /* skills3-v1 */ // the same once-only refund for every skill when the chains arrived on Dec 6 (Sean: "I may need to be given my points back"): points return, slots empty
+  // and each emptied slot's 50 G comes back. A skill counts as learned again only if its first point was spent after the change.
+  for (const id of Object.keys(out.skills)){ if (!out.skills[id] || num(out.skillUnlock[id], 0) > RESPEC2_TS) continue;
+    delete out.skills[id];
+    if (Array.isArray(out.skillEq) && out.skillEq.includes(id)){ out.skillEq = out.skillEq.filter(x => x !== id);
+      if (!out.buys.some(b => b.kind === 'skilleq' && b.id === 'refund:' + id + ':2')) out.buys.push({kind: 'skilleq', id: 'refund:' + id + ':2', ts: RESPEC2_TS, g: 0, date: RESPEC2_DATE}); } }
   // pushed dailies (only there once one was pushed): known task, real dates, a later day within reach, one per task and day
   if ('pushes' in s){ const ids = new Set((out.tasks || [...DEFAULT_TASKS, ...ROULETTES]).map(t => t.id));
     out.pushes = (Array.isArray(s.pushes) ? s.pushes : []).filter(p => obj(p) && typeof p.id === 'string' && ids.has(p.id) && isDate(p.from) && isDate(p.to) && p.to > p.from && dayIdx(p.to) - dayIdx(p.from) <= 800)
@@ -2637,7 +2650,7 @@ const leanHas = (L, b) => !!L && (L.style === b || (L.style === 'mon' && L.pair.
 const aName = n => (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n;   // skills2-v1: an Assassin build
 const skillStatOk = (sk, statLv) => Object.entries(sk.needStat || {}).every(([k, v]) => (statLv[k] || 0) >= v);
 const skillGearOk = sk => !sk.branch || sk.branch === 'core' || leanHas(buildLean(), sk.branch);
-const skillNeedText = sk => [...Object.entries(sk.needStat || {}).map(([k, v]) => `${STATS[k].name} ${v} to learn`), ...(sk.branch && sk.branch !== 'core' ? [`${aName(STYLES[sk.branch].name)} build to use`] : [])].join(' · ');
+const skillNeedText = sk => [...(skillPrev(sk.id) && !(S.skills[sk.id] || 0) ? [`${SKILL_CHAIN_MIN} points in ${skillPrev(sk.id).name}`] : []), ...Object.entries(sk.needStat || {}).map(([k, v]) => `${STATS[k].name} ${v} to learn`), ...(sk.branch && sk.branch !== 'core' ? [`${aName(STYLES[sk.branch].name)} build to use`] : [])].join(' · ');
 const buffUntil = u => addDays(u.date, (u.buff.days || 1) - 1);
 function buffsAt(ts, d){ return S.skillLog.filter(u => u.buff && u.date && u.date <= d && buffUntil(u) >= d && u.ts <= ts); }
 const fxAt = (ts, d) => { const fx = fxOf(gearAt(ts), runesAt(ts, d), buffsAt(ts, d), ts); for (const h of habitFxAt(ts)) addFx(fx, h.fx); return fx; };
@@ -13442,7 +13455,7 @@ const sirenTag = (kind, a, b) => { const x = sirenOf(weekKey(D.today)); if (!x |
   return ''; };
 function skillNote(){
   if (!D.points) return '';
-  const canGrow = SKILLS.some(sk => { const l = D.skills[sk.id].l; return l ? (S.skillEq || []).includes(sk.id) && l < SKILL_MAX && sk.cost(l + 1) <= D.C.maxMP : D.lv.level >= sk.unlock && skillStatOk(sk, D.statLv) && sk.cost(1) <= D.C.maxMP; });
+  const canGrow = SKILLS.some(sk => { const l = D.skills[sk.id].l; return l ? (S.skillEq || []).includes(sk.id) && l < SKILL_MAX && sk.cost(l + 1) <= D.C.maxMP : skillChainOk(sk.id) && skillStatOk(sk, D.statLv) && sk.cost(1) <= D.C.maxMP; });
   if (!canGrow) return '';
   return `<div class="mystery skillnote">${svg('bolt',18,2)} <span class="ntext"><b>${D.points} skill point${D.points === 1 ? '' : 's'} to spend.</b> Learn a new skill or level one up.</span><button class="btn sm" data-tab="skills">Open skills</button></div>`;
 }
@@ -13652,7 +13665,7 @@ function skillCards(){
       // an empty slot points to where its next skill comes from: your other learned skills, or the skill tree
       const spare = SKILLS.some(sk => D.skills[sk.id].l > 0 && !eq.includes(sk.id));
       // a skill you could learn right now: level, stats and max MP all allow it, and you have a point
-      const learnable = SKILLS.some(sk => !D.skills[sk.id].l && D.lv.level >= sk.unlock && skillStatOk(sk, D.statLv) && sk.cost(1) <= D.C.maxMP);
+      const learnable = SKILLS.some(sk => !D.skills[sk.id].l && skillChainOk(sk.id) && skillStatOk(sk, D.statLv) && sk.cost(1) <= D.C.maxMP);
       const btn = skillSwap ? `<button class="btn sm gold" data-skeq="${esc(skillSwap)}">Put ${esc(SKILL_BY[skillSwap].name)} here · ${SKILL_EQ_FEE} G</button>`
         : spare ? (D.balance >= SKILL_EQ_FEE ? `<button class="btn sm" data-skmoreopen>Equip a skill</button>` : `<button class="btn sm" disabled>Equipping costs ${SKILL_EQ_FEE} G</button>`)
         : learnable && D.points ? `<button class="btn sm" data-plus="stats" data-gopts>Learn a skill ›</button>`
@@ -14853,16 +14866,16 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
     </div>`;
   }).join('');
   const pts = D.points;
-  const row = sk => { const l = S.skills[sk.id] || 0, statOk = skillStatOk(sk, D.statLv), locked = D.lv.level < sk.unlock || (!l && !statOk);
+  const row = sk => { const l = S.skills[sk.id] || 0, statOk = skillStatOk(sk, D.statLv), chainOk = !!l || skillChainOk(sk.id), prevSk = skillPrev(sk.id), locked = !l && (!chainOk || !statOk);   // skills3-v1: the chain gates, not your level
     let pips = ''; for (let i=0;i<SKILL_MAX;i++) pips += `<i class="${i<l?'on':''}"></i>`;
     const eqd = l && skillEqd(sk.id), nextCost = l < SKILL_MAX ? sk.cost(l + 1) : 0;
-    const btn = D.lv.level < sk.unlock ? `<button class="btn sm" disabled>Lv ${sk.unlock}</button>` : locked ? `<button class="btn sm" disabled>Locked</button>` : l >= SKILL_MAX ? `<button class="btn sm" disabled>Max</button>`
+    const btn = !chainOk ? `<button class="btn sm" disabled aria-label="Locked: ${S.skills[prevSk.id] || 0} of ${SKILL_CHAIN_MIN} points in ${esc(prevSk.name)}">${S.skills[prevSk.id] || 0}/${SKILL_CHAIN_MIN}</button>` : locked ? `<button class="btn sm" disabled>Locked</button>` : l >= SKILL_MAX ? `<button class="btn sm" disabled>Max</button>`
       : nextCost > D.C.maxMP ? `<button class="btn sm" disabled>Needs ${nextCost} max MP</button>`
       : l && !eqd ? `<button class="btn sm" disabled>Equip to level</button>`
       : `<button class="btn ${pts ? 'gold' : ''} sm" data-learn="${sk.id}" ${pts ? '' : 'disabled'}>${l ? 'Level up' : 'Learn'}</button>`;
-    return `<div class="sprow node ${locked ? 'locked' : ''} ${l ? 'learned' : ''}"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span>${eqd ? ' <span class="eqtag">Equipped</span>' : ''}</span><span class="tmeta"><span class="lvpips">${pips}</span> ${esc(skText(sk, Math.max(1, l)))}</span>${sk.needStat || (sk.branch && sk.branch !== 'core') ? `<span class="sneed ${statOk && skillGearOk(sk) ? 'ok' : ''}">${l && !skillGearOk(sk) ? 'Learned · ' : ''}Needs ${esc(skillNeedText(sk))}</span>` : ''}</span>${btn}</div>`; };
+    return `<div class="sprow node ${locked ? 'locked' : ''} ${l ? 'learned' : ''}"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span>${eqd ? ' <span class="eqtag">Equipped</span>' : ''}</span><span class="tmeta"><span class="lvpips">${pips}</span> ${esc(skText(sk, Math.max(1, l)))}</span>${sk.needStat || (sk.branch && sk.branch !== 'core') || (prevSk && !l) ? `<span class="sneed ${statOk && chainOk && skillGearOk(sk) ? 'ok' : ''}">${l && !skillGearOk(sk) ? 'Learned · ' : ''}Needs ${esc(skillNeedText(sk))}</span>` : ''}</span>${btn}</div>`; };
   const lean = buildLean();
-  const skillRows = BRANCHES.map(([b, name, sub]) => { const list = SKILLS.filter(sk => (sk.branch || 'core') === b).sort((x, y) => x.unlock - y.unlock); if (!list.length) return '';
+  const skillRows = BRANCHES.map(([b, name, sub]) => { const list = SKILLS.filter(sk => (sk.branch || 'core') === b).sort((x, y) => skillOrder(x.id) - skillOrder(y.id)); if (!list.length) return '';
     const col = b === 'core' ? 'var(--track)' : STYLES[b].c;
     const shut = clOpen.has('brshut:' + b), nL = list.filter(sk => S.skills[sk.id]).length;
     return `<section class="branch ${leanHas(lean, b) ? 'lean' : ''} ${shut ? 'shut' : ''}" style="--bc:${col}"><button class="bhead" data-clopen="brshut:${b}" aria-expanded="${!shut}"><span class="bdot"></span><b>${name}</b><span class="small muted">${sub} · ${nL}/${list.length} learned</span>${leanHas(lean, b) ? '<span class="leantag">Your build</span>' : ''}<span class="clchev">${svg(shut ? 'down' : 'up',16,2.4)}</span></button>${shut ? '' : `<div class="bnodes">${list.map(row).join('')}</div>`}</section>`; }).join('');
@@ -15454,7 +15467,7 @@ function undoLock(chk, before){
   const gearBad = Object.values(S.gear).filter(Boolean).some(g => !GEAR_BY[g] || !(S.owned.includes(g) || chk.drops.has(g)) || !meetsReq(GEAR_BY[g], chk.statLv) || (GEAR_BY[g].lvl && chk.lv.level < GEAR_BY[g].lvl))
     || (S.equip.hat && ITEM[S.equip.hat] && ((ITEM[S.equip.hat].lvl && chk.lv.level < ITEM[S.equip.hat].lvl) || (ITEM[S.equip.hat].boss && !chk.drops.has(S.equip.hat))));
   const spentPts = Object.values(S.skills).reduce((a,b) => a + b, 0);
-  const skillBad = spentPts > chk.lv.level || Object.keys(S.skills).some(sid => SKILL_BY[sid].unlock > chk.lv.level || (S.skills[sid] && skillStatOk(SKILL_BY[sid], before.statLv) && !skillStatOk(SKILL_BY[sid], chk.statLv)));
+  const skillBad = spentPts > chk.lv.level || Object.keys(S.skills).some(sid => (S.skills[sid] && skillStatOk(SKILL_BY[sid], before.statLv) && !skillStatOk(SKILL_BY[sid], chk.statLv)));
   const tokensUsed = S.runeBuys.filter(r => r.token).length + S.bag.filter(b => b.token).length;
   if (Object.keys(S.altarUsed || {}).some(k => before.altar.all.has(k) && !chk.altar.all.has(k))) return 'Locked in: its Keystone was already used at the Rune Altar.';
   if (chk.castDeficit > before.castDeficit) return 'Locked in: a skill already used the MP from this.';
@@ -17198,12 +17211,13 @@ function onClick(e){
   if (el.dataset.shopstyle){ shopStyle = STYLES[el.dataset.shopstyle] ? el.dataset.shopstyle : 'all'; render(); return; }
   if ('newroulette' in el.dataset){ openEditor(null, true); return; }
   if (el.dataset.learn){ const sk = SKILL_BY[el.dataset.learn], l = S.skills[sk.id] || 0;
+    if (!l && !skillChainOk(sk.id)){ toast(`Needs ${SKILL_CHAIN_MIN} points in ${skillPrev(sk.id).name}`); return; }   // skills3-v1
     if (!l && !skillStatOk(sk, D.statLv)){ toast(`Needs ${skillNeedText(sk)}`); return; }
     // a skill you couldn't afford to cast with a full MP bar can't be learned or raised yet
     if (sk.cost(l + 1) > D.C.maxMP){ toast(`${sk.name} costs ${sk.cost(l + 1)} MP at that level. Your max is ${D.C.maxMP}.`); return; }
     if (l && !skillEqd(sk.id)){ toast(`Equip ${sk.name} in Battle to level it up`); return; }
-    if (D.points >= 1 && D.lv.level >= sk.unlock && l < SKILL_MAX){
-      S.skills[sk.id] = l + 1; if (!S.skillUnlock[sk.id] || (!l && RESPEC_IDS.includes(sk.id) && S.skillUnlock[sk.id] <= RESPEC_TS)) S.skillUnlock[sk.id] = Math.max(Date.now(), RESPEC_TS + 1);   // skills2-v1: learned again after the class change
+    if (D.points >= 1 && l < SKILL_MAX){
+      S.skills[sk.id] = l + 1; if (!l || !S.skillUnlock[sk.id]) S.skillUnlock[sk.id] = Math.max(Date.now(), RESPEC2_TS + 1);   // skills2-v1: learned again after the class change
       let slotted = false; if (!l){ S.skillEq = (S.skillEq || []).slice(); if (S.skillEq.length < SKILL_SLOTS){ S.skillEq.push(sk.id); slotted = true; } }
       save(); render(); gs('levelup'); toast(l ? `${sk.name} is now Lv ${l+1}` : slotted ? `Learned ${sk.name} and equipped it` : `Learned ${sk.name}. Your ${SKILL_SLOTS} slots are full, so swap it in from Battle.`); } return; }
   // equipping costs gold (it's help that doesn't come from finishing a task); taking a skill off is free
