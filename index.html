@@ -1313,7 +1313,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '401dd01474';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '5b12d2bc83';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1666,6 +1666,13 @@ const SLUMP_DAYS = 3, SLUMP_BACK = 2, SLUMP_PCT = 0.1, SLUMP_MIN = 25, SLUMP_HP 
 // The next boss halves it; a Weather Machine clears it. Clearing the air now costs by how bad it is (5 G a point, at least 15 G, at most 10 G a level);
 // a spare for your bag is a flat 5 G a level. Purchases keep the price that was paid.
 const SMOG_HP_CAP = 0.15, SMOG_MP_CAP = 0.25, SMOG_MP = 2, SMOG_FX = 0.1, WEATHER_PER_PT = 5, WEATHER_MIN = 15, WEATHER_CAP_LV = 10, WEATHER_SPARE_LV = 5;
+// smog2-v1 (Sean, Dec 6: "it only takes 2 points out of 100+ health"): from the night of SMOG2_FROM the air bites by a share of your max HP and MP
+// for every point (4% and 6%, up to 35% and 50% a night) and the chance of poison or paralysis grows with how thick it is. Earlier nights keep the flat numbers.
+const SMOG2_FROM = '2026-12-06', SMOG2_HP = 4, SMOG2_HP_CAP = 35, SMOG2_MP = 6, SMOG2_MP_CAP = 50, SMOG2_FX = [0.1, 0.2, 0.35];
+const smogTier = pts => pts >= 9 ? 2 : pts >= 4 ? 1 : 0;
+const smogHit = (pts, C, hp, mp, d) => d >= SMOG2_FROM
+  ? {hp: Math.min(Math.ceil(C.maxHP * Math.min(SMOG2_HP_CAP, SMOG2_HP * pts) / 100), Math.max(0, hp - 1)), mp: Math.min(Math.ceil(C.maxMP * Math.min(SMOG2_MP_CAP, SMOG2_MP * pts) / 100), Math.max(0, mp)), fx: SMOG2_FX[smogTier(pts)]}
+  : {hp: Math.min(pts, Math.ceil(C.maxHP * SMOG_HP_CAP), Math.max(0, hp - 1)), mp: Math.min(pts * SMOG_MP, Math.ceil(C.maxMP * SMOG_MP_CAP), Math.max(0, mp)), fx: SMOG_FX};
 const weatherClearPrice = (lv, pts) => Math.min(WEATHER_CAP_LV * Math.max(1, lv), Math.max(WEATHER_MIN, WEATHER_PER_PT * pts));
 const weatherPrice = lv => WEATHER_SPARE_LV * Math.max(1, lv);
 // Timers: count up from a start date with no check-off. A milestone every X days pays XP and gold; an optional goal pays more
@@ -3114,9 +3121,10 @@ function derive(){
       if (smog > 0){
         const Cn = combatOf(statLvNow(), lvlNow(), fxAt(endOf(d), d)), rec = {add, pts: smog, hp: 0, mp: 0};
         if (!shielded){
-          rec.hp = Math.min(smog, Math.ceil(Cn.maxHP * SMOG_HP_CAP), Math.max(0, hp - 1)); hp -= rec.hp;
-          rec.mp = Math.min(smog * SMOG_MP, Math.ceil(Cn.maxMP * SMOG_MP_CAP), Math.max(0, mp)); mp -= rec.mp;
-          if (roll('smog|' + d) < SMOG_FX){ const k2 = roll('smogfx|' + d) < 0.5 ? 'para' : 'poison'; status[k2] = {from: d, until: addDays(d, k2 === 'poison' ? 3 : 2)}; rec.status = k2; }
+          const hit = smogHit(smog, Cn, hp, mp, d);   // smog2-v1: the rules in force that night
+          rec.hp = hit.hp; hp -= rec.hp;
+          rec.mp = hit.mp; mp -= rec.mp;
+          if (roll('smog|' + d) < hit.fx){ const k2 = roll('smogfx|' + d) < 0.5 ? 'para' : 'poison'; status[k2] = {from: d, until: addDays(d, k2 === 'poison' ? 3 : 2)}; rec.status = k2; }
         } else rec.shield = true;
         smogLog[d] = rec;
       }
@@ -13181,6 +13189,7 @@ function vitals(compact){
   const runes = D.activeRunes.map((r, i) => pb('chip-rune', 'rune:' + i, `${esc(runeName(RUNE_BY[r.id]))} · ${dayIdx(runeUntil(r)) - dayIdx(D.today) + 1}d`, runeName(RUNE_BY[r.id]))).join('')
     + D.activeBuffs.map((u, i) => pb('chip-rune chip-buff', 'buff:' + i, `${esc(SKILL_BY[u.id].name)} +${Object.values(u.buff.st)[0]} ${esc(STATS[Object.keys(u.buff.st)[0]].abbr)} · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d`, SKILL_BY[u.id].name)).join('')
     + (D.rallyNow ? pb('chip-rune chip-buff', 'rally', `Rally +${D.rallyNow.b} · ${D.rallyNow.n} left`, 'Rally') : '');   /* skills2-v1 */
+  const haz = D.inn ? '' : (D.smog && D.smog.pts ? pb('chip-status', 'smog', `Toxic air · ${D.smog.pts}`, `Toxic air at ${D.smog.pts}`) : '') + (D.slump && D.slump.on ? pb('chip-status', 'slump', 'Slump', 'Slump attached') : '');   // hazards wear a pill too (Sean, Dec 6)
   const sp = compact ? '' : sirenPill();
   if (S.settings.collapse.vitals) return `<div class="mini vmini"><button class="minimain" data-collapse="vitals" aria-expanded="false" aria-label="Show HP, XP and MP">
     <span class="vm"><i>HP</i>${bar(100*D.hp/C.maxHP, 'var(--hpc)', 'vbar')}</span><span class="vm"><i>XP</i>${bar(100*lv.into/lv.need, 'var(--yellow)', 'vbar')}</span><span class="vm"><i>MP</i>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}</span></button><button class="minitog" data-collapse="vitals" aria-expanded="false" aria-label="Show HP, XP and MP">${svg('back',16,2.6)}</button></div>`;
@@ -13188,7 +13197,7 @@ function vitals(compact){
     <div class="vrow"><span class="vlbl">HP</span>${bar(100*D.hp/C.maxHP, 'var(--hpc)', 'vbar')}<span class="vnum"><b>${D.hp}</b>/${C.maxHP}</span></div>
     <div class="vrow"><span class="vlbl">XP</span>${bar(100*lv.into/lv.need, 'var(--yellow)', 'vbar')}<span class="vnum"><b>${lv.into}</b>/${lv.need}</span></div>
     <div class="vrow"><span class="vlbl">MP</span>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}<span class="vnum"><b>${D.mp}</b>/${C.maxMP}</span></div>
-    ${!compact && (st || runes || D.streak || sp || D.streakBoost || D.berserk) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}-day streak`, `${D.streak}-day streak`) : ''}${D.berserk ? pb('chip-streak', 'berserk', 'Berserk Boost', 'Berserk Boost') : D.streakBoost ? pb('chip-streak', 'boost', 'Streak Boost', 'Streak Boost') : ''}${sp}${st}${runes}</div>` : ''}
+    ${!compact && (st || haz || runes || D.streak || sp || D.streakBoost || D.berserk) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}-day streak`, `${D.streak}-day streak`) : ''}${D.berserk ? pb('chip-streak', 'berserk', 'Berserk Boost', 'Berserk Boost') : D.streakBoost ? pb('chip-streak', 'boost', 'Streak Boost', 'Streak Boost') : ''}${sp}${haz}${st}${runes}</div>` : ''}
   </section>`;
 }
 // the Siren's card while it is in force this week: a short pill in the vitals row (the streak chip's style; a curse the status chip's);
@@ -13215,6 +13224,10 @@ function pillCard(key){
     return {title: 'Streak Boost', what: 'Dailies and habits pay 1.5× XP, gold and stat growth', when: b.to === D.today ? 'Ends tonight' : 'Through tomorrow', note: `For your ${b.n}-day streak. Every ${STREAK_BOOST_EVERY} days in a row earns another.`}; }
   if (t === 'status'){ const s = STATUS[a], v = D.status[a]; if (!s || !v) return null; const cure = s.cure && POTION_BY[s.cure];
     return {title: s.name, what: s.text, when: left(v.left), note: cure ? `${cure.name} cures it.` : ''}; }
+  if (t === 'smog'){ const sm = D.smog; if (!sm || !sm.pts || D.inn) return null; const h = smogHit(sm.pts, D.C, D.hp, D.mp, D.today);
+    return {title: `Toxic air · ${sm.pts}`, what: `Tonight −${h.hp} HP, −${h.mp} MP`, when: 'Each finished daily or to-do clears 1', note: `${Math.round(h.fx * 100)}% chance of poison or paralysis tonight. The next boss halves it. A Weather Machine clears it.`}; }
+  if (t === 'slump'){ const sl = D.slump; if (!sl || !sl.on || D.inn) return null; const n = Math.min(sl.back + (sl.todayActive ? 1 : 0), SLUMP_BACK);
+    return {title: 'Slump', what: 'Each day with nothing finished it eats gold, then an item, then 15% HP', when: `Finish something ${SLUMP_BACK} days in a row to lose it: ${n}/${SLUMP_BACK}`, note: 'It blocks boss hits while attached.'}; }
   if (t === 'rune'){ const r = D.activeRunes[+a], it = r && RUNE_BY[r.id]; if (!it) return null;
     return {title: runeName(it), what: fxText(it.fx), when: left(dayIdx(runeUntil(r)) - dayIdx(D.today) + 1)}; }
   if (t === 'rally'){ const r = D.rallyNow; if (!r) return null;   /* skills2-v1 */
@@ -13671,7 +13684,7 @@ function runeState(r){
 let weatherArm = false;
 function smogNote(){
   const sm = D.smog; if (!sm || !sm.pts || D.inn) return '';
-  const C = D.C, hpN = Math.min(sm.pts, Math.ceil(C.maxHP * SMOG_HP_CAP), Math.max(0, D.hp - 1)), mpN = Math.min(sm.pts * SMOG_MP, Math.ceil(C.maxMP * SMOG_MP_CAP), D.mp);
+  const hitN = smogHit(sm.pts, D.C, D.hp, D.mp, D.today), hpN = hitN.hp, mpN = hitN.mp;   // smog2-v1
   const last = sm.last, tier = sm.pts >= 9 ? 'thick' : sm.pts >= 4 ? 'hazy' : 'a little sour';
   const lastTxt = last && !last.shield && (last.hp || last.mp) ? ` Last night −${last.hp} HP, −${last.mp} MP${last.status ? `, ${STATUS[last.status].name.toLowerCase()}` : ''}.` : '';
   const can = D.balance >= sm.clear;
