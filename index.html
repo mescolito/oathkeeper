@@ -1312,7 +1312,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'e31f475cc5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '60e1e03da8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4054,7 +4054,10 @@ const PET_WIZHAT = [
   "....########.",
   "...#########.",
   "#############"];
-const PET_TITLE = (st, cls) => st < 3 ? ['Hatchling','Juvenile','Adult'][st] : st === 3 ? 'Knight' : cls === 'mage' ? 'Archmage' : cls === 'rogue' ? 'Phantom' : 'Seraph Knight';
+// Stage titles on the name plate (Sean's picks, Dec 6): three shared early titles, then one per class from Lv 20 and another from Lv 60.
+// cls is the build's style: war, guard, rogue (Assassin), cast, mon (Hybrid), or none (no class).
+const HERO_TITLES = {war: ['Knight', 'Warlord'], guard: ['Sentinel', 'Paladin'], rogue: ['Sellsword', 'Phantom'], cast: ['Mage', 'Archmage'], mon: ['Duelist', 'Paragon'], none: ['Wanderer', 'Nomad']};
+const PET_TITLE = (st, cls) => st < 3 ? ['Recruit', 'Novice', 'Apprentice'][st] : (HERO_TITLES[cls] || HERO_TITLES.none)[st === 3 ? 0 : 1];
 function drawPet(o){
   const cx = o.cx != null ? o.cx : 32, ground = o.ground != null ? o.ground : GROUND;
   const sp = PET[o.stage] || PET[0], h = sp.rows.length, w = sp.rows[0].length;
@@ -13524,7 +13527,7 @@ function renderToday(){
   return `
   <section class="game" aria-label="${heroOn() ? 'You' : 'Your pet'}">
     <canvas id="scene" width="${heroOn() ? 128 : SW}" height="${heroOn() ? 128 : SH}"${heroOn() ? ' style="aspect-ratio:1"' : ''} role="img" aria-label="${esc(S.petName)}${heroOn() ? '' : ', your pixel pet'}"></canvas>
-    ${plateWrap(plateDlg(esc(S.petName), `Lv ${lv.level} · ${PET_TITLE(st, petCls())}`, esc(D.statusText)), plateState())}
+    ${plateWrap(plateDlg(esc(S.petName), `Lv ${lv.level} · ${PET_TITLE(st, titleCls())}`, esc(D.statusText)), plateState())}
   </section>
   ${vitals()}
   ${todayPopHook()}
@@ -14316,6 +14319,7 @@ function runRow(){
   return `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-runaway>Run away · ${rune ? '10' : '5'}%</button>${pot ? `<button class="btn sm gold" data-runaway="pot">Drink Agility Potion & run · 80%</button>` : ''}</div>${rune ? '' : `<p class="how small">Get away without Agility and it grabs ${Math.round(RUN_STEAL * 100)}% of your gold.</p>`}`;
 }
 // the pet's class look in its legendary form follows your build
+const titleCls = () => { const L = buildLean(); return L && HERO_TITLES[L.style] ? L.style : 'none'; };   // which class's title the plate shows: follows the gear you're wearing
 const petCls = () => { const L = buildLean(); return L && L.style === 'cast' ? 'mage' : L && L.style === 'rogue' ? 'rogue' : 'knight'; };
 const miniPrizeTxt = mm => mm.prize === 'keys' ? '3 Keystones' : '3 Focus Chests';
 // the last mini-boss: beaten (today or yesterday) or ran off when the boss arrived
@@ -14693,7 +14697,7 @@ function renderSettings(){
       <div class="seg wide" role="group" aria-label="Accent preview">${[['', 'Yours'], ['gold', 'Blessed'], ['curse', 'Cursed']].map(([v, l]) => `<button data-testacc="${v}" class="${(TESTING.acc || '') === v ? 'on' : ''}" aria-pressed="${(TESTING.acc || '') === v}">${l}</button>`).join('')}</div>` : ''}
       <div class="small muted" style="margin:14px 0 8px">Tide plaque (tides aren't built yet)</div>
       <div class="seg wide" role="group" aria-label="Tide plaque preview">${[[0, 'Off'], [5, 'On']].map(([v, l]) => `<button data-testtide="${v}" class="${TESTING.tide === v ? 'on' : ''}" aria-pressed="${TESTING.tide === v}">${l}</button>`).join('')}</div>
-      <div class="game pfdemo">${plateWrap(plateDlg(esc(S.petName), `Lv ${ps.preview ? LV_CAP : lv.level} · ${ps.preview ? PET_TITLE(4, petCls()) : PET_TITLE(stage(lv.level), petCls())}`, esc(D.statusText)), ps)}</div>
+      <div class="game pfdemo">${plateWrap(plateDlg(esc(S.petName), `Lv ${ps.preview ? LV_CAP : lv.level} · ${ps.preview ? PET_TITLE(4, titleCls()) : PET_TITLE(stage(lv.level), titleCls())}`, esc(D.statusText)), ps)}</div>
       <p class="how" style="margin-top:12px">${ps.preview ? 'Today shows this frame too while a preview is on (your real level stays on the plate there). Set both to Off to go back.' : lv.mastery ? `Your real rank is Mastery ${pfNum(lv.mastery)}.` : 'Off: the plate shows your real rank, which is none until Lv ' + LV_CAP + '.'}</p></div>`; }
   if (setTab === 'tasks'){
     const match = t => taskFilter === 'archived' ? t.archived : !t.archived && (taskFilter === 'all' || (taskFilter === 'roulette' ? (t.pool && t.pool.length) : taskFilter === 'daily' ? (t.cad === 'day' && !(t.pool && t.pool.length)) : (t.cad === 'week' && !(t.pool && t.pool.length))));
@@ -14962,7 +14966,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '7b56dad6', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '333da327', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
