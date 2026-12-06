@@ -65,7 +65,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .pf4 .dlg{border-color:var(--ml);box-shadow:0 0 0 1px var(--md),0 0 12px 2px var(--pfg)}.pf4 .dlg-in{border-color:var(--m);border-style:double;border-width:3px;padding:7px 9px}.pf4 .dlg-h span:first-child{color:var(--mw)}
 .pfm-obsidian .dlg{border-color:#55525e;box-shadow:0 0 0 1px var(--md),0 0 16px 3px var(--pfp)}.pfm-obsidian .dlg-in{border-color:var(--pfp)}.pfm-obsidian .pftab{border-color:var(--pfp);color:var(--mw)}
 .pfm-prismatic .dlg{border-image:linear-gradient(90deg,hsl(190,70%,74%),hsl(252,70%,74%),hsl(315,70%,74%),hsl(18,70%,74%),hsl(80,70%,74%)) 1;box-shadow:0 0 14px 2px var(--pfg)}.pfm-prismatic .dlg-in{border-image:linear-gradient(90deg,hsl(190,70%,74%),hsl(252,70%,74%),hsl(315,70%,74%),hsl(18,70%,74%),hsl(80,70%,74%)) 1;border-style:solid;border-width:1px;padding:9px 11px}.pfm-prismatic .dlg-h span:first-child{color:#fff}.pfm-prismatic .pftab{border-color:hsl(315,70%,78%);color:#fff}
-.pf[data-stars="1"],.pf[data-stars="3"]{margin-top:30px}.pf[data-stars="2"],.pf[data-stars="4"]{margin-top:24px}
+.pf[data-stars="1"],.pf[data-stars="2"],.pf[data-stars="3"],.pf[data-stars="4"]{margin-top:30px}
 .pftab{position:absolute;box-sizing:border-box;bottom:-6px;left:25%;transform:translateX(-50%);background:#141312;color:#f1eee4;border:1px solid #f1eee4;border-radius:2px;padding:0 6px;font-family:var(--pixel);font-size:9.6px;text-transform:uppercase;line-height:6px;height:14px;white-space:nowrap;text-align:center;z-index:2}
 .pftab.tide{left:75%}.pftab.solo{left:50%}.pftab.snap{transform:none;bottom:auto}
 /* the lettering's baseline is set by a 9px strut, not by the font's ascent and descent (browsers round those differently: on iPhone the old offset left the text about half a pixel high). Baseline 9px under the box's inner top, capitals 6px tall: 3px above, 3px below, in every browser */
@@ -1312,7 +1312,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7486fcf64a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a30e47ea50';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15039,7 +15039,9 @@ const PF_METALS = {
   gold: () => ({'@G': '#d9a948', '@L': '#f1d895', '@W': '#fdf7e6', '@D': '#a1772a', '@K': '#5c4114'}),
   obsidian: pop => ({'@G': '#4a4752', '@L': pop[3], '@W': pop[4], '@D': '#2c2a31', '@K': '#1a191d'}),
   prismatic: () => (c, f) => { const h = 190 + Math.max(0, Math.min(1, f)) * 250; return c === '@W' ? '#ffffff' : c === '@L' ? PF_HS(h, 85, 82) : c === '@G' ? PF_HS(h, 62, 66) : c === '@D' ? PF_HS(h, 48, 46) : PF_HS(h, 40, 26); }};
-const PF_STAR = ['..+..', '..#..', '+#W#+', '..#..', '..+..'];
+const PF_STAR = ['..+..', '##W##', '.#W#.', '##.##', '+...+'];   // a small five-point star (not a plus: no crosses in the art)
+// where the stars sit for each count, as [across from the centre, up from the plate's top edge]: one dome-shaped arc over the crown, clear of the crown and the wings (Sean, Dec 6: four overlapped the wings and looked unbalanced)
+const PF_STAR_AT = [[], [[0, 36]], [[13, 34]], [[0, 36], [24, 30]], [[12, 34], [34, 26]]];
 function plateWrap(dlg, o){
   const t = mastTier(o.m), rank = o.m > 0, tide = o.tide > 1; if (!t && !tide) return dlg;
   const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, solo = rank && tide ? '' : ' solo', metal = mastMetal(o.m), stars = mastStars(o.m), M = metal ? PF_METALS[metal](pop) : null, mv = M ? (typeof M === 'function' ? {'@G': M('@G', 0.5), '@L': M('@L', 0.5), '@W': '#ffffff', '@D': M('@D', 0.5)} : M) : null;
@@ -15081,7 +15083,7 @@ function plateFrameDraw(){
         for (let k = 0; k < len; k++) mir(sw / 2 + k * u, x => { const yy = y0 - Math.floor(k * 0.26) * u; px(x, yy, k >= len - 2 ? GW : i === 0 ? GL : G); px(x, yy + u, k % 4 === 3 ? GK : GD); }); }
       bm(PF_BM.shield, sx, sy, 0, 0);
       if (t >= 4) bm(PF_BM.crown, sx, sy - 7 * u, 0, 0, {'#': G, '+': GL, 'o': PL, 'O': PW});
-      { const ns = +w.dataset.stars || 0, sm = {'#': GL, '+': G, 'W': GW}, at = []; if (ns % 2) at.push([0, 34]); if (ns >= 2) at.push([22, 28], [-22, 28]); if (ns >= 4) at.push([40, 20], [-40, 20]); for (const [dx, up] of at) bm(PF_STAR, cx + dx - 5, Y - up, 0, 0, sm); }   // stars over the crown: one in the middle, a pair, the middle and a pair, two pairs
+      { const sm = {'#': GL, '+': G, 'W': GW}; for (const [dx, up] of PF_STAR_AT[Math.min(4, +w.dataset.stars || 0)]){ bm(PF_STAR, cx + dx - 5, Y - up, 0, 0, sm); if (dx) bm(PF_STAR, cx - dx - 5, Y - up, 0, 0, sm); } }   // stars over the crown: one in the middle, a pair, the middle and a pair, two pairs
       for (let dx = 60; dx < we / 2 - 30; dx += 16) mir(dx, x => px(x, Y, GW));   // studs along the top, counted out from the crest
       if (!soloW) bm(PF_BM.pend, cx - 7, Y + h - u, 0, 0, {'#': G, '+': GL, 'o': P, 'O': t >= 4 ? PW : PL});   // a pendant under the bottom edge
       if (t >= 4 && (soloW ? soloW / 2 + 30 < we / 2 - 30 : inner > 34)) for (let i = 0; i < 2; i++) mir((soloW ? soloW / 2 + 6 : 12) + i * 8, x => { px(x - 1, Y + h + 2, i % 2 ? PL : PW, 2, 2); px(x, Y + h + 6, G); }); }   // rune stones beside the pendant (or beside a lone plaque)
