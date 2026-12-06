@@ -71,6 +71,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 /* the lettering's baseline is set by a 9px strut, not by the font's ascent and descent (browsers round those differently: on iPhone the old offset left the text about half a pixel high). Baseline 9px under the box's inner top, capitals 6px tall: 3px above, 3px below, in every browser */
 .pftab::before{content:'';display:inline-block;width:0;height:9px;vertical-align:baseline}
 .pftab i{font-style:normal}
+.pfhit{position:absolute;inset:-14px -10px -12px;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pf1 .pftab.rank,.pf2 .pftab{color:var(--pfpl)}.pf3 .pftab{color:var(--ml);border-color:var(--m)}.pf4 .pftab{color:var(--ml);border-color:var(--ml)}
 .pfdemo{margin-top:14px;box-shadow:none;border-radius:18px;padding:34px 22px 24px}
 .dlg-name{color:#fff;font-weight:700}
@@ -1312,7 +1313,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'b1b6127187';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '401dd01474';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15057,7 +15058,7 @@ const PF_STAR_AT = [[], [[0, 36]], [[13, 34]], [[0, 36], [24, 30]], [[12, 34], [
 function plateWrap(dlg, o){
   const t = mastTier(o.m), rank = o.m > 0, tide = o.tide >= 1; if (!t && !tide) return dlg;
   const pop = pfPop(), solo = rank && tide ? '' : ' solo', metal = mastMetal(o.m), stars = mastStars(o.m), M = metal ? PF_METALS[metal](pop) : null, mv = M ? (typeof M === 'function' ? {'@G': M('@G', 0.5), '@L': M('@L', 0.5), '@W': '#ffffff', '@D': M('@D', 0.5)} : M) : null;
-  return `<div class="pf pf${t}${metal ? ' pfm-' + metal : ''}" data-pf="${t}" data-metal="${metal}" data-stars="${stars}" style="--pfp:${pop[2]};--pfpl:${pop[3]};--pfg:${pop[2]}77;--pfg2:${pop[2]}aa${mv ? `;--m:${mv['@G']};--ml:${mv['@L']};--mw:${mv['@W']};--md:${mv['@D']}` : ''}"><canvas class="pfc" aria-hidden="true"></canvas>${dlg}${rank ? `<span class="pftab rank${solo}"><i>Mastery ${pfNum(o.m)}</i></span>` : ''}${tide ? `<span class="pftab tide${solo}"><i>Tide ${pfNum(o.tide)}</i></span>` : ''}</div>`;
+  return `<div class="pf pf${t}${metal ? ' pfm-' + metal : ''}" data-pf="${t}" data-metal="${metal}" data-stars="${stars}" style="--pfp:${pop[2]};--pfpl:${pop[3]};--pfg:${pop[2]}77;--pfg2:${pop[2]}aa${mv ? `;--m:${mv['@G']};--ml:${mv['@L']};--mw:${mv['@W']};--md:${mv['@D']}` : ''}"><canvas class="pfc" aria-hidden="true"></canvas>${dlg}${rank ? `<span class="pftab rank${solo}"><i>Mastery ${pfNum(o.m)}</i><button type="button" class="pfhit" data-plate="mast" aria-haspopup="menu" aria-label="Mastery ${o.m}: what is this?"></button></span>` : ''}${tide ? `<span class="pftab tide${solo}"><i>Tide ${pfNum(o.tide)}</i><button type="button" class="pfhit" data-plate="tide" aria-haspopup="menu" aria-label="Tide ${o.tide}: what is this?"></button></span>` : ''}</div>`;   // each plaque opens a short explanation in the half menu (Sean, Dec 6); the tap target is a see-through button laid over it so the lettering's layout is untouched
 }
 function plateFrameDraw(){
   document.querySelectorAll('.pf').forEach(w => { const d = w.querySelector('.dlg'), cv = w.querySelector('.pfc'); if (!d || !cv) return;
@@ -15702,6 +15703,10 @@ function renderQuick(){
   else if (qmCtx.kind === 'sk' || qmCtx.kind === 'skslot'){ html = skillQuickHtml(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* skmenu-v1 */
   else if (qmCtx.kind === 'pill'){ const c = pillCard(qmCtx.key); if (!c){ qmCtx = null; qm.hidden = true; return; }   /* pills-v1 */
     html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), c.note ? `<span class="qmnotetxt">${esc(c.note)}</span>` : ''].filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
+  else if (qmCtx.kind === 'plate'){ const ps = plateState(), lv = D.lv, tide = qmCtx.key === 'tide', n = v => v.toLocaleString('en-US');   // the name plate's plaques explained, in the Siren card's layout (no actions)
+    const rows = tide ? ['<span class="qminfo">A tide is one run through the bosses, ending with Leviathan, the Last Tide.</span>', 'Beat it and the next tide opens: the bosses come back stronger.', '<span class="qmnotetxt">You keep everything: level, gear and gold.</span>']
+      : [`<span class="qminfo">Past Lv ${LV_CAP}, every ${n(MASTERY_XP)} XP earns a Mastery rank.</span>`, 'Ranks change this frame: a star every 5 ranks, a new metal every 25.', lv.mastery && !(testerOK() && TESTING.mast) ? `<span class="qmnotetxt">${n(lv.into)} / ${n(lv.need)} XP to the next rank</span>` : ''];
+    html = `<div class="qmhead">${tide ? 'Tide ' + pfNum(ps.tide) : 'Mastery ' + pfNum(ps.m)}</div><div class="qmsecs">${rows.filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'siren'){ const c = sirenCard(); if (!c){ qmCtx = null; qm.hidden = true; return; }   // her card: title, then what / when / her note between the sheet's dividers (no actions)
     html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), `<span class="qmnotetxt">${esc(c.note)}</span>`].map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 't'){ const t = S.tasks.find(x => x.id === qmCtx.id), pk = vday === 'today' && !recoveryMode, k = D.today;
@@ -16869,7 +16874,8 @@ function onClick(e){
   if (el.dataset.secmenu){ if (secHeld){ secHeld = false; return; } const [lid, sid] = el.dataset.secmenu.split('|'), L = S.todos.lists.find(x => x.id === lid);   /* secs-v2 */
     if (!secOk(L, sid)) return; qmCtx = {kind: 'sec', lid, sid, del: false}; renderQuick(); return; }
   if (el.dataset.pill){ if (!pillCard(el.dataset.pill)) return; qmCtx = {kind: 'pill', key: el.dataset.pill}; renderQuick(); return; }   /* pills-v1 */
-  if ('sirenpill' in el.dataset){ if (!sirenCard()) return; qmCtx = {kind: 'siren'}; renderQuick(); return; }   // the same half sheet a task opens
+  if ('sirenpill' in el.dataset){ if (!sirenCard()) return; qmCtx = {kind: 'siren'}; renderQuick(); return; }
+  if (el.dataset.plate === 'tide' || el.dataset.plate === 'mast'){ qmCtx = {kind: 'plate', key: el.dataset.plate}; renderQuick(); return; }   // the same half sheet a task opens
   if (el.dataset.siren){ const wk = sirenPending(); if (!wk) return; const now = Date.now(), day = sirenDayOf(wk);
     if (el.dataset.siren === 'off'){ const g = sirenOffPrice(D.lv.level); if (D.balance < g){ toast(`Waving her off costs ${g} G`); return; }
       S.siren.push({wk, day, declined: now}); S.buys.push({kind: 'sirenoff', id: 'siren', ts: now, g, date: D.today}); save(); render(); toast(`She takes ${g} G and flies off.`); return; }
