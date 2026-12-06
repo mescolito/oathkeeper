@@ -60,14 +60,18 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .pf{position:relative}.pf1{margin-bottom:4px}.pf2{margin-bottom:4px}.pf3{margin-top:4px;margin-bottom:8px}.pf4{margin-top:14px;margin-bottom:8px}
 .game .pf .pfc{position:absolute;left:-24px;top:-40px;image-rendering:pixelated;pointer-events:none;aspect-ratio:auto;border-radius:0}
 .pf2 .dlg-in{border-color:var(--pfp)}
-.pf3 .dlg{border-color:#d9a948}.pf3 .dlg-in{border-color:var(--pfp)}.pf3 .dlg-h span:first-child{color:#f1d895}
-.pf4 .dlg{border-color:#f1d895;box-shadow:0 0 0 1px #a1772a,0 0 12px 2px var(--pfg)}.pf4 .dlg-in{border-color:#d9a948;border-style:double;border-width:3px;padding:7px 9px}.pf4 .dlg-h span:first-child{color:#fdf7e6}
+/* metals (mastery-v2): --m body, --ml light, --mw highlight, --md dark are set on .pf by plateWrap for silver, gold, obsidian or prismatic */
+.pf3 .dlg{border-color:var(--m)}.pf3 .dlg-in{border-color:var(--pfp)}.pf3 .dlg-h span:first-child{color:var(--ml)}
+.pf4 .dlg{border-color:var(--ml);box-shadow:0 0 0 1px var(--md),0 0 12px 2px var(--pfg)}.pf4 .dlg-in{border-color:var(--m);border-style:double;border-width:3px;padding:7px 9px}.pf4 .dlg-h span:first-child{color:var(--mw)}
+.pfm-obsidian .dlg{border-color:#55525e;box-shadow:0 0 0 1px var(--md),0 0 16px 3px var(--pfp)}.pfm-obsidian .dlg-in{border-color:var(--pfp)}.pfm-obsidian .pftab{border-color:var(--pfp);color:var(--mw)}
+.pfm-prismatic .dlg{border-image:linear-gradient(90deg,hsl(190,70%,74%),hsl(252,70%,74%),hsl(315,70%,74%),hsl(18,70%,74%),hsl(80,70%,74%)) 1;box-shadow:0 0 14px 2px var(--pfg)}.pfm-prismatic .dlg-in{border-image:linear-gradient(90deg,hsl(190,70%,74%),hsl(252,70%,74%),hsl(315,70%,74%),hsl(18,70%,74%),hsl(80,70%,74%)) 1;border-style:solid;border-width:1px;padding:9px 11px}.pfm-prismatic .dlg-h span:first-child{color:#fff}.pfm-prismatic .pftab{border-color:hsl(315,70%,78%);color:#fff}
+.pf[data-stars="1"],.pf[data-stars="3"]{margin-top:30px}.pf[data-stars="2"],.pf[data-stars="4"]{margin-top:24px}
 .pftab{position:absolute;box-sizing:border-box;bottom:-6px;left:25%;transform:translateX(-50%);background:#141312;color:#f1eee4;border:1px solid #f1eee4;border-radius:2px;padding:0 6px;font-family:var(--pixel);font-size:9.6px;text-transform:uppercase;line-height:6px;height:14px;white-space:nowrap;text-align:center;z-index:2}
 .pftab.tide{left:75%}.pftab.solo{left:50%}.pftab.snap{transform:none;bottom:auto}
 /* the lettering's baseline is set by a 9px strut, not by the font's ascent and descent (browsers round those differently: on iPhone the old offset left the text about half a pixel high). Baseline 9px under the box's inner top, capitals 6px tall: 3px above, 3px below, in every browser */
 .pftab::before{content:'';display:inline-block;width:0;height:9px;vertical-align:baseline}
 .pftab i{font-style:normal}
-.pf1 .pftab.rank,.pf2 .pftab{color:var(--pfpl)}.pf3 .pftab{color:#f1d895;border-color:#d9a948}.pf4 .pftab{color:#f1d895;border-color:#f1d895}
+.pf1 .pftab.rank,.pf2 .pftab{color:var(--pfpl)}.pf3 .pftab{color:var(--ml);border-color:var(--m)}.pf4 .pftab{color:var(--ml);border-color:var(--ml)}
 .pfdemo{margin-top:14px;box-shadow:none;border-radius:18px;padding:34px 22px 24px}
 .dlg-name{color:#fff;font-weight:700}
 .vclose{border:0;background:rgba(255,255,255,.12);color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;margin:-7px -6px -7px 0}
@@ -1308,7 +1312,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '6a6ebce71d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7486fcf64a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2524,6 +2528,12 @@ function levelInfo(xp){ let L = 1, need = 100; while (xp >= need && L < LV_CAP){
   if (L >= LV_CAP){ const m = Math.floor(xp / MASTERY_XP); return {level: L, into: xp - m * MASTERY_XP, need: MASTERY_XP, mastery: m}; }
   return {level:L, into:xp, need, mastery: 0}; }
 const mastTier = m => m >= 20 ? 4 : m >= 10 ? 3 : m >= 5 ? 2 : m >= 1 ? 1 : 0;
+/* Past the crown (mastery-v2; Sean, Dec 6: stopping the flair at rank 20 was a low cutoff): the frame's metal changes every 25 ranks from 20, in his order:
+   silver (from rank 10, where the metal frame starts), gold at 45, obsidian at 70, prismatic at 95. Within a metal a star appears over the crown
+   every 5 ranks (0 to 4) and the stars start over with the next metal. Past the last metal the stars stay at four; the number keeps counting. */
+const MAST_METALS = [[95, 'prismatic'], [70, 'obsidian'], [45, 'gold'], [10, 'silver']];
+const mastMetal = m => { for (const [from, id] of MAST_METALS) if (m >= from) return id; return ''; };
+const mastStars = m => m < 20 ? 0 : m >= 120 ? 4 : Math.floor(((m - 20) % 25) / 5);
 const roman = n => { n = Math.floor(n); if (!(n > 0) || n > 3999) return String(n); let s = ''; for (const [v, r] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= v){ s += r; n -= v; } return s; };
 /* Testing menu (test-v1): Settings > Testing holds previews of things nobody can reach yet (first: the mastery frame).
    Its choices are device-only: kept under TEST_KEY, never in the save, never synced.
@@ -14669,12 +14679,16 @@ const TASK_FILTERS = [['all','All'],['daily','Daily'],['weekly','Weekly'],['roul
 function renderSettings(){
   const segHtml = `<div class="seg wide" role="group" aria-label="Settings section"><button data-settab="general" class="${setTab==='general'?'on':''}">General</button><button data-settab="tasks" class="${setTab==='tasks'?'on':''}">Tasks</button>${testerOK() ? `<button data-settab="testing" class="${setTab==='testing'?'on':''}">Testing${plateState().preview ? ' •' : ''}</button>` : ''}</div>`;
   // Testing (test-v1): previews of things nobody can reach yet. ACCOUNTS: only Sean's account may see this tab (testerOK in b_logic.js).
-  if (setTab === 'testing' && testerOK()){ const mOpts = [[0, 'Off'], [3, '1–4'], [7, '5–9'], [12, '10–19'], [23, '20+']], lv = D.lv, ps = plateState();
+  if (setTab === 'testing' && testerOK()){ const mOpts = [[0, 'Off'], [3, '1–4'], [7, '5–9'], [12, '10–19'], [20, '20+']], lv = D.lv, ps = plateState(), tm = TESTING.mast, tt = mastTier(tm), tMetal = tm >= 20 ? mastMetal(tm) : '', tStars = mastStars(tm), mBase = {silver: 20, gold: 45, obsidian: 70, prismatic: 95};
     return `${segHtml}
     <p class="how">Previews of things nobody can reach yet. They show on this device only and never change your save.</p>
     <div class="sec-h"><h2>Mastery frame</h2></div>
     <div class="card"><div class="small muted" style="margin-bottom:8px">Mastery rank on the name plate (earned past Lv ${LV_CAP}, ${MASTERY_XP.toLocaleString('en-US')} XP a rank)</div>
-      <div class="seg wide" role="group" aria-label="Mastery frame preview">${mOpts.map(([v, l]) => `<button data-testmast="${v}" class="${TESTING.mast === v ? 'on' : ''}" aria-pressed="${TESTING.mast === v}">${l}</button>`).join('')}</div>
+      <div class="seg wide" role="group" aria-label="Mastery frame preview">${mOpts.map(([v, l]) => `<button data-testmast="${v}" class="${mastTier(v) === tt && (v > 0) === (tm > 0) ? 'on' : ''}" aria-pressed="${mastTier(v) === tt && (v > 0) === (tm > 0)}">${l}</button>`).join('')}</div>
+      ${tm >= 20 ? `<div class="small muted" style="margin:14px 0 8px">Metal (a new one every 25 ranks)</div>
+      <div class="seg wide" role="group" aria-label="Metal preview">${Object.keys(mBase).map(k => `<button data-testmast="${mBase[k] + tStars * 5}" class="${tMetal === k ? 'on' : ''}" aria-pressed="${tMetal === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
+      <div class="small muted" style="margin:14px 0 8px">Stars (one every 5 ranks)</div>
+      <div class="seg wide" role="group" aria-label="Stars preview">${[0, 1, 2, 3, 4].map(n => `<button data-testmast="${mBase[tMetal] + n * 5}" class="${tStars === n ? 'on' : ''}" aria-pressed="${tStars === n}">${n}</button>`).join('')}</div>` : ''}
       <div class="small muted" style="margin:14px 0 8px">Tide plaque (tides aren't built yet)</div>
       <div class="seg wide" role="group" aria-label="Tide plaque preview">${[[0, 'Off'], [5, 'On']].map(([v, l]) => `<button data-testtide="${v}" class="${TESTING.tide === v ? 'on' : ''}" aria-pressed="${TESTING.tide === v}">${l}</button>`).join('')}</div>
       <div class="game pfdemo">${plateWrap(plateDlg(esc(S.petName), `Lv ${ps.preview ? LV_CAP : lv.level} · ${ps.preview ? PET_TITLE(4, petCls()) : PET_TITLE(stage(lv.level), petCls())}`, esc(D.statusText)), ps)}</div>
@@ -15002,7 +15016,7 @@ function drawIcons(root){
   if (bq.length) beastTileQueue(bq);
 }
 /* Mastery frame (mastery-v1; Sean, Dec 5: "more ornate so it feels like a reward you'd want"). The name plate under the hero earns a frame
-   by Mastery rank (mastTier): 1-4 steel brackets with Pop stones; 5-9 Pop filigree and a small winged crest; 10-19 gold with a winged shield,
+   by Mastery rank (mastTier): 1-4 steel brackets with Pop stones; 5-9 Pop filigree and a small winged crest; 10-19 a metal frame with a winged shield,
    studs and a pendant; 20+ the same wings under a crown, rune stones and a glow (no corner spikes: Sean, Dec 6). Rules: every ornament mirrors left to right about the
    plate's centre (the hero's centre); only the crest sits on the top edge; "Mastery XII" and "Tide V" are small plaques on the bottom edge,
    centred on its quarter points (one plaque alone sits in the middle). plateWrap returns the markup, plateFrameDraw draws the ornaments in
@@ -15017,11 +15031,19 @@ const PF_BM = {
   crown: ['o...o...o', '#...#...#', '##.###.##', '#########', '#+o+O+o+#', '#########'],
   pend: ['#######', '.#+o+#.', '..#O#..', '..#o#..', '...#...']};
 let PF_GEN = 0;   // bumped when fonts finish loading or the window changes size, so the plaques are measured again
-const pfNum = n => n <= 39 ? roman(n) : String(n);   // I to XXXIX as numerals, plain numbers after that so the plaque stays short
+const pfNum = n => n <= 399 ? roman(n) : String(n);   // numerals all the way up (Sean liked them in the mockups); plain numbers only past 399
+// each metal's five tones: body, light, highlight, dark, darkest. Obsidian is dark metal lit in the player's Pop; prismatic's colour runs along the frame (f = 0 left to 1 right)
+const PF_HS = (h, s, l) => `hsl(${Math.round(h)},${s}%,${l}%)`;
+const PF_METALS = {
+  silver: () => ({'@G': '#aeb9c6', '@L': '#dfe6ee', '@W': '#ffffff', '@D': '#76828f', '@K': '#434b56'}),
+  gold: () => ({'@G': '#d9a948', '@L': '#f1d895', '@W': '#fdf7e6', '@D': '#a1772a', '@K': '#5c4114'}),
+  obsidian: pop => ({'@G': '#4a4752', '@L': pop[3], '@W': pop[4], '@D': '#2c2a31', '@K': '#1a191d'}),
+  prismatic: () => (c, f) => { const h = 190 + Math.max(0, Math.min(1, f)) * 250; return c === '@W' ? '#ffffff' : c === '@L' ? PF_HS(h, 85, 82) : c === '@G' ? PF_HS(h, 62, 66) : c === '@D' ? PF_HS(h, 48, 46) : PF_HS(h, 40, 26); }};
+const PF_STAR = ['..+..', '..#..', '+#W#+', '..#..', '..+..'];
 function plateWrap(dlg, o){
   const t = mastTier(o.m), rank = o.m > 0, tide = o.tide > 1; if (!t && !tide) return dlg;
-  const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, solo = rank && tide ? '' : ' solo';
-  return `<div class="pf pf${t}" data-pf="${t}" style="--pfp:${pop[2]};--pfpl:${pop[3]};--pfg:${pop[2]}77"><canvas class="pfc" aria-hidden="true"></canvas>${dlg}${rank ? `<span class="pftab rank${solo}"><i>Mastery ${pfNum(o.m)}</i></span>` : ''}${tide ? `<span class="pftab tide${solo}"><i>Tide ${pfNum(o.tide)}</i></span>` : ''}</div>`;
+  const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, solo = rank && tide ? '' : ' solo', metal = mastMetal(o.m), stars = mastStars(o.m), M = metal ? PF_METALS[metal](pop) : null, mv = M ? (typeof M === 'function' ? {'@G': M('@G', 0.5), '@L': M('@L', 0.5), '@W': '#ffffff', '@D': M('@D', 0.5)} : M) : null;
+  return `<div class="pf pf${t}${metal ? ' pfm-' + metal : ''}" data-pf="${t}" data-metal="${metal}" data-stars="${stars}" style="--pfp:${pop[2]};--pfpl:${pop[3]};--pfg:${pop[2]}77${mv ? `;--m:${mv['@G']};--ml:${mv['@L']};--mw:${mv['@W']};--md:${mv['@D']}` : ''}"><canvas class="pfc" aria-hidden="true"></canvas>${dlg}${rank ? `<span class="pftab rank${solo}"><i>Mastery ${pfNum(o.m)}</i></span>` : ''}${tide ? `<span class="pftab tide${solo}"><i>Tide ${pfNum(o.tide)}</i></span>` : ''}</div>`;
 }
 function plateFrameDraw(){
   document.querySelectorAll('.pf').forEach(w => { const d = w.querySelector('.dlg'), cv = w.querySelector('.pfc'); if (!d || !cv) return;
@@ -15030,7 +15052,7 @@ function plateFrameDraw(){
     // plaque's border and its lettering separately (on iPhone the lettering ended up a third of a pixel high). nat = where it would sit untouched.
     const root = document.documentElement.getBoundingClientRect(), cur = parseFloat(w.style.top) || 0, natY = R.top - root.top - cur, fy = natY - Math.floor(natY), offY = fy < 0.02 || fy > 0.98 ? 0 : fy < 0.5 ? -fy : 1 - fy;
     if (Math.abs(offY - cur) > 0.01) w.style.top = offY ? offY + 'px' : '';
-    const tabs = [...w.querySelectorAll('.pftab')], key = [t, wd, h, popId(), PF_GEN, tabs.map(e => e.textContent).join('|')].join(',');
+    const tabs = [...w.querySelectorAll('.pftab')], key = [t, wd, h, popId(), PF_GEN, w.dataset.metal, w.dataset.stars, tabs.map(e => e.textContent).join('|')].join(',');
     if (cv.dataset.k === key) return; cv.dataset.k = key; cv._base = null;
     let soloW = 0, inner = wd;   // inner: how close a plaque comes to the middle of the bottom edge
     tabs.forEach(e => { e.classList.remove('snap'); e.style.width = e.style.left = e.style.top = '';
@@ -15041,9 +15063,9 @@ function plateFrameDraw(){
     cv.width = we + 48; cv.height = h + 64; cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px'; cv.style.left = (-24 - odd / 2) + 'px';
     cv._geo = {X, Y, we, h, t};
     if (t < 1) return;
-    const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, P = pop[2], PL = pop[3], PW = pop[4], W1 = '#f1eee4', G = '#d9a948', GL = '#f1d895', GW = '#fdf7e6', GD = '#a1772a', GK = '#5c4114';
+    const pop = POP_RAMPS[popId()] || POP_RAMPS.blush, P = pop[2], PL = pop[3], PW = pop[4], W1 = '#f1eee4', G = '@G', GL = '@L', GW = '@W', GD = '@D', GK = '@K', MT = (PF_METALS[w.dataset.metal] || PF_METALS.gold)(pop), tone = (c, x) => c[0] !== '@' ? c : typeof MT === 'function' ? MT(c, (x - X) / we) : MT[c];   // metal tones are looked up as each block is drawn (prismatic depends on where it is)
     const col = t >= 3 ? {'#': G, '+': GL, 'o': P, 'O': t >= 4 ? PW : PL} : t === 2 ? {'#': P, '+': PL, 'o': PL, 'O': PW} : {'#': W1, '+': '#ffffff', 'o': P, 'O': PL};
-    const px = (x, y, c, n = 1, m = 1) => { g.fillStyle = c; g.fillRect(x, y, u * n, u * m); };
+    const px = (x, y, c, n = 1, m = 1) => { g.fillStyle = tone(c, x); g.fillRect(x, y, u * n, u * m); };
     const bm = (rows, x, y, fx, fy, cm = col) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; px(x + (fx ? r.length - 1 - i : i) * u, y + (fy ? rows.length - 1 - j : j) * u, cm[ch]); }));
     const cx = X + we / 2, cy = Y + Math.round(h / 2 / u) * u, mir = (dx, f) => { f(cx + dx); f(cx - dx - u); };
     const cn = t >= 3 ? PF_BM.c3 : t === 2 ? PF_BM.c2 : PF_BM.c1, cw = cn[0].length * u, ch2 = cn.length * u, o = t >= 3 ? 2 * u : u;
@@ -15059,6 +15081,7 @@ function plateFrameDraw(){
         for (let k = 0; k < len; k++) mir(sw / 2 + k * u, x => { const yy = y0 - Math.floor(k * 0.26) * u; px(x, yy, k >= len - 2 ? GW : i === 0 ? GL : G); px(x, yy + u, k % 4 === 3 ? GK : GD); }); }
       bm(PF_BM.shield, sx, sy, 0, 0);
       if (t >= 4) bm(PF_BM.crown, sx, sy - 7 * u, 0, 0, {'#': G, '+': GL, 'o': PL, 'O': PW});
+      { const ns = +w.dataset.stars || 0, sm = {'#': GL, '+': G, 'W': GW}, at = []; if (ns % 2) at.push([0, 34]); if (ns >= 2) at.push([22, 28], [-22, 28]); if (ns >= 4) at.push([40, 20], [-40, 20]); for (const [dx, up] of at) bm(PF_STAR, cx + dx - 5, Y - up, 0, 0, sm); }   // stars over the crown: one in the middle, a pair, the middle and a pair, two pairs
       for (let dx = 60; dx < we / 2 - 30; dx += 16) mir(dx, x => px(x, Y, GW));   // studs along the top, counted out from the crest
       if (!soloW) bm(PF_BM.pend, cx - 7, Y + h - u, 0, 0, {'#': G, '+': GL, 'o': P, 'O': t >= 4 ? PW : PL});   // a pendant under the bottom edge
       if (t >= 4 && (soloW ? soloW / 2 + 30 < we / 2 - 30 : inner > 34)) for (let i = 0; i < 2; i++) mir((soloW ? soloW / 2 + 6 : 12) + i * 8, x => { px(x - 1, Y + h + 2, i % 2 ? PL : PW, 2, 2); px(x, Y + h + 6, G); }); }   // rune stones beside the pendant (or beside a lone plaque)
