@@ -1315,7 +1315,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd333f467c1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '538a109cce';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1658,6 +1658,7 @@ const MP_FROM = '2026-12-03', MP_TASK_NEW = 6, MP_TODO_OLD = 5, MP_TODO_NEW = 3;
 const MP_PER_TASK = 10, SKILL_MAX = 5, TODO_CAP = 5, TODO_LISTS = 50, TODO_OPEN = 300;
 // skills you can use in battle: up to SKILL_SLOTS equipped at once; equipping one costs SKILL_EQ_FEE gold (taking one off is free)
 const SKILL_SLOTS = 4, SKILL_EQ_FEE = 50;
+const TWIST_IDS = ['single', 'enraged', 'warded', 'mending'];   // twists-v1: up here because the save cleaner reads it
 const TIDE_TOP = 399;   // tides-v1: the highest tide (the plaque's numerals run out there); up here because the save cleaner reads it
 /* The Slump: 3 days in a row with nothing finished (Inn days don't count) and an amoeba glues itself to your pet.
    It blocks boss hits, but every further day you're away it eats: gold first (10%, at least 25 G), then one thing you
@@ -2421,7 +2422,7 @@ function sanitize(s, created){
   out.sells = (Array.isArray(s.sells) ? s.sells : []).filter(x => obj(x) && typeof x.id === 'string' && (GEAR_BY[x.id] || ITEM[x.id]) && isDate(x.date)).map(x => ({id: x.id, ts: num(x.ts, 0), date: x.date, cost: int(x.cost, 0, 100000, 0), g: int(x.g, 0, 50000, 0)}));
   out.results = {};
   if (obj(s.results)) for (const [c, r] of Object.entries(s.results)){ if (!/^-?\d+$/.test(c) || !obj(r) || !(ALL_BOSSES.some(b => b.id === r.boss))) continue;
-    out.results[c] = {boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {}), ...(int(r.tide, 1, TIDE_TOP, 1) > 1 ? {tide: int(r.tide, 1, TIDE_TOP, 1)} : {})}; }
+    out.results[c] = {boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {}), ...(int(r.tide, 1, TIDE_TOP, 1) > 1 ? {tide: int(r.tide, 1, TIDE_TOP, 1)} : {}), ...(TWIST_IDS.includes(r.twist) ? {twist: r.twist} : {}), ...(r.twist === 'single' && typeof r.tw === 'string' && STATS[r.tw] ? {tw: r.tw} : {}), ...(r.twist === 'enraged' && Array.isArray(r.en) ? {en: r.en.filter(isDate).slice(0, 31)} : {})}; }
   /* lookrefund-v1 */  // with the new hero, the old pet's patterns and scenes are gone from Riff: any you bought are taken back for the full price,
   // once each. Logged as a sale (cost = what it counted as, g = all of it back) with a fixed stamp, so both devices write the same record and sync
   // counts it once; an item that already has a refund record isn't refunded again (if it was bought back with the old pet).
@@ -2850,6 +2851,19 @@ const tideOf = x => (x && x.tide) || 1;
 const tideWant = start => { let n = 1; for (const t of (S.tides || [])) if (t.d < start) n = t.n; return n; };
 const fightWon = x => !!(x.status ? x.status === 'won' : x.wonOn || (x.frozen && x.frozen.status === 'won'));
 const tideTop = list => Math.min(TIDE_TOP, 1 + list.reduce((m, x) => x.boss.final && fightWon(x) ? Math.max(m, tideOf(x)) : m, 0));
+/* twists-v1 (Sean, Dec 7: "yes build them"). From tide TIDE_TWIST_FROM every boss rolls one twist for its fight (a rite that stays keeps its twist):
+   single = one weakness instead of two (which one is rolled, and stored with a finished fight as `tw`); enraged = +25% attack on nights it is under half HP
+   (a finished fight stores those nights as `en`, so its history never depends on replaying the boss's HP); warded = skill damage does nothing while it is above 90% HP;
+   mending = it heals 3% of its HP each night. Below that tide nothing here runs. */
+const TIDE_TWIST_FROM = 3, TWIST_ENRAGE = 1.25, TWIST_WARD = 90, TWIST_MEND = 3;
+const TIDE_TWISTS = [{id: 'single', name: 'Single-minded', text: 'One weakness, not two'}, {id: 'enraged', name: 'Enraged', text: '+25% attack while under half HP'}, {id: 'warded', name: 'Warded', text: "Skills can't hurt it above 90% HP"}, {id: 'mending', name: 'Mending', text: 'Heals 3% of its HP each night'}];
+const TWIST_BY = Object.fromEntries(TIDE_TWISTS.map(t => [t.id, t]));
+const twistWarded = F => !!F && F.twist === 'warded' && F.rem * 100 > F.hp * TWIST_WARD;
+const tideTwistPick = (c, tide, boss) => {
+  if (tide < TIDE_TWIST_FROM) return {twist: '', boss};
+  const pool = boss.weak.length > 1 ? TIDE_TWISTS : TIDE_TWISTS.filter(t => t.id !== 'single'), tw = pool[Math.floor(roll('twist|' + c) * pool.length)].id;
+  return tw === 'single' ? {twist: tw, boss: {...boss, weak: [boss.weak[Math.floor(roll('twistweak|' + c) * boss.weak.length)]]}} : {twist: tw, boss};
+};
 // the rite due at cycle c of a tide (2 or higher), or null: the first one not yet beaten at this tide, if it is still here from the fight before or two other bosses have passed at this tide since the last rite
 const tideRitePick = (cyc, c, tide) => {
   const wonN = new Set(); for (const x of Object.values(cyc)) if (tideOf(x) === tide && x.boss.rite && fightWon(x)) wonN.add(x.boss.id);
@@ -2965,6 +2979,7 @@ function derive(){
   const keysAll = [], keysByDay = Object.create(null);
   const giveKey = (d, key, ts) => { if ((keysByDay[d] || 0) >= KEY_CAP) return false; keysByDay[d] = (keysByDay[d] || 0) + 1; keysAll.push({key, ts, d}); return true; };
   const hitBoss = (F, d, key, dmg, ts) => {
+    if (key.slice(0, 6) === 'skill:' && twistWarded(F)) return;   // twists-v1
     F.dmg += dmg; F.hits[key] = (F.hits[key]||0) + dmg;
     if (F.frozen || F.wonOn) return;
     F.rem -= dmg;
@@ -2979,11 +2994,13 @@ function derive(){
       const fr = c < freezeBefore && S.results[c];
       const won = new Set(Object.values(cyc).filter(x => x.boss.rite && (x.wonOn || (x.frozen && x.frozen.status === 'won'))).map(x => x.boss.id));
       const tide = fr ? (fr.tide || 1) : clamp(tideWant(cycleStart(c)), 1, tideTop(Object.values(cyc)));   // tides-v1
-      const boss = (fr && ALL_BOSSES.find(b => b.id === fr.boss)) || (tide > 1 && tideRitePick(cyc, c, tide)) || riteFor(lvlNow(), won, c) || bossFor(c);
+      const boss0 = (fr && ALL_BOSSES.find(b => b.id === fr.boss)) || (tide > 1 && tideRitePick(cyc, c, tide)) || riteFor(lvlNow(), won, c) || bossFor(c);
+      const prevF = cyc[c-1], stays = tide >= TIDE_TWIST_FROM && !fr && boss0.rite && prevF && prevF.boss.id === boss0.id && tideOf(prevF) === tide && (prevF.frozen ? prevF.frozen.rem : prevF.rem) > 0;
+      const tw = fr ? {twist: fr.twist || '', boss: fr.twist === 'single' && fr.tw ? {...boss0, weak: [fr.tw]} : boss0} : stays ? {twist: prevF.twist || '', boss: prevF.boss} : tideTwistPick(c, tide, boss0);   // twists-v1
+      const boss = tw.boss, twist = tw.twist;
       const lvl = lvlBase(); let bhp = tideScale(bossHp(boss, lvl, c), TIDE_HP, tide), rem0 = bhp;
-      const prevF = cyc[c-1];
       if (!fr && boss.rite && prevF && prevF.boss.id === boss.id && tideOf(prevF) === tide){ const pr = prevF.frozen ? prevF.frozen.rem : prevF.rem; if (pr > 0){ bhp = prevF.frozen ? prevF.frozen.hp : prevF.hp; rem0 = pr; } }
-      cyc[c] = {c, boss, tide, lvl, hp: bhp, rem: rem0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: fr || null, start: cycleStart(c), end: addDays(cycleStart(c), CYCLE-1)};
+      cyc[c] = {c, boss, tide, twist, en: [], lvl, hp: bhp, rem: rem0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: fr || null, start: cycleStart(c), end: addDays(cycleStart(c), CYCLE-1)};
       if (fr && fr.status === 'won'){ gold += bossReward(boss, tide); drops.add(boss.drop); if (boss.drop2) drops.add(boss.drop2); }
       if (smog && smogOn(d)) smog = Math.floor(smog / 2);   // the next boss blows half the toxic air away
     }
@@ -3119,6 +3136,7 @@ function derive(){
     }
     // skills2-v1: a poisoned boss loses PSN_PCT of its HP each night it's poisoned (no crits, nothing boosts it)
     if (d < today && F.psn && d <= F.psn && bossAlive() && !inn){ const pd = Math.max(1, Math.round(F.hp * PSN_PCT)); hitBoss(F, d, 'poison', pd, endOf(d)); psnLog[d] = {boss: F.boss.name, dmg: pd}; }   // no poison while you're at the Inn (the fight is paused)
+    if (d < today && F.twist === 'mending' && !F.frozen && bossAlive() && !inn){ const h = Math.max(1, Math.round(F.hp * TWIST_MEND / 100)); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }   // twists-v1: paused at the Inn like the rest of the fight
     // end of day: the boss strikes back for each missed daily (and heals a little from each)
     if (d < today && d >= S.created && bossAlive() && !inn){
       const missed = S.tasks.filter(t => dailyOn(t,d) && !covered(d,t.id));
@@ -3133,12 +3151,14 @@ function derive(){
         let counters = 0;
         for (const t of missed){ if (roll('dodge|' + d + '|' + t.id) < C.dodge){ dodged++; if (C.counter && !shielded && bossAlive() && roll('counter|' + d + '|' + t.id) < C.counter){ counters++; hitBoss(F, d, 'counter', C.counterDmg, endTs); } } else raw += (F.boss.atk + Math.floor(F.lvl / 3)) * (sirenCursed(t.id, d) ? 2 : 1); }
         if (F.tide > 1) raw = raw * tidePct(TIDE_ATK, F.tide) / 100;   // tides-v1
+        const enr = F.twist === 'enraged' && (F.frozen ? (F.frozen.en || []).includes(d) : F.rem * 2 < F.hp);   // twists-v1
+        if (enr){ raw *= TWIST_ENRAGE; if (!F.frozen) F.en.push(d); }
         const taken = shielded ? 0 : Math.round(raw * (1 - C.def) * MOOD_HURT[mood]);
         hp -= taken;
-        attacks[d] = {boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
+        attacks[d] = {boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(enr ? {enraged: true} : {}), ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
         // load-v1: some nights the boss also uses a special (about 1 night in 5 with a daily missed); the stat it's weak to resists it
         if (!shielded && d >= LOAD_FROM && roll('special|' + d + '|' + F.boss.id) < tideSpecial(F.tide)){
-          const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS * (F.tide > 1 ? tidePct(TIDE_ATK, F.tide) / 100 : 1);
+          const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS * (F.tide > 1 ? tidePct(TIDE_ATK, F.tide) / 100 : 1) * (enr ? TWIST_ENRAGE : 1);
           const sdmg = Math.round(base * (1 - res) * MOOD_HURT[mood]), smp = Math.min(Math.max(0, mp), Math.round(SPECIAL_MP * (1 - res)));
           hp -= sdmg; mp -= smp; attacks[d].dmg += sdmg; attacks[d].sp = {stat: st, dmg: sdmg, mp: smp, res: Math.round(res * 100)};
         }
@@ -3208,8 +3228,8 @@ function derive(){
   const fights = Object.values(cyc).sort((a,b) => a.c - b.c).map(F => {
     if (F.frozen) return {...F, ...F.frozen, boss: F.boss, c: F.c, start: F.start, end: F.end};
     const status2 = F.wonOn ? 'won' : (F.c < cycleOf(today) ? 'lost' : 'now');
-    const out = {c:F.c, boss:F.boss, tide: F.tide || 1, start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
-    if (F.c < freezeBefore) newResults[F.c] = {boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {}), ...(F.tide > 1 ? {tide: F.tide} : {})};
+    const out = {c:F.c, boss:F.boss, tide: F.tide || 1, twist: F.twist || '', start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
+    if (F.c < freezeBefore) newResults[F.c] = {boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {}), ...(F.tide > 1 ? {tide: F.tide} : {}), ...(F.twist ? {twist: F.twist} : {}), ...(F.twist === 'single' ? {tw: F.boss.weak[0]} : {}), ...(F.en && F.en.length ? {en: F.en.slice()} : {})};
     return out;
   });
   const ritesWon = new Set(fights.filter(x => x.boss.rite && x.status === 'won').map(x => x.boss.id));
@@ -3246,10 +3266,13 @@ function derive(){
   const nextRite = riteForL(levelInfo(xp).level, ritesWon);
   // tides-v1: the tide of this fight, the one chosen for the next, the highest open, and the next four bosses (tide 1: exactly what the calendar always showed)
   const tideInfo = (() => { const max = tideTop(fights), next = clamp(tideWant(cycleStart(cur.c + 1)), 1, max), sim = {...cyc}, ahead = [];
-    for (let k = cur.c + 1; k <= cur.c + 4; k++){ const b = next > 1 ? (tideRitePick(sim, k, next) || bossFor(k)) : (nextRite || bossFor(k)); ahead.push(b); sim[k] = {c: k, boss: b, tide: next, wonOn: 'sim'}; }
+    const twists = [];
+    for (let k = cur.c + 1; k <= cur.c + 4; k++){ const b0 = next > 1 ? (tideRitePick(sim, k, next) || bossFor(k)) : (nextRite || bossFor(k)), pv = sim[k - 1];
+      const tw = next >= TIDE_TWIST_FROM && b0.rite && pv && pv.boss.id === b0.id && tideOf(pv) === next && !fightWon(pv) ? {twist: pv.twist || '', boss: pv.boss} : tideTwistPick(k, next, b0);   // twists-v1
+      ahead.push(tw.boss); twists.push(tw.twist); sim[k] = {c: k, boss: tw.boss, tide: next, twist: tw.twist, wonOn: 'sim'}; }
     const ritesAt = t => RITES.filter(r => fights.some(x => tideOf(x) === t && x.boss.id === r.id && x.status === 'won')).map(r => r.id);
     const lev = fights.filter(x => x.boss.final && x.status === 'won' && tideOf(x) === max - 1).pop();
-    return {now: tideOf(cur), next, max, ahead, ritesNow: ritesAt(tideOf(cur)), ritesNext: ritesAt(next), openedOn: lev ? lev.wonOn : null,
+    return {now: tideOf(cur), next, max, ahead, twists, ritesNow: ritesAt(tideOf(cur)), ritesNext: ritesAt(next), openedOn: lev ? lev.wonOn : null,
       marks: fights.reduce((n, x) => n + (x.status === 'won' && x.boss.rite && tideOf(x) > 1 ? (x.boss.final ? 3 : 1) : 0), 0)}; })();
   const wb = S.buys || [], weatherOwned = Math.max(0, wb.filter(b => b.kind === 'weatherbuy').length - wb.filter(b => b.kind === 'weatheruse').length);   // you can hold one Weather Machine
   const miniOut = M => ({from: M.from, m: M.m, lvl: M.lvl, hp: M.hp, rem: M.rem, dmg: M.dmg, hits: M.hits, prize: M.prize, g: M.g, xp: M.xp, flees: M.flees,
@@ -13614,6 +13637,7 @@ function skillWhy(sk){
   const k = D.today, bossLive = D.cur.status === 'now' || !!D.mini, targets = skillTargets(sk.id);
   if (!skillGearOk(sk)) return `Needs ${aName(STYLES[sk.branch].name)} build`;
   if (sk.kind === 'dmg' && !bossLive) return 'Boss defeated';
+  if (sk.kind === 'dmg' && !D.mini && D.cur.status === 'now' && twistWarded(D.cur)) return `Warded above ${TWIST_WARD}% HP`;   // twists-v1
   if (targets && !targets.length) return sk.id === 'wind' || sk.id === 'catch' ? 'No open dailies' : 'No habit to lighten';
   if (sk.id === 'sanct' && S.waives[k] && S.waives[k]['*']) return 'Already a rest day';
   if (reliefUsed(sk.id, k)) return RELIEF_LIM[sk.id] === 'day' ? 'Used today' : 'Used this week';   // relieflim-v1
@@ -13738,7 +13762,7 @@ function tidesCard(){
   <div class="card kv tidecard">
     <b>Next fight</b><span class="tidestep"><button class="btn sm" data-tideset="${t.next - 1}" ${t.next > 1 ? '' : 'disabled'} aria-label="Lower the tide">−</button><b>${T(t.next)}</b><button class="btn sm" data-tideset="${t.next + 1}" ${t.next < t.max ? '' : 'disabled'} aria-label="Raise the tide">+</button></span>
     ${t.next > 1 ? `<b>${T(t.next)} bosses</b><span>HP ${tideX(TIDE_HP, t.next)} · attack ${tideX(TIDE_ATK, t.next)} · healing ${tideX(TIDE_HEAL, t.next)} · special ${Math.round(tideSpecial(t.next) * 100)}% · gold ${tideX(TIDE_GOLD, t.next)}</span>
-    <b>Rites</b><span>${t.ritesNext.length} of ${RITES.length} beaten · one every third boss</span>` : `<b>${T(1)} bosses</b><span>The normal rotation</span>`}
+    <b>Rites</b><span>${t.ritesNext.length} of ${RITES.length} beaten · one every third boss</span>${t.next >= TIDE_TWIST_FROM ? '<b>Twists</b><span>Each boss rolls one for its fight</span>' : ''}` : `<b>${T(1)} bosses</b><span>The normal rotation</span>`}
     <b>Highest open</b><span>${T(t.max)}</span>
   </div>`;
 }
@@ -13861,6 +13885,7 @@ function renderBattleMain(){
     ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? `<b>Special</b><span>${SPECIAL_NAME[st]} · ${tideOf(f) > 1 ? `${Math.round(tideSpecial(f.tide) * 100)}% of nights` : 'about 1 night in 5'} with a daily missed · your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}%</span>` : ''; })()}
     ${f.c != null && bossLoadMul(f.c) > 1 ? `<b>Sized to your load</b><span>×${bossLoadMul(f.c).toFixed(2)} HP · ${bossLoad(f.c).perDay.toFixed(1)} tasks a day</span>` : ''}
     <b>${f.status==='won' ? 'Defeated on' : 'Escapes after'}</b><span>${f.status==='won' ? fmtDow(f.wonOn) : fmtDow(f.end)}</span>
+    ${f.twist ? `<b>Twist</b><span>${TWIST_BY[f.twist].name}: ${TWIST_BY[f.twist].text}</span>` : ''}
     ${tideOf(f) > 1 ? `<b>Tide ${pfNum(f.tide)}</b><span>HP ${tideX(TIDE_HP, f.tide)} · attack ${tideX(TIDE_ATK, f.tide)} · healing ${tideX(TIDE_HEAL, f.tide)} · gold ${tideX(TIDE_GOLD, f.tide)}</span>` : ''}
     <b>Reward</b><span>${bossReward(b, f.tide)} G + ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' + ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}</span>
   </div>
@@ -13912,7 +13937,7 @@ function renderBattleMain(){
     <div style="margin-top:10px">${bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
-  <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${b.atk + Math.floor((f.lvl || D.lv.level)/3)} per missed daily</span>${D.bossPsn ? `<span class="chip-s" style="background:#a9b97c;font-size:13px;padding:5px 12px">Poisoned · ${D.bossPsn.left === 1 ? 'tonight' : `${D.bossPsn.left} nights`}</span>` : ''}</div>
+  <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${tideScale(b.atk + Math.floor((f.lvl || D.lv.level)/3), TIDE_ATK, f.tide)} per missed daily</span>${f.twist ? `<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">${TWIST_BY[f.twist].name}</span>` : ''}${D.bossPsn ? `<span class="chip-s" style="background:#a9b97c;font-size:13px;padding:5px 12px">Poisoned · ${D.bossPsn.left === 1 ? 'tonight' : `${D.bossPsn.left} nights`}</span>` : ''}</div>
   ${battleBottom()}`;
 }
 
@@ -14101,9 +14126,9 @@ function renderRiff(){
 }
 function renderShop(){
   let items = shopItems().filter(it => (shopCat === 'all' || it.kind === shopCat) && (shopStyle === 'all' || it.style === shopStyle) && (shopTier === 'all' || it.tier === shopTier));
-  // gear and hats sort by tier, then price; everything else keeps its order after them
-  const tierIx = it => it.tier ? TIER_BY[it.tier].i : 9;
-  items = items.map((it, i) => [it, i]).sort((a, b) => (tierIx(a[0]) - tierIx(b[0])) || (a[0].tier && b[0].tier ? (a[0].price || 0) - (b[0].price || 0) : a[1] - b[1])).map(x => x[0]);
+  // potions first, then runes, then gear and hats by tier and price (Sean, Dec 7: potions were at the bottom under all the weapons and armor); the Weather Machine is put above them all below
+  const tierIx = it => it.tier ? TIER_BY[it.tier].i : 9, grpIx = it => it.potion ? 0 : it.rune ? 1 : 2;
+  items = items.map((it, i) => [it, i]).sort((a, b) => (grpIx(a[0]) - grpIx(b[0])) || (tierIx(a[0]) - tierIx(b[0])) || (a[0].tier && b[0].tier ? (a[0].price || 0) - (b[0].price || 0) : a[1] - b[1])).map(x => x[0]);
   if (shopAfford) items = items.filter(it => { const s = itemState(it); return !s.owned && s.afford && s.ok; });
   if (shopMyLv) items = items.filter(it => !it.lvl || it.lvl <= D.lv.level);   // hide anything your level can't wear yet
   const cards = items.map(it => {
@@ -14295,7 +14320,7 @@ function openNextBoss(){
     <b class="awn">${esc(b.name)}</b>
     <p class="how">${esc(b.flavor)}</p>
     <div class="chips" style="justify-content:center">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(k => `<span class="chip-s" style="background:${k==='ALL' ? 'var(--yellow)' : STATS[k].c};font-size:13px;padding:5px 12px">Weak to ${k==='ALL' ? 'every stat' : esc(STATS[k].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">About ${hp} HP</span><span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${hit} per missed daily</span></div>
-    <ul class="nbtips">${tips.map(t => `<li>${esc(t)}</li>`).join('')}${prize ? `<li>Beat it to win <b>${esc(prize.name)}</b>${prize2 ? ` and <b>${esc(prize2.name)}</b>` : ''}.</li>` : ''}</ul>
+    <ul class="nbtips">${D.tide.twists[0] ? `<li><b>${TWIST_BY[D.tide.twists[0]].name}:</b> ${esc(TWIST_BY[D.tide.twists[0]].text)}.</li>` : ''}${tips.map(t => `<li>${esc(t)}</li>`).join('')}${prize ? `<li>Beat it to win <b>${esc(prize.name)}</b>${prize2 ? ` and <b>${esc(prize2.name)}</b>` : ''}.</li>` : ''}</ul>
     <p class="small muted" style="margin:0">Shows up ${esc(fmtDow(start))}${b.rite ? ' and stays until you beat it' : ''}.</p>
     <button class="btn primary" data-altardone>Got it</button>
   </div>`;
