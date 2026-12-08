@@ -1356,7 +1356,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'cb598c57bd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1a54b7a4cc';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3833,7 +3833,8 @@ async function sbSignOut(){
   sbLeaving = true; try { await sbLoad(); await sbClient.auth.signOut(); } catch(e){}
   await new Promise(r => setTimeout(r, 0)); sbLeaving = false; sbUser = null; cloud.ref = null; syncMeta({...SB_FRESH, sbUid: null}); render(); initPagesSync(true);
 }
-const gistPull = () => { if (!cloud.ref) return initPagesSync(); return gistSync(); };
+// a sign-in finished in another window of this app (an iPhone home-screen app finishes Google's sign-in in a sheet): pick it up
+const gistPull = () => { if (PAGES && !sbUser && sbHasSession()){ cloud.ref = null; return initPagesSync(true); } if (!cloud.ref) return initPagesSync(); return gistSync(); };
 async function initGist(preferRemote){
   const c = gistCfg();
   if (!c || !c.gistId){ setSync('nogist'); return; }
@@ -18156,6 +18157,7 @@ if (PAGES){ setInterval(checkForUpdate, 30 * 60 * 1000); setTimeout(checkForUpda
 let tabSyncAt = 0;
 function tabSync(){ if (!PAGES || recoveryMode) return; const now = Date.now(); if (now - tabSyncAt < 3000) return; tabSyncAt = now; gistPull(); }
 if (PAGES) window.addEventListener('focus', () => tabSync());
+if (PAGES) window.addEventListener('storage', e => { if (e.key && e.key.startsWith(SB_STORE) && !sbUser && sbHasSession()) gistPull(); });   /* sbsync-v1: signed in from another window */
 if (PAGES){ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkForUpdate(); tabSyncAt = Date.now(); gistPull(); } }); window.addEventListener('online', () => gistPull()); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 initCloud().finally(() => { if (migratedNow){ migratedNow = false; save(); render(); } });
 
