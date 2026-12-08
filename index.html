@@ -1327,6 +1327,18 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 #intro .isw button{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer}
 #intro .isw button.on{box-shadow:0 0 0 3px #1f1d1b,0 0 0 5px #f1eee4}
 #intro button:focus-visible,#intro input:focus-visible{outline:3px solid #f1eee4;outline-offset:2px}
+/* walk-v1: first-run walkthrough */
+#walk{position:fixed;inset:0;z-index:300;font-family:var(--sans)}#walk.wkout{opacity:0;transition:opacity .25s}
+.wkcatch{position:fixed;inset:0}
+.wkspot{position:fixed;border-radius:22px;box-shadow:0 0 0 9999px rgba(10,9,8,.74);pointer-events:none;transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),border-radius .38s}
+.wkcard{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:24px;padding:18px 18px 14px;box-shadow:0 1px 0 var(--line),0 18px 44px rgba(0,0,0,.45);transition:opacity .22s,transform .22s}
+.wkcard.wkfade{opacity:0;transform:translateY(6px)}
+.wkcard h3{margin:0 0 6px;font-family:'Fraunces',Georgia,serif;font-size:24px;font-weight:500;letter-spacing:-.01em;line-height:1.15}
+.wkcard p{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
+.wkft{display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px}
+.wkdots{display:flex;gap:5px;flex-wrap:wrap}.wkdots i{width:6px;height:6px;border-radius:3px;background:var(--track);transition:width .25s}.wkdots i.on{background:var(--ink);width:16px}
+.wkbtns{display:flex;gap:6px;align-items:center}.wkskip{background:none;border:0;color:var(--muted);font:600 14px var(--sans);padding:10px 12px;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.wkspot,.wkcard,.wkdots i{transition:none}}
 </style>
 </head>
 <body>
@@ -1358,7 +1370,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'df00e5320e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '8b821f5f58';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2488,7 +2500,8 @@ function sanitize(s, created){
     if (it && !out.owned.includes(it.id)){ out.owned.push(it.id); if (!out.buys.some(b => b.kind === 'look' && b.id === it.id)) out.buys.push({kind: 'look', id: it.id, ts: LOOKS_TS, g: 0, date: LOOKS_DATE}); } }
   out.looksGate = 1;
   if (s.freeHair === 1) out.freeHair = 1;
-  if (s.starterFix === 1) out.starterFix = 1;   /* hair2-v1 (Sean, Dec 8): the first Riff hair style you pick, in the builder or Settings > Character, is free; this marks it used */
+  if (s.starterFix === 1) out.starterFix = 1;
+  if (s.walk === 1) out.walk = 1;   /* walk-v1: the first-run walkthrough was seen */   /* hair2-v1 (Sean, Dec 8): the first Riff hair style you pick, in the builder or Settings > Character, is free; this marks it used */
   if (!styleOwned('hair', out.settings.heroHair, out.owned)) delete out.settings.heroHair;
   if (!styleOwned('eyes', out.settings.heroEyes, out.owned)) delete out.settings.heroEyes;
   // gear and looks sold back to the shop: you keep half the price; the purchase still counts as spent
@@ -3512,6 +3525,7 @@ function mergeSaves(a, b){
   if (o.altarFrom && (!out.altarFrom || o.altarFrom < out.altarFrom)) out.altarFrom = o.altarFrom;
   if (o.habitFrom && (!out.habitFrom || o.habitFrom < out.habitFrom)) out.habitFrom = o.habitFrom;
   if (o.habitWk) out.habitWk = 1;
+  if (o.walk) out.walk = 1;   /* walk-v1 */
   if (out.breath || o.breath) out.breath = mergeBreath(out.breath, o.breath);
   if (out.stopwatch || o.stopwatch) out.stopwatch = mergeStopwatch(out.stopwatch, o.stopwatch);   /* stopwatch-v1 */
   if (out.seagull || o.seagull) out.seagull = mergeSeagull(out.seagull, o.seagull);   /* seagull-v1 */
@@ -14032,9 +14046,86 @@ function popEl(){ let el = document.getElementById('tpop'); if (el) return el;
   el = document.createElement('div'); el.id = 'tpop'; el.className = 'tpop'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
   let y0 = null; el.addEventListener('pointerdown', e => { y0 = e.clientY; }); el.addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 < -24){ e.preventDefault(); popClose(); el.dataset.swiped = '1'; setTimeout(() => delete el.dataset.swiped, 400); } y0 = null; });
   return el; }
+/* walk-v1 (Sean, Dec 8): the first-run walkthrough. Plain spotlights on the real screens (no Pip; the pet is no longer in the game).
+   It runs once for new players (saves created from WALK_FROM) when they first reach Today after building their hero; S.walk = 1 marks
+   it seen and syncs. Pop-ups wait while it runs (popNext treats it as busy) and play once it ends. Replay: Settings > Help.
+   A step whose target is missing (a replay after deleting the starters) is skipped. */
+const WALK_FROM = '2026-12-08';
+const WALK = [
+  {k: 'hero', t: 'You’re in a battle', d: 'Every task you finish hits the boss. Each daily you miss lets it hit you back overnight.'},
+  {k: 'vitals', t: 'Your health and power', d: 'HP drops when the boss hits you. XP levels you up. MP powers skills in the Battle tab.'},
+  {k: 'daily', t: 'Dailies', d: 'Tap the circle when it’s done. Each one deals damage and earns XP and gold.'},
+  {k: 'roulette', t: 'Roulettes', d: 'A roulette picks one routine for today. Don’t like it? Reroll it for a little gold.'},
+  {k: 'week', t: 'Habits', d: 'Weekly goals, like a workout 3 times. Hit the count on any days that week. Falling short never lets the boss hit you.'},
+  {k: 'timer', t: 'Timers', d: 'Count the days since a fresh start, like no soda. Milestones and goals pay XP and gold, and a goal can drop a legendary.'},
+  {k: 'fab', t: 'Make it yours', d: 'Add your own dailies, habits, timers and to-dos. The starters are just examples, so edit or delete them anytime.'},
+  {k: 'nav:todo', t: 'To-dos', d: 'One-off tasks in lists, like errands or groceries. They earn smaller rewards and never let the boss hit you.'},
+  {k: 'nav:battle', t: 'Battle', d: 'See the boss, use your skills, and check into the Inn when you’ll be away so missed days don’t hurt.'},
+  {k: 'nav:shop', t: 'Shop', d: 'Spend your gold on gear, hats, potions and runes to get stronger.'},
+  {k: 'menu', t: 'The menu', d: 'Your Inventory, stats, skill tree and collection live here, plus a set of helpful tools: Focus with music, Sleep sounds, Breath, a Stopwatch and more.'}
+];
+let walkOn = null, walkWait = 0;
+const walkNew = () => !S.walk && typeof S.created === 'string' && S.created >= WALK_FROM;
+function walkMaybe(){
+  if (walkOn || walkWait || !walkNew() || INTRO || tab !== 'today' || (typeof recoveryMode !== 'undefined' && recoveryMode)) return;
+  walkWait = setTimeout(() => { walkWait = 0; const busy = ['sheet', 'qm', 'award', 'drawer', 'pk', 'qa'].some(id => { const o = document.getElementById(id); return o && !o.hidden; });
+    if (busy){ walkMaybe(); return; } if (!walkOn && walkNew() && !INTRO && tab === 'today') walkStart(); }, 700);
+}
+function walkFind(k){
+  const q = s => document.querySelector(s), box = el => { const r = el.getBoundingClientRect(); return {left: r.left, top: r.top, right: r.right, bottom: r.bottom}; };
+  let el = null, fixed = false, rad = 22;
+  if (k === 'hero'){ const A = q('#scene'), B = q('.game .pf') || q('.game .dlg'); if (!A) return null; const a = box(A), b = B ? box(B) : a; return {el: A, fixed, rad, top0: true, r: {left: Math.min(a.left, b.left), top: a.top, right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom)}}; }
+  if (k === 'vitals'){ const v = q('.vitals'); el = v && (v.closest('.card') || v); rad = 26; }
+  else if (k === 'daily' || k === 'roulette'){ el = [...document.querySelectorAll('.trow[data-qm^="t|"]')].find(r => { const t = S.tasks.find(x => 't|' + x.id === r.dataset.qm), rl = !!(t && t.pool && t.pool.length); return t && r.offsetParent && (k === 'roulette' ? rl : !rl); }); if (el) rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) + 6 || 24; }
+  else if (k === 'week' || k === 'timer'){ el = q(`[data-todaytab="${k}"]`); rad = 14; }
+  else if (k === 'fab'){ el = q('.fab'); fixed = true; rad = 999; }
+  else if (k === 'menu'){ el = q('[data-drawer]'); rad = 999; }   // the header scrolls with the page, so this step goes back to the top
+  else if (k.startsWith('nav:')){ el = q(`#tabs [data-tab="${k.slice(4)}"]`); fixed = true; rad = 20; }
+  if (!el || !el.getClientRects().length) return null;
+  return {el, fixed, rad, top0: k === 'menu', r: box(el)};
+}
+function walkStart(){
+  walkEnd(true); if (tab !== 'today'){ tab = 'today'; render(); }
+  walkOn = {i: -1}; document.body.classList.add('walking');
+  const w = document.createElement('div'); w.id = 'walk'; w.innerHTML = '<div class="wkcatch"></div><div class="wkspot"></div><div class="wkcard" role="dialog" aria-live="polite"></div>';
+  document.body.appendChild(w); walkGo(1);
+}
+function walkGo(dir){
+  if (!walkOn) return; let i = walkOn.i + dir;
+  while (i >= 0 && i < WALK.length && !walkFind(WALK[i].k)) i += dir;
+  if (i < 0 || i >= WALK.length){ walkEnd(); return; }
+  walkOn.i = i; const st = WALK[i], f = walkFind(st.k), card = document.querySelector('#walk .wkcard');
+  if (card) card.classList.add('wkfade');
+  let y = scrollY;
+  if (f.top0) y = 0;
+  else if (!f.fixed){ const h = f.r.bottom - f.r.top, c = (f.r.top + f.r.bottom) / 2 + scrollY; y = Math.max(0, c - innerHeight * (i === 1 ? .32 : .42)); if (h > innerHeight * .5) y = f.r.top + scrollY - 70; }
+  const go = Math.abs(y - scrollY) > 2; if (go) window.scrollTo({top: y, behavior: motionOK ? 'smooth' : 'auto'});
+  const t0 = Date.now(); let last = -1, still = 0;
+  const wait = () => { if (!walkOn || walkOn.i !== i) return; if (Math.abs(scrollY - last) < .5) still++; else still = 0; last = scrollY; if ((still >= 3 || !go) || Date.now() - t0 > 900) walkPlace(); else requestAnimationFrame(wait); };
+  requestAnimationFrame(wait);
+}
+function walkPlace(){
+  if (!walkOn) return; const w = document.getElementById('walk'); if (!w) return;
+  const i = walkOn.i, st = WALK[i], f = walkFind(st.k); if (!f){ walkGo(1); return; }
+  const pad = st.k === 'week' || st.k === 'timer' ? 4 : 6, sp = w.querySelector('.wkspot'), cd = w.querySelector('.wkcard'), r = f.r, last = i === WALK.length - 1;
+  Object.assign(sp.style, {left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.right - r.left + pad * 2) + 'px', height: (r.bottom - r.top + pad * 2) + 'px', borderRadius: f.rad + 'px'});
+  cd.innerHTML = `<h3>${st.t}</h3><p>${st.d}</p><div class="wkft"><div class="wkdots" aria-label="Step ${i + 1} of ${WALK.length}">${WALK.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><div class="wkbtns">${last ? '' : '<button class="wkskip" data-walkskip>Skip</button>'}<button class="btn primary" data-walknext>${last ? 'Let’s go' : 'Next'}</button></div></div>`;
+  const ch = cd.getBoundingClientRect().height, below = r.bottom + pad + 14, above = r.top - pad - 14 - ch;
+  const top = ((r.top + r.bottom) / 2 < innerHeight / 2 && below + ch < innerHeight - 10) || above < 10 ? Math.min(below, innerHeight - ch - 10) : above;
+  cd.style.top = Math.max(10, top) + 'px'; requestAnimationFrame(() => cd.classList.remove('wkfade'));
+}
+function walkEnd(quiet){
+  clearTimeout(walkWait); walkWait = 0; const w = document.getElementById('walk');
+  if (w){ if (quiet || !motionOK) w.remove(); else { w.classList.add('wkout'); setTimeout(() => w.remove(), 260); } }
+  document.body.classList.remove('walking');
+  if (!walkOn) return; walkOn = null;
+  if (!S.walk){ S.walk = 1; save(); }
+  if (!quiet){ window.scrollTo({top: 0, behavior: motionOK ? 'smooth' : 'auto'}); setTimeout(() => { try { popNext(); } catch(e){} }, 400); }
+}
+window.addEventListener('resize', () => { if (walkOn) walkPlace(); });
 function popNext(){
   clearTimeout(popT); popCur = null;
-  const aw = document.getElementById('award'), busy = tab !== 'today' || (aw && !aw.hidden) || (document.getElementById('qm') && !document.getElementById('qm').hidden) || (document.getElementById('sheet') && !document.getElementById('sheet').hidden);
+  const aw = document.getElementById('award'), busy = tab !== 'today' || walkOn || walkNew() || (aw && !aw.hidden) || (document.getElementById('qm') && !document.getElementById('qm').hidden) || (document.getElementById('sheet') && !document.getElementById('sheet').hidden);
   if (!popQ.length) return;
   if (busy){ popT = setTimeout(popNext, 900); return; }   // only on Today, and after a level-up dialog or an open sheet
   const p = popCur = popQ.shift(), el = popEl(), more = popQ.length;
@@ -15391,6 +15482,8 @@ function renderSettings(){
   <div class="card"><div class="seg wide" role="group" aria-label="Theme"><button data-theme="light" class="${S.settings.theme!=='dark'?'on':''}">Light</button><button data-theme="dark" class="${S.settings.theme==='dark'?'on':''}">Dark</button></div></div>
   <div class="card"><div class="pstep" style="margin:0"><span>Game sounds<br><span class="small muted">little chimes for checks, gold and battles · quiet during sessions</span></span><button class="ptog ${S.settings.sfx !== false ? 'on' : ''}" data-sfxtog aria-pressed="${S.settings.sfx !== false}">${S.settings.sfx !== false ? 'On' : 'Off'}</button></div>${S.settings.sfx !== false ? `<label class="brvol" style="margin-top:12px"><input type="range" id="sfxVol" min="0" max="100" step="5" value="${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}" aria-label="Game sounds volume"><output id="sfxVolOut">${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}%</output></label>` : ''}</div>
   <div class="card"><div class="small muted">Accent colour: in the Bag, under Style.</div></div>
+  <div class="sec-h"><h2>Help</h2></div>
+  <div class="card"><div class="pstep" style="margin:0"><span>Walkthrough<br><span class="small muted">a quick tour of the app</span></span><button class="btn" data-walkreplay>Replay</button></div></div>
   <div class="sec-h"><h2>Lists</h2></div>
   <div class="card"><label class="checkrow" for="hideDone"><input type="checkbox" id="hideDone" ${S.settings.hideDone ? 'checked' : ''}> Hide finished tasks and to-dos</label>
     <label class="checkrow" for="hideRest"><input type="checkbox" id="hideRest" ${S.settings.hideRest ? 'checked' : ''}> Hide the "Not today" groups on Dailies and Habits</label></div>
@@ -15560,7 +15653,7 @@ function showRecovery(){
 function render(){
   if (recoveryMode){ showRecovery(); return; }
   try { todoSnap(); } catch(e){}   // todosync-v1: the baseline the next save compares against
-  try { renderInner(); plateFrameDraw(); musicSync(); }
+  try { renderInner(); plateFrameDraw(); musicSync(); try { walkMaybe(); } catch(e){} }
   catch(err){ console.error(err); enterRecovery(String(err && err.message || err)); showRecovery(); }
 }
 function renderInner(){
@@ -17563,6 +17656,9 @@ function onClick(e){
   const el = e.target.closest('button'); if (!el) return;
   if (el.dataset.stw !== undefined && stwClick(el)) return;   /* stopwatch-v1 */
   if (el.dataset.sgl !== undefined && sglClick(el)) return;   /* seagull-v1 */
+  if ('walknext' in el.dataset){ walkGo(1); return; }   /* walk-v1 */
+  if ('walkskip' in el.dataset){ walkEnd(); return; }
+  if ('walkreplay' in el.dataset){ tab = 'today'; render(); window.scrollTo(0, 0); setTimeout(walkStart, 250); return; }
   if ('drawer' in el.dataset){ openDrawer(); return; }
   if ('drawerclose' in el.dataset){ closeDrawer(); return; }
   if (el.closest('#drawer') && !('sbout' in el.dataset)) closeDrawer();   // a menu item: close the menu, then go where it points
@@ -18091,7 +18187,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'petName'){ const v = e.target.value.trim().slice(0,16); if (v && v !== S.petName){ S.petName = v; save(); render(); } }
 });
 document.getElementById('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeEditor(); });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!document.getElementById('drawer').hidden){ closeDrawer(); return; } if (pkCtx){ closePick(); return; } if (qmCtx){ closeQuick(); return; } if (qaCtx){ closeQuickAdd(); return; } if (draft || tdraft || mdraft) closeEditor(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (walkOn){ walkEnd(); return; } if (!document.getElementById('drawer').hidden){ closeDrawer(); return; } if (pkCtx){ closePick(); return; } if (qmCtx){ closeQuick(); return; } if (qaCtx){ closeQuickAdd(); return; } if (draft || tdraft || mdraft) closeEditor(); });
 // tapping the dimmed backdrop closes the quick menu or the quick-add bar
 document.getElementById('qm').addEventListener('click', e => { if (e.target.id === 'qm') closeQuick(); });
 /* qmswipe-v1 */ // pull the half menu down (from its top) to close it
