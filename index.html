@@ -1341,7 +1341,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '1a4c8e4953';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '15f6a6fbb7';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12864,18 +12864,13 @@ vortex(C, A, k){   // legend-v1: Tidebreaker, legendary: two tidal ribbons, a wh
     const t = t0 + L * fxRu(901, i, .1, .9), sd = i % 2 ? 1 : -1, [x0, y0] = fxPt(ax, t, sd * (fxHw(A, .5) + 6)), vx = sd * fxRu(902, i, .6, 1.4), x = x0 + vx * age, y = y0 - 2.2 * age + .25 * age * age;
     C.px(x, y, age < 4 ? 'w_glint' : (age < 8 ? 'w_sky' : 'w_blue')); }
 },
-stars(C, A, k){   // legend-v1: Crown of Stars: a gold halo behind the head, five orbiting stars, a constellation drawing itself in, stardust, a nova on the crown
+stars(C, A, k){   // legend-v1: Crown of Stars: a gold halo behind the head, five orbiting stars, stardust, a nova on the crown
   const [hx, top] = A.head, cy = top + 3;
   for (let m = 0; m < 72; m++){ const a = FXT * m / 72; if ((m + k) % 4 === 3) continue; C.px(hx + 13 * Math.cos(a), top + 8 + 13 * Math.sin(a), (m + k) % 4 ? 'g_gold' : 'g_sun', false); }
   for (let i = 0; i < 5; i++){ const th = FXT * (k / FXN + i / 5.0), x = hx + 19 * Math.cos(th), y = cy + 6 * Math.sin(th), fr = Math.sin(th) >= 0;
     C.px(x, y, fr ? 'w_glint' : 'g_sun', fr);
     for (const d of (fr ? [1, 2] : [1])){ const c = d === 1 ? 'g_pale' : 'g_sun'; C.px(x - d, y, c, fr); C.px(x + d, y, c, fr); C.px(x, y - d, c, fr); C.px(x, y + d, c, fr); } }
-  const P = [195, 220, 243, 270, 297, 320, 345].map(a => [hx + 24 * Math.cos(a * (Math.PI / 180)), top - 4 + 15 * Math.sin(a * (Math.PI / 180))]);
-  const drawn = k >= 20 && k < 32 ? 7 : (k < 20 ? Math.min(7, Math.floor(k / 3) + 1) : Math.max(0, 7 - (k - 32)));
-  for (let i = 0; i < drawn; i++){ const [x, y] = P[i], tw = (k + i * 3) % 8 < 4;
-    C.px(x, y, tw ? 'w_glint' : 'g_pale');
-    if (i % 3 === 0){ C.px(x - 1, y, 'g_sun'); C.px(x + 1, y, 'g_sun'); C.px(x, y - 1, 'g_sun'); C.px(x, y + 1, 'g_sun'); }
-    if (i > 0) fxLine(P[i - 1][0], P[i - 1][1], x, y).slice(1, -1).forEach(([px, py], n_) => { if (drawn === 7 && k >= 20 && k < 32) C.px(px, py, n_ % 3 === 0 ? 'w_sky' : 'w_blue'); else if (n_ % 2 === 0) C.px(px, py, 'w_blue'); }); }
+  // starcrown-v2 (v364; Sean: "I don't want this random blue star rainbow appearing above it"): the constellation arc over the crown is gone
   for (let i = 0; i < 18; i++){ const st = fxRi(940, i, 0, FXN), life = 20, age = fxM(k - st, FXN); if (age >= life) continue;
     const x = hx + fxRu(941, i, -16, 16) + 1.4 * Math.sin(age * .3 + i), y = top + fxRu(942, i, -2, 4) + age * .9;
     C.px(x, y, age < 5 ? 'g_pale' : (age < 11 ? 'g_sun' : (age < 16 ? 'g_gold' : 'g_dark')), false); }
@@ -15351,7 +15346,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'a10d4f09', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '4413b924', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
