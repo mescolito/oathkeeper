@@ -1341,7 +1341,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '3d43483d6e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '341f6ce51f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12328,14 +12328,20 @@ function heroFramesAll0(build, st, arm){
     if (hat){ oneH(pick('hit', hat + '|' + id)); oneH(at('hitS', hat + '|' + id + '|' + j)); if (hair){ oneH(at('hhi', hat + '|' + hair + '|' + id)); oneH(at('hhiS', hat + '|' + hair + '|' + id + '|' + j)); } } }   // ... and the hat
   const out = heroCompose(base, groups); HERO.figKey = key; HERO.frames = out; HERO.pxKey = ''; return out;
 }
-// Settings > Character: Body (Male / Female), Hair and Eyes as rows of small live tiles (the head, 2x, on the bosses' panel tone)
+// Settings > Character: Body (Male / Female). bagstyle-v1 (Sean, Dec 8): hair, eyes and accent moved to the Bag's Style panel.
+const heroTile = (kind, id, on, name) => `<button data-hero${kind}="${id || (kind === 'eyes' ? 'two' : 'none')}" aria-label="${name}" aria-pressed="${on}" title="${name}" style="flex:0 0 auto;padding:0;border:0;border-radius:10px;background:#2f2b28;line-height:0;cursor:pointer;${on ? 'outline:2px solid var(--ink);outline-offset:2px' : ''}"><canvas data-herothumb="${kind}:${id}" width="28" height="26" style="width:56px;height:52px;image-rendering:pixelated;border-radius:10px"></canvas></button>`;
 function heroCharCard(){
-  const tile = (kind, id, on, name) => `<button data-hero${kind}="${id || (kind === 'eyes' ? 'two' : 'none')}" aria-label="${name}${styleOwned(kind, id) ? '' : `: Riff sells it, ${LOOK_STYLE_PRICE} G`}" aria-pressed="${on}" title="${name}" style="flex:0 0 auto;padding:0;border:0;border-radius:10px;background:#2f2b28;line-height:0;cursor:pointer;${styleOwned(kind, id) ? '' : 'opacity:.35;'}${on ? 'outline:2px solid var(--ink);outline-offset:2px' : ''}"><canvas data-herothumb="${kind}:${id}" width="28" height="26" style="width:56px;height:52px;image-rendering:pixelated;border-radius:10px"></canvas></button>`;
-  const mineFirst = (kind, ids) => [...ids.filter(v => styleOwned(kind, v)), ...ids.filter(v => !styleOwned(kind, v))];   // looks-v1: the styles you can wear come first, Riff's after
-  const row = (label, kind, ids, cur, names) => `<div style="font-size:13px;font-weight:600;color:var(--muted);margin-top:2px">${label}</div><div role="group" aria-label="${label}" style="display:flex;gap:8px;overflow-x:auto;padding:4px 4px 6px;margin:-4px -4px 0">${ids.map(id => tile(kind, id, cur === id, names[id])).join('')}</div>`;
   return `<div class="seg wide" role="group" aria-label="Body">${[['broad', 'Male'], ['soft', 'Female']].map(([v, l]) => `<button data-herobuild="${v}" class="${heroBuild() === v ? 'on' : ''}" aria-pressed="${heroBuild() === v}">${l}</button>`).join('')}</div>`
-    + row('Hair', 'hair', mineFirst('hair', [''].concat(HERO_HAIR_IDS)), heroHair(), HERO_HAIR_NAME) + row('Eyes', 'eyes', mineFirst('eyes', [''].concat(HERO_EYE_IDS)), heroEyes(), HERO_EYE_NAME)
-    + (HERO_HAIR_IDS.some(v => !styleOwned('hair', v)) || HERO_EYE_IDS.some(v => !styleOwned('eyes', v)) ? `<p class="how small" style="margin:0">Dimmed styles: Riff sells them, ${LOOK_STYLE_PRICE} G each.${freeHairLeft() && HERO_HAIR_IDS.some(v => !styleOwned('hair', v)) ? ' Your first dimmed hair pick is free.' : ''}</p>` : '');   // looks-v1
+    + `<p class="how small" style="margin:0">Hair, eyes and accent are in the Bag, under Style.</p>`;
+}
+// bagstyle-v1: the Bag's third panel, after Outfit: the hair and eye styles you own (Riff sells the rest), and every accent colour
+function heroStyleCard(){
+  const grid = (label, kind, ids, cur, names) => `<div class="small muted" style="font-weight:600;margin:4px 0 6px">${label}</div><div role="group" aria-label="${label}" style="display:flex;flex-wrap:wrap;gap:8px;padding:2px">${ids.map(id => heroTile(kind, id, cur === id, names[id])).join('')}</div>`;
+  const hair = [''].concat(HERO_HAIR_IDS).filter(v => styleOwned('hair', v)), eyes = [''].concat(HERO_EYE_IDS).filter(v => styleOwned('eyes', v));
+  const sw = `<div class="small muted" style="font-weight:600;margin:14px 0 6px">Accent</div><div class="swatches" role="group" aria-label="Accent colour">${POP_IDS.map(k => `<button class="swatch${popId() === k ? ' on' : ''}" data-pop="${k}" style="background:${POP_RAMPS[k][2]}" aria-label="${k[0].toUpperCase() + k.slice(1)}" aria-pressed="${popId() === k}"></button>`).join('')}</div>`;
+  const more = HERO_HAIR_IDS.some(v => !styleOwned('hair', v)) || HERO_EYE_IDS.some(v => !styleOwned('eyes', v));
+  return (heroOn() ? grid('Hair', 'hair', hair, heroHair(), HERO_HAIR_NAME) + `<div style="height:10px"></div>` + grid('Eyes', 'eyes', eyes, heroEyes(), HERO_EYE_NAME) : '') + sw
+    + (heroOn() && more ? `<p class="how small" style="margin:12px 0 0">More hair and eyes at Riff's stall${freeHairLeft() ? '; your first hair style there is free' : ''}.</p>` : '');
 }
 // draw the tiles that are on the page and not drawn yet: the bare level-12 head, frame 0, current pop colour; a hair tile wears the
 // chosen eyes and an eye tile the chosen hair, so each tile previews the hero as it would look
@@ -14430,9 +14436,9 @@ function renderRiff(){
       detail: {title: it.name, secs: [`${st.owned ? `<span class="tagtier">${st.eq ? 'Equipped' : 'Owned'}</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${LOOK_TXT[kind] || ''}</span>`], btn}}; });
     return tileGrid(cards); };
   // looks-v1: every paid hair and eye style, each visit (no rotation), at a flat price; the tile shows it on your own head
-  const styles = kind => tileGrid(ITEMS.filter(i => i.kind === kind).map(it => { const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, aff = D.balance >= it.price;
-    return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
-      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Change it in Settings, under Character.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`}}; }));
+  const styles = kind => tileGrid(ITEMS.filter(i => i.kind === kind).map(it => { const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, free = kind === 'hair' && freeHairLeft(), pr = free ? 0 : it.price, aff = D.balance >= pr;   /* hair2-v1: the first hair style is free */
+    return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : free ? 'Free' : `${it.price} G`,
+      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Wear it from the Bag, under Style.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>${free ? 'Take it · Free' : `Buy · ${it.price} G`}</button>`}}; }));
   // riff-fx-v1: the three effects, every visit, at their own price; the tile shows the hero wearing it
   const effects = () => tileGrid(ITEMS.filter(i => i.kind === 'hfx').map(it => { const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
@@ -14515,7 +14521,8 @@ const handTxt = x => x.hands === 2 ? ' · Two-handed' : oneHand(x) ? (x.slot ===
 // anything you bought can be sold back for half, at any level (two taps, like in the shop)
 const sellBtn = (it, eq) => S.owned.includes(it.id) && it.price > 0 && !it.boss && !it.legendary ? `<button class="btn sm sellbtn ${sellArm === it.id ? 'armed' : ''}" data-sell="${it.id}">${sellArm === it.id ? `Sell${eq ? ' (takes it off)' : ''}?` : `Sell · ${Math.floor(paidFor(it) / 2)} G`}</button>` : '';   // riffprice-v1: half of what was paid
 let invTab = 'gear';
-let eqPane = 'gear';   // which panel the bag equips to: 'gear' (stats) or 'outfit' (looks only)
+let eqPane = 'gear';   // which panel the bag equips to: 'gear' (stats) or 'outfit' (looks only); bagstyle-v1: 'style' = hair, eyes, accent
+const EQ_PANES = ['gear', 'outfit', 'style'];
 const INV_TABS = [['gear','Gear'],['potion','Potions'],['rune','Runes'],['hat','Hats'],['looks','Looks']];
 function renderInventory(){
   const slot = (label, it, data, empty, sub) => `<button class="slot ${it ? 'full' : ''}" ${it && data ? data : 'disabled'} aria-label="${esc(label)}: ${it ? esc(it.name) + (data ? ', tap to take off' : '') : 'empty'}">
@@ -14540,7 +14547,7 @@ function renderInventory(){
   const ofTog = `<label class="oftog" for="ofTog"><span>Wear outfit</span><input type="checkbox" class="tog" id="ofTog" ${ofOn ? 'checked' : ''}></label>`;   /* outfit2-v1 */
   const outHtml = `${ofTog}<div class="slotgrid ${ofOn ? '' : 'ofoff'}">${oslot('Main hand', 'weapon', '⚔')}${(GEAR_BY[ow] || {}).hands === 2 ? `<button class="slot locked2h" disabled aria-label="Off hand: used by the two-handed weapon"><span class="slotart">${itemArt(oit('weapon', ow), true)}</span><span class="slotl">Off hand</span><span class="slotn">Two-handed</span></button>` : oslot('Off hand', 'offhand', '⛨')}${oslot('Armor', 'armor', '▣')}${oslot('Helmet', 'hat', '◠')}</div>${heroOn() ? (() => { const own = ITEMS.some(i => i.kind === 'hbg' && owns(i.id)), cur = S.equip.hbg && owns(S.equip.hbg) ? ITEM[S.equip.hbg] : null, it = cur || {id: 'none', kind: 'hbg', name: 'None'};   /* backgrounds-v1 */ // the Background slot (looks only)
     return `<div class="slotgrid four" style="margin-top:12px"><button class="slot full" ${own ? 'data-bgpick="1"' : 'disabled'} aria-label="Background: ${esc(it.name)}${own ? ', tap to choose' : ''}"><span class="slotart">${itemArt(it, true)}</span><span class="slotl">Background</span><span class="slotn">${esc(it.name)}</span></button></div>`; })() : ''}`;
-  const eqHead = `<div class="eqtabs" role="tablist" aria-label="Equipped or outfit">${[['gear','Equipped'],['outfit','Outfit']].map(([v, l]) => `<button class="eqtab ${eqPane === v ? 'on' : ''}" role="tab" aria-selected="${eqPane === v}" data-eqpane="${v}">${l}</button>`).join('')}</div>`;
+  const eqHead = `<div class="eqtabs" role="tablist" aria-label="Equipped or outfit">${[['gear','Equipped'],['outfit','Outfit'],['style','Style']].map(([v, l]) => `<button class="eqtab ${eqPane === v ? 'on' : ''}" role="tab" aria-selected="${eqPane === v}" data-eqpane="${v}">${l}</button>`).join('')}</div>`;
   const OUT = eqPane === 'outfit', oW = ow; ofShown = eqPane;   /* outfit2-v1 */ // the bag checks the off hand against the outfit's own weapon
   let list = '', pre = '';
   const tiles = [];
@@ -14588,7 +14595,7 @@ function renderInventory(){
   }
   const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
-  <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div></div></section>
+  <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div><div class="eqpage">${heroStyleCard()}</div></div></section>
   <section class="invbag"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>
   <div class="catpills" role="group" aria-label="Inventory type">${INV_TABS.map(([v,l]) => `<button class="catpill ${invTab===v?'on':''}" data-invtab="${v}" aria-pressed="${invTab===v}">${l} (${nBag(v)})</button>`).join('')}</div>
   ${pre}${tiles.length ? tileGrid(tiles) : list}</section></div>`;
@@ -15224,7 +15231,7 @@ function renderSettings(){
   <div class="sec-h"><h2>Appearance</h2></div>
   <div class="card"><div class="seg wide" role="group" aria-label="Theme"><button data-theme="light" class="${S.settings.theme!=='dark'?'on':''}">Light</button><button data-theme="dark" class="${S.settings.theme==='dark'?'on':''}">Dark</button></div></div>
   <div class="card"><div class="pstep" style="margin:0"><span>Game sounds<br><span class="small muted">little chimes for checks, gold and battles · quiet during sessions</span></span><button class="ptog ${S.settings.sfx !== false ? 'on' : ''}" data-sfxtog aria-pressed="${S.settings.sfx !== false}">${S.settings.sfx !== false ? 'On' : 'Off'}</button></div>${S.settings.sfx !== false ? `<label class="brvol" style="margin-top:12px"><input type="range" id="sfxVol" min="0" max="100" step="5" value="${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}" aria-label="Game sounds volume"><output id="sfxVolOut">${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}%</output></label>` : ''}</div>
-  <div class="card"><div class="small muted" style="margin-bottom:8px">Pop colour</div><div class="swatches" role="group" aria-label="Pop colour">${POP_IDS.map(k => `<button class="swatch${popId() === k ? ' on' : ''}" data-pop="${k}" style="background:${POP_RAMPS[k][2]}" aria-label="${k[0].toUpperCase() + k.slice(1)}" aria-pressed="${popId() === k}"></button>`).join('')}</div></div>
+  <div class="card"><div class="small muted">Accent colour: in the Bag, under Style.</div></div>
   <div class="sec-h"><h2>Lists</h2></div>
   <div class="card"><label class="checkrow" for="hideDone"><input type="checkbox" id="hideDone" ${S.settings.hideDone ? 'checked' : ''}> Hide finished tasks and to-dos</label>
     <label class="checkrow" for="hideRest"><input type="checkbox" id="hideRest" ${S.settings.hideRest ? 'checked' : ''}> Hide the "Not today" groups on Dailies and Habits</label></div>
@@ -15476,7 +15483,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '0d5ec832', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'd09f5fb5', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -17614,8 +17621,8 @@ function onClick(e){
     sfxInit(); musicSync(); render(); return; }
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
   if (el.dataset.buy && ITEM[el.dataset.buy] && ['color', 'bg', 'hbg', 'hair', 'eyes', 'hfx'].includes(ITEM[el.dataset.buy].kind) && !riffHere()) return;   // looks come from Riff only
-  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes' || it.kind === 'hfx'), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
-    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind === 'hfx') S.equip.fx = {...(S.equip.fx || {}), [it.eff]: el.dataset.fxm === 'pop' ? 'pop' : 'fire'}; else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
+  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes' || it.kind === 'hfx'), freeH = !!(it && it.kind === 'hair' && freeHairLeft()), pr = it ? (look ? riffLookPrice() : freeH ? 0 : it.price) : 0;   /* hair2-v1 */   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
+    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (freeH) S.freeHair = 1; if (it.kind === 'hat') setHat(it.id); else if (it.kind === 'hfx') S.equip.fx = {...(S.equip.fx || {}), [it.eff]: el.dataset.fxm === 'pop' ? 'pop' : 'fire'}; else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
   if (el.dataset.tryfx){ const [id, m] = el.dataset.tryfx.split(':'); if (ITEM[id] && ITEM[id].kind === 'hfx') openTryFx(id, m); return; }   /* riff-fx-v1 */ // Try on: Fire or Accent
   if ('hatacc' in el.dataset){ if (S.equip.hatacc) delete S.equip.hatacc; else S.equip.hatacc = true; save(); render(); return; }   /* hatacc-v1 */ // the Witchfire Hat in the accent colour
   if ('hood' in el.dataset){ if (S.equip.hood) delete S.equip.hood; else S.equip.hood = true; save(); render(); return; }   /* hood-v1 */ // Road-Worn Tunic's Hoodie toggle
@@ -17702,7 +17709,7 @@ function onClick(e){
       const freed = wearGear(it, it.id, bsl); save(); render(); gs('buy'); toast(`Equipped ${gearName(it)}${freed ? `. Your ${freed} went back to your bag` : ''}`); } return; }
   if (el.dataset.tryon){ closeQuick(); openTryOn(el.dataset.tryon); return; }
   if ('tryoff' in el.dataset){ const buying = el.dataset.buy || el.dataset.buygear; closeTryOn(); if (!buying){ render(); return; } }
-  if (el.dataset.eqpane){ eqPane = el.dataset.eqpane === 'outfit' ? 'outfit' : 'gear'; const d = el.closest('section') && el.closest('section').querySelector('.eqdeck'); if (d) d.scrollTo({left: el.dataset.eqpane === 'outfit' ? d.clientWidth : 0, behavior: motionOK ? 'smooth' : 'auto'}); return; }
+  if (el.dataset.eqpane){ eqPane = EQ_PANES.includes(el.dataset.eqpane) ? el.dataset.eqpane : 'gear'; const d = el.closest('section') && el.closest('section').querySelector('.eqdeck'); if (d) d.scrollTo({left: EQ_PANES.indexOf(eqPane) * d.clientWidth, behavior: motionOK ? 'smooth' : 'auto'}); return; }   /* bagstyle-v1: three panes */
   if (el.dataset.ofpick || el.dataset.ofset !== undefined || 'ofpickoff' in el.dataset){ ofClick(el); return; }   /* outfit2-v1 */
   if (el.dataset.outfit){ const id = el.dataset.outfit, g = GEAR_BY[id], h = !g && ITEM[id] && ITEM[id].kind === 'hat'; if (!(g || h) || !owns(id)) return;   // looks only: no level or stat needs
     const o = S.outfit || (S.outfit = {weapon:null, offhand:null, armor:null, hat:null}), hand = g && oneHand(g), at = hand ? handOf(o, id) : '', want = hand && HAND_SLOTS.includes(el.dataset.hand) ? el.dataset.hand : '';   // openhands-v1
@@ -19579,7 +19586,7 @@ setInterval(() => { if (!sleepRun || sleepRun.paused || sleepRun.busy || !sleepR
    owned items for it (and None). The bag equips to the panel the deck shows, checked again when an item's menu opens. */
 var ofShown = 'gear';
 function ofSyncPane(){ if (tab !== 'inv') return; const d = document.querySelector('.eqdeck'); if (!d) return;
-  const p = d.scrollLeft > (d.clientWidth || 1) / 2 ? 'outfit' : 'gear'; if (p !== eqPane || p !== ofShown){ eqPane = p; render(); } }
+  const p = EQ_PANES[Math.max(0, Math.min(EQ_PANES.length - 1, Math.round(d.scrollLeft / (d.clientWidth || 1))))]; if (p !== eqPane || p !== ofShown){ eqPane = p; render(); } }
 const OF_LABEL = {weapon: 'Main hand', offhand: 'Off hand', armor: 'Armor', hat: 'Helmet'};
 function openOfPick(k){
   const el = document.getElementById('award'); if (!el || !OF_LABEL[k]) return; const o = S.outfit || {}, cur = o[k] && owns(o[k]) ? o[k] : '', ow = o.weapon && owns(o.weapon) ? o.weapon : null;
@@ -19605,15 +19612,15 @@ function ofClick(el){
 document.addEventListener('change', e => { if (!e.target || e.target.id !== 'ofTog') return; S.outfitOn = !!e.target.checked; save(); render(); });
 /* ---------- OUTFIT deck: Equipped and Outfit sit side by side like the to-do lists; swipe or tap a name.
    The panel you land on is where the bag equips to. The deck's height follows the swipe, so the bag rises under the shorter Outfit panel. ---------- */
-{ const fit = d => { const [a, b] = d.children; if (!a || !b) return; const w = d.clientWidth || 1, f = Math.max(0, Math.min(1, d.scrollLeft / w));
-    d.style.height = `${Math.round(a.offsetHeight + (b.offsetHeight - a.offsetHeight) * f)}px`;
-    const sec = d.closest('section'); if (sec) sec.querySelectorAll('.eqtab').forEach((t, i) => { const on = (i === 1) === (f > .5); t.classList.toggle('on', on); t.setAttribute('aria-selected', on); }); };
-  const settle = d => { if (!d.isConnected) return; const w = d.clientWidth || 1, p = d.scrollLeft > w / 2 ? 'outfit' : 'gear';
+{ const fit = d => { const ps = [...d.children]; if (ps.length < 2) return; const w = d.clientWidth || 1, x = Math.max(0, Math.min(ps.length - 1, d.scrollLeft / w)), i0 = Math.floor(x), i1 = Math.min(ps.length - 1, i0 + 1), f = x - i0;   /* bagstyle-v1: any number of panes */
+    d.style.height = `${Math.round(ps[i0].offsetHeight + (ps[i1].offsetHeight - ps[i0].offsetHeight) * f)}px`;
+    const sec = d.closest('section'), cur = Math.round(x); if (sec) sec.querySelectorAll('.eqtab').forEach((t, i) => { const on = i === cur; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); }); };
+  const settle = d => { if (!d.isConnected) return; const w = d.clientWidth || 1, p = EQ_PANES[Math.max(0, Math.min(EQ_PANES.length - 1, Math.round(d.scrollLeft / w)))];
     if (p !== eqPane){ eqPane = p; render(); } };   /* outfit2-v1 */ // to the nearest page once the swipe rests
-  const sync = d => { d.dataset.ok = '1'; d.scrollLeft = eqPane === 'outfit' ? d.clientWidth : 0; fit(d); let tm = null;
+  const sync = d => { d.dataset.ok = '1'; d.scrollLeft = EQ_PANES.indexOf(eqPane) * d.clientWidth; fit(d); let tm = null;
     d.addEventListener('scroll', () => { fit(d); clearTimeout(tm); tm = setTimeout(() => settle(d), 110); }, {passive: true}); };
   new MutationObserver(() => document.querySelectorAll('.eqdeck:not([data-ok])').forEach(sync)).observe(document.body, {childList: true, subtree: true});
-  addEventListener('resize', () => document.querySelectorAll('.eqdeck').forEach(d => { d.scrollLeft = eqPane === 'outfit' ? d.clientWidth : 0; fit(d); }));
+  addEventListener('resize', () => document.querySelectorAll('.eqdeck').forEach(d => { d.scrollLeft = EQ_PANES.indexOf(eqPane) * d.clientWidth; fit(d); }));
 }
 /* ---------- OUTFIT deck end ---------- */
 
