@@ -1358,7 +1358,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '6d2af52efe';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'df00e5320e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1413,25 +1413,21 @@ function cleanStatMeta(sm){
 }
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DOW_ORDER = [1,2,3,4,5,6,0];
+/* starters-v2 (Sean, Dec 8): new players start with a few plain examples, one of each kind, not Sean's own list.
+   Sean's original starters live on in OLD_STARTERS so starterFix() can take them off early accounts that got them. */
 const DEFAULT_TASKS = [
-  {id:'gym',     name:'Gym session',                stats:['MGT'],       cad:'week', target:4, bonus:5},
-  {id:'bedstr',  name:'Full-body stretch before bed',stats:['MOB'],      cad:'day'},
-  {id:'stairs',  name:'StairMaster cardio',         stats:['STA'],       cad:'week', target:2},
-  {id:'surf',    name:'Surf conditioning',          stats:['STA','MOB'], cad:'week', target:2},
-  {id:'meal',    name:'Meal prep',                  stats:['HRT','STA'], cad:'week', target:1, days:[5,6,0]},
-  {id:'clean',   name:'Nightly house reset',        stats:['HRT'],       cad:'day'},
-  {id:'laundry', name:'Laundry',                    stats:['HRT'],       cad:'week', target:1}
+  {id:'s_walk',    name:'Go for a walk',          stats:['STA'],       cad:'day'},
+  {id:'s_stretch', name:'Stretch for 5 minutes',  stats:['MOB'],       cad:'day'},
+  {id:'s_tidy',    name:'Tidy up for 10 minutes', stats:['HRT'],       cad:'day'},
+  {id:'s_workout', name:'Workout',                stats:['MGT'],       cad:'week', target:3}
 ];
 const ROULETTES = [
-  {id:'r_strength', name:'Weekday strength roulette', cad:'day', days:[1,2,3,4,5], stats:['ARM'], pool:[
-    {name:'Bulletproof knee routine', stats:['ARM']},
-    {name:'P90X routine',             stats:['MGT','STA']},
-    {name:'Glute builder routine',    stats:['ARM','MGT']}]},
-  {id:'r_bedtime', name:'Bedtime recovery roulette', cad:'day', stats:['MOB'], pool:[
-    {name:'Hip release',              stats:['MOB']},
-    {name:'Carpal tunnel stretch',    stats:['ARM','MOB']},
-    {name:'Massage',                  stats:['MOB','ARM']}]}
+  {id:'s_move', name:'Movement roulette', cad:'day', stats:['MGT'], pool:[
+    {name:'20 push-ups',     stats:['MGT']},
+    {name:'30 squats',       stats:['MGT','STA']},
+    {name:'1-minute plank',  stats:['ARM']}]}
 ];
+const OLD_STARTERS = {gym:'Gym session', bedstr:'Full-body stretch before bed', stairs:'StairMaster cardio', surf:'Surf conditioning', meal:'Meal prep', clean:'Nightly house reset', laundry:'Laundry', r_strength:'Weekday strength roulette', r_bedtime:'Bedtime recovery roulette'};
 /* Gear: weapons add damage and crits; armor adds defense (less damage from boss attacks) and dodge. */
 /* Play styles: Warrior (Might, attack), Guardian (Defense, HP), Rogue (Mobility, dodge, crits), Caster (Focus, MP, skill damage). */
 const STYLES = {war:{name:'Warrior', c:'#f2d982'}, guard:{name:'Guardian', c:'#a9b97c'}, rogue:{name:'Assassin', c:'#eeb7d8'}, cast:{name:'Caster', c:'#c9b8f0'}, novice:{name:'Novice', c:'#d9d3c3'}, mon:{name:'Hybrid', c:'#d9d3c3'}};
@@ -2111,7 +2107,7 @@ function defaults(){
     log:{}, pickLog:{}, rerolls:{}, owned:['dawn','axo'], equip:{hat:null, bg:'dawn', color:'axo'},
     gear:{weapon:null, offhand:null, armor:null}, outfit:{weapon:null, offhand:null, armor:null, hat:null}, gearLog:[], bag:[], seenDrops:[],
     skills:{}, skillUnlock:{}, skillLog:[], waives:{}, lightens:{}, buys:[], snap:{}, firstTs:{}, picks:{}, results:{}, statMeta:{}, wkTg:{}, wkBn:{},
-    todos:{lists:[{id:'l_home', name:'House repairs', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'phase', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxLvl:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
+    todos:{lists:[{id:'l_home', name:'My list', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'phase', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxLvl:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
 }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = v => typeof v === 'string' && DATE_RE.test(v);
@@ -2491,7 +2487,8 @@ function sanitize(s, created){
   if (!s.looksGate) for (const [k, v] of [['hair', out.settings.heroHair], ['eyes', out.settings.heroEyes]]){ const it = styleItem(k, v);
     if (it && !out.owned.includes(it.id)){ out.owned.push(it.id); if (!out.buys.some(b => b.kind === 'look' && b.id === it.id)) out.buys.push({kind: 'look', id: it.id, ts: LOOKS_TS, g: 0, date: LOOKS_DATE}); } }
   out.looksGate = 1;
-  if (s.freeHair === 1) out.freeHair = 1;   /* hair2-v1 (Sean, Dec 8): the first Riff hair style you pick, in the builder or Settings > Character, is free; this marks it used */
+  if (s.freeHair === 1) out.freeHair = 1;
+  if (s.starterFix === 1) out.starterFix = 1;   /* hair2-v1 (Sean, Dec 8): the first Riff hair style you pick, in the builder or Settings > Character, is free; this marks it used */
   if (!styleOwned('hair', out.settings.heroHair, out.owned)) delete out.settings.heroHair;
   if (!styleOwned('eyes', out.settings.heroEyes, out.owned)) delete out.settings.heroEyes;
   // gear and looks sold back to the shop: you keep half the price; the purchase still counts as spent
@@ -3814,8 +3811,25 @@ async function initPagesSync(preferRemote){
 }
 // once signed in: a returning player's game closes the first-start screens; a new player goes on to the builder
 function sbAfterSignIn(){
+  try { starterFix(); } catch(e){}
   if (typeof INTRO === 'undefined' || !INTRO || INTRO_PREV) return;
   if (!S.needIntro) introClose(); else if (INTRO === 'intro'){ INTRO = 'build'; introForce(); renderIntro(); }
+}
+/* starterfix-v1 (Sean, Dec 8): the first friends to sign up got Sean's own tasks as their starters. Once, on the live site, an account
+   that isn't Sean's drops any of those starters still under their original name, with their check-offs, and renames the empty
+   "House repairs" list. Sean's save dates from Nov 18, so the date check keeps it safe even before his account is known. */
+function starterFix(){
+  if (!PAGES || !sbUser || sbUser.id === TESTER_ID || S.starterFix || !(S.created >= '2026-12-01')) return;
+  const gone = new Set((S.tasks || []).filter(t => OLD_STARTERS[t.id] === t.name).map(t => t.id));
+  S.starterFix = 1;
+  if (gone.size){
+    S.tasks = S.tasks.filter(t => !gone.has(t.id));
+    for (const k of ['log','pickLog','snap','firstTs','picks','waives','rerolls','lightens','wkTg','wkBn','checks','stepLog']){ const m = S[k]; if (!m || typeof m !== 'object') continue; for (const d of Object.values(m)) if (d && typeof d === 'object' && !Array.isArray(d)) for (const id of gone) delete d[id]; }
+    if (Array.isArray(S.pushes)) S.pushes = S.pushes.filter(x => !(x && gone.has(x.id)));
+  }
+  const L = S.todos && Array.isArray(S.todos.lists) ? S.todos.lists.find(l => l.id === 'l_home') : null;
+  if (L && L.name === 'House repairs' && !(L.items || []).length) L.name = 'My list';
+  save(); render();
 }
 let sbLeaving = false;   // a sign-out you asked for, not a lost session
 function sbLost(){ if (sbLeaving) return; cloud.ref = null; cloud.kind = 'sb'; syncMeta({...SB_FRESH, sbUid: null}); setSync('signedout'); render(); }
@@ -14895,8 +14909,7 @@ const G_LOGO = '<svg class="glogo" width="20" height="20" viewBox="0 0 48 48" ar
 const MAIL_ICO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>';
 function introAuthHtml(){
   const A = INTRO_AUTH;
-  if (!A) return `<button class="ibtn pri" data-introauth="signup">Sign up</button><button class="ibtn" data-introauth="login">Log in</button>
-    <button class="ilink" data-introstart>Start without an account</button>`;
+  if (!A) return `<button class="ibtn pri" data-introauth="signup">Sign up</button><button class="ibtn" data-introauth="login">Log in</button>`;   /* Sean, Dec 8: an account is required, no playing without one */
   const up = A === 'signup', head = `<div class="iauthhd"><button class="iback" data-introauth="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><div class="iauthh">${up ? 'Create your account' : 'Welcome back'}</div><div class="imut" style="font-size:14px">${up ? 'Back up your progress and play on any device.' : 'Pick up right where you left off.'}</div></div></div>`;
   const sw = `<p class="imut c" style="font-size:13px;margin:4px 0 0">${up ? 'Already have an account? <button class="ilink in" data-introauth="login">Log in</button>' : 'New here? <button class="ilink in" data-introauth="signup">Sign up</button>'}</p>`;
   if (sbMail) return head + sbMailHtml(true) + sw;
