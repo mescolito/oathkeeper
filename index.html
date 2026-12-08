@@ -1341,7 +1341,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '85b6704089';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '98939b7951';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -12508,6 +12508,22 @@ function hfxCloak(build, arm, F){
       if (px.length <= 8) for (const q of px) mask[q] = 1; } }
   HFX_CLOAK.key = key; HFX_CLOAK.mask = mask; return mask;
 }
+// mcloak-v1 (Dec 8): the nine male armors with a cloak drawn into their frames (the same cloak hfxCloak finds for the Ember Cape) get it cut out
+// and laid back behind the hero as its own layer that flaps: a slow wave running down the cloth, nothing at the shoulder, most at the hem, two
+// waves per four-second loop, as the female cloaks do. Hidden under the Ember Cape (hfxApply clears it there, as before). Female cloaks are data.
+const HERO_FLAP = {key: '', mask: null, frames: null};
+function heroCloakFlap(frames, f){
+  const b = heroBuild(), arm = heroArm(); if (b !== 'broad' || !arm || hfxMode('cape')) return null;
+  const key = HERO.figKey + '|' + arm;
+  if (HERO_FLAP.key !== key){ const m = hfxCloak(b, arm, frames[0]); HERO_FLAP.key = key; HERO_FLAP.mask = m; HERO_FLAP.frames = null;
+    if (m){ const W = 128, F0 = frames[0], out = []; let y0 = W; for (let i = 0; i < W * W; i++) if (m[i]){ y0 = (i / W) | 0; break; }
+      for (let k = 0; k < HERO_DATA.n; k++){ const L = new Uint8Array(W * W), t = k / 20;
+        for (let i = 0; i < W * W; i++){ if (!m[i]) continue; const x = i % W, y = (i / W) | 0, dx = Math.round(1.6 * Math.max(0, y - y0) / 45 * Math.sin(2 * Math.PI * (t - y / 32))), xx = x + dx;
+          if (xx >= 0 && xx < W && !L[y * W + xx]) L[y * W + xx] = F0[i]; }
+        out.push(L); }
+      HERO_FLAP.frames = out; } }
+  return HERO_FLAP.mask ? {mask: HERO_FLAP.mask, L: HERO_FLAP.frames[f % HERO_DATA.n]} : null;
+}
 // on the figure's own pixels (ABGR), after the palette: the armour's own cloak off under the cape, then Emberveins, then the Pyre Crown over the head
 function hfxApply(d, o, fr, frames){
   const pm = hfxMode('pyre'), vm = hfxMode('veins'), cm = hfxMode('cape'); if (!pm && !vm && !cm && !hfxMode('scroll') && !hfxMode('blades')) return; const W = 128, arm = heroArm();
@@ -12645,7 +12661,8 @@ function heroFig(o){
   if (HERO.pxKey !== key){
     const pg = pc.getContext('2d'); if (!HERO.img) HERO.img = pg.createImageData(N, N);
     const lid = asleep && !hfxMode('pyre') ? heroLids(frames[f], o.lv) : null, fr = lid ? lid.fr : frames[f];   // riff-fx-v1: no eyes to close behind the mask
-    const d = new Uint32Array(HERO.img.data.buffer); for (let i = 0; i < N * N; i++) d[i] = fr[i] ? pal[fr[i]] : 0;
+    const d = new Uint32Array(HERO.img.data.buffer), fl = heroCloakFlap(frames, f); for (let i = 0; i < N * N; i++) d[i] = fr[i] && !(fl && fl.mask[i]) ? pal[fr[i]] : 0;
+    if (fl) for (let i = 0; i < N * N; i++) if (!d[i] && fl.L[i]) d[i] = pal[fl.L[i]];   /* mcloak-v1 */ // the male's cloak, cut out of the armor and laid back as its own flapping layer
     { const ck = heroCloak(f); if (ck) for (let i = 0; i < N * N; i++) if (!fr[i] && ck[i]) d[i] = pal[ck[i]]; }
     hfxApply(d, o, fr, frames);
     pg.putImageData(HERO.img, 0, 0);
@@ -15452,7 +15469,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '3a3c048f', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '2db273db', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
