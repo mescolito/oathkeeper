@@ -594,6 +594,8 @@ html[data-mode="dark"] .drawerpanel{background:#1b1a18}
 .drgroup{display:flex;flex-direction:column;gap:2px}
 .drgroup + .drgroup{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .drfoot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;display:flex;flex-direction:column;gap:2px}
+.drfootrow{display:flex;align-items:center;gap:8px}.drfootrow .dritem{flex:1;width:auto}
+.drout{flex:none;display:flex;align-items:center;gap:8px;white-space:nowrap;margin-right:-4px;border:0;background:none;color:var(--muted);font:inherit;font-size:15px;font-weight:600;padding:13px 12px;border-radius:14px;cursor:pointer;margin-left:auto}.drout:hover,.drout:active{background:var(--track)}.drout.armed{color:var(--ink);background:var(--track)}
 @property --g1{syntax:'<color>';inherits:true;initial-value:#3d2f55}
 @property --g2{syntax:'<color>';inherits:true;initial-value:#1b1724}
 html.focusmode{background:#0b0a0d}
@@ -1356,7 +1358,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '00b38e219c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd32d6e1860';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13522,6 +13524,7 @@ function drawHeroBadge(canvas, o){
   heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); if (canvas.classList.contains('tocv')) heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);   // elements-v1: effects in Try on only
 }
 const ICON = {
+  logout:'<path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M16 16l4-4-4-4"/><path d="M20 12H9"/>',
   extlink:'<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/>',   /* tasklink-v1 */
   pencil:'<path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 013 3L8 18z"/><path d="M13.5 6.5l3 3"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
@@ -13684,7 +13687,7 @@ function renderDrawer(){
   const row = it => { const st = it.status ? it.status() : ''; return `<button class="dritem ${tab === it.tab ? 'on' : ''}" data-tab="${it.tab}">${svg(it.icon, 20, 2)}<span>${it.label}</span>${st ? `<em>${st}</em>` : ''}</button>`; };
   document.getElementById('drawerpanel').innerHTML = `<div class="drhead"><h2>Menu</h2><button class="iconbtn sm" data-drawerclose aria-label="Close menu">${svg('x',20,2.4)}</button></div>
     <nav class="drlist">${DRAWER_ITEMS.map(g => `<div class="drgroup">${g.map(row).join('')}</div>`).join('')}</nav>
-    <div class="drfoot">${DRAWER_FOOT.map(row).join('')}</div>`;
+    <div class="drfoot"><div class="drfootrow">${DRAWER_FOOT.map(row).join('')}${PAGES && sbUser ? `<button class="drout ${sbOutArmed ? 'armed' : ''}" data-sbout>${svg('logout', 18, 2)}<span>${sbOutArmed ? 'Tap again' : 'Sign out'}</span></button>` : ''}</div></div>`;   /* sbsync-v1: Sign out beside Settings */
 }
 let drawerWant = false;
 function openDrawer(){ const d = document.getElementById('drawer'); drawerWant = true; renderDrawer(); d.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => { if (drawerWant) d.classList.add('open'); })); }
@@ -17547,7 +17550,7 @@ function onClick(e){
   if (el.dataset.sgl !== undefined && sglClick(el)) return;   /* seagull-v1 */
   if ('drawer' in el.dataset){ openDrawer(); return; }
   if ('drawerclose' in el.dataset){ closeDrawer(); return; }
-  if (el.closest('#drawer')) closeDrawer();   // a menu item: close the menu, then go where it points
+  if (el.closest('#drawer') && !('sbout' in el.dataset)) closeDrawer();   // a menu item: close the menu, then go where it points
   if (el.dataset.qmact){ quickAct(el.dataset.qmact); return; }
   if (el.dataset.pick !== undefined){ const i = el.dataset.pick.indexOf('|'); applyPick(el.dataset.pick.slice(0, i), el.dataset.pick.slice(i + 1)); return; }
   if (el.dataset.pk){ if (pkCtx && pkCtx.key === el.dataset.pk){ closePick(); return; } openPick(el.dataset.pk, el); return; }
@@ -18044,7 +18047,7 @@ function onClick(e){
   if (PAGES && 'sbsend' in el.dataset){ sbSendFrom(); return; }
   if (PAGES && 'sbverify' in el.dataset){ sbVerifyFrom(); return; }
   if (PAGES && 'sbsync' in el.dataset){ gistPull(); toast('Syncing…'); return; }
-  if (PAGES && 'sbout' in el.dataset){ if (!sbOutArmed){ sbOutArmed = true; render(); return; } sbOutArmed = false; toast('Syncing, then signing out…'); sbSignOut(); return; }
+  if (PAGES && 'sbout' in el.dataset){ const dr = () => { const d = document.getElementById('drawer'); if (d && !d.hidden) renderDrawer(); }; if (!sbOutArmed){ sbOutArmed = true; render(); dr(); setTimeout(() => { if (sbOutArmed){ sbOutArmed = false; render(); dr(); } }, 4000); return; } sbOutArmed = false; toast('Syncing, then signing out…'); sbSignOut().then(ok => { if (!ok) dr(); }); return; }
   if (PAGES && 'gistoff' in el.dataset){ if (!gistOffArmed){ gistOffArmed = true; render(); return; } gistOffArmed = false; try { localStorage.removeItem(GIST_CFG); localStorage.removeItem(SYNC_META); } catch(e){} cloud.ref = null; setSync('nogist'); render(); toast('Disconnected. Your save stays on this device and in the gist.'); return; }
   if ('reload' in el.dataset){ location.reload(); return; }
   if (recoveryMode && ('restorejson' in el.dataset || 'loadbak' in el.dataset || 'reset' in el.dataset)){ toast('Reload first. Nothing is saved while the app is recovering.'); return; }
