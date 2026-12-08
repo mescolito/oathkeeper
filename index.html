@@ -1339,6 +1339,37 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .wkdots{display:flex;gap:5px;flex-wrap:wrap}.wkdots i{width:6px;height:6px;border-radius:3px;background:var(--track);transition:width .25s}.wkdots i.on{background:var(--ink);width:16px}
 .wkbtns{display:flex;gap:6px;align-items:center}.wkskip{background:none;border:0;color:var(--muted);font:600 14px var(--sans);padding:10px 12px;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.wkspot,.wkcard,.wkdots i{transition:none}}
+/* party-v1 */
+.game{position:relative}
+.pq{position:absolute;z-index:4;pointer-events:none;font-family:var(--sans);--pqc:#24211f;--pql:rgba(241,238,228,.14);--pqt:rgba(241,238,228,.12)}
+.pq>*{position:absolute;pointer-events:auto}
+.pqbg{border-radius:999px;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);pointer-events:none}
+.pqpill{border:0;background:none;padding:0;color:#f1eee4;font:600 13px var(--sans);cursor:pointer}.pqpill b{position:absolute;left:10px;top:7px;font-weight:600;color:#a9a39a}.pqpill span{position:absolute;top:7px;white-space:nowrap}
+.pqhd{border:0;padding:0;overflow:hidden;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);cursor:pointer}
+.pqhd img{width:100%;height:100%;image-rendering:pixelated;display:block;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.10),rgba(255,255,255,0) 70%)}
+.pqhd.dead img{filter:grayscale(1);opacity:.55}
+.pqbd{width:16px;height:16px;border-radius:50%;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);display:flex;align-items:center;justify-content:center;pointer-events:none}.pqbd img{width:12px;height:12px;image-rendering:pixelated}
+.pqhb{height:4px;border-radius:3px;background:var(--pqt);overflow:hidden;pointer-events:none}.pqhb i{display:block;height:100%;background:var(--hpc);border-radius:3px}
+.pqtog{width:28px;height:44px;border:0;border-radius:14px;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);color:#a9a39a;display:flex;align-items:center;justify-content:center;padding:0;font:600 16px var(--sans);cursor:pointer}
+.pfpop{position:fixed;inset:0;z-index:250;background:rgba(10,9,8,.55);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s}.pfpop.on{opacity:1}
+.pfcard{width:100%;max-width:320px;background:var(--card);color:var(--ink);border-radius:24px;padding:18px;box-shadow:0 1px 0 var(--line),0 20px 50px rgba(0,0,0,.4);transform:translateY(8px) scale(.98);transition:transform .22s}.pfpop.on .pfcard{transform:none}
+.pfhd{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.pfsq{position:relative;width:64px;height:64px;border-radius:18px;overflow:hidden;background:#24211f;flex:none}.pfsq img{width:100%;height:100%;image-rendering:pixelated;display:block}
+.pfsq.dead>img{filter:grayscale(1);opacity:.55}.pfsq.sm{width:44px;height:44px;border-radius:14px;overflow:visible}.pfsq.sm>img{border-radius:14px}.pfsq .pqbd{position:absolute;right:3px;top:3px}
+.pfnm{font-size:18px;font-weight:700}.pfsub{font-size:13px;color:var(--muted);margin-top:2px}
+.pfst{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12px;font-weight:700;padding:4px 10px 4px 6px;border-radius:999px;background:var(--track)}.pfst img{width:14px;height:14px;image-rendering:pixelated}
+.pfr{display:grid;grid-template-columns:30px 1fr 64px;align-items:center;gap:10px;margin:9px 0;font-size:14px}.pfr span:first-child{color:var(--muted);font-weight:700}.pfr b{font-weight:700}.pfr em{font-style:normal;color:var(--muted)}
+.pfbar{height:10px;border-radius:6px;background:var(--track);overflow:hidden}.pfbar i{display:block;height:100%;border-radius:6px}
+.pfft{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--muted)}.pfft span:last-child{color:var(--ink)}
+.partypage .pth{margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:24px}
+.ptrow{display:flex;gap:8px;align-items:center}.ptin{flex:1;min-width:0;height:44px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:0 14px;font:500 16px var(--sans)}.ptin.code{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
+.ptlist{display:flex;flex-direction:column;gap:4px;padding:8px}
+.ptm{display:flex;gap:12px;align-items:center;padding:8px;border-radius:16px;cursor:pointer}.ptm:active{background:var(--track)}
+.ptmb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ptmn{font-weight:700}.ptmn .pill{margin-left:4px}
+.pthb{height:4px;border-radius:3px;background:var(--track);overflow:hidden;max-width:140px;margin-top:3px}.pthb i{display:block;height:100%;background:var(--hpc);border-radius:3px}
+.ptrm{flex:none}
+.ptcode{font:700 30px ui-monospace,Menlo,monospace;letter-spacing:.24em}
+.ptleave{width:100%;margin-top:6px}
 </style>
 </head>
 <body>
@@ -1370,7 +1401,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '8b821f5f58';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ca175d838d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3818,7 +3849,7 @@ async function initPagesSync(preferRemote){
       cloud.ref = sbRef(sbUser.id);
       await gistSync({preferRemote: preferRemote || fresh});
       if (cloud.mode !== 'cloud'){ cloud.ref = null; if (cloud.mode === 'loading') setSync('error'); }
-      sbAfterSignIn(); render(); return;
+      sbAfterSignIn(); render(); partyKick(true); return;
     }
   }
   cloud.kind = 'gist'; return initGist(preferRemote);
@@ -3844,6 +3875,49 @@ function starterFix(){
   const L = S.todos && Array.isArray(S.todos.lists) ? S.todos.lists.find(l => l.id === 'l_home') : null;
   if (L && L.name === 'House repairs' && !(L.items || []).length) L.name = 'My list';
   save(); render();
+}
+/* party-v1 (Sean, Dec 8): parties of up to 4 on Supabase (wiki 14). Tables: profiles (what party-mates may see: name, look, level,
+   class, HP/MP/XP, status, last seen), parties, party_members. Everything goes through security-definer functions (party_info,
+   create_party, party_preview, join_party, leave_party, remove_member, rename_party); Row Level Security keeps rows to your own party.
+   Step 1 is the social part: the party page, invites, the faces row on Today. The shared boss comes next. */
+let PARTY = null, partyBusy = false, partyAt = 0, partyErr = '', profAt = 0, profKey = '';
+const PARTY_MAX = 4, PARTY_JOIN = 'oathkeeper-join';
+const partyOn = () => PAGES && !!sbUser && !!sbClient;
+const partyMates = () => PARTY && Array.isArray(PARTY.members) ? PARTY.members.filter(m => !m.me) : [];
+const PARTY_ERR = {already: 'You’re already in a party. Leave it first.', nocode: 'No party has that code.', full: 'That party is full (4 max).', notleader: 'Only the leader can do that.', signedout: 'Sign in first.'};
+const partyErrText = e => { const m = String(e && e.message || e || ''); const k = Object.keys(PARTY_ERR).find(x => m.includes(x)); return k ? PARTY_ERR[k] : 'Couldn’t reach the party server. Check your connection.'; };
+async function partyRpc(fn, args){ await sbLoad(); const {data, error} = await sbClient.rpc(fn, args || {}); if (error) throw new Error(error.message || 'error'); return data; }
+function partySet(info){ const was = JSON.stringify(PARTY); PARTY = info && info.party ? info : null; partyAt = Date.now(); partyErr = ''; if (JSON.stringify(PARTY) !== was && typeof render === 'function') render(); }
+async function partyRefresh(force){
+  if (!partyOn() || partyBusy) return; if (!force && Date.now() - partyAt < 20000) return;
+  partyBusy = true; try { partySet(await partyRpc('party_info')); } catch(e){ partyErr = partyErrText(e); partyAt = Date.now(); } finally { partyBusy = false; }
+  partyJoinCheck();
+}
+// what your party-mates see of you, sent at most every 10 minutes unless something changed
+function profileNow(){
+  if (!D || !sbUser) return null; const st = S.settings || {}, lv = D.lv;
+  const faint = D.lastFaint && D.lastFaint.d >= D.yest, sn = D.status || {};
+  const status = D.inn ? 'inn' : faint ? 'dead' : sn.para ? 'para' : sn.poison ? 'poison' : '', left = status === 'para' ? sn.para.left : status === 'poison' ? sn.poison.left : 0;
+  let cls = ''; try { cls = PET_TITLE(stage(lv.level), titleCls()); } catch(e){}
+  return {user_id: sbUser.id, name: String(S.petName || 'Hero').slice(0, 24), look: {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId()},
+    lv: lv.level, cls: String(cls).slice(0, 24), hp: Math.round(D.hp), max_hp: Math.round(D.C.maxHP), mp: Math.round(D.mp), max_mp: Math.round(D.C.maxMP),
+    xp: Math.round(lv.into), xp_need: Math.round(lv.need), status, status_left: left || 0, seen_at: new Date().toISOString()};
+}
+async function profilePush(force){
+  if (!partyOn()) return; const row = profileNow(); if (!row) return;
+  const k = JSON.stringify({...row, seen_at: 0}); if (!force && k === profKey && Date.now() - profAt < 600000) return;
+  profKey = k; profAt = Date.now(); try { await sbLoad(); await sbClient.from('profiles').upsert(row); } catch(e){ profKey = ''; }
+}
+function partyKick(force){ if (!partyOn()) return; profilePush(force).then(() => partyRefresh(force)); }
+// invite links: ?join=CODE is kept through sign-in, then asked about once you're in
+(function(){ try { const q = new URLSearchParams(location.search), c = q.get('join'); if (PAGES && c && /^[A-Za-z0-9]{6}$/.test(c)){ localStorage.setItem(PARTY_JOIN, c.toUpperCase()); q.delete('join'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch(e){} })();
+let partyAsk = null;
+async function partyJoinCheck(){
+  let c = ''; try { c = localStorage.getItem(PARTY_JOIN) || ''; } catch(e){} if (!c || !partyOn() || partyAsk) return;
+  if (PARTY && PARTY.party.code === c){ try { localStorage.removeItem(PARTY_JOIN); } catch(e){} return; }
+  try { const pv = await partyRpc('party_preview', {p_code: c}); try { localStorage.removeItem(PARTY_JOIN); } catch(e){}
+    if (!pv){ toast('That invite link has expired.'); return; }
+    partyAsk = {code: c, ...pv}; if (typeof partyAskShow === 'function') partyAskShow(); } catch(e){}
 }
 let sbLeaving = false;   // a sign-out you asked for, not a lost session
 function sbLost(){ if (sbLeaving) return; cloud.ref = null; cloud.kind = 'sb'; syncMeta({...SB_FRESH, sbUid: null}); setSync('signedout'); render(); }
@@ -12322,7 +12396,7 @@ const HERO_EYE_IDS = ['three_tri', 'three_row', 'three_side', 'one', 'one_side',
 const HERO_HAIR_NAME = {'': 'Bald', spiky: 'Spiky', afro: 'Afro', bob: 'Bob', shaggy: 'Shaggy', wavy: 'Long wavy', ponytail: 'Ponytail', bun: 'Top bun', pigtails: 'Pigtails', braid: 'Side braid', long: 'Shoulder-length', quiff: 'Quiff', textured: 'Textured crop', mohawk: 'Mohawk', spacebuns: 'Space buns', puffs: 'Afro puffs', bantu: 'Bantu knots', boxbraids: 'Box braids', hime: 'Hime cut', pixie: 'Pixie crop', sidetail: 'Side ponytail', swoopbob: 'Swoop bob', drills: 'Drill twintails', undercut: 'Undercut', curlymop: 'Curly mop', herospikes: 'Hero spikes', swept: 'Swept spikes', crest: 'Flame crest', shonen: 'Shonen fringe', rogue: 'Rogue'};
 const HERO_EYE_NAME = {'': 'Two eyes', three_tri: 'Three, triangle', three_row: 'Three, row', three_side: 'Three, offset', one: 'One, centred', one_side: 'One, side', stack: 'Two, stacked'};
 const heroHair = () => { if (hfxMode('pyre')) return ''; const h = HERO.forceLook ? HERO.forceLook.hair : S && S.settings && S.settings.heroHair; return h && HERO_CHAR.hair.broad[h] ? h : ''; };
-const heroEyes = () => { const e = HERO.forceLook ? '' : S && S.settings && S.settings.heroEyes; return e && HERO_CHAR.eyes.broad[e] ? e : ''; };
+const heroEyes = () => { const e = HERO.forceLook ? (HERO.forceLook.eyes || '') : S && S.settings && S.settings.heroEyes; return e && HERO_CHAR.eyes.broad[e] ? e : ''; };
 // hat hook (stage 4c): the equipped hat (S.equip.hat, read only) is drawn on the hero; how much hair it lets show is HERO_HAT.mode[id]:
 // 'none' = hoods, cowls, coifs and closed helms hide it all; 'under' = brimmed hats, war wraps and open helms keep only the hair below
 // them (HERO_HAT.under: hair55.use(hair, 'under') in the art); 'full' = circlets and diadems leave it all (absent / no hat = 'full').
@@ -13554,6 +13628,7 @@ function drawHeroBadge(canvas, o){
   heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); if (canvas.classList.contains('tocv')) heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);   // elements-v1: effects in Try on only
 }
 const ICON = {
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0111 0"/><path d="M16 5.2a3 3 0 010 5.6"/><path d="M17.5 14.2a5.5 5.5 0 013 4.8"/>',   /* party-v1 */
   logout:'<path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M16 16l4-4-4-4"/><path d="M20 12H9"/>',
   extlink:'<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/>',   /* tasklink-v1 */
   pencil:'<path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 013 3L8 18z"/><path d="M13.5 6.5l3 3"/>',
@@ -13657,7 +13732,7 @@ function daysText(days){
   const run = idx.every((v,i) => i===0 || v === idx[i-1]+1);
   return run && s.length > 2 ? `${DOW[s[0]]}–${DOW[s[s.length-1]]}` : s.map(d => DOW[d]).join(', ');
 }
-const TITLES = {today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s Stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Collection'};
+const TITLES = {today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s Stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Collection', party:'Party'};
 const PAGE_TABS = ['settings', 'focus', 'sleep', 'breathe', 'stopwatch', 'seagull', 'stats', 'skills', 'inv', 'riff', 'beasts'];   // full pages opened from the side menu, with a back button
 function renderHeader(){
   const d = parseKey(D.today).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
@@ -13685,7 +13760,7 @@ function renderHeader(){
     document.getElementById('top').innerHTML = `<button class="fpill" data-back aria-label="Back to ${TITLES[prevTab] || 'Today'}">${svg('back',20,2.4)} Back</button><span class="fpill" aria-label="${D.balance} gold"><i class="gdot"></i>${D.balance} G</span>`;
     return;
   }
-  if (tab === 'settings' || tab === 'stats' || tab === 'skills' || tab === 'inv' || tab === 'riff' || tab === 'beasts'){
+  if (tab === 'settings' || tab === 'stats' || tab === 'skills' || tab === 'inv' || tab === 'riff' || tab === 'beasts' || tab === 'party'){
     document.getElementById('top').innerHTML = `<div class="row" style="gap:10px;align-items:center"><button class="iconbtn sm" data-back aria-label="Back to ${TITLES[prevTab] || 'Today'}">${svg('back',22,2.4)}</button><h1>${TITLES[tab]}</h1></div>
       <button class="btn ghost" data-back>Done</button>`;
     return;
@@ -13704,6 +13779,7 @@ const DRAWER_ITEMS = [
     {tab: 'seagull', label: 'Seagull', icon: 'seagull', status: () => sglStatus()},   /* seagull-v1 */
   ],
   [   // your character
+    {tab: 'party', label: 'Party', icon: 'users', status: () => partyMates().length ? String(partyMates().length + 1) : ''},   /* party-v1 */
     {tab: 'inv', label: 'Inventory', icon: 'bag', status: () => { const n = ((D.pomo && D.pomo.chests) || []).length + ((D.altar && D.altar.keys) || []).length; return n ? String(n) : ''; }},   /* invbadge-v1: chests to open + Keystones to use */
     {tab: 'beasts', label: 'Collection', icon: 'book', status: () => { const s = beastStats(), c = collLooks(); return `${beastAll().filter(x => s[x.key]).length + c.have}/${beastAll().length + c.all}`; }},   /* collection-v1 */
     {tab: 'stats', label: 'Stats', icon: 'bars'},
@@ -14123,6 +14199,116 @@ function walkEnd(quiet){
   if (!quiet){ window.scrollTo({top: 0, behavior: motionOK ? 'smooth' : 'auto'}); setTimeout(() => { try { popNext(); } catch(e){} }, 400); }
 }
 window.addEventListener('resize', () => { if (walkOn) walkPlace(); });
+/* party-v1 UI. Faces on Today (approved design, wiki 14): rounded squares right-aligned just above the dialogue box (never over it,
+   10 px gap), a thin HP bar 7 px under each, 10 px between squares, a status badge inside the top-right corner (skull fainted,
+   lightning paralyzed, moon at the Inn, drop poisoned). A › tab folds the row into a "‹ (faces) Party" pill; the faces fly between
+   the two with a slight overshoot (partyAnim). Each face is drawn from the friend's own hero (partyHead) and framed on the head. */
+const PARTY_HEADS = new Map();
+function partyHead(look){
+  const L = look && typeof look === 'object' ? look : {}, lk = {build: L.build === 'soft' ? 'soft' : 'broad', hair: typeof L.hair === 'string' ? L.hair : '', eyes: typeof L.eyes === 'string' ? L.eyes : '', pop: typeof L.pop === 'string' && POP_IDS.includes(L.pop) ? L.pop : null};
+  const key = JSON.stringify(lk); if (PARTY_HEADS.has(key)) return PARTY_HEADS.get(key);
+  const keep = {T: TRYON, fx: HERO.forceFx, fl: HERO.forceLook, pp: popPreview, tick: HERO.tick}; let url = '';
+  try {
+    TRYON = {weapon: null, offhand: null, armor: null, hat: null}; HERO.forceFx = {}; HERO.forceLook = {build: lk.build, hair: lk.hair, eyes: lk.eyes}; popPreview = lk.pop; HERO.figKey = ''; HERO.pxKey = ''; HERO.tick = 0;
+    const t = document.createElement('canvas'); t.width = t.height = 128; const g = t.getContext('2d'); g.drawImage(heroFig({lv: 8, motion: false, state: ''}), 0, 0);
+    const d = g.getImageData(0, 0, 128, 128).data, on = (x, y) => d[(y * 128 + x) * 4 + 3] > 0, cnt = y => { let n = 0; for (let x = 0; x < 128; x++) if (on(x, y)) n++; return n; };
+    let y0 = 4; while (y0 < 100 && cnt(y0) < 3) y0++; let x0 = 128, x1 = 0; for (let y = y0; y < y0 + 26; y++) for (let x = 0; x < 128; x++) if (on(x, y)){ if (x < x0) x0 = x; if (x > x1) x1 = x; }
+    const N = Math.max(32, x1 - x0 + 7), cx = Math.round((x0 + x1 + 1) / 2), c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(t, cx - N / 2, y0 - 3, N, N, 0, 0, N, N); url = c.toDataURL();
+  } catch(e){}
+  finally { TRYON = keep.T; HERO.forceFx = keep.fx; HERO.forceLook = keep.fl; popPreview = keep.pp; HERO.tick = keep.tick; HERO.figKey = ''; HERO.pxKey = ''; }
+  PARTY_HEADS.set(key, url); return url;
+}
+const PARTY_IC = {};
+function partyIcon(k){
+  if (PARTY_IC[k]) return PARTY_IC[k];
+  const IC = {dead: ['#e9e2d6', ['.XXXXX.','XXXXXXX','X..X..X','XXXXXXX','.XXXXX.','.X.X.X.']], para: ['#f2d982', ['....XXX','...XXX.','..XXX..','.XXXXXX','...XXX.','..XXX..','.XX....']], poison: ['#9fd17a', ['...X...','..XXX..','.XXXXX.','.XXXXX.','..XXX..']], inn: ['#b8c9ef', ['..XXX..','.XX....','XX.....','XX.....','.XX....','..XXX..']]};
+  if (!IC[k]) return ''; const [col, rows] = IC[k], c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'); g.fillStyle = col; const oy = Math.floor((9 - rows.length) / 2);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'X') g.fillRect(x + 1, y + oy, 1, 1); })); return (PARTY_IC[k] = c.toDataURL());
+}
+const PARTY_ST = {dead: () => 'Fainted', para: n => `Paralyzed${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ''}`, poison: n => `Poisoned${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ''}`, inn: () => 'At the Inn'};
+function partySeen(iso){
+  if (!iso) return 'Not yet'; const t = new Date(iso), now = new Date(), mins = (now - t) / 60000; if (!(mins >= 0)) return 'Just now'; if (mins < 3) return 'Just now';
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), dd = Math.round((day(now) - day(t)) / 86400000);
+  if (dd === 0) return 'Today, ' + t.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); if (dd === 1) return 'Yesterday'; return dd + ' days ago';
+}
+let partyMin = (() => { try { return localStorage.getItem('oathkeeper-partymin') === '1'; } catch(e){ return false; } })(), partyT = partyMin ? 0 : 1, partyRaf = 0;
+const PQ = {sq: 44, gap: 10, tog: 28, hb: 7, row: 55, pill: 32};
+function partyFacesHtml(){
+  const ms = partyMates(); if (!ms.length || !heroOn()) return '';
+  return `<div class="pq" id="pq" aria-label="Your party"><div class="pqbg"></div><button class="pqpill" data-pqopen aria-label="Show your party"><b>‹</b><span>Party</span></button>`
+    + ms.map((m, i) => `<span class="pqhb" data-i="${i}"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span><button class="pqhd ${m.status === 'dead' ? 'dead' : ''}" data-i="${i}" data-pqface="${esc(m.user_id)}" aria-label="${esc(m.name)}"><img src="${partyHead(m.look)}" alt=""></button>${m.status && PARTY_ST[m.status] ? `<span class="pqbd" data-i="${i}"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}`).join('')
+    + `<button class="pqtog" data-pqclose aria-label="Hide your party">›</button></div>`;
+}
+function partyPlace(){
+  const q = document.getElementById('pq'); if (!q) return; const g = q.parentElement, pl = g && (g.querySelector('.pf') || g.querySelector('.dlg')); if (!pl) return;
+  const n = q.querySelectorAll('.pqhd').length, W = n * PQ.sq + n * PQ.gap + PQ.tog; q.style.width = W + 'px'; q.style.height = PQ.row + 'px';
+  q.style.top = (pl.offsetTop - 10 - PQ.row) + 'px'; q.style.right = (g.clientWidth - (pl.offsetLeft + pl.offsetWidth) + 4) + 'px';
+  partySetT(partyT);
+}
+function partySetT(T){
+  const q = document.getElementById('pq'); if (!q) return; partyT = T;
+  const n = q.querySelectorAll('.pqhd').length, W = n * PQ.sq + n * PQ.gap + PQ.tog, H = PQ.row, L = (a, b, t) => a + (b - a) * t, cl = t => Math.max(0, Math.min(1, t));
+  const ease = t => 1 - Math.pow(1 - t, 4), back = t => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, t = ease(T);
+  const lbl = q.querySelector('.pqpill span'), lw = lbl ? lbl.offsetWidth : 38, PW = 26 + 22 + 15 * (n - 1) + 12 + lw + 12, pL = W - PW;
+  const bg = q.querySelector('.pqbg'); Object.assign(bg.style, {left: (W - L(PW, PQ.tog, t)) + 'px', width: L(PW, PQ.tog, t) + 'px', top: (H - PQ.pill) + 'px', height: PQ.pill + 'px', opacity: 1 - cl(T * 2.2)});
+  const pill = q.querySelector('.pqpill'); Object.assign(pill.style, {left: pL + 'px', top: (H - PQ.pill) + 'px', width: PW + 'px', height: PQ.pill + 'px', opacity: 1 - cl(T * 4)}); pill.style.pointerEvents = T < .5 ? 'auto' : 'none';
+  if (lbl) lbl.style.left = (26 + 22 + 15 * (n - 1) + 12) + 'px';
+  q.querySelectorAll('.pqhd').forEach(hd => { const i = +hd.dataset.i, ti = cl((T - (n - 1 - i) * 0.07) / (1 - (n - 1) * 0.07 || 1)), e = back(ti), e2 = ease(ti);
+    const x0 = pL + 26 + i * 15, y0 = H - PQ.pill + 5, x1 = i * (PQ.sq + PQ.gap), y1 = 0, sz = L(22, PQ.sq, e2), x = L(x0, x1, e), y = L(y0, y1, e);
+    Object.assign(hd.style, {left: x + 'px', top: y + 'px', width: sz + 'px', height: sz + 'px', borderRadius: L(11, 14, e2) + 'px', zIndex: 3 + n - i}); hd.style.pointerEvents = T < .5 ? 'none' : 'auto';
+    const bd = q.querySelector(`.pqbd[data-i="${i}"]`), bt = cl((ti - .6) / .4); if (bd) Object.assign(bd.style, {left: (x + sz - 19) + 'px', top: (y + 3) + 'px', opacity: bt, transform: `scale(${L(.4, 1, bt)})`});
+    const hb = q.querySelector(`.pqhb[data-i="${i}"]`), ht = cl((ti - .55) / .45); if (hb) Object.assign(hb.style, {left: (x1 + 4) + 'px', top: (PQ.sq + PQ.hb) + 'px', width: L(0, PQ.sq - 8, ease(ht)) + 'px', opacity: cl((ti - .55) / .3)}); });
+  const tg = q.querySelector('.pqtog'), tt = cl((T - .45) / .55); Object.assign(tg.style, {left: (W - PQ.tog + L(10, 0, ease(tt))) + 'px', top: '0px', opacity: tt}); tg.style.pointerEvents = T > .5 ? 'auto' : 'none';
+}
+function partyAnim(open){
+  partyMin = !open; try { localStorage.setItem('oathkeeper-partymin', partyMin ? '1' : '0'); } catch(e){}
+  cancelAnimationFrame(partyRaf); const from = partyT, to = open ? 1 : 0, dur = motionOK ? 460 * Math.abs(to - from) : 0, t0 = performance.now();
+  const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1; partySetT(from + (to - from) * k); if (k < 1) partyRaf = requestAnimationFrame(step); };
+  partyRaf = requestAnimationFrame(step);
+}
+function partyCard(m){
+  const br = (l, v, mx, c) => `<div class="pfr"><span>${l}</span><div class="pfbar"><i style="width:${mx ? Math.max(0, Math.min(100, 100 * v / mx)) : 0}%;background:${c}"></i></div><span><b>${v}</b><em>/${mx}</em></span></div>`;
+  return `<div class="pfhd"><span class="pfsq"><img src="${partyHead(m.look)}" alt=""></span><div><div class="pfnm">${esc(m.name)}</div><div class="pfsub">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}</div></div></div>
+    ${m.status && PARTY_ST[m.status] ? `<div class="pfst"><img src="${partyIcon(m.status)}" alt="">${PARTY_ST[m.status](m.status_left)}</div>` : ''}
+    ${br('HP', m.hp, m.max_hp, 'var(--hpc)')}${br('XP', m.xp, m.xp_need, 'var(--yellow)')}${br('MP', m.mp, m.max_mp, 'var(--blue)')}
+    <div class="pfft"><span>Last seen</span><span>${partySeen(m.seen_at)}</span></div>`;
+}
+function partyPop(html){
+  partyPopClose(); const d = document.createElement('div'); d.className = 'pfpop'; d.id = 'pfpop'; d.innerHTML = `<div class="pfcard" role="dialog">${html}</div>`;
+  d.addEventListener('click', e => { if (e.target === d) partyPopClose(); }); document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
+}
+function partyPopClose(){ const d = document.getElementById('pfpop'); if (d) d.remove(); }
+function partyFace(uid){ const m = PARTY && PARTY.members.find(x => x.user_id === uid); if (m) partyPop(partyCard(m)); }
+function partyAskShow(){
+  if (!partyAsk) return; const a = partyAsk, mine = PARTY && PARTY.party;
+  partyPop(`<div class="pfnm" style="font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:24px">Join ${esc(a.leader)}’s party?</div>
+    <p class="muted" style="margin:6px 0 0">${esc(a.name)} · ${a.count} of ${PARTY_MAX}</p>
+    ${mine ? `<p class="small muted" style="margin:10px 0 0">You’re in ${esc(mine.name)} right now. Leave it first, then open the link again.</p>` : a.count >= PARTY_MAX ? '<p class="small muted" style="margin:10px 0 0">This party is full.</p>' : ''}
+    <div class="row" style="gap:8px;margin-top:16px;justify-content:flex-end"><button class="btn" data-pqasknot>Not now</button>${mine || a.count >= PARTY_MAX ? '' : `<button class="btn primary" data-pqjoin="${esc(a.code)}">Join</button>`}</div>`);
+}
+let partyArm = '';
+function renderParty(){
+  const wrap = x => `<div class="pagewrap partypage">${x}</div>`;
+  if (!PAGES) return wrap(`<div class="card"><h3 class="pth">Play with friends</h3><p class="muted">Parties need an account. Open the live app at mescolito.github.io/oathkeeper to make or join one.</p></div>`);
+  if (!sbUser) return wrap(`<div class="card"><h3 class="pth">Play with friends</h3><p class="muted">Sign in to make or join a party.</p></div>`);
+  if (!PARTY && !partyAt){ partyRefresh(true); return wrap(`<div class="card"><p class="muted">Loading your party…</p></div>`); }
+  if (!PARTY) return wrap(`<div class="card"><h3 class="pth">Play with friends</h3><p class="muted">Team up with up to ${PARTY_MAX - 1} friends. You’ll see each other on Today, and soon you’ll fight one boss together.</p></div>
+    ${partyErr ? `<div class="card"><p class="small muted">${esc(partyErr)}</p></div>` : ''}
+    <div class="sec-h"><h2>Start a party</h2></div>
+    <div class="card"><div class="ptrow"><input id="ptName" class="ptin" maxlength="24" placeholder="Party name" autocomplete="off"><button class="btn primary" data-ptcreate>Create</button></div></div>
+    <div class="sec-h"><h2>Join a friend</h2></div>
+    <div class="card"><div class="ptrow"><input id="ptCode" class="ptin code" maxlength="6" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-ptjoin>Join</button></div><p class="small muted" style="margin:10px 0 0">Or open the invite link they sent you.</p></div>`);
+  const P = PARTY.party, ms = PARTY.members, lead = P.leader === sbUser.id, full = ms.length >= PARTY_MAX;
+  const row = m => `<div class="ptm" data-pqface="${esc(m.user_id)}" role="button" tabindex="0"><span class="pfsq sm ${m.status === 'dead' ? 'dead' : ''}"><img src="${partyHead(m.look)}" alt="">${m.status && PARTY_ST[m.status] ? `<span class="pqbd on"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}</span>
+    <span class="ptmb"><span class="ptmn">${esc(m.name)}${m.me ? ' <span class="muted">(you)</span>' : ''}${m.user_id === P.leader ? ' <span class="pill">Leader</span>' : ''}</span><span class="small muted">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''} · ${m.me ? 'Here now' : partySeen(m.seen_at)}</span>
+    <span class="pthb"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span></span>
+    ${lead && !m.me ? `<button class="btn ${partyArm === 'rm:' + m.user_id ? 'danger' : ''} ptrm" data-ptremove="${esc(m.user_id)}">${partyArm === 'rm:' + m.user_id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`;
+  return wrap(`<div class="card"><h3 class="pth">${esc(P.name)}</h3><p class="small muted" style="margin:2px 0 0">${ms.length} of ${PARTY_MAX}${lead ? ' · You lead' : ''}</p></div>
+    <div class="card ptlist">${ms.map(row).join('')}</div>
+    ${full ? '' : `<div class="sec-h"><h2>Invite friends</h2></div><div class="card"><div class="ptcode">${esc(P.code)}</div><p class="small muted" style="margin:6px 0 12px">Send the link, or have them type the code under Party.</p><div class="row" style="gap:8px"><button class="btn primary" data-ptshare>${svg('extlink', 16, 2.2)} Share link</button><button class="btn" data-ptcopy>${svg('copy', 16, 2.2)} Copy code</button></div></div>`}
+    <div class="card"><p class="small muted" style="margin:0">Coming next: one boss for the whole party, a party feed and chat.</p></div>
+    <button class="btn danger ptleave" data-ptleave>${partyArm === 'leave' ? 'Tap again to leave' : 'Leave party'}</button>`);
+}
 function popNext(){
   clearTimeout(popT); popCur = null;
   const aw = document.getElementById('award'), busy = tab !== 'today' || walkOn || walkNew() || (aw && !aw.hidden) || (document.getElementById('qm') && !document.getElementById('qm').hidden) || (document.getElementById('sheet') && !document.getElementById('sheet').hidden);
@@ -14164,6 +14350,7 @@ function renderToday(){
   <section class="game" aria-label="${heroOn() ? 'You' : 'Your pet'}">
     <canvas id="scene" width="${heroOn() ? 128 : SW}" height="${heroOn() ? 128 : SH}"${heroOn() ? ' style="aspect-ratio:1"' : ''} role="img" aria-label="${esc(S.petName)}${heroOn() ? '' : ', your pixel pet'}"></canvas>
     ${plateWrap(plateDlg(esc(S.petName), `Lv ${lv.level} · ${PET_TITLE(st, titleCls())}`, esc(D.statusText)), plateState())}
+    ${partyFacesHtml()}
   </section>
   ${vitals()}
   ${todayPopHook()}
@@ -14219,11 +14406,13 @@ function skillQuickHtml(){
     if (tg && tg.length && !why){ const n = sk.id === 'wind' ? Math.min(reliefN(st.l), tg.length) : 1;   // relieflv-v1: one row per daily Second Wind rests
       // windnone-v1 (Sean): rows after the first can be None ('-'), so a higher level can still rest just one
       const prev = c.tgts || [c.tgt], seen = new Set(), cur = [];
-      for (let i = 0; i < n; i++){ const id = prev[i]; if (i > 0 && id === '-'){ cur.push('-'); continue; } if (id && tg.some(x => x.id === id) && !seen.has(id)){ cur.push(id); seen.add(id); } else cur.push(null); }
-      for (let i = 0; i < n; i++) if (!cur[i]){ const t = tg.find(x => !seen.has(x.id)); if (t){ cur[i] = t.id; seen.add(t.id); } else cur[i] = '-'; }
+      // skilltgt-v1 (Sean, Dec 8): every row starts at None, so nothing is cast on a task you didn't choose; Use waits for a pick
+      for (let i = 0; i < n; i++){ const id = prev[i]; if (id === '-'){ cur.push('-'); continue; } if (id && tg.some(x => x.id === id) && !seen.has(id)){ cur.push(id); seen.add(id); } else cur.push(null); }
+      for (let i = 0; i < n; i++) if (!cur[i]) cur[i] = '-';
       c.tgts = cur; c.tgt = cur[0];
       acts += cur.map((id, i) => item('sktgt|' + i, 'list', `Task: ${id === '-' ? 'None' : esc(tg.find(x => x.id === id).name)}`)).join('') + `<input type="hidden" id="sel-${sk.id}" value="${esc(cur.filter(x => x !== '-').join(','))}">`; }
-    if (st.ready && !why) acts += item('skuse', 'bolt', `Use · ${st.cost} MP`);
+    const needPick = !!(tg && tg.length && !why) && !(c.tgts || []).some(x => x && x !== '-');
+    if (st.ready && !why) acts += needPick ? item('skuse', 'bolt', 'Pick a task to use it', true) : item('skuse', 'bolt', `Use · ${st.cost} MP`);
     if (rest.length) acts += c.swap ? rest.map(o => item('skswap|' + o.id, 'cycle', `Swap for ${esc(o.name)} · ${fee}`, !rich)).join('') : item('skswapopen', 'cycle', 'Swap');
     acts += item('skoff', 'x', 'Take off · free'); }
   else acts += eq.length < SKILL_SLOTS ? item('skeq|' + sk.id, 'plus', `Equip · ${fee}`, !rich) : eq.map(o => item('skrep|' + o, 'cycle', `Replace ${esc(SKILL_BY[o].name)} · ${fee}`, !rich)).join('');
@@ -15714,7 +15903,8 @@ function renderInner(){
   renderHeader();
   const v = document.getElementById('view');
   if (tab === 'stats' || tab === 'skills'){ sheetMode = 'stats'; statsSec = tab; } else if (tab === 'inv') sheetMode = 'inv'; else if (sheetMode === 'stats' || sheetMode === 'inv') sheetMode = null;
-  v.innerHTML = tab === 'today' ? renderToday() : tab === 'battle' ? renderBattle() : tab === 'todo' ? renderTodo() : tab === 'shop' ? renderShop() : tab === 'focus' ? renderFocus() : tab === 'sleep' ? renderSleep() : tab === 'breathe' ? renderBreath() : tab === 'stopwatch' ? renderStopwatch() : tab === 'seagull' ? renderSeagull() : tab === 'stats' || tab === 'skills' ? `<div class="pagewrap">${renderStatsPanel(tab)}</div>` : tab === 'inv' ? `<div class="pagewrap">${renderInventory()}</div>` : tab === 'riff' ? `<div class="pagewrap">${renderRiff()}</div>` : tab === 'beasts' ? `<div class="pagewrap">${renderBeasts()}</div>` : renderSettings();
+  v.innerHTML = tab === 'today' ? renderToday() : tab === 'battle' ? renderBattle() : tab === 'todo' ? renderTodo() : tab === 'shop' ? renderShop() : tab === 'focus' ? renderFocus() : tab === 'sleep' ? renderSleep() : tab === 'breathe' ? renderBreath() : tab === 'stopwatch' ? renderStopwatch() : tab === 'seagull' ? renderSeagull() : tab === 'stats' || tab === 'skills' ? `<div class="pagewrap">${renderStatsPanel(tab)}</div>` : tab === 'inv' ? `<div class="pagewrap">${renderInventory()}</div>` : tab === 'riff' ? `<div class="pagewrap">${renderRiff()}</div>` : tab === 'beasts' ? `<div class="pagewrap">${renderBeasts()}</div>` : tab === 'party' ? renderParty() : renderSettings();
+  try { partyPlace(); } catch(e){}   /* party-v1 */
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   { const bt = document.querySelector('#tabs button[data-tab="battle"]'), w = !recoveryMode && D && visitorWaiting(); if (bt){ bt.classList.toggle('badge', !!w && tab !== 'battle'); bt.setAttribute('aria-label', w ? 'Battle, a visitor is waiting' : 'Battle'); } }
   centerTabs(v);
@@ -15755,7 +15945,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'd09f5fb5', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '04fe427d', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -16286,6 +16476,7 @@ function cast(id, el){
   const sk = SKILL_BY[id], st = D.skills[id], k = D.today;
   if (!st || !st.ready || !st.l) return;
   if (!skillEqd(id)){ toast(`Equip ${sk.name} first`); return; }
+  { const tg = skillTargets(id), sel = document.getElementById('sel-' + id); if (tg && tg.length && !(sel && sel.value && sel.value !== '-')){ toast('Pick a task first'); return; } }   /* skilltgt-v1 */
   if (!skillGearOk(sk)){ toast(`${sk.name} needs ${aName(STYLES[sk.branch].name)} build`); return; }
   { const why = skillWhy(sk); if (why){ toast(why); return; } }   // relieflim-v1: the same checks as the menu
   const use = {id, ts: Date.now(), date: k, cost: st.cost};
@@ -16563,7 +16754,7 @@ function pickOpts(key){
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
   if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || [], i = qmCtx.slot || 0, cur = qmCtx.tgts || [qmCtx.tgt], other = cur.filter((x, j) => j !== i);   // relieflv-v1: each row its own daily
-    return {title: qmCtx.id === 'wind' || qmCtx.id === 'catch' ? 'Rest which daily' : 'Lighten which habit', opts: [...(i > 0 ? [pkOpt('-', 'None', cur[i] === '-')] : []), ...tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))]}; }   // windnone-v1   /* skmenu-v1 */
+    return {title: qmCtx.id === 'wind' || qmCtx.id === 'catch' ? 'Rest which daily' : 'Lighten which habit', opts: [pkOpt('-', 'None', cur[i] === '-'), ...tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))]}; }   // windnone-v1   /* skmenu-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
     if (k === 'sec'){ const L = S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
@@ -17653,9 +17844,21 @@ document.addEventListener('click', e => { try { const inItem = qmCtx && qmCtx.ki
 function onClick(e){
   // tapping a task or to-do anywhere but its buttons opens its quick menu
   if (!e.target.closest('button, input, select, textarea, a, form, .tdgrip, .sgrip, .cl') && e.target.closest('[data-qm]') && !recoveryMode){ const q = e.target.closest('[data-qm]'); openQuick(q.dataset.qm, q); return; }
+  { const pm = e.target.closest('.ptm[data-pqface]'); if (pm && !e.target.closest('button')){ partyFace(pm.dataset.pqface); return; } }   /* party-v1: a member row */
   const el = e.target.closest('button'); if (!el) return;
   if (el.dataset.stw !== undefined && stwClick(el)) return;   /* stopwatch-v1 */
   if (el.dataset.sgl !== undefined && sglClick(el)) return;   /* seagull-v1 */
+  if ('pqopen' in el.dataset){ partyAnim(true); return; }   /* party-v1 */
+  if ('pqclose' in el.dataset){ partyAnim(false); return; }
+  if (el.dataset.pqface){ partyFace(el.dataset.pqface); return; }
+  if ('pqasknot' in el.dataset){ partyAsk = null; partyPopClose(); return; }
+  if (el.dataset.pqjoin){ const c = el.dataset.pqjoin; partyAsk = null; partyPopClose(); partyRpc('join_party', {p_code: c}).then(i => { partySet(i); toast(`You joined ${PARTY ? PARTY.party.name : 'the party'}.`); tab = 'party'; render(); }).catch(e => toast(partyErrText(e))); return; }
+  if ('ptcreate' in el.dataset){ const n = (document.getElementById('ptName') || {}).value || ''; el.disabled = true; partyRpc('create_party', {p_name: n}).then(i => { partySet(i); toast('Party created. Invite your friends.'); }).catch(e => { el.disabled = false; toast(partyErrText(e)); }); return; }
+  if ('ptjoin' in el.dataset){ const c = ((document.getElementById('ptCode') || {}).value || '').trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)){ toast('Codes are 6 letters and numbers.'); return; } el.disabled = true; partyRpc('party_preview', {p_code: c}).then(pv => { el.disabled = false; if (!pv){ toast(PARTY_ERR.nocode); return; } partyAsk = {code: c, ...pv}; partyAskShow(); }).catch(e => { el.disabled = false; toast(partyErrText(e)); }); return; }
+  if ('ptshare' in el.dataset && PARTY){ const url = sbBase() + '?join=' + PARTY.party.code, txt = `Join my party in Oathkeeper: ${PARTY.party.name}`; if (navigator.share) navigator.share({title: 'Oathkeeper', text: txt, url}).catch(() => {}); else { try { navigator.clipboard.writeText(url); toast('Invite link copied.'); } catch(e){ toast(url); } } return; }
+  if ('ptcopy' in el.dataset && PARTY){ try { navigator.clipboard.writeText(PARTY.party.code); toast('Code copied.'); } catch(e){ toast(PARTY.party.code); } return; }
+  if (el.dataset.ptremove){ const u = el.dataset.ptremove; if (partyArm !== 'rm:' + u){ partyArm = 'rm:' + u; render(); setTimeout(() => { if (partyArm === 'rm:' + u){ partyArm = ''; render(); } }, 4000); return; } partyArm = ''; partyRpc('remove_member', {p_user: u}).then(i => { partySet(i); toast('Removed from the party.'); }).catch(e => toast(partyErrText(e))); return; }
+  if ('ptleave' in el.dataset){ if (partyArm !== 'leave'){ partyArm = 'leave'; render(); setTimeout(() => { if (partyArm === 'leave'){ partyArm = ''; render(); } }, 4000); return; } partyArm = ''; partyRpc('leave_party').then(() => { partySet(null); toast('You left the party.'); }).catch(e => toast(partyErrText(e))); return; }
   if ('walknext' in el.dataset){ walkGo(1); return; }   /* walk-v1 */
   if ('walkskip' in el.dataset){ walkEnd(); return; }
   if ('walkreplay' in el.dataset){ tab = 'today'; render(); window.scrollTo(0, 0); setTimeout(walkStart, 250); return; }
@@ -18274,7 +18477,7 @@ if (PAGES){ setInterval(checkForUpdate, 30 * 60 * 1000); setTimeout(checkForUpda
 /* tabsync-v1 (Sean: check for a sync when a tab is tapped) */ // also when the window gets focus: on a Mac the app's window often stays
 // visible behind other apps, so coming back to it never counted as "returning". At most one check every 3 s.
 let tabSyncAt = 0;
-function tabSync(){ if (!PAGES || recoveryMode) return; const now = Date.now(); if (now - tabSyncAt < 3000) return; tabSyncAt = now; gistPull(); }
+function tabSync(){ if (!PAGES || recoveryMode) return; const now = Date.now(); if (now - tabSyncAt < 3000) return; tabSyncAt = now; gistPull(); partyKick(); }
 if (PAGES) window.addEventListener('focus', () => tabSync());
 if (PAGES) window.addEventListener('storage', e => { if (e.key && e.key.startsWith(SB_STORE) && !sbUser && sbHasSession()) gistPull(); });   /* sbsync-v1: signed in from another window */
 if (PAGES){ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkForUpdate(); tabSyncAt = Date.now(); gistPull(); } }); window.addEventListener('online', () => gistPull()); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
