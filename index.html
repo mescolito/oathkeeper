@@ -1315,7 +1315,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '538a109cce';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '4fdcf26a58';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1839,6 +1839,7 @@ const riteFor = (lvl, won, c) => (c != null && cycleStart(c) < RITES_FROM) ? nul
 const riteForL = (lvl, won) => RITES.find(r => lvl >= r.levels[0] && !won.has(r.id)) || null;
 const SEASON_FROM = '2026-11-30';
 const COMBAT_FROM = '2026-11-18';   // boss attacks, HP, mood and check-in bonuses apply from this day on, never retroactively   // holiday bosses take over cycles that start on or after this date
+const LOOK_STYLE_PRICE = 60;   // looks-v1: what Riff asks for a hair or eye style
 const ITEMS = [
   {id:'ballcap', tier:'novice', kind:'hat', name:'Ball Cap', price:40, style:'novice', fx:{st:{HRT:1}}},
   {id:'cap', tier:'early', lvl:5, kind:'hat', name:'Surf Cap',     price:80, style:'rogue', fx:{st:{MOB:1}}},
@@ -1918,9 +1919,16 @@ const ITEMS = [
   {id:'sea',     kind:'color',name:'Dotted',     price:100},
   {id:'ember', lvl:3,   kind:'color',name:'Striped',       price:120},
   {id:'ghost', lvl:5,   kind:'color',name:'Hollow',       price:160},
-  {id:'gilded', lvl:10,  kind:'color',name:'Shimmer',      price:500}
+  {id:'gilded', lvl:10,  kind:'color',name:'Shimmer',      price:500},
+  /* looks-v1 (Sean, Dec 7): five hair styles are free (bald, textured crop, long wavy, shoulder-length, bob) and so are the plain two eyes; every other hair and
+     eye style is bought from Riff. `look` is the style's id in HERO_HAIR_IDS / HERO_EYE_IDS; owning the item is what unlocks it in Settings > Character. */
+  ...[['spiky', 'Spiky'], ['afro', 'Afro'], ['shaggy', 'Shaggy'], ['ponytail', 'Ponytail'], ['bun', 'Top bun'], ['pigtails', 'Pigtails'], ['braid', 'Side braid'], ['quiff', 'Quiff'], ['mohawk', 'Mohawk']].map(([v, n]) => ({id: 'hair_' + v, kind: 'hair', look: v, name: n, price: LOOK_STYLE_PRICE})),
+  ...[['three_tri', 'Three, triangle'], ['three_row', 'Three, row'], ['three_side', 'Three, offset'], ['one', 'One, centred'], ['one_side', 'One, side'], ['stack', 'Two, stacked']].map(([v, n]) => ({id: 'eyes_' + v, kind: 'eyes', look: v, name: n, price: LOOK_STYLE_PRICE}))
 ];
 const ITEM = Object.assign(Object.create(null), Object.fromEntries(ITEMS.map(i=>[i.id,i])));
+const styleItem = (kind, v) => (v && ITEM[kind + '_' + v]) || null;   // looks-v1: the Riff item behind a hair or eye style, or null when the style is free
+const styleOwned = (kind, v, owned) => { const it = styleItem(kind, v); return !it || (owned || S.owned).includes(it.id); };
+const LOOKS_TS = 1796688430000, LOOKS_DATE = '2026-12-07';   // when the paid styles arrived: a style being worn then is kept, logged as bought for 0 G
 const HAT_RENAME = {ballcap:"Ashen Bandana", cap:"Assassin’s Cap", band:"Sellsword’s Browguard", beanie:"Vigil Coif", wizard:"Witchfire Hat", crown:"Graveblade Halfhelm", sentinel:"Mourner’s Helm", gullmask:"Nightswift Hood", circlet:"Runescribe’s Cowl", warhelm:"Wyrmscar Crest", greathelm:"Reliquary Helm", nighthood:"Gloamstalker Cowl", archcrown:"Nightglass Hat", flamehelm:"Cinderwrought Helm", bulwarkhelm:"Sepulchre Greathelm", shadowcowl:"Tempest Hood", oraclehood:"Umbral Cowl", conqueror:"Ruinmarch Helm", citadel:"Oathkeeper’s Helm", phantommask:"Ghostsilk Hood", astralcrown:"Eclipse Diadem", hood:"Krakenhide Hood", horns:"Hornguard", halo:"Haloed Cowl", basket:"Wickerbound Helm", helm:"Leadbrow Helm", fin:"Wraithfin Hood", padlock:"Shackle Browguard", tidecrown:"Becalmed Diadem", jackhat:"Hollowrind Hat", pilgrim:"Gleaner’s Hat", santa:"Krampus-Pelt Hood", party:"Hourglass Browguard", heartband:"Heartbreaker’s Hood", leafcap:"Fallowleaf Hood", witch:"Hexnight Hat", antlers:"Winterstag Browguard", earmuffs:"Winterwatch Coif", flowers:"Thornbloom Diadem", sunhat:"Dustroad Hat", hydracrown:"Hydra Helm", emberhelm:"Guttered Helm", mawcrown:"Maw Hood", abysscrown:"Abyssal Cowl", starcrown:"Crown of Stars"};   // gear-icons-v1: hats named after their new designs (display names only)
 for (const [id, nm] of Object.entries(HAT_RENAME)) if (ITEM[id] && ITEM[id].kind === 'hat') ITEM[id].name = nm;
 const inSeason = (it, d) => { if (!it.season) return true; const md = d.slice(5), [a, b] = it.season; return a <= b ? (md >= a && md <= b) : (md >= a || md <= b); };
@@ -2418,6 +2426,12 @@ function sanitize(s, created){
       collapse: {vitals: !!col.vitals, boss: !!col.boss}, dismissed: {}};
     if (st.hero === true) out.settings.hero = true; if (st.heroBuild === 'soft') out.settings.heroBuild = 'soft'; if (['spiky', 'afro', 'bob', 'shaggy', 'wavy', 'ponytail', 'bun', 'pigtails', 'braid', 'long', 'quiff', 'textured', 'mohawk'].includes(st.heroHair)) out.settings.heroHair = st.heroHair; if (['three_tri', 'three_row', 'three_side', 'one', 'one_side', 'stack'].includes(st.heroEyes)) out.settings.heroEyes = st.heroEyes;   // Character: absent = bald, two eyes   // New hero (preview): absent = off, Broad
     for (const [k, v] of Object.entries(dis)) if (DISMISS_KEY.test(k) && isDate(v)) out.settings.dismissed[k] = v; }
+  /* looks-v1 */ // the first load after hair and eye styles became Riff's: the ones you're wearing are yours (nothing already in use is taken away). After that, a style you don't own can't be worn.
+  if (!s.looksGate) for (const [k, v] of [['hair', out.settings.heroHair], ['eyes', out.settings.heroEyes]]){ const it = styleItem(k, v);
+    if (it && !out.owned.includes(it.id)){ out.owned.push(it.id); if (!out.buys.some(b => b.kind === 'look' && b.id === it.id)) out.buys.push({kind: 'look', id: it.id, ts: LOOKS_TS, g: 0, date: LOOKS_DATE}); } }
+  out.looksGate = 1;
+  if (!styleOwned('hair', out.settings.heroHair, out.owned)) delete out.settings.heroHair;
+  if (!styleOwned('eyes', out.settings.heroEyes, out.owned)) delete out.settings.heroEyes;
   // gear and looks sold back to the shop: you keep half the price; the purchase still counts as spent
   out.sells = (Array.isArray(s.sells) ? s.sells : []).filter(x => obj(x) && typeof x.id === 'string' && (GEAR_BY[x.id] || ITEM[x.id]) && isDate(x.date)).map(x => ({id: x.id, ts: num(x.ts, 0), date: x.date, cost: int(x.cost, 0, 100000, 0), g: int(x.g, 0, 50000, 0)}));
   out.results = {};
@@ -12242,18 +12256,20 @@ function heroFramesAll0(build, st, arm){
 }
 // Settings > Character: Body (Male / Female), Hair and Eyes as rows of small live tiles (the head, 2x, on the bosses' panel tone)
 function heroCharCard(){
-  const tile = (kind, id, on, name) => `<button data-hero${kind}="${id || (kind === 'eyes' ? 'two' : 'none')}" aria-label="${name}" aria-pressed="${on}" title="${name}" style="flex:0 0 auto;padding:0;border:0;border-radius:10px;background:#2f2b28;line-height:0;cursor:pointer;${on ? 'outline:2px solid var(--ink);outline-offset:2px' : ''}"><canvas data-herothumb="${kind}:${id}" width="28" height="26" style="width:56px;height:52px;image-rendering:pixelated;border-radius:10px"></canvas></button>`;
+  const tile = (kind, id, on, name) => `<button data-hero${kind}="${id || (kind === 'eyes' ? 'two' : 'none')}" aria-label="${name}${styleOwned(kind, id) ? '' : `: Riff sells it, ${LOOK_STYLE_PRICE} G`}" aria-pressed="${on}" title="${name}" style="flex:0 0 auto;padding:0;border:0;border-radius:10px;background:#2f2b28;line-height:0;cursor:pointer;${styleOwned(kind, id) ? '' : 'opacity:.35;'}${on ? 'outline:2px solid var(--ink);outline-offset:2px' : ''}"><canvas data-herothumb="${kind}:${id}" width="28" height="26" style="width:56px;height:52px;image-rendering:pixelated;border-radius:10px"></canvas></button>`;
+  const mineFirst = (kind, ids) => [...ids.filter(v => styleOwned(kind, v)), ...ids.filter(v => !styleOwned(kind, v))];   // looks-v1: the styles you can wear come first, Riff's after
   const row = (label, kind, ids, cur, names) => `<div style="font-size:13px;font-weight:600;color:var(--muted);margin-top:2px">${label}</div><div role="group" aria-label="${label}" style="display:flex;gap:8px;overflow-x:auto;padding:4px 4px 6px;margin:-4px -4px 0">${ids.map(id => tile(kind, id, cur === id, names[id])).join('')}</div>`;
   return `<div class="seg wide" role="group" aria-label="Body">${[['broad', 'Male'], ['soft', 'Female']].map(([v, l]) => `<button data-herobuild="${v}" class="${heroBuild() === v ? 'on' : ''}" aria-pressed="${heroBuild() === v}">${l}</button>`).join('')}</div>`
-    + row('Hair', 'hair', [''].concat(HERO_HAIR_IDS), heroHair(), HERO_HAIR_NAME) + row('Eyes', 'eyes', [''].concat(HERO_EYE_IDS), heroEyes(), HERO_EYE_NAME);
+    + row('Hair', 'hair', mineFirst('hair', [''].concat(HERO_HAIR_IDS)), heroHair(), HERO_HAIR_NAME) + row('Eyes', 'eyes', mineFirst('eyes', [''].concat(HERO_EYE_IDS)), heroEyes(), HERO_EYE_NAME)
+    + (HERO_HAIR_IDS.some(v => !styleOwned('hair', v)) || HERO_EYE_IDS.some(v => !styleOwned('eyes', v)) ? `<p class="how small" style="margin:0">Dimmed styles: Riff sells them, ${LOOK_STYLE_PRICE} G each.</p>` : '');   // looks-v1
 }
 // draw the tiles that are on the page and not drawn yet: the bare level-12 head, frame 0, current pop colour; a hair tile wears the
 // chosen eyes and an eye tile the chosen hair, so each tile previews the hero as it would look
 function heroThumbs(){
   const cvs = document.querySelectorAll('canvas[data-herothumb]:not([data-drawn])'); if (!cvs.length) return;
-  const b = heroBuild(), base = [heroFrames(b, 2)[0]], pal = heroPal(popId(), false), [top] = HERO_DATA.head[b][2], X0 = 50, Y0 = Math.max(0, top - 4), N = HERO_DATA.w;
+  const b = heroBuild(), base = [heroFrames(b, 2)[0]], pal = heroPal(popId(), false), [top] = HERO_DATA.head[b][2], N = HERO_DATA.w;
   const hair0 = heroHair(), eyes0 = heroEyes(), j = HERO_ITEMS.arms.length + 2;
-  for (const cv of cvs){ const [kind, id] = cv.dataset.herothumb.split(':'), hair = kind === 'hair' ? id : hair0, eyes = kind === 'eyes' ? id : eyes0;
+  for (const cv of cvs){ const [kind, id] = cv.dataset.herothumb.split(':'), hair = kind === 'hair' ? id : hair0, eyes = kind === 'eyes' ? id : eyes0, X0 = 50 - (+cv.dataset.left || 0), Y0 = Math.max(0, top - 4 - (+cv.dataset.up || 0));   // looks-v1: Riff's larger tiles ask for more room above and beside the head
     const groups = heroCharGroups(b, j, hair, eyes).map(g => g.map(ev => [ev[0]])), fr = groups.length ? heroCompose(base, groups)[0] : base[0];
     const g = cv.getContext('2d'), img = g.createImageData(cv.width, cv.height), d = new Uint32Array(img.data.buffer);
     for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++){ const v = fr[(Y0 + y) * N + X0 + x]; d[y * cv.width + x] = v ? pal[v] : 0xff282b2f; }
@@ -14097,9 +14113,9 @@ function riffPick(list, tag, n = 3){
 }
 const fmtShort = d => parseKey(d).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
 function riffShopCard(){
-  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells ${heroOn() ? 'songs and backgrounds' : 'songs, patterns and scenes'}.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
+  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells ${heroOn() ? 'songs, backgrounds, hair and eyes' : 'songs, patterns and scenes'}.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
   const nx = riffDay(D.today) ? riffNext(addDays(D.today, 1)) : riffNext(D.today);
-  return `<div class="card riffcard">${svg('music',18,2)}<span>${heroOn() ? 'Songs and backgrounds' : 'Songs, patterns and scenes'} come from Riff. Next visit ${fmtShort(nx)}, if ${heroOn() ? 'you’re' : 'your pet’s'} in a good mood.</span></div>`;
+  return `<div class="card riffcard">${svg('music',18,2)}<span>${heroOn() ? 'Songs, backgrounds, hair and eyes' : 'Songs, patterns and scenes'} come from Riff. Next visit ${fmtShort(nx)}, if ${heroOn() ? 'you’re' : 'your pet’s'} in a good mood.</span></div>`;
 }
 function renderRiff(){
   const here = riffHere();
@@ -14117,11 +14133,17 @@ function renderRiff(){
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}`, foot: st.owned ? (st.eq ? 'Equipped' : 'Owned') : `${pr} G`,
       detail: {title: it.name, secs: [`${st.owned ? `<span class="tagtier">${st.eq ? 'Equipped' : 'Owned'}</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${LOOK_TXT[kind] || ''}</span>`], btn}}; });
     return tileGrid(cards); };
+  // looks-v1: every paid hair and eye style, each visit (no rotation), at a flat price; the tile shows it on your own head
+  const styles = kind => tileGrid(ITEMS.filter(i => i.kind === kind).map(it => { const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, aff = D.balance >= it.price;
+    return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
+      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Change it in Settings, under Character.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`}}; }));
   return `${hero}
     <h3 class="riffh">Songs</h3>${songs}
     ${heroOn() ? '' : `<h3 class="riffh">Patterns</h3>${looks('color')}
     <h3 class="riffh">Scenes</h3>${looks('bg')}`}${heroOn() ? `
-    <h3 class="riffh">Backgrounds</h3>${looks('hbg')}` : ''}
+    <h3 class="riffh">Backgrounds</h3>${looks('hbg')}
+    <h3 class="riffh">Hair</h3>${styles('hair')}
+    <h3 class="riffh">Eyes</h3>${styles('eyes')}` : ''}
     <div class="bdiv riffdiv"></div><p class="riffleft">${svg('timer', 15, 2.2)} Riff packs up in <b id="riffLeft">${riffLeftTxt()}</b></p>`;   /* backgrounds-v1 */
 }
 function renderShop(){
@@ -15071,7 +15093,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '333da327', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '48accf08', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -17035,8 +17057,10 @@ function onClick(e){
   if (el.dataset.tfilter){ taskFilter = el.dataset.tfilter; render(); return; }
   if (el.dataset.pop){ if (POP_IDS.includes(el.dataset.pop)){ S.settings.pop = el.dataset.pop; save(); render(); } return; }
   if (el.dataset.herobuild){ if (el.dataset.herobuild === 'soft') S.settings.heroBuild = 'soft'; else delete S.settings.heroBuild; save(); render(); return; }
-  if (el.dataset.herohair){ const v = el.dataset.herohair; if (HERO_HAIR_IDS.includes(v)) S.settings.heroHair = v; else delete S.settings.heroHair; save(); render(); return; }
-  if (el.dataset.heroeyes){ const v = el.dataset.heroeyes; if (HERO_EYE_IDS.includes(v)) S.settings.heroEyes = v; else delete S.settings.heroEyes; save(); render(); return; }
+  if (el.dataset.herohair){ const v = el.dataset.herohair; if (HERO_HAIR_IDS.includes(v) && !styleOwned('hair', v)){ toast(`Riff sells ${HERO_HAIR_NAME[v]} · ${LOOK_STYLE_PRICE} G`); return; }   // looks-v1
+    if (HERO_HAIR_IDS.includes(v)) S.settings.heroHair = v; else delete S.settings.heroHair; save(); render(); return; }
+  if (el.dataset.heroeyes){ const v = el.dataset.heroeyes; if (HERO_EYE_IDS.includes(v) && !styleOwned('eyes', v)){ toast(`Riff sells ${HERO_EYE_NAME[v]} · ${LOOK_STYLE_PRICE} G`); return; }   // looks-v1
+    if (HERO_EYE_IDS.includes(v)) S.settings.heroEyes = v; else delete S.settings.heroEyes; save(); render(); return; }
   if (el.dataset.theme){ S.settings.theme = el.dataset.theme === 'dark' ? 'dark' : 'light'; applySettings(); save(); render(); return; }
   if (el.dataset.rollover !== undefined && el.dataset.rollover !== ''){ const h = int(el.dataset.rollover, 0, 5, 0); if (rolloverLocked()){ toast('You can change this after 6 AM'); return; } if (h !== S.settings.rollover){ S.settings.rollover = h; applySettings(); save(); vday = 'today'; render(); toast(h ? `New days now start at ${h} AM` : 'New days now start at midnight'); } return; }
   if (el.dataset.sell){ const id = el.dataset.sell, it = GEAR_BY[id] || ITEM[id];
@@ -17203,9 +17227,9 @@ function onClick(e){
     if (lofiPrev && lofiPrev.style === k) lofiPrev = null; else { lofiPrev = {style: k, until: Date.now() + 20000}; musicAsk(); songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff') render(); }, 20000); }
     sfxInit(); musicSync(); render(); return; }
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
-  if (el.dataset.buy && ITEM[el.dataset.buy] && (ITEM[el.dataset.buy].kind === 'color' || ITEM[el.dataset.buy].kind === 'bg' || ITEM[el.dataset.buy].kind === 'hbg') && !riffHere()) return;   // looks come from Riff only
-  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // riffprice-v1: Riff's looks at his level price, logged with what was paid
-    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(`Bought ${it.name}. It's in your inventory.`); } return; }
+  if (el.dataset.buy && ITEM[el.dataset.buy] && ['color', 'bg', 'hbg', 'hair', 'eyes'].includes(ITEM[el.dataset.buy].kind) && !riffHere()) return;   // looks come from Riff only
+  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes'), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
+    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
   if ('bgpickoff' in el.dataset){ closeBgPick(); render(); return; }
   if (el.dataset.hbguse){ const id = el.dataset.hbguse; if (id === 'none') delete S.equip.hbg; else if (ITEM[id] && ITEM[id].kind === 'hbg' && owns(id)) S.equip.hbg = id; else return; closeBgPick(); save(); render(); return; }   /* backgrounds-v1 */
