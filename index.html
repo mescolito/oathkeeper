@@ -1356,7 +1356,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '1a54b7a4cc';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '00b38e219c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3830,8 +3830,13 @@ async function sbVerify(code){
   catch(e){ sbMail = {email, sent: true, err: 'That code didn’t work. Check it, or send a new one.'}; sbRender(); }
 }
 async function sbSignOut(){
-  sbLeaving = true; try { await sbLoad(); await sbClient.auth.signOut(); } catch(e){}
-  await new Promise(r => setTimeout(r, 0)); sbLeaving = false; sbUser = null; cloud.ref = null; syncMeta({...SB_FRESH, sbUid: null}); render(); initPagesSync(true);
+  // Sean, Dec 8 (option 2): signing out syncs one last time, then clears this device and goes back to the login screen; logging in brings the
+  // game back from the account. If the last sync can't get through, nothing is cleared.
+  if (cloud.ref && cloud.kind === 'sb'){ await gistSync(); }
+  if (!cloud.ref || cloud.mode !== 'cloud' || syncMeta().dirty){ toast('Couldn’t sync your latest progress, so you’re still signed in. Try again when you’re online.'); render(); return false; }
+  sbLeaving = true; try { await sbLoad(); await sbClient.auth.signOut({scope: 'local'}); } catch(e){}
+  try { [LS_KEY, SYNC_META, BAK_KEY, GIST_CFG].forEach(k => localStorage.removeItem(k)); Object.keys(localStorage).filter(k => k.startsWith(SB_STORE)).forEach(k => localStorage.removeItem(k)); } catch(e){}
+  location.replace(sbBase()); return true;
 }
 // a sign-in finished in another window of this app (an iPhone home-screen app finishes Google's sign-in in a sheet): pick it up
 const gistPull = () => { if (PAGES && !sbUser && sbHasSession()){ cloud.ref = null; return initPagesSync(true); } if (!cloud.ref) return initPagesSync(); return gistSync(); };
@@ -15500,7 +15505,7 @@ function sbMailHtml(intro){
     <button ${btn('primary')} data-sbverify ${m.busy ? 'disabled' : ''}>${m.busy ? 'Checking…' : intro && INTRO_AUTH === 'signup' ? 'Create account' : 'Log in'}</button><button ${btn('ghost')} data-sbsend>Send a new code</button>${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
 }
 function sbCardHtml(){
-  if (sbUser) return `<div style="display:flex;flex-direction:column;gap:10px"><div class="small muted">Signed in as <b>${esc(sbUser.email || 'your account')}</b></div><div class="row"><button class="btn" data-sbsync>Sync now</button><button class="btn" data-sbout>${sbOutArmed ? 'Tap again to sign out' : 'Sign out'}</button></div></div>`;
+  if (sbUser) return `<div style="display:flex;flex-direction:column;gap:10px"><div class="small muted">Signed in as <b>${esc(sbUser.email || 'your account')}</b></div><div class="row"><button class="btn" data-sbsync>Sync now</button><button class="btn" data-sbout>${sbOutArmed ? 'Tap again: sign out and clear this device' : 'Sign out'}</button></div></div>`;
   return `<div style="display:flex;flex-direction:column;gap:10px"><div class="small muted" style="font-weight:600">Account</div>
     ${sbMail ? sbMailHtml(false) : `<button class="btn primary sbgbtn" data-sbgoogle>${G_LOGO}<span>Log in or sign up with Google</span></button>${SB_EMAIL ? '<button class="btn" data-sbmail>Log in or sign up with email</button>' : ''}`}
     <p class="how small" style="margin:0">Sign in to back up your save and sync it across devices. Your tasks stay private to your account.</p></div>`;
@@ -18039,7 +18044,7 @@ function onClick(e){
   if (PAGES && 'sbsend' in el.dataset){ sbSendFrom(); return; }
   if (PAGES && 'sbverify' in el.dataset){ sbVerifyFrom(); return; }
   if (PAGES && 'sbsync' in el.dataset){ gistPull(); toast('Syncing…'); return; }
-  if (PAGES && 'sbout' in el.dataset){ if (!sbOutArmed){ sbOutArmed = true; render(); return; } sbOutArmed = false; sbSignOut().then(() => toast('Signed out. Your save stays on this device.')); return; }
+  if (PAGES && 'sbout' in el.dataset){ if (!sbOutArmed){ sbOutArmed = true; render(); return; } sbOutArmed = false; toast('Syncing, then signing out…'); sbSignOut(); return; }
   if (PAGES && 'gistoff' in el.dataset){ if (!gistOffArmed){ gistOffArmed = true; render(); return; } gistOffArmed = false; try { localStorage.removeItem(GIST_CFG); localStorage.removeItem(SYNC_META); } catch(e){} cloud.ref = null; setSync('nogist'); render(); toast('Disconnected. Your save stays on this device and in the gist.'); return; }
   if ('reload' in el.dataset){ location.reload(); return; }
   if (recoveryMode && ('restorejson' in el.dataset || 'loadbak' in el.dataset || 'reset' in el.dataset)){ toast('Reload first. Nothing is saved while the app is recovering.'); return; }
