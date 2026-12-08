@@ -1315,7 +1315,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '05c46baf2e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b2ef09a10a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14249,7 +14249,7 @@ function renderRiff(){
   // riff-fx-v1: the three effects, every visit, at their own price; the tile shows the hero wearing it
   const effects = () => tileGrid(ITEMS.filter(i => i.kind === 'hfx').map(it => { const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
-      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. Fire colours or your accent: pick in your Bag, under Looks.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`}}; }));
+      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. Fire colours or your accent: pick in your Bag, under Looks.</span>`], btn: `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + (own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`)}}; }));
   return `${hero}
     <h3 class="riffh">Songs</h3>${songs}
     ${heroOn() ? '' : `<h3 class="riffh">Patterns</h3>${looks('color')}
@@ -14473,7 +14473,7 @@ function openNextBoss(){
 
 /* ---------- Try on: the hero on the dark panel wearing a shop item over what it wears now (outfit, then gear). Looks only, never saved. ---------- */
 function openTryOn(id){
-  if (ITEM[id] && ITEM[id].kind === 'hbg') return openTryBg(id);   // rifftiles-v1
+  if (ITEM[id] && ITEM[id].kind === 'hbg') return openTryBg(id); if (ITEM[id] && ITEM[id].kind === 'hfx') return openTryFx(id);   /* riff-fx-v1 */   // rifftiles-v1
   const el = document.getElementById('award'), g = GEAR_BY[id], h = !g && ITEM[id] && ITEM[id].kind === 'hat' ? ITEM[id] : null; if (!el || !(g || h)) return;
   const k = g ? g.slot : 'hat', L = looks(); TRYON = {[k]: id};
   if (k === 'offhand' && L.weapon && offhandBlock(L.weapon, id)) TRYON.weapon = null;   // a shield you couldn't hold with that weapon: shown with the main hand empty
@@ -14542,6 +14542,28 @@ function openTryBg(id){
     if (motionOK) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
+/* riff-fx-v1: Try on for one of Riff's effects: your hero, as dressed, wearing it on your own background; Fire or Accent; Buy from here */
+function openTryFx(id, mode){
+  const el = document.getElementById('award'), it = ITEM[id]; if (!el || !it) return; const own = S.owned.includes(id), m = mode === 'pop' ? 'pop' : 'fire'; TRYON = {};
+  const cur = {}; for (const k of HFX_IDS){ const e = S.equip.fx && S.equip.fx[k]; if ((e === 'fire' || e === 'pop') && S.owned.includes('fx_' + k)) cur[k] = e; }   // what you already wear stays on
+  HERO.forceFx = {...cur, [it.eff]: m};
+  const buy = own ? '<span class="ownedtag">Owned</span>' : `<button class="btn gold" data-buy="${id}" data-fxm="${m}" data-tryoff ${D.balance >= it.price ? '' : 'disabled'}>Buy · ${it.price} G</button>`;   // bought in the colour you were trying
+  const sw = (v, l) => `<button data-tryfx="${id}:${v}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}">${l}</button>`;
+  el.innerHTML = `<div class="awardin chestbox tryonbox" role="dialog" aria-modal="true" aria-label="Trying on ${esc(it.name)}">
+    <span class="kick">Try on</span>
+    <canvas class="chestbig tocv" width="128" height="128" role="img" aria-label="${esc(S.petName)} wearing ${esc(it.name)}"></canvas>
+    <b class="awn">${esc(it.name)}</b>
+    <div class="seg" role="group" aria-label="Colour" style="align-self:center">${sw('fire', 'Fire')}${sw('pop', 'Accent')}</div>
+    ${it.eff === 'veins' && !heroArm() ? '<p class="how small" style="margin:0">Put armor on to see it.</p>' : ''}
+    <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${buy}<button class="btn" data-tryoff>Done</button></div>
+  </div>`;
+  el.hidden = false; document.querySelectorAll('.app, .nav').forEach(x => x.inert = true);
+  const cv = el.querySelector('.tocv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const step = () => { if (!cv.isConnected || !TRYON) return; const o = {lv: D.lv.level, motion: motionOK, state: ''}, hb = heroBg();
+    g.fillStyle = PB; g.fillRect(0, 0, 128, 128); g.drawImage(hb ? heroBgCanvas(hb, heroBgK(o)) : heroPanel(), 0, 0); heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);
+    if (motionOK) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 /* backgrounds-v1: the Background picker (the Outfit panel's slot): the owned backgrounds and None, each the hero on it */
 function openBgPick(){
   const el = document.getElementById('award'); if (!el) return; const cur = S.equip.hbg && owns(S.equip.hbg) ? S.equip.hbg : 'none';
@@ -14550,7 +14572,7 @@ function openBgPick(){
   el.hidden = false; document.querySelectorAll('.app, .nav').forEach(x => x.inert = true); drawIcons(el);
 }
 function closeBgPick(){ const aw = document.getElementById('award'); if (aw && aw.querySelector('.bgpickbox')){ aw.hidden = true; aw.innerHTML = ''; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); } }
-function closeTryOn(){ TRYON = null; const aw = document.getElementById('award'); if (aw && aw.querySelector('.tryonbox')){ aw.hidden = true; aw.innerHTML = ''; } document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); }
+function closeTryOn(){ TRYON = null; HERO.forceFx = null; const aw = document.getElementById('award'); if (aw && aw.querySelector('.tryonbox')){ aw.hidden = true; aw.innerHTML = ''; } document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); }
 
 /* ---------- the Rune Altar ---------- */
 const inLull = () => D.cur.status === 'won' && D.cur.wonTs && S.altarFrom && D.cur.wonTs >= S.altarFrom;
@@ -17349,7 +17371,8 @@ function onClick(e){
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
   if (el.dataset.buy && ITEM[el.dataset.buy] && ['color', 'bg', 'hbg', 'hair', 'eyes', 'hfx'].includes(ITEM[el.dataset.buy].kind) && !riffHere()) return;   // looks come from Riff only
   if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes' || it.kind === 'hfx'), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
-    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind === 'hfx') S.equip.fx = {...(S.equip.fx || {}), [it.eff]: 'fire'}; else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
+    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind === 'hfx') S.equip.fx = {...(S.equip.fx || {}), [it.eff]: el.dataset.fxm === 'pop' ? 'pop' : 'fire'}; else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
+  if (el.dataset.tryfx){ const [id, m] = el.dataset.tryfx.split(':'); if (ITEM[id] && ITEM[id].kind === 'hfx') openTryFx(id, m); return; }   /* riff-fx-v1 */ // Try on: Fire or Accent
   if ('fxuse' in el.dataset){ const [k, m] = el.dataset.fxuse.split(':'); if (!HFX_IDS.includes(k) || !S.owned.includes('fx_' + k)) return; const f = {...(S.equip.fx || {})}; if (m === 'fire' || m === 'pop') f[k] = m; else delete f[k]; if (Object.keys(f).length) S.equip.fx = f; else delete S.equip.fx; save(); render(); return; }   /* riff-fx-v1 */ // an effect: fire colours, the accent, or off
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
   if ('bgpickoff' in el.dataset){ closeBgPick(); render(); return; }
