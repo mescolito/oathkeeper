@@ -1296,6 +1296,15 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 #intro .ikick{font-family:var(--pixel);font-size:11px;letter-spacing:.14em;color:#a59f96}
 #intro h1{font-family:'Fraunces',Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1;margin:0;overflow-wrap:anywhere}
 #intro .imut{color:#a59f96}
+#intro .iauth.fromright{animation:iauthR .26s cubic-bezier(.2,.8,.2,1)}#intro .iauth.fromleft{animation:iauthL .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes iauthR{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}@keyframes iauthL{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#intro .iauth.fromright,#intro .iauth.fromleft{animation:none}}
+#intro .ilink{border:0;background:none;color:#a59f96;font:inherit;font-size:15px;font-weight:600;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#intro .ilink.in{min-height:0;padding:0;font-size:13px;color:#f1eee4}
+#intro .ibtn.iico{display:flex;align-items:center;justify-content:center;gap:10px}
+.btn.sbgbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+#intro .iauthhd{display:flex;align-items:center;gap:12px;margin-bottom:6px}#intro .iauthh{font-family:'Fraunces',Georgia,serif;font-size:24px;font-weight:500;letter-spacing:-.01em}
+#intro .iback{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:#33302c;color:#f1eee4;display:flex;align-items:center;justify-content:center;cursor:pointer}   /* introauth-v1 */
 #intro .iline{position:relative;flex:1 1 auto;min-height:30px;align-self:center;width:2px;margin:18px 0 14px;background:repeating-linear-gradient(to bottom,rgba(241,238,228,.2) 0 2px,transparent 2px 6px);-webkit-mask-image:linear-gradient(to bottom,transparent 0 5%,rgba(0,0,0,.4) 5% 16%,rgba(0,0,0,.7) 16% 28%,#000 28% 72%,rgba(0,0,0,.7) 72% 84%,rgba(0,0,0,.4) 84% 95%,transparent 95%);mask-image:linear-gradient(to bottom,transparent 0 5%,rgba(0,0,0,.4) 5% 16%,rgba(0,0,0,.7) 16% 28%,#000 28% 72%,rgba(0,0,0,.7) 72% 84%,rgba(0,0,0,.4) 84% 95%,transparent 95%)}
 #intro .iline::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to bottom,#f0962e 0 2px,transparent 2px 6px);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 70%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 70%,transparent);-webkit-mask-size:100% 45%;mask-size:100% 45%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:ilineRun 2.4s steps(28) infinite}
 @keyframes ilineRun{from{-webkit-mask-position:0 -90%;mask-position:0 -90%}to{-webkit-mask-position:0 190%;mask-position:0 190%}}
@@ -1347,7 +1356,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '0c6589459d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'cb598c57bd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14868,6 +14877,20 @@ function openTryFx(id, mode){
 /* intro-v1: the first-start screen, then the character builder. Shown once, when this device has no save; existing saves never see it.
    Settings > Testing can show it as a preview, which changes nothing. Sign-in joins this screen when accounts exist (INTRO_SIGNIN). */
 let INTRO = null, INTRO_PREV = false, INTRO_RAF = 0, IB = null;
+/* introauth-v1 (Sean, Dec 8): the login screen first asks Sign up or Log in; that choice slides in its own step (Google with its logo, or email
+   then a code), with a way back and a switch to the other. Supabase treats both the same; the words and where you land differ. */
+let INTRO_AUTH = '', INTRO_AUTH_DIR = '';
+const G_LOGO = '<svg class="glogo" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const MAIL_ICO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>';
+function introAuthHtml(){
+  const A = INTRO_AUTH;
+  if (!A) return `<button class="ibtn pri" data-introauth="signup">Sign up</button><button class="ibtn" data-introauth="login">Log in</button>
+    <button class="ilink" data-introstart>Start without an account</button>`;
+  const up = A === 'signup', head = `<div class="iauthhd"><button class="iback" data-introauth="back" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><div class="iauthh">${up ? 'Create your account' : 'Welcome back'}</div><div class="imut" style="font-size:14px">${up ? 'Back up your progress and play on any device.' : 'Pick up right where you left off.'}</div></div></div>`;
+  const sw = `<p class="imut c" style="font-size:13px;margin:4px 0 0">${up ? 'Already have an account? <button class="ilink in" data-introauth="login">Log in</button>' : 'New here? <button class="ilink in" data-introauth="signup">Sign up</button>'}</p>`;
+  if (sbMail) return head + sbMailHtml(true) + sw;
+  return head + `<button class="ibtn pri iico" data-introgoogle>${G_LOGO}<span>${up ? 'Sign up' : 'Log in'} with Google</span></button>${SB_EMAIL ? `<button class="ibtn iico" data-introemail>${MAIL_ICO}<span>${up ? 'Sign up' : 'Log in'} with email</span></button>` : ''}` + sw;
+}
 const INTRO_SIGNIN = PAGES, INTRO_HAIR = ['', 'textured', 'wavy', 'long', 'bob', 'spacebuns', 'puffs', 'bantu', 'boxbraids', 'hime', 'pixie', 'sidetail', 'swoopbob', 'drills', 'undercut', 'curlymop', 'herospikes', 'swept', 'crest', 'shonen', 'rogue'];   /* hair2-v1: the five free styles, then the new ones; picking a Riff style here uses the one free pick */
 function introForce(){   // what the hero wears on each screen: the login hero in full legend, the builder's hero as picked and bare
   if (INTRO === 'intro'){ TRYON = {weapon: 'sunderblade', offhand: null, armor: 'titanplate', hat: null}; HERO.forceFx = {pyre: 'fire', cape: 'fire', veins: 'fire'}; HERO.forceLook = {build: 'broad', hair: ''}; popPreview = 'gold'; }
@@ -14875,7 +14898,7 @@ function introForce(){   // what the hero wears on each screen: the login hero i
   else { TRYON = null; HERO.forceFx = null; HERO.forceLook = null; popPreview = null; }
   HERO.figKey = ''; HERO.pxKey = '';
 }
-function introOpen(preview){ INTRO = 'intro'; INTRO_PREV = !!preview; IB = {name: '', build: 'broad', hair: '', pop: popId()}; introForce(); renderIntro(); cancelAnimationFrame(INTRO_RAF); INTRO_RAF = requestAnimationFrame(introStep); }
+function introOpen(preview){ INTRO_AUTH = ''; INTRO_AUTH_DIR = ''; INTRO = 'intro'; INTRO_PREV = !!preview; IB = {name: '', build: 'broad', hair: '', pop: popId()}; introForce(); renderIntro(); cancelAnimationFrame(INTRO_RAF); INTRO_RAF = requestAnimationFrame(introStep); }
 function introClose(){ INTRO = null; cancelAnimationFrame(INTRO_RAF); introForce(); const ov = document.getElementById('intro'); if (ov){ ov.hidden = true; ov.innerHTML = ''; } document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); }
 function introStep(now){
   if (!INTRO) return; if (!S.needIntro && !INTRO_PREV){ introClose(); render(); return; }   // a save arrived (sync): nothing to introduce
@@ -14892,8 +14915,7 @@ function renderIntro(){
     <canvas id="introcv" class="art" width="128" height="128" role="img" aria-label="A knight with a head of fire, leaning on a burning sword"></canvas>
     <div class="c" style="margin-top:-4px"><div class="ikick">A HABIT RPG</div><h1 style="font-size:54px;margin-top:2px">Oathkeeper</h1><p class="imut" style="font-size:17px;margin:12px 0 0">Keep your word. Grow stronger.</p></div>
     <div class="iline" aria-hidden="true"></div>
-    <div style="display:flex;flex-direction:column;gap:10px">
-      ${INTRO_SIGNIN && sbMail ? sbMailHtml(true) : INTRO_SIGNIN ? '<button class="ibtn pri" data-introgoogle>Log in or sign up with Google</button><button class="ibtn" data-introemail>Log in or sign up with email</button><button class="ibtn" data-introstart>Start without an account</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Sign in any time to back up and sync.</p>'
+    <div class="iauth ${INTRO_AUTH_DIR}" style="display:flex;flex-direction:column;gap:10px">${INTRO_SIGNIN ? introAuthHtml()
         : '<button class="ibtn pri" data-introstart>Start</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Your progress saves on this device.</p>'}
     </div></div>`;
   else ov.innerHTML = `<div class="inw" style="gap:14px">
@@ -14911,9 +14933,10 @@ function renderIntro(){
 }
 function introClick(e){
   e.stopPropagation(); const el = e.target.closest && e.target.closest('button'); if (!el || !INTRO) return; const d = el.dataset;
+  if (d.introauth){ const v = d.introauth, back = v === 'back'; INTRO_AUTH_DIR = back ? 'fromleft' : 'fromright'; INTRO_AUTH = back ? (sbMail ? INTRO_AUTH : '') : v; if (back && sbMail) sbMail = null; else if (!back) sbMail = null; renderIntro(); return; }   /* introauth-v1 */
   if ('introgoogle' in d){ sbGoogle(); return; }   /* sbsync-v1 */
-  if ('introemail' in d){ sbMail = {email: ''}; renderIntro(); setTimeout(() => { const i = document.getElementById('sbEmail'); if (i) i.focus(); }, 30); return; }
-  if ('sbmailoff' in d){ sbMail = null; renderIntro(); return; }
+  if ('introemail' in d){ sbMail = {email: ''}; INTRO_AUTH_DIR = 'fromright'; renderIntro(); setTimeout(() => { const i = document.getElementById('sbEmail'); if (i) i.focus(); }, 30); return; }
+  if ('sbmailoff' in d){ sbMail = null; INTRO_AUTH_DIR = 'fromleft'; renderIntro(); return; }
   if ('sbsend' in d){ sbSendFrom(); return; }
   if ('sbverify' in d){ sbVerifyFrom(); return; }
   if ('introstart' in d){ INTRO = 'build'; introForce(); renderIntro(); document.getElementById('intro').scrollTop = 0; return; }
@@ -15464,18 +15487,21 @@ const CL_OPEN_KEY = 'oathkeeper-clopen';
 var clOpen = (() => { try { return new Set(JSON.parse(localStorage.getItem(CL_OPEN_KEY) || '[]').filter(x => typeof x === 'string').slice(0, 200)); } catch(e){ return new Set(); } })();
 /* sbsync-v1: the account block in Settings > Save data, and the same email steps on the first-start screen */
 let sbOutArmed = false;
+const SB_EMAIL = false;   // Sean, Dec 8: Google only for now; the email steps stay built for later
+const SB_EMAIL_CODE = false;   // the emails carry only a link until custom email (SMTP) is set up in Supabase; then this shows the code box
 function sbMailHtml(intro){
   const m = sbMail, inp = intro ? '' : 'class="f"', btn = c => intro ? `class="ibtn ${c === 'primary' ? 'pri' : ''}"` : `class="btn ${c}"`;
   if (!m.sent) return `<label ${inp} for="sbEmail">${intro ? '<span class="ilab">Email</span>' : 'Email'}<input type="text" id="sbEmail" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="${esc(m.email || '')}" placeholder="you@example.com"></label>
-    <button ${btn('primary')} data-sbsend ${m.busy ? 'disabled' : ''}>${m.busy ? 'Sending…' : 'Send code'}</button><button ${btn('ghost')} data-sbmailoff>Back</button>${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
-  return `<p class="${intro ? 'imut c' : 'how small'}" style="margin:0">We sent a code to <b>${esc(m.email)}</b>. Type it here, or open the link in the email on this device.</p>
+    <button ${btn('primary')} data-sbsend ${m.busy ? 'disabled' : ''}>${m.busy ? 'Sending…' : SB_EMAIL_CODE ? 'Send code' : 'Send link'}</button>${intro ? '' : `<button ${btn('ghost')} data-sbmailoff>Back</button>`}${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
+  if (!SB_EMAIL_CODE) return `<p class="${intro ? 'imut' : 'how small'}" style="margin:0">We sent a sign-in link to <b>${esc(m.email)}</b>. Open it on this device to finish.</p><button ${btn('ghost')} data-sbsend>Send a new link</button>${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
+  return `<p class="${intro ? 'imut' : 'how small'}" style="margin:0">Enter the code we sent to <b>${esc(m.email)}</b>.</p>
     <label ${inp} for="sbCode">${intro ? '<span class="ilab">Code</span>' : 'Code'}<input type="text" id="sbCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
-    <button ${btn('primary')} data-sbverify ${m.busy ? 'disabled' : ''}>${m.busy ? 'Checking…' : 'Sign in'}</button><button ${btn('ghost')} data-sbsend>Send a new code</button>${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
+    <button ${btn('primary')} data-sbverify ${m.busy ? 'disabled' : ''}>${m.busy ? 'Checking…' : intro && INTRO_AUTH === 'signup' ? 'Create account' : 'Log in'}</button><button ${btn('ghost')} data-sbsend>Send a new code</button>${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
 }
 function sbCardHtml(){
   if (sbUser) return `<div style="display:flex;flex-direction:column;gap:10px"><div class="small muted">Signed in as <b>${esc(sbUser.email || 'your account')}</b></div><div class="row"><button class="btn" data-sbsync>Sync now</button><button class="btn" data-sbout>${sbOutArmed ? 'Tap again to sign out' : 'Sign out'}</button></div></div>`;
   return `<div style="display:flex;flex-direction:column;gap:10px"><div class="small muted" style="font-weight:600">Account</div>
-    ${sbMail ? sbMailHtml(false) : `<button class="btn primary" data-sbgoogle>Log in or sign up with Google</button><button class="btn" data-sbmail>Log in or sign up with email</button>`}
+    ${sbMail ? sbMailHtml(false) : `<button class="btn primary sbgbtn" data-sbgoogle>${G_LOGO}<span>Log in or sign up with Google</span></button>${SB_EMAIL ? '<button class="btn" data-sbmail>Log in or sign up with email</button>' : ''}`}
     <p class="how small" style="margin:0">Sign in to back up your save and sync it across devices. Your tasks stay private to your account.</p></div>`;
 }
 var gistOffArmed = false, gistHist = null, gistHistArm = null, gistHistBusy = false;
