@@ -1347,7 +1347,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '5ee06a99d8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0c6589459d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3414,6 +3414,8 @@ async function flush(){
 }
 function setSync(m){ cloud.mode = m; const el = document.getElementById('syncline'); if (el) el.outerHTML = syncHtml(); }
 function syncHtml(){
+  if (PAGES && cloud.kind === 'sb'){ const tp = {cloud: 'Synced to your Oathkeeper account, so it follows you across devices.', loading: 'Connecting to your account…', error: 'Could not reach your account. Progress is kept on this device for now.', signedout: 'Signed out. Progress is kept on this device; sign in again to sync.'}[cloud.mode] || '';   /* sbsync-v1 */
+    return `<span id="syncline" class="sync ${cloud.mode==='cloud'?'ok':''}"><i></i>${tp}${BUILD.startsWith('/*') ? '' : ` <span class="small muted">· Version ${BUILD.slice(0,6)}</span>`}</span>`; }
   if (PAGES){ const tp = {cloud:'Synced to your GitHub gist, so it follows you across devices.', loading:'Connecting to GitHub…', nogist:'Saved on this device only. Connect GitHub below to sync.', token:'GitHub didn’t accept the token. Progress is kept on this device; reconnect below.', error:'Could not reach GitHub. Progress is kept on this device for now.', full:'GitHub refused the save. Progress is kept on this device.', local:'Saved on this device only.'}[cloud.mode] || '';
     return `<span id="syncline" class="sync ${cloud.mode==='cloud'?'ok':''}"><i></i>${tp}${BUILD.startsWith('/*') ? '' : ` <span class="small muted">· Version ${BUILD.slice(0,6)}</span>`}</span>`; }
   const t = {cloud:'Saved to your Claude account, so it follows you across devices.', local:'Saved on this device only. Sign in to claude.ai to sync.', error:'Could not reach your account. Progress is kept on this device for now.', full:'Account storage is full. Progress is kept on this device.', loading:'Connecting to your account…'}[cloud.mode] || '';
@@ -3695,7 +3697,7 @@ async function gistSync(opts = {}){
       if (repairPush && !cloud.pushed){ save(); await pushNow(); }
     }
     setSync('cloud');
-  } catch(e){ setSync(e && e.code === 'bad_token' ? 'token' : 'error'); }
+  } catch(e){ setSync(e && e.code === 'bad_token' ? 'token' : e && e.code === 'signedout' ? 'signedout' : 'error'); if (e && e.code === 'signedout') cloud.ref = null; }
   cloud.writing = false;
   if (cloud.pending){ cloud.pending = false; gistSync(); }
 }
@@ -3730,7 +3732,99 @@ async function gistHistory(){
   }
   return out;
 }
-const gistPull = () => { if (!cloud.ref) return initGist(); return gistSync(); };
+/* sbsync-v1 (accounts plan, phase 1): an Oathkeeper account through Supabase. Signed in, the save syncs to the account's own row in `saves`
+   (only its owner can read or write it), with the same rules as the gist: gistSync drives any ref with get / set / getVersion. Signed out,
+   nothing changes: the save stays on this device (and the gist, if connected). The Supabase library is only fetched for someone who signs in. */
+const SB_URL = 'https://upuublspsipnbtdwtoek.supabase.co', SB_KEY = 'sb_publishable_GZZaNCe70MthP5nac2T3Wg_9e4RiiRE', SB_STORE = 'oathkeeper-auth';
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+let sbClient = null, sbUser = null, sbLoading = null, sbMail = null;   // sbMail: the email sign-in in progress {email, sent, busy, err}
+const sbRender = () => { if (typeof INTRO !== 'undefined' && INTRO) renderIntro(); else render(); };
+const sbHasSession = () => { try { return Object.keys(localStorage).some(k => k.startsWith(SB_STORE)); } catch(e){ return false; } };
+const sbInUrl = () => /[?&]code=|access_token=|error_description=/.test(location.search + location.hash);
+const sbBase = () => location.origin + location.pathname;
+function sbLoad(){
+  if (sbClient) return Promise.resolve(sbClient);
+  if (!sbLoading) sbLoading = import(SB_LIB).then(m => {
+    sbClient = m.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: SB_STORE}});
+    sbClient.auth.onAuthStateChange((ev, session) => { const was = sbUser; sbUser = session ? session.user : null; if (ev === 'SIGNED_OUT' && was) setTimeout(sbLost, 0); });
+    return sbClient; }).catch(e => { sbLoading = null; throw e; });
+  return sbLoading;
+}
+const sbErr = e => Object.assign(new Error((e && e.message) || 'supabase'), {code: e && (e.status === 401 || /JWT|jwt|not authenticated/i.test(e.message || '')) ? 'signedout' : 'unavailable'});
+function sbRef(uid){
+  const seen = {};   // copies another device saved in between, kept for the merge (gistSync's getVersion)
+  const ref = {
+    async get(){
+      const {data, error} = await sbClient.from('saves').select('data, updated_at').eq('user_id', uid).maybeSingle();
+      if (error) throw sbErr(error);
+      if (!data) return {exists: false, at: 0};
+      const d = data.data;
+      // a save that can't be read is an error, never "empty": an empty answer would let this device overwrite it
+      if (!d || typeof d !== 'object' || !Array.isArray(d.tasks)) throw Object.assign(new Error('unreadable'), {code: 'unavailable'});
+      return {exists: true, data: () => d, at: Date.parse(data.updated_at) || 0, version: data.updated_at};
+    },
+    async set(obj){
+      const before = syncMeta().syncedVersion, row = {data: obj, schema: Number(obj.schema) || 0};
+      let prev = before;
+      if (before){   // only over the copy this device last saw; if another device saved since, keep theirs for the merge first
+        const {data, error} = await sbClient.from('saves').update(row).eq('user_id', uid).eq('updated_at', before).select('updated_at');
+        if (error) throw sbErr(error);
+        if (data && data.length) return {at: Date.parse(data[0].updated_at) || 0, version: data[0].updated_at, prev: before};
+        const cur = await ref.get(); if (cur.exists){ seen[cur.version] = cur.data(); prev = cur.version; } else prev = undefined;
+      }
+      const {data, error} = await sbClient.from('saves').upsert({user_id: uid, ...row}, {onConflict: 'user_id'}).select('updated_at').single();
+      if (error) throw sbErr(error);
+      return {at: Date.parse(data.updated_at) || 0, version: data.updated_at, prev};
+    },
+    async getVersion(v){ return seen[v] || null; }
+  };
+  return ref;
+}
+const SB_FRESH = {synced: 0, syncedAt: 0, syncedVersion: null, dirty: true};
+// start-up and every pull: the account if this device is signed in, otherwise the gist as before
+async function initPagesSync(preferRemote){
+  if (sbHasSession() || sbInUrl()){
+    cloud.kind = 'sb'; cloud.mode = 'loading'; setSync('loading');
+    try { await sbLoad(); const {data} = await sbClient.auth.getSession(); sbUser = data && data.session ? data.session.user : null; }
+    catch(e){ sbUser = null; if (sbHasSession()){ cloud.ref = null; setSync('error'); return; } }
+    if (sbInUrl()) try { history.replaceState(null, '', location.pathname); } catch(e){}
+    if (sbUser){
+      const fresh = syncMeta().sbUid !== sbUser.id;
+      if (fresh) syncMeta({...SB_FRESH, sbUid: sbUser.id});
+      cloud.ref = sbRef(sbUser.id);
+      await gistSync({preferRemote: preferRemote || fresh});
+      if (cloud.mode !== 'cloud'){ cloud.ref = null; if (cloud.mode === 'loading') setSync('error'); }
+      sbAfterSignIn(); render(); return;
+    }
+  }
+  cloud.kind = 'gist'; return initGist(preferRemote);
+}
+// once signed in: a returning player's game closes the first-start screens; a new player goes on to the builder
+function sbAfterSignIn(){
+  if (typeof INTRO === 'undefined' || !INTRO || INTRO_PREV) return;
+  if (!S.needIntro) introClose(); else if (INTRO === 'intro'){ INTRO = 'build'; introForce(); renderIntro(); }
+}
+let sbLeaving = false;   // a sign-out you asked for, not a lost session
+function sbLost(){ if (sbLeaving) return; cloud.ref = null; cloud.kind = 'sb'; syncMeta({...SB_FRESH, sbUid: null}); setSync('signedout'); render(); }
+async function sbGoogle(){ try { await sbLoad(); const {error} = await sbClient.auth.signInWithOAuth({provider: 'google', options: {redirectTo: sbBase()}}); if (error) throw error; }
+  catch(e){ toast('Could not reach Google sign-in. Check your connection and try again.'); } }
+async function sbSendCode(email){
+  sbMail = {email, busy: true}; sbRender();
+  try { await sbLoad(); const {error} = await sbClient.auth.signInWithOtp({email, options: {shouldCreateUser: true, emailRedirectTo: sbBase()}}); if (error) throw error; sbMail = {email, sent: true}; }
+  catch(e){ sbMail = {email, err: /rate|seconds/i.test((e && e.message) || '') ? 'Too many emails just now. Wait a minute and try again.' : 'Could not send the email. Check the address and your connection.'}; }
+  sbRender();
+}
+async function sbVerify(code){
+  if (!sbMail || !sbMail.email) return; const email = sbMail.email; sbMail = {email, sent: true, busy: true}; sbRender();
+  try { await sbLoad(); const {data, error} = await sbClient.auth.verifyOtp({email, token: code, type: 'email'}); if (error) throw error;
+    sbUser = data && data.user; sbMail = null; cloud.ref = null; await initPagesSync(true); toast('Signed in. Your save now syncs to your account.'); }
+  catch(e){ sbMail = {email, sent: true, err: 'That code didn’t work. Check it, or send a new one.'}; sbRender(); }
+}
+async function sbSignOut(){
+  sbLeaving = true; try { await sbLoad(); await sbClient.auth.signOut(); } catch(e){}
+  await new Promise(r => setTimeout(r, 0)); sbLeaving = false; sbUser = null; cloud.ref = null; syncMeta({...SB_FRESH, sbUid: null}); render(); initPagesSync(true);
+}
+const gistPull = () => { if (!cloud.ref) return initPagesSync(); return gistSync(); };
 async function initGist(preferRemote){
   const c = gistCfg();
   if (!c || !c.gistId){ setSync('nogist'); return; }
@@ -3740,7 +3834,7 @@ async function initGist(preferRemote){
   if (cloud.mode !== 'cloud'){ /* offline or GitHub down: stay local and try again when you come back to the app or go online */ cloud.ref = null; if (cloud.mode === 'loading') setSync('error'); }
 }
 async function initCloud(){
-  if (PAGES) return initGist();
+  if (PAGES) return initPagesSync();
   if (!window.claude || typeof window.claude.use !== 'function'){ setSync('local'); return; }
   cloud.mode = 'loading';
   let settled = false;
@@ -14774,7 +14868,7 @@ function openTryFx(id, mode){
 /* intro-v1: the first-start screen, then the character builder. Shown once, when this device has no save; existing saves never see it.
    Settings > Testing can show it as a preview, which changes nothing. Sign-in joins this screen when accounts exist (INTRO_SIGNIN). */
 let INTRO = null, INTRO_PREV = false, INTRO_RAF = 0, IB = null;
-const INTRO_SIGNIN = false, INTRO_HAIR = ['', 'textured', 'wavy', 'long', 'bob', 'spacebuns', 'puffs', 'bantu', 'boxbraids', 'hime', 'pixie', 'sidetail', 'swoopbob', 'drills', 'undercut', 'curlymop', 'herospikes', 'swept', 'crest', 'shonen', 'rogue'];   /* hair2-v1: the five free styles, then the new ones; picking a Riff style here uses the one free pick */
+const INTRO_SIGNIN = PAGES, INTRO_HAIR = ['', 'textured', 'wavy', 'long', 'bob', 'spacebuns', 'puffs', 'bantu', 'boxbraids', 'hime', 'pixie', 'sidetail', 'swoopbob', 'drills', 'undercut', 'curlymop', 'herospikes', 'swept', 'crest', 'shonen', 'rogue'];   /* hair2-v1: the five free styles, then the new ones; picking a Riff style here uses the one free pick */
 function introForce(){   // what the hero wears on each screen: the login hero in full legend, the builder's hero as picked and bare
   if (INTRO === 'intro'){ TRYON = {weapon: 'sunderblade', offhand: null, armor: 'titanplate', hat: null}; HERO.forceFx = {pyre: 'fire', cape: 'fire', veins: 'fire'}; HERO.forceLook = {build: 'broad', hair: ''}; popPreview = 'gold'; }
   else if (INTRO === 'build'){ TRYON = {weapon: null, offhand: null, armor: null, hat: null}; HERO.forceFx = {}; HERO.forceLook = {build: IB.build, hair: IB.hair}; popPreview = IB.pop; }
@@ -14799,7 +14893,7 @@ function renderIntro(){
     <div class="c" style="margin-top:-4px"><div class="ikick">A HABIT RPG</div><h1 style="font-size:54px;margin-top:2px">Oathkeeper</h1><p class="imut" style="font-size:17px;margin:12px 0 0">Keep your word. Grow stronger.</p></div>
     <div class="iline" aria-hidden="true"></div>
     <div style="display:flex;flex-direction:column;gap:10px">
-      ${INTRO_SIGNIN ? '<button class="ibtn pri" data-introgoogle>Log in or sign up with Google</button><button class="ibtn" data-introstart>Start without an account</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Sign in any time to back up and sync.</p>'
+      ${INTRO_SIGNIN && sbMail ? sbMailHtml(true) : INTRO_SIGNIN ? '<button class="ibtn pri" data-introgoogle>Log in or sign up with Google</button><button class="ibtn" data-introemail>Log in or sign up with email</button><button class="ibtn" data-introstart>Start without an account</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Sign in any time to back up and sync.</p>'
         : '<button class="ibtn pri" data-introstart>Start</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Your progress saves on this device.</p>'}
     </div></div>`;
   else ov.innerHTML = `<div class="inw" style="gap:14px">
@@ -14817,6 +14911,11 @@ function renderIntro(){
 }
 function introClick(e){
   e.stopPropagation(); const el = e.target.closest && e.target.closest('button'); if (!el || !INTRO) return; const d = el.dataset;
+  if ('introgoogle' in d){ sbGoogle(); return; }   /* sbsync-v1 */
+  if ('introemail' in d){ sbMail = {email: ''}; renderIntro(); setTimeout(() => { const i = document.getElementById('sbEmail'); if (i) i.focus(); }, 30); return; }
+  if ('sbmailoff' in d){ sbMail = null; renderIntro(); return; }
+  if ('sbsend' in d){ sbSendFrom(); return; }
+  if ('sbverify' in d){ sbVerifyFrom(); return; }
   if ('introstart' in d){ INTRO = 'build'; introForce(); renderIntro(); document.getElementById('intro').scrollTop = 0; return; }
   if (d.introbuild){ IB.build = d.introbuild === 'soft' ? 'soft' : 'broad'; introForce(); renderIntro(); return; }
   if (d.introhair){ const h = d.introhair === 'none' ? '' : d.introhair; if (INTRO_HAIR.includes(h)){ IB.hair = h; introForce(); renderIntro(); } return; }
@@ -15261,7 +15360,8 @@ function renderSettings(){
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
     ${syncHtml()}
     ${PAGES ? `<div class="row"><button class="btn" data-checkupdate>Check for update</button></div>` : ''}
-    ${PAGES ? (gistCfg() && gistCfg().gistId
+    ${PAGES ? sbCardHtml() : ''}
+    ${PAGES && sbUser ? (gistCfg() ? '<p class="how small" style="margin:0">GitHub sync is paused while you’re signed in. Your gist keeps its last copy as a backup.</p>' : '') : PAGES ? (gistCfg() && gistCfg().gistId
       ? `<div class="row"><button class="btn" data-gistsync>Sync now</button><button class="btn" data-gistoff>${gistOffArmed ? 'Tap again to disconnect' : 'Disconnect GitHub'}</button></div>
         <div class="row"><button class="btn" data-gisthist ${gistHistBusy ? 'disabled' : ''}>${gistHistBusy ? 'Looking…' : 'Earlier synced saves'}</button></div>
         ${gistHist ? (gistHist.length ? `<div class="list" style="gap:8px">${gistHist.map((h, i) => `<div class="erow" style="grid-template-columns:1fr auto"><span class="tbody"><span class="tname" style="font-size:14px">${esc(new Date(h.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}))}</span><span class="small muted">${h.tasks} tasks · ${h.checks} check-ins over ${h.days} day${h.days === 1 ? '' : 's'}</span></span><button class="btn" data-gistuse="${i}">${gistHistArm === i ? 'Tap again to use' : 'Use this'}</button></div>`).join('')}</div><p class="how small">Using one keeps your current save in Undo last restore.</p>` : '<p class="how small">No earlier saves found.</p>') : ''}`
@@ -15277,7 +15377,7 @@ function renderSettings(){
     <div class="row"><label class="btn filebtn" for="restoreFile">Choose backup file<input type="file" id="restoreFile" accept="application/json,.json"></label></div>
     <div class="row"><button class="btn" data-restorejson>${restoreArmed ? 'Tap again to replace your save' : 'Restore'}</button><span class="small muted" id="restoreMsg"></span></div>
     ${hasBak() ? `<div class="row"><button class="btn" data-loadbak>Undo last restore or reset</button></div>` : ''}
-    <div class="row"><button class="btn danger" data-reset>${resetArmed ? (PAGES && gistCfg() ? 'Tap again to erase everything, on all devices' : 'Tap again to erase everything') : 'Start over'}</button></div>
+    <div class="row"><button class="btn danger" data-reset>${resetArmed ? (PAGES && (gistCfg() || sbUser) ? 'Tap again to erase everything, on all devices' : 'Tap again to erase everything') : 'Start over'}</button></div>
   </div>`;
 }
 
@@ -15362,6 +15462,22 @@ const BAK_KEY = LS_KEY + '.bak';
 // which task checklists are open: a view setting for this device only, so it never touches the save
 const CL_OPEN_KEY = 'oathkeeper-clopen';
 var clOpen = (() => { try { return new Set(JSON.parse(localStorage.getItem(CL_OPEN_KEY) || '[]').filter(x => typeof x === 'string').slice(0, 200)); } catch(e){ return new Set(); } })();
+/* sbsync-v1: the account block in Settings > Save data, and the same email steps on the first-start screen */
+let sbOutArmed = false;
+function sbMailHtml(intro){
+  const m = sbMail, inp = intro ? '' : 'class="f"', btn = c => intro ? `class="ibtn ${c === 'primary' ? 'pri' : ''}"` : `class="btn ${c}"`;
+  if (!m.sent) return `<label ${inp} for="sbEmail">${intro ? '<span class="ilab">Email</span>' : 'Email'}<input type="text" id="sbEmail" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="${esc(m.email || '')}" placeholder="you@example.com"></label>
+    <button ${btn('primary')} data-sbsend ${m.busy ? 'disabled' : ''}>${m.busy ? 'Sending…' : 'Send code'}</button><button ${btn('ghost')} data-sbmailoff>Back</button>${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
+  return `<p class="${intro ? 'imut c' : 'how small'}" style="margin:0">We sent a code to <b>${esc(m.email)}</b>. Type it here, or open the link in the email on this device.</p>
+    <label ${inp} for="sbCode">${intro ? '<span class="ilab">Code</span>' : 'Code'}<input type="text" id="sbCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
+    <button ${btn('primary')} data-sbverify ${m.busy ? 'disabled' : ''}>${m.busy ? 'Checking…' : 'Sign in'}</button><button ${btn('ghost')} data-sbsend>Send a new code</button>${m.err ? `<p class="${intro ? 'imut c' : 'how small'}" role="alert" style="margin:0">${esc(m.err)}</p>` : ''}`;
+}
+function sbCardHtml(){
+  if (sbUser) return `<div style="display:flex;flex-direction:column;gap:10px"><div class="small muted">Signed in as <b>${esc(sbUser.email || 'your account')}</b></div><div class="row"><button class="btn" data-sbsync>Sync now</button><button class="btn" data-sbout>${sbOutArmed ? 'Tap again to sign out' : 'Sign out'}</button></div></div>`;
+  return `<div style="display:flex;flex-direction:column;gap:10px"><div class="small muted" style="font-weight:600">Account</div>
+    ${sbMail ? sbMailHtml(false) : `<button class="btn primary" data-sbgoogle>Log in or sign up with Google</button><button class="btn" data-sbmail>Log in or sign up with email</button>`}
+    <p class="how small" style="margin:0">Sign in to back up your save and sync it across devices. Your tasks stay private to your account.</p></div>`;
+}
 var gistOffArmed = false, gistHist = null, gistHistArm = null, gistHistBusy = false;
 const hasBak = () => { try { return !!localStorage.getItem(BAK_KEY); } catch(e){ return false; } };
 const backup = () => { if (recoveryMode) return; try { localStorage.setItem(BAK_KEY, JSON.stringify(S)); } catch(e){} };
@@ -17890,6 +18006,13 @@ function onClick(e){
     if (gistHistArm !== i){ gistHistArm = i; render(); return; }
     gistHistArm = null; backup(); S = normalize(clone(h.data)); applyStatMeta(); hadLocal = true; save(); gistHist = null; render(); toast('Earlier save brought back. Your previous one is in Undo last restore.'); return; }
   if (PAGES && 'gistsync' in el.dataset){ gistPull(); toast('Syncing…'); return; }
+  if (PAGES && 'sbgoogle' in el.dataset){ sbGoogle(); return; }   /* sbsync-v1 */
+  if (PAGES && 'sbmail' in el.dataset){ sbMail = {email: ''}; render(); setTimeout(() => { const i = document.getElementById('sbEmail'); if (i) i.focus(); }, 30); return; }
+  if (PAGES && 'sbmailoff' in el.dataset){ sbMail = null; render(); return; }
+  if (PAGES && 'sbsend' in el.dataset){ sbSendFrom(); return; }
+  if (PAGES && 'sbverify' in el.dataset){ sbVerifyFrom(); return; }
+  if (PAGES && 'sbsync' in el.dataset){ gistPull(); toast('Syncing…'); return; }
+  if (PAGES && 'sbout' in el.dataset){ if (!sbOutArmed){ sbOutArmed = true; render(); return; } sbOutArmed = false; sbSignOut().then(() => toast('Signed out. Your save stays on this device.')); return; }
   if (PAGES && 'gistoff' in el.dataset){ if (!gistOffArmed){ gistOffArmed = true; render(); return; } gistOffArmed = false; try { localStorage.removeItem(GIST_CFG); localStorage.removeItem(SYNC_META); } catch(e){} cloud.ref = null; setSync('nogist'); render(); toast('Disconnected. Your save stays on this device and in the gist.'); return; }
   if ('reload' in el.dataset){ location.reload(); return; }
   if (recoveryMode && ('restorejson' in el.dataset || 'loadbak' in el.dataset || 'reset' in el.dataset)){ toast('Reload first. Nothing is saved while the app is recovering.'); return; }
@@ -19681,6 +19804,14 @@ function openLeave(url){
 }
 function closeLeave(){ const aw = document.getElementById('award'); if (aw && aw.querySelector('.leavebox')){ aw.hidden = true; aw.innerHTML = ''; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); } }
 document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('[data-leaveoff], [data-leavego]'); if (!t) return; if ('leavego' in t.dataset) setTimeout(closeLeave, 50); else closeLeave(); }, true);
+
+/* sbsync-v1: the email sign-in steps, from Settings or the first-start screen */
+function sbSendFrom(){ const i = document.getElementById('sbEmail'), email = ((i && i.value) || (sbMail && sbMail.email) || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ sbMail = {email, err: 'Type the email address to sign in with.'}; sbRender(); return; }
+  sbSendCode(email); }
+function sbVerifyFrom(){ const i = document.getElementById('sbCode'), code = ((i && i.value) || '').replace(/\D/g, '');
+  if (code.length < 6){ sbMail = {...sbMail, err: 'Type the code from the email.'}; sbRender(); return; }
+  sbVerify(code); }
 </script>
 </body>
 </html>
