@@ -1370,6 +1370,9 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .ptrm{flex:none}
 .ptcode{font:700 30px ui-monospace,Menlo,monospace;letter-spacing:.24em}
 .ptleave{width:100%;margin-top:10px}
+.ptfind{display:flex;flex-direction:column;gap:12px}.ptfh{margin:2px 4px}
+.ptfr{display:flex;gap:12px;align-items:center;padding:6px 4px}.ptfr .btn{flex:none}
+.pfsq.xs{width:40px;height:40px;border-radius:12px}
 .partypage{display:flex;flex-direction:column;gap:16px}.partypage .sec-h{margin-top:10px}.partypage .sec-h+.card{margin-top:-6px}
 .ptinv{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:22px 18px}.ptinv p{margin:0}
 .ptinvb{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center}.ptinvb .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px}
@@ -1406,7 +1409,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '069a5f3f8e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7c8dec0478';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2529,6 +2532,7 @@ function sanitize(s, created){
   if (obj(s.settings)){ const st = s.settings, col = obj(st.collapse) ? st.collapse : {}, dis = obj(st.dismissed) ? st.dismissed : {};
     out.settings = {theme: st.theme === 'dark' ? 'dark' : 'light', sfx: st.sfx !== false, sfxLvl: st.sfxLvl != null ? int(st.sfxLvl, 0, 100, 100) : st.sfxVol != null ? Math.round(100 * Math.cbrt(int(st.sfxVol, 0, 100, 100) / 100)) : 100,   /* sfxtaper-v1: old linear sfxVol -> same loudness on the taper */ pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
       collapse: {vitals: !!col.vitals, boss: !!col.boss}, dismissed: {}};
+    if (st.findable === false) out.settings.findable = false;   /* invites-v1 */
     if (st.hero === true) out.settings.hero = true; if (st.heroBuild === 'soft') out.settings.heroBuild = 'soft'; if (['spiky', 'afro', 'bob', 'shaggy', 'wavy', 'ponytail', 'bun', 'pigtails', 'braid', 'long', 'quiff', 'textured', 'mohawk', 'spacebuns', 'puffs', 'bantu', 'boxbraids', 'hime', 'pixie', 'sidetail', 'swoopbob', 'drills', 'undercut', 'curlymop', 'herospikes', 'swept', 'crest', 'shonen', 'rogue'].includes(st.heroHair)) out.settings.heroHair = st.heroHair; if (['three_tri', 'three_row', 'three_side', 'one', 'one_side', 'stack'].includes(st.heroEyes)) out.settings.heroEyes = st.heroEyes;   // Character: absent = bald, two eyes   // New hero (preview): absent = off, Broad
     for (const [k, v] of Object.entries(dis)) if (DISMISS_KEY.test(k) && isDate(v)) out.settings.dismissed[k] = v; }
   /* looks-v1 */ // the first load after hair and eye styles became Riff's: the ones you're wearing are yours (nothing already in use is taken away). After that, a style you don't own can't be worn.
@@ -3886,17 +3890,19 @@ function starterFix(){
    create_party, party_preview, join_party, leave_party, remove_member, rename_party); Row Level Security keeps rows to your own party.
    Step 1 is the social part: the party page, invites, the faces row on Today. The shared boss comes next. */
 let PARTY = null, partyBusy = false, partyAt = 0, partyErr = '', profAt = 0, profKey = '';
+let PARTY_INV = [];   // invites-v1: invites sent to you (my_invites), newest first
 const PARTY_MAX = 4, PARTY_JOIN = 'oathkeeper-join';
 const partyOn = () => PAGES && !!sbUser && !!sbClient;
 const partyMates = () => PARTY && Array.isArray(PARTY.members) ? PARTY.members.filter(m => !m.me) : [];
-const PARTY_ERR = {already: 'You’re already in a party. Leave it first.', nocode: 'No party has that code.', full: 'That party is full (4 max).', notleader: 'Only the leader can do that.', signedout: 'Sign in first.'};
+const PARTY_ERR = {noparty: 'Make or join a party first.', nouser: 'That player can’t be found.', member: 'They’re already in your party.', noinvite: 'That invite has expired.', already: 'You’re already in a party. Leave it first.', nocode: 'No party has that code.', full: 'That party is full (4 max).', notleader: 'Only the leader can do that.', signedout: 'Sign in first.'};
 const partyErrText = e => { const m = String(e && e.message || e || ''); const k = Object.keys(PARTY_ERR).find(x => m.includes(x)); return k ? PARTY_ERR[k] : 'Couldn’t reach the party server. Check your connection.'; };
 async function partyRpc(fn, args){ await sbLoad(); const {data, error} = await sbClient.rpc(fn, args || {}); if (error) throw new Error(error.message || 'error'); return data; }
 function partySet(info){ const was = JSON.stringify(PARTY); PARTY = info && info.party ? info : null; partyAt = Date.now(); partyErr = ''; if (JSON.stringify(PARTY) !== was && typeof render === 'function') render(); }
 async function partyRefresh(force){
   if (!partyOn() || partyBusy) return; if (!force && Date.now() - partyAt < 20000) return;
   partyBusy = true; try { partySet(await partyRpc('party_info')); } catch(e){ partyErr = partyErrText(e); partyAt = Date.now(); } finally { partyBusy = false; }
-  partyJoinCheck();
+  try { const inv = await partyRpc('my_invites'), was = JSON.stringify(PARTY_INV); PARTY_INV = Array.isArray(inv) ? inv : []; if (JSON.stringify(PARTY_INV) !== was && typeof render === 'function') render(); } catch(e){}
+  partyJoinCheck(); partyInviteCheck();
 }
 // what your party-mates see of you, sent at most every 10 minutes unless something changed
 function profileNow(){
@@ -3904,7 +3910,7 @@ function profileNow(){
   const faint = D.lastFaint && D.lastFaint.d >= D.yest, sn = D.status || {};
   const status = D.inn ? 'inn' : faint ? 'dead' : sn.para ? 'para' : sn.poison ? 'poison' : '', left = status === 'para' ? sn.para.left : status === 'poison' ? sn.poison.left : 0;
   let cls = ''; try { cls = PET_TITLE(stage(lv.level), titleCls()); } catch(e){}
-  return {user_id: sbUser.id, name: String(S.petName || 'Hero').slice(0, 24), look: {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId()},
+  return {user_id: sbUser.id, findable: st.findable !== false, name: String(S.petName || 'Hero').slice(0, 24), look: {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId()},
     lv: lv.level, cls: String(cls).slice(0, 24), hp: Math.round(D.hp), max_hp: Math.round(D.C.maxHP), mp: Math.round(D.mp), max_mp: Math.round(D.C.maxMP),
     xp: Math.round(lv.into), xp_need: Math.round(lv.need), status, status_left: left || 0, seen_at: new Date().toISOString()};
 }
@@ -3917,6 +3923,13 @@ function partyKick(force){ if (!partyOn()) return; profilePush(force).then(() =>
 // invite links: ?join=CODE is kept through sign-in, then asked about once you're in
 (function(){ try { const q = new URLSearchParams(location.search), c = q.get('join'); if (PAGES && c && /^[A-Za-z0-9]{6}$/.test(c)){ localStorage.setItem(PARTY_JOIN, c.toUpperCase()); q.delete('join'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch(e){} })();
 let partyAsk = null;
+// invites-v1: a new invite asks once (on Today, after the walkthrough); it stays on the Party page until answered or a week passes
+function partyInviteCheck(){
+  if (!PARTY_INV.length || partyAsk || document.getElementById('pfpop')) return; let seen = []; try { seen = JSON.parse(localStorage.getItem('oathkeeper-invseen') || '[]'); } catch(e){}
+  const nw = PARTY_INV.find(i => !seen.includes(i.id)); if (!nw || (typeof walkOn !== 'undefined' && (walkOn || walkNew()))) return;
+  try { localStorage.setItem('oathkeeper-invseen', JSON.stringify([...seen, nw.id].slice(-40))); } catch(e){}
+  if (typeof partyInvShow === 'function') partyInvShow(nw);
+}
 async function partyJoinCheck(){
   let c = ''; try { c = localStorage.getItem(PARTY_JOIN) || ''; } catch(e){} if (!c || !partyOn() || partyAsk) return;
   if (PARTY && PARTY.party.code === c){ try { localStorage.removeItem(PARTY_JOIN); } catch(e){} return; }
@@ -13784,7 +13797,7 @@ const DRAWER_ITEMS = [
     {tab: 'seagull', label: 'Seagull', icon: 'seagull', status: () => sglStatus()},   /* seagull-v1 */
   ],
   [   // your character
-    {tab: 'party', label: 'Party', icon: 'users', status: () => partyMates().length ? String(partyMates().length + 1) : ''},   /* party-v1 */
+    {tab: 'party', label: 'Party', icon: 'users', status: () => partyMates().length ? String(partyMates().length + 1) : PARTY_INV.length && !PARTY ? `${PARTY_INV.length} invite${PARTY_INV.length === 1 ? '' : 's'}` : ''},   /* party-v1 */
     {tab: 'inv', label: 'Inventory', icon: 'bag', status: () => { const n = ((D.pomo && D.pomo.chests) || []).length + ((D.altar && D.altar.keys) || []).length; return n ? String(n) : ''; }},   /* invbadge-v1: chests to open + Keystones to use */
     {tab: 'beasts', label: 'Collection', icon: 'book', status: () => { const s = beastStats(), c = collLooks(); return `${beastAll().filter(x => s[x.key]).length + c.have}/${beastAll().length + c.all}`; }},   /* collection-v1 */
     {tab: 'stats', label: 'Stats', icon: 'bars'},
@@ -14291,6 +14304,26 @@ function partyAskShow(){
     ${mine ? `<p class="small muted">You’re in ${esc(mine.name)} right now. Leave it first, then open the link again.</p>` : a.count >= PARTY_MAX ? '<p class="small muted">This party is full.</p>' : ''}
     <div class="pqaskb"><button class="btn" data-pqasknot>Not now</button>${mine || a.count >= PARTY_MAX ? '' : `<button class="btn primary" data-pqjoin="${esc(a.code)}">Join</button>`}</div></div>`);
 }
+function partyInvShow(inv){
+  const mine = PARTY && PARTY.party;
+  partyPop(`<div class="pqask"><div class="pqaskh">${esc(inv.from)} invited you</div><p class="muted">${esc(inv.party)} · ${inv.count} of ${PARTY_MAX}</p>
+    ${mine ? `<p class="small muted">You’re in ${esc(mine.name)} right now. Leave it first to join.</p>` : ''}
+    <div class="pqaskb"><button class="btn" data-pqasknot>Not now</button>${mine || inv.count >= PARTY_MAX ? '' : `<button class="btn primary" data-invyes="${esc(inv.id)}">Join</button>`}</div></div>`);
+}
+let partyFind = {q: '', rows: [], busy: false, t: 0};
+function partyFindRows(){
+  const f = partyFind; if (f.q.trim().length < 2) return '<p class="small muted ptfh">Type at least 2 letters of their hero name, or their 4-character tag.</p>';
+  if (f.busy && !f.rows.length) return '<p class="small muted ptfh">Searching…</p>';
+  if (!f.rows.length) return '<p class="small muted ptfh">No one by that name. They may have turned off being found in Settings.</p>';
+  return f.rows.map(r => `<div class="ptfr"><span class="pfsq xs"><img src="${partyHead(r.look)}" alt=""></span><span class="ptmb"><span class="ptmn">${esc(r.name)} <span class="muted small">#${esc(r.tag)}</span></span><span class="small muted">Lv ${r.lv}${r.cls ? ' · ' + esc(r.cls) : ''}</span></span>
+    ${r.mine ? '<span class="small muted">In your party</span>' : r.invited ? '<span class="small muted">Invited</span>' : `<button class="btn sm" data-ptinvite="${esc(r.user_id)}">${r.in_party ? 'Invite anyway' : 'Invite'}</button>`}</div>`).join('');
+}
+function partyFindGo(q){
+  partyFind.q = q; clearTimeout(partyFind.t); const box = () => { const b = document.getElementById('ptFindRes'); if (b) b.innerHTML = partyFindRows(); };
+  if (q.trim().length < 2){ partyFind.rows = []; box(); return; }
+  partyFind.busy = true; box();
+  partyFind.t = setTimeout(async () => { try { const r = await partyRpc('search_players', {p_q: q}); if (partyFind.q === q){ partyFind.rows = Array.isArray(r) ? r : []; } } catch(e){ partyFind.rows = []; } partyFind.busy = false; box(); }, 300);
+}
 let partyArm = '';
 function renderParty(){
   const wrap = x => `<div class="pagewrap partypage">${x}</div>`;
@@ -14299,6 +14332,7 @@ function renderParty(){
   if (!PARTY && !partyAt){ partyRefresh(true); return wrap(`<div class="card"><p class="muted">Loading your party…</p></div>`); }
   if (!PARTY) return wrap(`<div class="card"><h3 class="pth">Play with friends</h3><p class="muted">Team up with up to ${PARTY_MAX - 1} friends. You’ll see each other on Today, and soon you’ll fight one boss together.</p></div>
     ${partyErr ? `<div class="card"><p class="small muted">${esc(partyErr)}</p></div>` : ''}
+    ${PARTY_INV.length ? `<div class="sec-h"><h2>Invites</h2></div><div class="card ptlist">${PARTY_INV.map(i => `<div class="ptfr"><span class="ptmb"><span class="ptmn">${esc(i.party)}</span><span class="small muted">From ${esc(i.from)} · ${i.count} of ${PARTY_MAX}</span></span><button class="btn sm" data-invno="${esc(i.id)}">Decline</button><button class="btn sm primary" data-invyes="${esc(i.id)}" ${i.count >= PARTY_MAX ? 'disabled' : ''}>Join</button></div>`).join('')}</div>` : ''}
     <div class="sec-h"><h2>Start a party</h2></div>
     <div class="card"><div class="ptrow"><input id="ptName" class="ptin" maxlength="24" placeholder="Party name" autocomplete="off"><button class="btn primary" data-ptcreate>Create</button></div></div>
     <div class="sec-h"><h2>Join a friend</h2></div>
@@ -14310,7 +14344,8 @@ function renderParty(){
     ${lead && !m.me ? `<button class="btn ${partyArm === 'rm:' + m.user_id ? 'danger' : ''} ptrm" data-ptremove="${esc(m.user_id)}">${partyArm === 'rm:' + m.user_id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`;
   return wrap(`<div class="card"><h3 class="pth">${esc(P.name)}</h3><p class="small muted" style="margin:2px 0 0">${ms.length} of ${PARTY_MAX}${lead ? ' · You lead' : ''}</p></div>
     <div class="card ptlist">${ms.map(row).join('')}</div>
-    ${full ? '' : `<div class="sec-h"><h2>Invite friends</h2></div><div class="card ptinv"><div class="ptcode">${esc(P.code)}</div><p class="small muted">Send the link, or have them type the code on their Party page.</p><div class="ptinvb"><button class="btn primary" data-ptshare>${svg('extlink', 16, 2.2)} Share link</button><button class="btn" data-ptcopy>${svg('copy', 16, 2.2)} Copy code</button></div></div>`}
+    ${full ? '' : `<div class="sec-h"><h2>Invite friends</h2></div><div class="card ptinv"><div class="ptcode">${esc(P.code)}</div><p class="small muted">Send the link, or have them type the code on their Party page.</p><div class="ptinvb"><button class="btn primary" data-ptshare>${svg('extlink', 16, 2.2)} Share link</button><button class="btn" data-ptcopy>${svg('copy', 16, 2.2)} Copy code</button></div></div>
+    <div class="sec-h"><h2>Find a player</h2></div><div class="card ptfind"><input id="ptFind" class="ptin" maxlength="24" placeholder="Hero name" autocomplete="off" value="${esc(partyFind.q)}"><div id="ptFindRes">${partyFindRows()}</div></div>`}
     <div class="card"><p class="small muted" style="margin:0">Coming next: one boss for the whole party, a party feed and chat.</p></div>
     <button class="btn danger ptleave" data-ptleave>${partyArm === 'leave' ? 'Tap again to leave' : 'Leave party'}</button>`);
 }
@@ -15676,6 +15711,8 @@ function renderSettings(){
   <div class="card"><div class="seg wide" role="group" aria-label="Theme"><button data-theme="light" class="${S.settings.theme!=='dark'?'on':''}">Light</button><button data-theme="dark" class="${S.settings.theme==='dark'?'on':''}">Dark</button></div></div>
   <div class="card"><div class="pstep" style="margin:0"><span>Game sounds<br><span class="small muted">little chimes for checks, gold and battles · quiet during sessions</span></span><button class="ptog ${S.settings.sfx !== false ? 'on' : ''}" data-sfxtog aria-pressed="${S.settings.sfx !== false}">${S.settings.sfx !== false ? 'On' : 'Off'}</button></div>${S.settings.sfx !== false ? `<label class="brvol" style="margin-top:12px"><input type="range" id="sfxVol" min="0" max="100" step="5" value="${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}" aria-label="Game sounds volume"><output id="sfxVolOut">${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}%</output></label>` : ''}</div>
   <div class="card"><div class="small muted">Accent colour: in the Bag, under Style.</div></div>
+  ${PAGES && sbUser ? `<div class="sec-h"><h2>Party</h2></div>
+  <div class="card"><div class="pstep" style="margin:0"><span>Let players find me<br><span class="small muted">others can search your hero name to invite you</span></span><button class="ptog ${S.settings.findable !== false ? 'on' : ''}" data-findtog aria-pressed="${S.settings.findable !== false}" aria-label="Let players find me"></button></div></div>` : ''}
   <div class="sec-h"><h2>Help</h2></div>
   <div class="card"><div class="pstep" style="margin:0"><span>Walkthrough<br><span class="small muted">a quick tour of the app</span></span><button class="btn" data-walkreplay>Replay</button></div></div>
   <div class="sec-h"><h2>Lists</h2></div>
@@ -17853,6 +17890,10 @@ function onClick(e){
   const el = e.target.closest('button'); if (!el) return;
   if (el.dataset.stw !== undefined && stwClick(el)) return;   /* stopwatch-v1 */
   if (el.dataset.sgl !== undefined && sglClick(el)) return;   /* seagull-v1 */
+  if (el.dataset.ptinvite){ const u = el.dataset.ptinvite; el.disabled = true; partyRpc('invite_player', {p_user: u}).then(() => { const r = partyFind.rows.find(x => x.user_id === u); if (r) r.invited = true; const b = document.getElementById('ptFindRes'); if (b) b.innerHTML = partyFindRows(); toast('Invite sent.'); }).catch(e => { el.disabled = false; toast(partyErrText(e)); }); return; }   /* invites-v1 */
+  if (el.dataset.invyes){ const id = el.dataset.invyes; partyPopClose(); partyRpc('answer_invite', {p_id: id, p_accept: true}).then(i => { PARTY_INV = PARTY_INV.filter(x => x.id !== id); partySet(i); toast(`You joined ${PARTY ? PARTY.party.name : 'the party'}.`); tab = 'party'; render(); }).catch(e => toast(partyErrText(e))); return; }
+  if (el.dataset.invno){ const id = el.dataset.invno; partyRpc('answer_invite', {p_id: id, p_accept: false}).then(() => { PARTY_INV = PARTY_INV.filter(x => x.id !== id); render(); }).catch(e => toast(partyErrText(e))); return; }
+  if ('findtog' in el.dataset){ S.settings.findable = S.settings.findable === false; save(); render(); profilePush(true); return; }
   if ('pqopen' in el.dataset){ partyAnim(true); return; }   /* party-v1 */
   if ('pqclose' in el.dataset){ partyAnim(false); return; }
   if (el.dataset.pqface){ partyFace(el.dataset.pqface); return; }
@@ -19841,6 +19882,7 @@ document.addEventListener('click', e => { if (!breathRun || breathRun.pauseAt ||
 document.addEventListener('focusin', e => { if (breathRun && tab === 'breathe' && !breathChrome && e.target.closest && e.target.closest('#brStage button, #top button')) breathShow(true); });
 document.getElementById('qm').addEventListener('input', e => { if (e.target.id !== 'brVol') return; const v = int(e.target.value, 0, 100, 60); breathSet('vol', v); const o = document.getElementById('brVolOut'); if (o) o.textContent = v + '%'; breathLevel(0.08); });
 document.getElementById('qm').addEventListener('change', e => { if (e.target.id === 'brVol' && (!breathRun || breathRun.pauseAt)) breathSample(); });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'ptFind') partyFindGo(e.target.value); });   /* invites-v1 */
 document.addEventListener('input', e => { if (!e.target || e.target.id !== 'sfxVol') return; const v = int(e.target.value, 0, 100, 100);
   S.settings.sfxLvl = v; const o = document.getElementById('sfxVolOut'); if (o) o.textContent = v + '%';
   if (gsMaster) gsMaster.gain.value = sfxGain(); });
