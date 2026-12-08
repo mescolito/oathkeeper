@@ -1294,6 +1294,10 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 #intro .ikick{font-family:var(--pixel);font-size:11px;letter-spacing:.14em;color:#a59f96}
 #intro h1{font-family:'Fraunces',Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1;margin:0;overflow-wrap:anywhere}
 #intro .imut{color:#a59f96}
+#intro .iline{position:relative;flex:1 1 auto;min-height:30px;align-self:center;width:2px;margin:18px 0 14px;background:repeating-linear-gradient(to bottom,rgba(241,238,228,.2) 0 2px,transparent 2px 6px);-webkit-mask-image:linear-gradient(to bottom,transparent 0 5%,rgba(0,0,0,.4) 5% 16%,rgba(0,0,0,.7) 16% 28%,#000 28% 72%,rgba(0,0,0,.7) 72% 84%,rgba(0,0,0,.4) 84% 95%,transparent 95%);mask-image:linear-gradient(to bottom,transparent 0 5%,rgba(0,0,0,.4) 5% 16%,rgba(0,0,0,.7) 16% 28%,#000 28% 72%,rgba(0,0,0,.7) 72% 84%,rgba(0,0,0,.4) 84% 95%,transparent 95%)}
+#intro .iline::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to bottom,#f0962e 0 2px,transparent 2px 6px);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 70%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 70%,transparent);-webkit-mask-size:100% 45%;mask-size:100% 45%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:ilineRun 2.4s steps(28) infinite}
+@keyframes ilineRun{from{-webkit-mask-position:0 -90%;mask-position:0 -90%}to{-webkit-mask-position:0 190%;mask-position:0 190%}}
+@media (prefers-reduced-motion:reduce){#intro .iline::after{animation:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:.5}}   /* introline-v2: 2 px pixel dots (the dither's grain) between the title and Start; a run in the cape's fire orange travels down them in steps, over and over */
 #intro .ibtn{border:0;border-radius:999px;min-height:54px;padding:10px 18px;font-weight:600;font-size:16px;cursor:pointer;width:100%;background:#33302c;color:#f1eee4}
 #intro .ibtn.pri{background:#f1eee4;color:#141312}
 #intro .icard{background:#1f1d1b;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -1341,7 +1345,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '341f6ce51f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'cc7802211e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14784,8 +14788,9 @@ function renderIntro(){
   const ov = document.getElementById('intro'); if (!ov || !INTRO) return; ov.hidden = false; document.querySelectorAll('.app, .nav').forEach(n => n.inert = true);
   if (INTRO === 'intro') ov.innerHTML = `<div class="inw">
     <canvas id="introcv" class="art" width="128" height="128" role="img" aria-label="A knight with a head of fire, leaning on a burning sword"></canvas>
-    <div class="c" style="margin-top:26px"><div class="ikick">A HABIT RPG</div><h1 style="font-size:54px;margin-top:10px">Oathkeeper</h1><p class="imut" style="font-size:17px;margin:12px 0 0">Keep your word. Grow stronger.</p></div>
-    <div style="margin-top:auto;padding-top:28px;display:flex;flex-direction:column;gap:10px">
+    <div class="c" style="margin-top:-4px"><div class="ikick">A HABIT RPG</div><h1 style="font-size:54px;margin-top:2px">Oathkeeper</h1><p class="imut" style="font-size:17px;margin:12px 0 0">Keep your word. Grow stronger.</p></div>
+    <div class="iline" aria-hidden="true"></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
       ${INTRO_SIGNIN ? '<button class="ibtn pri" data-introgoogle>Continue with Google</button><button class="ibtn" data-introstart>Start without an account</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Sign in any time to back up and sync.</p>'
         : '<button class="ibtn pri" data-introstart>Start</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Your progress saves on this device.</p>'}
     </div></div>`;
