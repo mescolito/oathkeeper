@@ -1315,7 +1315,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '4fdcf26a58';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '05c46baf2e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1658,6 +1658,7 @@ const MP_FROM = '2026-12-03', MP_TASK_NEW = 6, MP_TODO_OLD = 5, MP_TODO_NEW = 3;
 const MP_PER_TASK = 10, SKILL_MAX = 5, TODO_CAP = 5, TODO_LISTS = 50, TODO_OPEN = 300;
 // skills you can use in battle: up to SKILL_SLOTS equipped at once; equipping one costs SKILL_EQ_FEE gold (taking one off is free)
 const SKILL_SLOTS = 4, SKILL_EQ_FEE = 50;
+const HFX_IDS = ['pyre', 'cape', 'veins'];   // riff-fx-v1: up here because the save cleaner reads it
 const TWIST_IDS = ['single', 'enraged', 'warded', 'mending'];   // twists-v1: up here because the save cleaner reads it
 const TIDE_TOP = 399;   // tides-v1: the highest tide (the plaque's numerals run out there); up here because the save cleaner reads it
 /* The Slump: 3 days in a row with nothing finished (Inn days don't count) and an amoeba glues itself to your pet.
@@ -1909,6 +1910,9 @@ const ITEMS = [
   {id:'lb_meteors', kind:'hbg', name:'Meteor Shower', price:220},
   {id:'lb_const', kind:'hbg', name:'Constellations', price:220},
   {id:'lb_warp', kind:'hbg', name:'Warp', price:260},
+  {id:'fx_pyre', kind:'hfx', eff:'pyre', name:'Pyre Crown', price:3000, note:'A sealed black mask in a head of fire. It hides your hat, hair and eyes.'},   /* riff-fx-v1 */ // looks-only effects for the hero, sold by Riff; each burns in fire colours or your accent
+  {id:'fx_cape', kind:'hfx', eff:'cape', name:'Ember Cape', price:3000, note:'A cape that moves in the wind behind you.'},
+  {id:'fx_veins', kind:'hfx', eff:'veins', name:'Emberveins', price:5000, note:'Light runs through the pale trim on the top of your armor, holds, and draws back. Needs armor on.'},
   {id:'axo',     kind:'color',name:'Classic',price:0},
   {id:'cosmic',  kind:'color',name:'Celestial', legendary:true},
   {id:'hydracrown', kind:'hat', name:'Hydra Crown',  boss:'hydra',     style:'war',  fx:{st:{MGT:4, HRT:3}}},
@@ -2302,6 +2306,7 @@ function sanitize(s, created){
   out.equip = {hat:null, bg:'dawn', color:'axo'};
   for (const sl of ['hat','bg','color']){ const v = obj(s.equip) ? s.equip[sl] : null; if (v != null && ITEM[v] && ITEM[v].kind === sl && (ITEM[v].boss || ITEM[v].legendary || ITEM[v].price === 0 || out.owned.includes(v))) out.equip[sl] = v; }
   { const v = obj(s.equip) ? s.equip.hbg : null; if (typeof v === 'string' && ITEM[v] && ITEM[v].kind === 'hbg' && out.owned.includes(v)) out.equip.hbg = v; }   /* backgrounds-v1 */ // the hero's background: only if owned; absent = none
+  { const f = obj(s.equip) && obj(s.equip.fx) ? s.equip.fx : null, o = {}; if (f) for (const k of HFX_IDS) if ((f[k] === 'fire' || f[k] === 'pop') && out.owned.includes('fx_' + k)) o[k] = f[k]; if (Object.keys(o).length) out.equip.fx = o; }   /* riff-fx-v1 */ // the hero's effects: only owned ones, each 'fire' or 'pop'; absent = off
   out.gear = {weapon:null, offhand:null, armor:null};
   const legacyRune = obj(s.gear) && LEGACY_RUNES[s.gear.rune] ? s.gear.rune : null;
   for (const sl of Object.keys(out.gear)){ const v = obj(s.gear) ? s.gear[sl] : null; if (v != null && gearSlotOk(v, sl)) out.gear[sl] = v; }
@@ -12043,7 +12048,7 @@ const heroArtHand = a => (GEAR_BY[a] || {}).slot === 'offhand' ? 'offhand' : 'we
 const heroHeld = slot => { const id = heroItem0(slot) || ((S && S.gear && looks()) || {})[slot]; return heroArtId(id); };
 const heroItem = slot => { if (HERO.force) return heroArtId(HERO.force[slot]) || ''; const a = heroHeld(slot); return a && heroArtHand(a) === slot ? a : ''; };
 const heroSwaps = () => { if (HERO.force) return []; const out = []; for (const sl of ['weapon', 'offhand']){ const a = heroHeld(sl); if (a && heroArtHand(a) !== sl) out.push(a); } return out; };   // katar2h-v1: a katar is a pair, a blade in each hand
-const heroKit = () => !!(HERO.forceKit || heroArm() || heroItem('weapon') || heroItem('offhand') || heroHat() || heroSwaps().length);   // openhands-v1: forceKit, swaps   // a hat, like armour, puts the hero on the level-12 body
+const heroKit = () => !!(HERO.forceKit || hfxAny() || heroArm() || heroItem('weapon') || heroItem('offhand') || heroHat() || heroSwaps().length);   // openhands-v1: forceKit, swaps   // a hat, like armour, puts the hero on the level-12 body
 const heroB64 = s => { const bin = atob(s), n = bin.length, buf = new Uint8Array(n); for (let i = 0; i < n; i++) buf[i] = bin.charCodeAt(i); return buf; };
 // the armour codec (HERO_ARMOUR's format) for the no-armour base frames
 function heroDecodeBase(b64, ref){
@@ -12095,7 +12100,7 @@ const HERO_HAIR_IDS = ['spiky', 'afro', 'bob', 'shaggy', 'wavy', 'ponytail', 'bu
 const HERO_EYE_IDS = ['three_tri', 'three_row', 'three_side', 'one', 'one_side', 'stack'];
 const HERO_HAIR_NAME = {'': 'Bald', spiky: 'Spiky', afro: 'Afro', bob: 'Bob', shaggy: 'Shaggy', wavy: 'Long wavy', ponytail: 'Ponytail', bun: 'Top bun', pigtails: 'Pigtails', braid: 'Side braid', long: 'Shoulder-length', quiff: 'Quiff', textured: 'Textured crop', mohawk: 'Mohawk'};
 const HERO_EYE_NAME = {'': 'Two eyes', three_tri: 'Three, triangle', three_row: 'Three, row', three_side: 'Three, offset', one: 'One, centred', one_side: 'One, side', stack: 'Two, stacked'};
-const heroHair = () => { const h = S && S.settings && S.settings.heroHair; return h && HERO_CHAR.hair.broad[h] ? h : ''; };
+const heroHair = () => { if (hfxMode('pyre')) return ''; const h = S && S.settings && S.settings.heroHair; return h && HERO_CHAR.hair.broad[h] ? h : ''; };
 const heroEyes = () => { const e = S && S.settings && S.settings.heroEyes; return e && HERO_CHAR.eyes.broad[e] ? e : ''; };
 // hat hook (stage 4c): the equipped hat (S.equip.hat, read only) is drawn on the hero; how much hair it lets show is HERO_HAT.mode[id]:
 // 'none' = hoods, cowls, coifs and closed helms hide it all; 'under' = brimmed hats, war wraps and open helms keep only the hair below
@@ -12109,7 +12114,7 @@ const HERO_HAT = {"grey":["1c1813","483e2e","c1ab80","e8cf9e","f2cf91"],"mode":{
 // shoulder drape matches the left; the hat's corrections lose that right-half region
 const HERO_HAT_CUT = {phantommask: (x, y) => y >= 38 && x >= 64};
 const HERO_HAT_MIRROR = {phantommask: (x, y) => y >= 38 && x <= 63};
-const heroHat = () => { const h = S && S.equip && looks().hat; return h && HERO_HAT.hat.broad[h] ? h : ''; };
+const heroHat = () => { if (hfxMode('pyre')) return ''; const h = S && S.equip && looks().hat; return h && HERO_HAT.hat.broad[h] ? h : ''; };
 const heroHairMode = hat => (hat && HERO_HAT.mode[hat]) || 'full';
 // asleep under a hat: the lids go only on the eyes (the chosen eye type's pixels on the level-12 head, where a hat puts the hero), never on a
 // hat's own pop details (gems, embers, runes) that sit in the head's box. No hat: every pop pixel in the box counts, as before.
@@ -12373,18 +12378,122 @@ function heroAura(g, o, ox, oy){
   }
   g.restore();
 }
+// riff-fx-v1: three looks-only effects Riff sells: Pyre Crown (a sealed black mask in a head of fire), Ember Cape (a cape in the wind, behind the hero)
+// and Emberveins (light that runs out through the armour's pale trim, holds, and draws back). Each burns in fire colours or in the pop colour.
+// Any of them puts the hero on the level-12 body, like a hat or armour, so the head and shoulders are always where the art expects them.
+const HFX_FIRE = ['#7a1f26', '#cf3f3a', '#e08a24', '#ffc76c', '#fdf7e6'];
+const hfxMode = k => { if (HERO.forceFx) return HERO.forceFx[k] || ''; const e = S && S.equip && S.equip.fx; return e && (e[k] === 'fire' || e[k] === 'pop') && S.owned && S.owned.includes('fx_' + k) ? e[k] : ''; };
+const hfxAny = () => !!(hfxMode('pyre') || hfxMode('cape') || hfxMode('veins'));
+const hfxSig = () => hfxMode('pyre') + '|' + hfxMode('cape') + '|' + hfxMode('veins');
+const hfxRamp = mode => mode === 'pop' ? POP_RAMPS[popId()] : HFX_FIRE;
+const hfxABGR = hex => { const n = parseInt(hex.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
+const hfxMix = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), m = s => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t); return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1); };
+const hfxKey = o => { const p = hfxMode('pyre'), v = hfxMode('veins'); return !p && !v ? '' : '|' + p + v + popId() + (o.motion ? HERO.tick % 60 : 's'); };
+// the fire: five tall tongues above the mask and six small licks low on its sides, so the flames taper into it (x at the root, height, width, phase, lean, drop)
+const HFX_TONG = [[-7, 15, 3.0, 0.0, -1.6, 0], [-3, 20, 3.6, 1.3, -0.8, 0], [1, 23, 4.0, 2.6, 0.6, 0], [5, 19, 3.4, 4.0, 1.4, 0], [8, 14, 3.0, 5.2, 2.2, 0],   // the tallest stop three rows short of the mock, so the tips stay inside the Today tile
+  [-10, 8, 2.0, 0.7, -2.4, 5], [10, 9, 2.0, 3.1, 2.4, 5], [-9, 6, 1.8, 4.4, -2.0, 9], [9, 6, 1.8, 2.2, 2.0, 9], [-6, 5, 1.6, 5.0, -1.6, 12], [6, 5, 1.6, 1.0, 1.6, 12]];
+const HFX_MASK = ['.#..........#.', '.#..........#.', '.##........##.', '.##........##.', '.###......###.', '..###....###..', '..####..####..', '..##########..', '.############.', '.############.',
+  '.############.', '.############.', '.############.', '.############.', '.############.', '..##########..', '..##########..', '...########...', '....######....', '.....####.....'];
+const HFX_PYRE = [];   // ten frames, built once. Per pixel: 0 nothing, 1-5 a flame tone, 6 the mask, 7-9 the rune, 10 the old head cleared
+function hfxPyre(t){
+  if (HFX_PYRE[t]) return HFX_PYRE[t];
+  const W = 128, N = 10, ph = 2 * Math.PI * t / N, cx = 63.5, cy = 28, rx = 8.6, ry = 9.0, top = 36, M = new Uint8Array(W * W);
+  for (let y = cy - Math.trunc(ry) - 1; y <= top; y++) for (let x = 40; x < 90; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) M[y * W + x] = 1;
+  for (const [bx, H, w0, p, lean, dy] of HFX_TONG){ const Hh = H * (0.86 + 0.14 * Math.sin(ph + p)), steps = Math.trunc(Hh * 2);
+    for (let k = 0; k <= steps; k++){ const s = k / steps, y = cy - 2 + dy - s * Hh, x = cx + bx + lean * s * 3 + Math.sin(ph + p + s * 5) * 2.2 * s ** 1.4 + Math.max(0, s - 0.65) * 9 * Math.sin(ph + p + 1.5), w = w0 * (1 - s) ** 0.75 + 0.35;
+      for (let xx = Math.trunc(x - w); xx <= Math.trunc(x + w) + 1; xx++) for (const yy of [Math.trunc(y), Math.trunc(y) + 1]) if (Math.abs(xx - x) <= w && yy > 0 && yy < W && xx > 0 && xx < W) M[yy * W + xx] = 1; } }
+  for (let y = 0; y < cy - 12; y++) for (let x = 0; x < W; x++) if (M[y * W + x] && (x * 13 + y * 7 + t * 5) % 11 === 0) M[y * W + x] = 0;   // ragged holes near the tips
+  HFX_TONG.slice(0, 5).forEach(([bx, H, w0, p], k) => { const tt = (t + k * 2) % N, ex = Math.round(cx + bx * 1.4 + Math.sin(ph + p) * 2), ey = Math.round(cy - 2 - H - 2 - tt * 1.3);   // sparks that break off and rise
+    if (ey > 1 && ey < W - 1 && tt < 7){ M[ey * W + ex] = 1; if (tt < 3) M[ey * W + ex + 1] = 1; } });
+  const D = new Uint8Array(W * W), cur = M.slice();   // how deep each pixel sits inside the flame: the rim is red, the body orange, the core hot
+  for (let d = 1; d <= 7; d++){ const edge = [];
+    for (let i = 0; i < W * W; i++) if (cur[i]){ const x = i % W; if (!(x > 0 && cur[i - 1]) || !(x < W - 1 && cur[i + 1]) || !(i >= W && cur[i - W]) || !(i < W * (W - 1) && cur[i + W])) edge.push(i); }
+    if (!edge.length) break; for (const i of edge){ D[i] = d; cur[i] = 0; } }
+  for (let i = 0; i < W * W; i++) if (cur[i]) D[i] = 8;
+  const out = new Uint8Array(W * W);
+  for (let y = 20; y < 36; y++) for (let x = 56; x < 72; x++) out[y * W + x] = 10;
+  for (let i = 0; i < W * W; i++){ const dd = D[i]; if (!dd) continue; const x = i % W, y = (i / W) | 0; if (y > top) continue; const hh = Math.max(0, (cy - y) / 30);
+    let lvl = dd <= 1 ? 1 : dd <= 3 ? 2 : dd <= 6 ? 3 : 4; if (hh > 0.45 && lvl > 2) lvl--; if (dd >= 4 && (x * 3 + y * 5 + t * 4) % 9 < 2) lvl--; if (dd === 1 && hh > 0.8) lvl = 0;
+    out[i] = 1 + Math.max(0, lvl); }
+  HFX_MASK.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] === '#') out[(16 + r) * W + 57 + c] = 6; });
+  [[64, 26], [63, 27], [64, 28], [63, 29]].forEach(([x, y], i) => { out[y * W + x] = (i + t) % 4 === 0 ? 9 : (i + t) % 4 < 3 ? 8 : 7; });   // the rune: two diagonals, lit in the fire's colour
+  return HFX_PYRE[t] = out;
+}
+// riff-fx-v1: an armour's own cloak comes off under the Ember Cape. Found from the frames, in whatever pose the hero holds:
+// dark armour pixels that hang outside the same pose's unarmoured outline, below the shoulders, in pieces big enough to be cloth.
+const HFX_DARK = new Set([1, 2, 3, 26, 27, 28, 29, 43, 45]);
+const HFX_CLOAK = {key: '', mask: null}, HFX_CLOAK_MIN = 40;
+function hfxCloak(build, arm, F){
+  const key = HERO.figKey + '|' + build + '|' + arm; if (HFX_CLOAK.key === key) return HFX_CLOAK.mask;
+  const W = 128, n = W * W, k0 = HERO.figKey, f0 = HERO.frames, p0 = HERO.pxKey; let B;
+  try { HERO.figKey = ''; B = heroFramesAll(build, 2, '')[0].slice(); } finally { HERO.figKey = k0; HERO.frames = f0; HERO.pxKey = p0; }
+  const sil1 = new Uint8Array(n); for (let i = 0; i < n; i++) if (B[i]){ sil1[i] = 1; if (i % W) sil1[i - 1] = 1; if (i % W < W - 1) sil1[i + 1] = 1; if (i >= W) sil1[i - W] = 1; if (i < n - W) sil1[i + W] = 1; }
+  const cand = new Uint8Array(n); for (let i = 50 * W; i < n; i++) if (F[i] && !sil1[i] && HFX_DARK.has(F[i])) cand[i] = 1;
+  const keep = new Uint8Array(n), seen = new Uint8Array(n); let any = false;
+  for (let i = 50 * W; i < n; i++){ if (!cand[i] || seen[i]) continue; const st = [i], px = []; seen[i] = 1;
+    while (st.length){ const q = st.pop(); px.push(q); for (const r of [q - 1, q + 1, q - W, q + W]) if (r >= 0 && r < n && cand[r] && !seen[r] && !((q % W === 0 && r === q - 1) || (q % W === W - 1 && r === q + 1))){ seen[r] = 1; st.push(r); } }
+    if (px.length >= HFX_CLOAK_MIN){ any = true; for (const q of px) keep[q] = 1; } }
+  let mask = null;
+  if (any){ mask = keep.slice();   // then its lighter rim and hem: up to three pixels of whatever else hangs outside the outline beside it
+    for (let pass = 0; pass < 3; pass++){ const add = [];
+      for (let i = 50 * W; i < n; i++){ if (mask[i] || !F[i] || B[i]) continue; const x = i % W; let near = false;
+        for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = x + dx, r = i + dy * W + dx; if (xx >= 0 && xx < W && r >= 0 && r < n && mask[r]){ near = true; break; } }
+        if (near) add.push(i); }
+      if (!add.length) break; for (const i of add) mask[i] = 1; }
+    const sp = new Uint8Array(n);   // and the dark specks it leaves behind: scraps of the same cloth, eight pixels or fewer
+    for (let i = 50 * W; i < n; i++){ if (sp[i] || mask[i] || !F[i] || B[i] || !HFX_DARK.has(F[i])) continue; const st = [i], px = []; sp[i] = 1;
+      while (st.length){ const q = st.pop(); px.push(q); for (const r of [q - 1, q + 1, q - W, q + W]) if (r >= 50 * W && r < n && !sp[r] && !mask[r] && F[r] && !B[r] && HFX_DARK.has(F[r]) && !((q % W === 0 && r === q - 1) || (q % W === W - 1 && r === q + 1))){ sp[r] = 1; st.push(r); } }
+      if (px.length <= 8) for (const q of px) mask[q] = 1; } }
+  HFX_CLOAK.key = key; HFX_CLOAK.mask = mask; return mask;
+}
+// on the figure's own pixels (ABGR), after the palette: the armour's own cloak off under the cape, then Emberveins, then the Pyre Crown over the head
+function hfxApply(d, o, fr, frames){
+  const pm = hfxMode('pyre'), vm = hfxMode('veins'), cm = hfxMode('cape'); if (!pm && !vm && !cm) return; const W = 128, arm = heroArm();
+  if (cm && arm){ const m = hfxCloak(heroBuild(), arm, frames[0]); if (m) for (let i = 50 * W; i < W * W; i++) if (m[i]) d[i] = 0; }
+  if (vm && arm){ const kk = o.motion ? HERO.tick % 60 : 20, RM = 38, R = kk < 10 ? RM * kk / 10 : kk < 27 ? RM : kk < 37 ? RM * (37 - kk) / 10 : 0, P = hfxRamp(vm), Y0 = 38, Y1 = 58;   // one second out, 1.7 held, one back, then rest
+    const C = (vm === 'pop' ? [P[3], P[1], P[2]] : [HFX_FIRE[3], '#b8601c', HFX_FIRE[2]]).map(hfxABGR);   // leading edge, the darker greys, the pale trim
+    if (R > 0){ const cand = new Uint8Array(W * W);   // the top of the armour only: chest, shoulders, upper arms. Pale grey trim; the shadowed side's trim is darker, so its bar is lower. Never the pop colour (gems, eyes)
+      for (let y = Y0; y <= Y1; y++) for (let x = 0; x < W; x++){ const i = y * W + x, c = d[i]; if (!(c >>> 24) || (fr[i] >= 17 && fr[i] <= 25)) continue; const v = c & 255; if (v >= (x >= 66 ? 105 : 165) && Math.abs(v - ((c >> 16) & 255)) <= 50) cand[i] = 1; }
+      for (let y = Y0; y <= Y1; y++) for (let x = 0; x < W; x++){ const i = y * W + x; if (!cand[i]) continue; const dist = Math.hypot(x - 64, (y - 48) * 0.9); if (dist > R) continue;
+        let h = 1, v = 1; for (let k = 1; k < 3 && x - k >= 0 && cand[i - k]; k++) h++; for (let k = 1; k < 3 && x + k < W && cand[i + k]; k++) h++; for (let k = 1; k < 3 && cand[i - k * W]; k++) v++; for (let k = 1; k < 3 && cand[i + k * W]; k++) v++;
+        if (h > 2 && v > 2) continue;   // trim is a line: a pale patch three wide both ways is cloth or plate, and stays as it is
+        d[i] = C[R - dist < 3 && R < RM ? 0 : (d[i] & 255) < 165 ? 1 : 2]; } } }
+  if (pm){ const F = hfxPyre(o.motion ? HERO.tick % 10 : 2), R = hfxRamp(pm).map(hfxABGR), INK = hfxABGR('#0b0a0a');
+    for (let i = 0; i < W * W; i++){ const v = F[i]; if (v) d[i] = v === 10 ? 0 : v === 6 ? INK : v >= 7 ? R[v - 5] : R[v - 1]; } }
+}
+// the cape goes on the backdrop before the hero: one wave every two seconds, flat tones, hard creases, a one-pixel rim on the trailing edge and hem
+const HFX_CAPE = {key: '', cv: null};
+function heroCape(g, o, ox, oy){
+  const m = hfxMode('cape'); if (!m) return; const b = heroBuild(), k = o.motion ? HERO.tick % 20 : 3, key = m + '|' + (m === 'pop' ? popId() : '') + '|' + b + '|' + k;
+  if (HFX_CAPE.key !== key){ const cv = HFX_CAPE.cv || (HFX_CAPE.cv = document.createElement('canvas')); cv.width = cv.height = 128;
+    const cg = cv.getContext('2d'), im = cg.createImageData(128, 128), d = new Uint32Array(im.data.buffer), P = hfxRamp(m), AMP = 0.55, ph = 2 * Math.PI * k / 20, y0 = 41, y1 = 110, XL = b === 'soft' ? 52 : 47, XR = b === 'soft' ? 77 : 81;
+    const T = (m === 'pop' ? [hfxMix(P[0], '#000000', 0.35), P[0], hfxMix(P[0], P[1], 0.6), P[1], P[3], P[2]] : ['#5a2412', '#8f4416', '#b8601c', '#e08a24', '#ffc76c', '#e08a24']).map(hfxABGR);   // crease, shade, base, ridge, rim, hem
+    for (let y = y0; y <= y1; y++){ const s = (y - y0) / (y1 - y0), xl = XL + 5 * s + 2.5 * AMP * s * Math.sin(ph - s * 5 + 1), xr = XR + 26 * s ** 0.85 + 6 * AMP * s * Math.sin(ph - s * 6) + 2 * AMP * s * Math.sin(2 * ph - s * 9);
+      for (let x = Math.trunc(xl); x <= Math.trunc(xr); x++){ if (x < 0 || x > 127) continue; const u = (x - xl) / Math.max(1, xr - xl), hem = y1 - 5 + 4 * AMP * Math.sin(ph - u * 7) + 2 * AMP * Math.sin(2 * ph + u * 11); if (y > hem) continue;
+        const w = Math.sin(ph - s * 6 + u * 5.5); let c = 2; if (w < -0.78) c = 0; else if (w < -0.28) c = 1; else if (w < -0.08 && (x + y) % 2 === 0) c = 1; else if (w > 0.86) c = 3;
+        if (x >= Math.trunc(xr)) c = 4; if (y + 1 > hem) c = 5; d[y * 128 + x] = T[c]; } }
+    cg.putImageData(im, 0, 0); HFX_CAPE.key = key; }
+  g.drawImage(HFX_CAPE.cv, ox, oy);
+}
+// a still of the hero wearing one effect in fire colours, for Riff's tiles and the Bag
+function drawHeroFxPreview(cv, eff){
+  const N = 128; if (cv.width !== N){ cv.width = N; cv.height = N; } const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N); g.drawImage(heroPanel(), 0, 0);
+  const f0 = HERO.forceFx, o = {lv: D.lv.level, motion: false, state: ''}; HERO.forceFx = {[eff]: 'fire'};
+  try { heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); } finally { HERO.forceFx = f0; }
+}
 function heroFig(o){
+  { const fxs = hfxSig(); if (HERO.fxSig !== fxs){ HERO.fxSig = fxs; HERO.figKey = ''; HERO.pxKey = ''; } }   // riff-fx-v1: an effect going on or off changes the body and the head
   const N = 128, frames = heroFramesAll(heroBuild(), heroSt(o.lv), heroArm()), pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK()), asleep = o.state === 'sleep';
   let f = !o.motion || o.state === 'paused' ? 0 : o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n;
   if (asleep) f = heroLidFrame(frames, f, o.lv);   // asleep: the blink is skipped (a blink frame shows the frame before it)
-  const pc = heroCv('px', N, N), key = HERO.figKey + '|' + HERO.palKey + '|' + f + '|' + asleep;
+  const pc = heroCv('px', N, N), key = HERO.figKey + '|' + HERO.palKey + '|' + f + '|' + asleep + hfxKey(o);
   if (HERO.pxKey !== key){
     const pg = pc.getContext('2d'); if (!HERO.img) HERO.img = pg.createImageData(N, N);
-    const lid = asleep ? heroLids(frames[f], o.lv) : null, fr = lid ? lid.fr : frames[f];
-    const d = new Uint32Array(HERO.img.data.buffer); for (let i = 0; i < N * N; i++) d[i] = fr[i] ? pal[fr[i]] : 0;
+    const lid = asleep && !hfxMode('pyre') ? heroLids(frames[f], o.lv) : null, fr = lid ? lid.fr : frames[f];   // riff-fx-v1: no eyes to close behind the mask
+    const d = new Uint32Array(HERO.img.data.buffer); for (let i = 0; i < N * N; i++) d[i] = fr[i] ? pal[fr[i]] : 0; hfxApply(d, o, fr, frames);
     pg.putImageData(HERO.img, 0, 0);
     if (asleep){ pg.globalCompositeOperation = 'source-atop'; pg.fillStyle = 'rgba(20,19,18,0.5)'; pg.fillRect(0, 0, N, N); pg.globalCompositeOperation = 'source-over';
-      pg.fillStyle = HERO_LID.col; for (const [x, y] of lid.lids) pg.fillRect(x - (HERO_LID.w >> 1), y + HERO_LID.dy, HERO_LID.w, 1); }   // closed lids, over the dimming
+      pg.fillStyle = HERO_LID.col; for (const [x, y] of (lid ? lid.lids : [])) pg.fillRect(x - (HERO_LID.w >> 1), y + HERO_LID.dy, HERO_LID.w, 1); }   // closed lids, over the dimming
     HERO.pxKey = key; }
   return pc;
 }
@@ -13078,7 +13187,7 @@ function heroBgK(o){ if (!o.motion) return 0; if (o.state === 'sleep' || o.state
 function drawHeroBgPreview(cv, id){
   const N = 128; if (cv.width !== N){ cv.width = N; cv.height = N; }
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N);
-  g.drawImage(id && HERO_BG.gen[id] ? heroBgCanvas(id, 0) : heroPanel(), 0, 0); g.drawImage(heroFig({lv: D.lv.level, motion: false, state: ''}), 0, 0);
+  g.drawImage(id && HERO_BG.gen[id] ? heroBgCanvas(id, 0) : heroPanel(), 0, 0); { const o0 = {lv: D.lv.level, motion: false, state: ''}; heroCape(g, o0, 0, 0); g.drawImage(heroFig(o0), 0, 0); }
 }
 function drawHeroScene(canvas, o){
   const N = 128; if (canvas.width !== N || canvas.height !== N){ canvas.width = N; canvas.height = N; }
@@ -13088,7 +13197,7 @@ function drawHeroScene(canvas, o){
   if (o.smog) heroSmogSq(g, o, (foot + 1) >> 1);
   const ho = {lv: o.lv, motion: o.motion, state: heroMood(o.mood, o.cheer)}, oy = -HERO_SQ_UP - (o.jump ? 2 : 0);
   heroCharge(g, ho, ox, oy);   /* charge-v1 */ // behind the hero
-  g.drawImage(heroFig(ho), ox, oy); heroFx(g, ho, ox, oy); heroMark(g, ho, ox, oy, PW);   // elements-v1: the held items' effects
+  heroCape(g, ho, ox, oy); g.drawImage(heroFig(ho), ox, oy); heroFx(g, ho, ox, oy); heroMark(g, ho, ox, oy, PW);   // elements-v1: the held items' effects
   heroAura(g, ho, ox, oy);   /* aura-v1 */
   if (o.slump) drawSlumpAt(g, ox + 64, foot, o.motion ? HERO.tick : 0);
 }
@@ -13097,7 +13206,7 @@ function drawHeroBadge(canvas, o){
   const N = 128; if (canvas.width !== N){ canvas.width = N; canvas.height = N; }
   const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N);
   const hbg = canvas.classList.contains('tocv') && heroBg(); g.drawImage(hbg ? heroBgCanvas(hbg, heroBgK(o)) : heroPanel(), 0, 0);   // backgrounds-v1: Try on only, never the badges
-  g.drawImage(heroFig(o), 0, 0); if (canvas.classList.contains('tocv')) heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);   // elements-v1: effects in Try on only
+  heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); if (canvas.classList.contains('tocv')) heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);   // elements-v1: effects in Try on only
 }
 const ICON = {
   pencil:'<path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 013 3L8 18z"/><path d="M13.5 6.5l3 3"/>',
@@ -14113,7 +14222,7 @@ function riffPick(list, tag, n = 3){
 }
 const fmtShort = d => parseKey(d).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
 function riffShopCard(){
-  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells ${heroOn() ? 'songs, backgrounds, hair and eyes' : 'songs, patterns and scenes'}.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
+  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells ${heroOn() ? 'songs, backgrounds, effects, hair and eyes' : 'songs, patterns and scenes'}.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
   const nx = riffDay(D.today) ? riffNext(addDays(D.today, 1)) : riffNext(D.today);
   return `<div class="card riffcard">${svg('music',18,2)}<span>${heroOn() ? 'Songs, backgrounds, hair and eyes' : 'Songs, patterns and scenes'} come from Riff. Next visit ${fmtShort(nx)}, if ${heroOn() ? 'you’re' : 'your pet’s'} in a good mood.</span></div>`;
 }
@@ -14137,11 +14246,16 @@ function renderRiff(){
   const styles = kind => tileGrid(ITEMS.filter(i => i.kind === kind).map(it => { const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, aff = D.balance >= it.price;
     return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Change it in Settings, under Character.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`}}; }));
+  // riff-fx-v1: the three effects, every visit, at their own price; the tile shows the hero wearing it
+  const effects = () => tileGrid(ITEMS.filter(i => i.kind === 'hfx').map(it => { const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
+    return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
+      detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. Fire colours or your accent: pick in your Bag, under Looks.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`}}; }));
   return `${hero}
     <h3 class="riffh">Songs</h3>${songs}
     ${heroOn() ? '' : `<h3 class="riffh">Patterns</h3>${looks('color')}
     <h3 class="riffh">Scenes</h3>${looks('bg')}`}${heroOn() ? `
     <h3 class="riffh">Backgrounds</h3>${looks('hbg')}
+    <h3 class="riffh">Effects</h3>${effects()}
     <h3 class="riffh">Hair</h3>${styles('hair')}
     <h3 class="riffh">Eyes</h3>${styles('eyes')}` : ''}
     <div class="bdiv riffdiv"></div><p class="riffleft">${svg('timer', 15, 2.2)} Riff packs up in <b id="riffLeft">${riffLeftTxt()}</b></p>`;   /* backgrounds-v1 */
@@ -14200,7 +14314,8 @@ function renderShop(){
   `;
 }
 function itemArt(it, small){
-  if (it.kind === 'hbg') return `<canvas class="icon${small ? ' sm' : ''}" width="128" height="128" data-icon="hbg:${it.id}" aria-hidden="true"></canvas>`;   /* backgrounds-v1 */ // the hero on that background
+  if (it.kind === 'hbg') return `<canvas class="icon${small ? ' sm' : ''}" width="128" height="128" data-icon="hbg:${it.id}" aria-hidden="true"></canvas>`;
+  if (it.kind === 'hfx') return `<canvas class="icon${small ? ' sm' : ''}" width="128" height="128" data-icon="hfx:${it.eff}" aria-hidden="true"></canvas>`;   /* riff-fx-v1 */ // the hero wearing that effect   /* backgrounds-v1 */ // the hero on that background
   const isBg = it.kind === 'bg', isHat = it.kind === 'hat' && !gearIconHas(it.id);   // gear-icons-v1: a hat with shaded art uses the 24x24 icon canvas
   const cw = isBg ? SW : isHat ? 40 : 64, ch = isBg ? SH : isHat ? 34 : 64;   // icons3-hd-v1: 64x64 icons
   const k = it.gear ? it.slot === 'offhand' ? 'weapon' : it.slot : it.kind;
@@ -14278,7 +14393,10 @@ function renderInventory(){
     const hbgs = invTab === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)) : [];   /* backgrounds-v1 */ // the hero's background, with No background
     if (hbgs.length){ const cur = S.equip.hbg && owns(S.equip.hbg) ? S.equip.hbg : 'none';
       for (const it of [{id: 'none', name: 'No background', kind: 'hbg'}, ...hbgs]){ const on = it.id === cur; row(it, 'Background', `<button class="btn ${on ? 'ghost' : 'primary'} sm" data-hbguse="${it.id}" ${on ? 'disabled' : ''}>${on ? 'In use' : 'Use'}</button>`, 0, on, 'In use'); } }
-    if (!mine.length && !hbgs.length) list = `<p class="how">${invTab === 'hat' ? 'No hats yet.' : 'Nothing here yet.'}</p>`;
+    const hfxs = invTab === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hfx' && owns(i.id)) : [];   /* riff-fx-v1 */ // the hero's effects: off, fire colours or the accent
+    for (const it of hfxs){ const cur = hfxMode(it.eff), b = (m, l) => `<button class="btn ${cur === m ? 'primary' : 'ghost'} sm" data-fxuse="${it.eff}:${m}" aria-pressed="${cur === m}">${l}</button>`;
+      row(it, 'Effect · Looks only', b('fire', 'Fire') + b('pop', 'Accent') + b('', 'Off'), 0, !!cur, cur === 'pop' ? 'Accent' : 'Fire'); }
+    if (!mine.length && !hbgs.length && !hfxs.length) list = `<p class="how">${invTab === 'hat' ? 'No hats yet.' : 'Nothing here yet.'}</p>`;
   }
   const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
@@ -14420,7 +14538,7 @@ function openTryBg(id){
   el.hidden = false; document.querySelectorAll('.app, .nav').forEach(x => x.inert = true);
   const cv = el.querySelector('.tocv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const step = () => { if (!cv.isConnected || !TRYON) return; const o = {lv: D.lv.level, motion: motionOK, state: ''};
-    g.fillStyle = PB; g.fillRect(0, 0, 128, 128); g.drawImage(heroBgCanvas(id, heroBgK(o)), 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);
+    g.fillStyle = PB; g.fillRect(0, 0, 128, 128); g.drawImage(heroBgCanvas(id, heroBgK(o)), 0, 0); heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);
     if (motionOK) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
@@ -15093,7 +15211,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '48accf08', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'cb197271', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -15140,6 +15258,7 @@ function drawIcons(root){
   root.querySelectorAll('canvas[data-icon]').forEach(cv => {
     const [kind, id] = cv.dataset.icon.split(':');
     if (kind === 'hbg'){ const b = id === 'none' ? '' : id; if (!b || !HERO_BG.gen[b] || HBG_CACHE[HERO_BG.gen[b] === 'clouds' ? b : b + '|0']) drawHeroBgPreview(cv, b); else bq.push({cv, fn: () => drawHeroBgPreview(cv, b)}); }   /* backgrounds-v1 */ // colltiles-v1: a background not built yet waits its turn
+    else if (kind === 'hfx') drawHeroFxPreview(cv, id);   /* riff-fx-v1 */
     else if (kind === 'song'){ const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(songIcon(id), 0, 0, cv.width, cv.height); }   // songtiles-v1
     else if (kind === 'bg') drawScene(cv, {bg:id, f:0, motion:false, noPet:true});
     else if (kind === 'hat' && !gearIconHas(id)) drawPetIcon(cv, {stage: st, color: S.equip.color, hat: id});   // gear-icons-v1: hats with art go to drawIcon
@@ -15863,7 +15982,7 @@ function qmStage(spec){
   const draw = now => {
     if (spec.beast) drawBoss(cv, x.b, motionOK ? Math.floor((now - run.t0) / 120) : 0, motionOK, false, false);
     else { const o = {lv: D.lv.level, motion: motionOK, state: ''}; g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, 128, 128);
-      g.drawImage(heroBgCanvas(spec.hbg, heroBgK(o)), 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW); } };
+      g.drawImage(heroBgCanvas(spec.hbg, heroBgK(o)), 0, 0); heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW); } };
   st.hidden = false; place(); try { draw(performance.now()); } catch (e){}
   const step = now => { if (qmStageRun !== run || !qmCtx || document.getElementById('qm').hidden){ if (qmStageRun === run) qmStageRun = null; return; }
     place(); const f = spec.beast ? Math.floor((now - run.t0) / 120) : HERO.tick;   // colltiles-v2: redraw only when the animation's frame changes (about 8–10 a second), not every screen refresh
@@ -17070,6 +17189,7 @@ function onClick(e){
     if (GEAR_BY[id]){ for (const sl of Object.keys(S.gear)) if (S.gear[sl] === id){ S.gear[sl] = null; S.gearLog.push({ts: Date.now(), slot: sl, id: null}); } }   // openhands-v1: whichever hand
     else if (it.kind === 'hat'){ if (S.equip.hat === id) setHat(null); }
     else if (it.kind === 'hbg'){ if (S.equip.hbg === id) delete S.equip.hbg; }
+    else if (it.kind === 'hfx'){ if (S.equip.fx){ delete S.equip.fx[it.eff]; if (!Object.keys(S.equip.fx).length) delete S.equip.fx; } }   /* riff-fx-v1 */
     else if (S.equip[it.kind] === id) S.equip[it.kind] = it.kind === 'bg' ? 'dawn' : 'axo';
     if (S.outfit) for (const k of Object.keys(S.outfit)) if (S.outfit[k] === id) S.outfit[k] = null;
     S.owned = S.owned.filter(x => x !== id);
@@ -17227,9 +17347,10 @@ function onClick(e){
     if (lofiPrev && lofiPrev.style === k) lofiPrev = null; else { lofiPrev = {style: k, until: Date.now() + 20000}; musicAsk(); songPrevT = setTimeout(() => { lofiPrev = null; musicSync(); if (tab === 'riff') render(); }, 20000); }
     sfxInit(); musicSync(); render(); return; }
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
-  if (el.dataset.buy && ITEM[el.dataset.buy] && ['color', 'bg', 'hbg', 'hair', 'eyes'].includes(ITEM[el.dataset.buy].kind) && !riffHere()) return;   // looks come from Riff only
-  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes'), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
-    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
+  if (el.dataset.buy && ITEM[el.dataset.buy] && ['color', 'bg', 'hbg', 'hair', 'eyes', 'hfx'].includes(ITEM[el.dataset.buy].kind) && !riffHere()) return;   // looks come from Riff only
+  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes' || it.kind === 'hfx'), pr = it ? (look ? riffLookPrice() : it.price) : 0;   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
+    if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (it.kind === 'hat') setHat(it.id); else if (it.kind === 'hfx') S.equip.fx = {...(S.equip.fx || {}), [it.eff]: 'fire'}; else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
+  if ('fxuse' in el.dataset){ const [k, m] = el.dataset.fxuse.split(':'); if (!HFX_IDS.includes(k) || !S.owned.includes('fx_' + k)) return; const f = {...(S.equip.fx || {})}; if (m === 'fire' || m === 'pop') f[k] = m; else delete f[k]; if (Object.keys(f).length) S.equip.fx = f; else delete S.equip.fx; save(); render(); return; }   /* riff-fx-v1 */ // an effect: fire colours, the accent, or off
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
   if ('bgpickoff' in el.dataset){ closeBgPick(); render(); return; }
   if (el.dataset.hbguse){ const id = el.dataset.hbguse; if (id === 'none') delete S.equip.hbg; else if (ITEM[id] && ITEM[id].kind === 'hbg' && owns(id)) S.equip.hbg = id; else return; closeBgPick(); save(); render(); return; }   /* backgrounds-v1 */
