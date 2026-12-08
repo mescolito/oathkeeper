@@ -1358,7 +1358,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd32d6e1860';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '6d2af52efe';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2640,9 +2640,11 @@ const roman = n => { n = Math.floor(n); if (!(n > 0) || n > 3999) return String(
 /* Testing menu (test-v1): Settings > Testing holds previews of things nobody can reach yet (first: the mastery frame).
    Its choices are device-only: kept under TEST_KEY, never in the save, never synced.
    ACCOUNTS: once logins exist (wiki: 14 Accounts & Party Plan), testerOK() must be true ONLY for Sean's own account.
-   No other player should see the Testing tab or get its previews. Today it is true for everyone because there is one player. */
+   No other player should see the Testing tab or get its previews. Locked Dec 8: on the Pages build it is true only when signed in as Sean's account (TESTER_ID, his Supabase user id).
+   The artifact build (PAGES=false) is private to Sean on claude.ai, so it keeps the tab. Previews are device-only and never touch the save, so a client-side check is enough. */
 const TEST_KEY = 'oathkeeper-testing-v1';
-const testerOK = () => true;
+const TESTER_ID = 'ba5d77b1-bf6d-43a7-ad24-2691a85d28ab';
+const testerOK = () => { if (!PAGES) return true; try { return !!(sbUser && sbUser.id === TESTER_ID); } catch(e){ return false; } };
 let TESTING = (() => { const z = {mast: 0, tide: 0, acc: ''}; try { const o = JSON.parse(localStorage.getItem(TEST_KEY) || 'null'); return o && typeof o === 'object' ? {mast: Math.max(0, Math.floor(+o.mast || 0)), tide: Math.max(0, Math.floor(+o.tide || 0)), acc: o.acc === 'gold' || o.acc === 'curse' ? o.acc : ''} : z; } catch(e){ return z; } })();   // acc: preview the frame as if blessed ('gold') or cursed
 const testSet = patch => { TESTING = {...TESTING, ...patch}; try { localStorage.setItem(TEST_KEY, JSON.stringify(TESTING)); } catch(e){} };
 // what Today's name plate shows: the real mastery rank, or the Testing menu's preview (tides aren't built yet, so a tide only ever comes from the preview)
