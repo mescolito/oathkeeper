@@ -1431,7 +1431,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = 'd62fb47de0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '128345622d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2504,6 +2504,8 @@ function sanitize(s, created){
   if ('breath' in s) out.breath = cleanBreath(obj(s.breath) ? s.breath : {});   // Breathe: settings and finished sessions (absent until it is used)
   out.restLog = (Array.isArray(s.restLog) ? s.restLog : []).filter(x => obj(x) && REST_KINDS.includes(x.k)).map(x => ({ts: num(x.ts, 0), k: x.k, mins: int(x.mins, 0, 999, 0)})).filter(x => x.ts > 0);   /* restchest-v1 */
   out.pomoLog = (Array.isArray(s.pomoLog) ? s.pomoLog : []).filter(x => obj(x)).map(x => ({ts: num(x.ts, 0), mins: int(x.mins, 1, 90, 25)})).filter(x => x.ts > 0);
+  /* grants-v1 (Dec 9): gold given back by a fix (first use: the 24 G a friend earned on Sean's old starter tasks, removed by starterFix after he'd spent it) */
+  out.grants = Array.isArray(s.grants) ? s.grants.filter(x => obj(x) && typeof x.id === 'string' && x.id.length <= 40 && isDate(x.date)).map(x => ({id: x.id, g: int(x.g, 0, 100000, 0), date: x.date, note: typeof x.note === 'string' ? x.note.slice(0, 80) : ''})).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i).slice(0, 50) : [];
   out.testGold = PREVIEW && Array.isArray(s.testGold) ? s.testGold.filter(x => obj(x)).map(x => ({ts: num(x.ts, 0), g: int(x.g, 0, 100000, 0)})) : [];
   // which checklist steps are ticked, per day and task
   if (isDate(s.stepFrom)) out.stepFrom = s.stepFrom; else delete out.stepFrom;
@@ -3064,6 +3066,7 @@ function derive(){
   let start = S.created; for (const d of Object.keys(ev)) if (d < start) start = d;
   let xp = 0, gold = 0, lost = 0, dyn = 0, hp = null, mp = null, castDeficit = 0;
   if (PREVIEW) for (const tg of (S.testGold || [])) gold += tg.g;   // preview-only test gold
+  for (const gr of (S.grants || [])) if (gr.date <= today) gold += gr.g;   /* grants-v1 */
   const stat = Object.fromEntries(SK.map(k => [k,0]));
   const status = {poison:null, para:null};           // each: {from, until}
   const cyc = {}, weeks = {}, attacks = {}, faints = [], mystery = {}, drops = new Set();
@@ -3429,7 +3432,7 @@ function derive(){
     status: M.wonOn || (M.frozen && M.frozen.status === 'won') ? 'won' : M.ranOn || (M.frozen && M.frozen.status === 'ran') ? 'ran' : M.fledOn || (M.frozen && M.frozen.status === 'fled') ? 'fled' : 'now',
     on: M.wonOn || M.ranOn || M.fledOn || (M.frozen ? M.frozen.on : null)});
   const miniList = minis.map(miniOut), miniNow = miniList.length && miniList[miniList.length - 1].status === 'now' ? miniList[miniList.length - 1] : null;
-  return {tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: gold - spent - lost, stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
+  return {tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, castDeficit, fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
 /* ---------- persistence ---------- */
@@ -3606,7 +3609,7 @@ function mergeSaves(a, b){
   if (o.gearRev && (!out.gearRev || o.gearRev < out.gearRev)) out.gearRev = o.gearRev;
   if (o.handRev && (!out.handRev || o.handRev < out.handRev)) out.handRev = o.handRev;   // katar2h-v1
   if (o.balRev && (!out.balRev || o.balRev < out.balRev)) out.balRev = o.balRev;
-  for (const k of ['potions','runeBuys','bag','buys','skillLog','gearLog','pomoLog','restLog','sells','inn','testGold','runs']){
+  for (const k of ['potions','runeBuys','bag','buys','skillLog','gearLog','pomoLog','restLog','sells','inn','testGold','runs','grants']){
     if (!Array.isArray(o[k])) continue; if (!Array.isArray(out[k])) out[k] = [];
     const seen = new Set(out[k].map(x => JSON.stringify(x)));
     for (const x of o[k]){ const j = JSON.stringify(x); if (!seen.has(j)){ seen.add(j); out[k].push(x); } }
