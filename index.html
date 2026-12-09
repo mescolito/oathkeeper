@@ -1351,6 +1351,8 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .pqbd{width:16px;height:16px;border-radius:50%;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);display:flex;align-items:center;justify-content:center;pointer-events:none}.pqbd img{width:12px;height:12px;image-rendering:pixelated}
 .pqhb{height:4px;border-radius:3px;background:var(--pqt);overflow:hidden;pointer-events:none}.pqhb i{display:block;height:100%;background:var(--hpc);border-radius:3px}
 .pqtog{width:28px;height:44px;border:0;border-radius:14px;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);color:#a9a39a;display:flex;align-items:center;justify-content:center;padding:0;font:600 16px var(--sans);cursor:pointer}
+.pqbag{position:absolute;z-index:4;height:32px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 14px 0 11px;border:0;border-radius:999px;background:#24211f;box-shadow:0 0 0 1px rgba(241,238,228,.14);color:#f1eee4;font:600 13px var(--sans);cursor:pointer}
+.pqbag svg{color:#cfc8bd}.pqbag i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--pink);color:#171614;font:700 10px var(--sans);font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .pfpop{position:fixed;inset:0;z-index:250;background:rgba(10,9,8,.55);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s}.pfpop.on{opacity:1}
 .pfcard{width:100%;max-width:320px;background:var(--card);color:var(--ink);border-radius:24px;padding:18px;box-shadow:0 1px 0 var(--line),0 20px 50px rgba(0,0,0,.4);transform:translateY(8px) scale(.98);transition:transform .22s}.pfpop.on .pfcard{transform:none}
 .pfhd{display:flex;gap:14px;align-items:center;margin-bottom:14px}
@@ -1409,7 +1411,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '7c8dec0478';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'aa72f1128a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -13646,6 +13648,7 @@ function drawHeroBadge(canvas, o){
   heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); if (canvas.classList.contains('tocv')) heroFx(g, o, 0, 0); heroMark(g, o, 0, 0, PW);   // elements-v1: effects in Try on only
 }
 const ICON = {
+  pack:'<path d="M9.5 5.5V5a2.5 2.5 0 015 0v.5"/><path d="M6 10a4.5 4.5 0 014.5-4.5h3A4.5 4.5 0 0118 10v9a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M9 21v-5a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 16v5"/><path d="M9.5 10.5h5"/>',   /* bagpill-v1 */
   users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0111 0"/><path d="M16 5.2a3 3 0 010 5.6"/><path d="M17.5 14.2a5.5 5.5 0 013 4.8"/>',   /* party-v1 */
   logout:'<path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M16 16l4-4-4-4"/><path d="M20 12H9"/>',
   extlink:'<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/>',   /* tasklink-v1 */
@@ -14257,6 +14260,17 @@ function partyFacesHtml(){
     + ms.map((m, i) => `<span class="pqhb" data-i="${i}"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span><button class="pqhd ${m.status === 'dead' ? 'dead' : ''}" data-i="${i}" data-pqface="${esc(m.user_id)}" aria-label="${esc(m.name)}"><img src="${partyHead(m.look)}" alt=""></button>${m.status && PARTY_ST[m.status] ? `<span class="pqbd" data-i="${i}"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}`).join('')
     + `<button class="pqtog" data-pqclose aria-label="Hide your party">›</button></div>`;
 }
+/* bagpill-v1 (Sean, Dec 8): a Bag pill on the left above the dialogue box, mirroring the party pill on the right (same height and
+   look, and the same width as the folded party pill when you have one). Tap: Inventory; Back returns to Today. Inventory stays in the menu. */
+function bagPillHtml(){
+  if (!heroOn()) return ''; const n = ((D.pomo && D.pomo.chests) || []).length + ((D.altar && D.altar.keys) || []).length;
+  return `<button class="pqbag" id="pqbag" data-bagopen aria-label="Inventory${n ? `, ${n} waiting` : ''}">${svg('pack', 17, 2.2)}<span>Bag</span>${n ? `<i>${n}</i>` : ''}</button>`;
+}
+function bagPlace(){
+  const b = document.getElementById('pqbag'); if (!b) return; const g = b.parentElement, pl = g && (g.querySelector('.pf') || g.querySelector('.dlg')); if (!pl) return;
+  b.style.left = (pl.offsetLeft + 4) + 'px'; b.style.top = (pl.offsetTop - 10 - PQ.pill) + 'px';
+  const pp = document.querySelector('#pq .pqpill'); b.style.minWidth = pp && pp.offsetWidth ? pp.offsetWidth + 'px' : '';
+}
 function partyPlace(){
   const q = document.getElementById('pq'); if (!q) return; const g = q.parentElement, pl = g && (g.querySelector('.pf') || g.querySelector('.dlg')); if (!pl) return;
   const n = q.querySelectorAll('.pqhd').length, W = n * PQ.sq + n * PQ.gap + PQ.tog; q.style.width = W + 'px'; q.style.height = PQ.row + 'px';
@@ -14390,7 +14404,7 @@ function renderToday(){
   <section class="game" aria-label="${heroOn() ? 'You' : 'Your pet'}">
     <canvas id="scene" width="${heroOn() ? 128 : SW}" height="${heroOn() ? 128 : SH}"${heroOn() ? ' style="aspect-ratio:1"' : ''} role="img" aria-label="${esc(S.petName)}${heroOn() ? '' : ', your pixel pet'}"></canvas>
     ${plateWrap(plateDlg(esc(S.petName), `Lv ${lv.level} · ${PET_TITLE(st, titleCls())}`, esc(D.statusText)), plateState())}
-    ${partyFacesHtml()}
+    ${partyFacesHtml()}${bagPillHtml()}
   </section>
   ${vitals()}
   ${todayPopHook()}
@@ -15947,6 +15961,7 @@ function renderInner(){
   if (tab === 'stats' || tab === 'skills'){ sheetMode = 'stats'; statsSec = tab; } else if (tab === 'inv') sheetMode = 'inv'; else if (sheetMode === 'stats' || sheetMode === 'inv') sheetMode = null;
   v.innerHTML = tab === 'today' ? renderToday() : tab === 'battle' ? renderBattle() : tab === 'todo' ? renderTodo() : tab === 'shop' ? renderShop() : tab === 'focus' ? renderFocus() : tab === 'sleep' ? renderSleep() : tab === 'breathe' ? renderBreath() : tab === 'stopwatch' ? renderStopwatch() : tab === 'seagull' ? renderSeagull() : tab === 'stats' || tab === 'skills' ? `<div class="pagewrap">${renderStatsPanel(tab)}</div>` : tab === 'inv' ? `<div class="pagewrap">${renderInventory()}</div>` : tab === 'riff' ? `<div class="pagewrap">${renderRiff()}</div>` : tab === 'beasts' ? `<div class="pagewrap">${renderBeasts()}</div>` : tab === 'party' ? renderParty() : renderSettings();
   try { partyPlace(); } catch(e){}   /* party-v1 */
+  try { bagPlace(); } catch(e){}   /* bagpill-v1 */
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   { const bt = document.querySelector('#tabs button[data-tab="battle"]'), w = !recoveryMode && D && visitorWaiting(); if (bt){ bt.classList.toggle('badge', !!w && tab !== 'battle'); bt.setAttribute('aria-label', w ? 'Battle, a visitor is waiting' : 'Battle'); } }
   centerTabs(v);
@@ -17894,6 +17909,7 @@ function onClick(e){
   if (el.dataset.invyes){ const id = el.dataset.invyes; partyPopClose(); partyRpc('answer_invite', {p_id: id, p_accept: true}).then(i => { PARTY_INV = PARTY_INV.filter(x => x.id !== id); partySet(i); toast(`You joined ${PARTY ? PARTY.party.name : 'the party'}.`); tab = 'party'; render(); }).catch(e => toast(partyErrText(e))); return; }
   if (el.dataset.invno){ const id = el.dataset.invno; partyRpc('answer_invite', {p_id: id, p_accept: false}).then(() => { PARTY_INV = PARTY_INV.filter(x => x.id !== id); render(); }).catch(e => toast(partyErrText(e))); return; }
   if ('findtog' in el.dataset){ S.settings.findable = S.settings.findable === false; save(); render(); profilePush(true); return; }
+  if ('bagopen' in el.dataset){ prevTab = 'today'; tab = 'inv'; render(); window.scrollTo(0, 0); return; }   /* bagpill-v1 */
   if ('pqopen' in el.dataset){ partyAnim(true); return; }   /* party-v1 */
   if ('pqclose' in el.dataset){ partyAnim(false); return; }
   if (el.dataset.pqface){ partyFace(el.dataset.pqface); return; }
