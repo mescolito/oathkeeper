@@ -1357,6 +1357,8 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .pfpop{position:fixed;inset:0;z-index:250;background:rgba(10,9,8,.55);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s}.pfpop.on{opacity:1}
 .pfcard{width:100%;max-width:320px;background:var(--card);color:var(--ink);border-radius:24px;padding:18px;box-shadow:0 1px 0 var(--line),0 20px 50px rgba(0,0,0,.4);transform:translateY(8px) scale(.98);transition:transform .22s}.pfpop.on .pfcard{transform:none}
 .pfhd{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.pfscene{margin:-6px -6px 14px;border-radius:18px;overflow:hidden;background:#141312;aspect-ratio:1}.pfscene canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.pfid{text-align:center;margin-bottom:12px}.pfid .pfnm{font-family:var(--pixel);font-size:16px;font-weight:400;letter-spacing:.08em;text-transform:uppercase}.pfcard .pfst{display:flex;width:max-content;margin:0 auto 10px}
 .pfsq{position:relative;width:64px;height:64px;border-radius:18px;overflow:hidden;background:#24211f;flex:none}.pfsq img{width:100%;height:100%;image-rendering:pixelated;display:block}
 .pfsq.dead>img{filter:grayscale(1);opacity:.55}.pfsq.sm{width:44px;height:44px;border-radius:14px;overflow:visible}.pfsq.sm>img{border-radius:14px}.pfsq .pqbd{position:absolute;right:3px;top:3px}
 .pfnm{font-size:18px;font-weight:700}.pfsub{font-size:13px;color:var(--muted);margin-top:2px}
@@ -1431,7 +1433,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '128345622d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'de1c780366';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3935,7 +3937,8 @@ function profileNow(){
   const faint = D.lastFaint && D.lastFaint.d >= D.yest, sn = D.status || {};
   const status = D.inn ? 'inn' : faint ? 'dead' : sn.para ? 'para' : sn.poison ? 'poison' : '', left = status === 'para' ? sn.para.left : status === 'poison' ? sn.poison.left : 0;
   let cls = ''; try { cls = PET_TITLE(stage(lv.level), titleCls()); } catch(e){}
-  return {user_id: sbUser.id, findable: st.findable !== false, name: String(S.petName || 'Hero').slice(0, 24), look: {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId()},
+  return {user_id: sbUser.id, findable: st.findable !== false, name: String(S.petName || 'Hero').slice(0, 24), look: (() => { let L = {}, gr = {}, bg = '', fx = {}; try { L = looks(); gr = looksGear(); bg = heroBg(); fx = S.equip && S.equip.fx && typeof S.equip.fx === 'object' ? Object.fromEntries(Object.entries(S.equip.fx).filter(([k, v]) => hfxMode(k))) : {}; } catch(e){}
+      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || ''}; })(),   /* partyscene-v1: enough to draw the whole hero for party-mates */
     lv: lv.level, cls: String(cls).slice(0, 24), hp: Math.round(D.hp), max_hp: Math.round(D.C.maxHP), mp: Math.round(D.mp), max_mp: Math.round(D.C.maxMP),
     xp: Math.round(lv.into), xp_need: Math.round(lv.need), status, status_left: left || 0, seen_at: new Date().toISOString()};
 }
@@ -12710,7 +12713,7 @@ const HERO_Z = [[0, 0, 3, 1], [1, 1, 1, 1], [0, 2, 3, 1]], HERO_PAUSE = [[0, 0, 
 /* aura-v1 */  // the Siren on the hero: while her blessing is in force the hero's accents (eyes and the power circle under the feet) turn gold, and
 // under her curse an evil red; faint runes drift up around the hero with twinkling dots in the same colour, like a spell. Today's tile only.
 // heroAuraKind() (d_ui) says 'bless', 'curse' or ''. Looks only.
-const heroAuraK = () => typeof heroAuraKind === 'function' ? heroAuraKind() : '';
+const heroAuraK = () => HERO.forceLook ? '' : typeof heroAuraKind === 'function' ? heroAuraKind() : '';   // partyscene-v1: no aura of your own on someone else's hero
 const heroAcc = () => { const a = heroAuraK(); return a === 'bless' || a === 'boost' ? 'gold' : a === 'curse' ? 'curse' : popId(); };   // streakboost-v1: 'boost' wears gold too
 const AURA_GLYPHS = {
   bless: [["..###..",".#.#.#.","#..#..#","#######","#..#..#",".#.#.#.","..###.."], ["..#####..",".#.....#.","#...#...#",".#.....#.","..#####.."], ["...#...","..###..",".#.#.#.","#..#..#",".#.#.#.","..###..","...#..."], ["#.....#","##...##","#.#.#.#","#..#..#","#.#.#.#","##...##","#.....#"]],
@@ -13684,7 +13687,8 @@ function heroBgCanvas(id, k){
   cg.putImageData(im, 0, 0); HBG_CACHE[key] = {cv, k}; return cv;
 }
 // the equipped background (none = the plain panel); Try on and the shop preview can show another
-const heroBg = () => { const id = S && S.equip && S.equip.hbg; return id && HERO_BG.gen[id] && typeof owns === 'function' && owns(id) ? id : ''; };
+const heroBg = () => { if (HERO.forceBg !== undefined) return HERO.forceBg && HERO_BG.gen[HERO.forceBg] ? HERO.forceBg : '';   /* partyscene-v1: a party-mate's background */
+  const id = S && S.equip && S.equip.hbg; return id && HERO_BG.gen[id] && typeof owns === 'function' && owns(id) ? id : ''; };
 // which frame: the idle's clock; Reduce Motion = frame 0; asleep or paused = held where it was
 function heroBgK(o){ if (!o.motion) return 0; if (o.state === 'sleep' || o.state === 'paused') return HERO.bgK || 0; HERO.bgK = HERO.tick; return HERO.tick; }
 // the hero on a background, frame 0, for shop and bag tiles (id '' = the plain panel)
@@ -14370,9 +14374,32 @@ function partyAnim(open){
   const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1; partySetT(from + (to - from) * k); if (k < 1) partyRaf = requestAnimationFrame(step); };
   partyRaf = requestAnimationFrame(step);
 }
+/* partyscene-v1 (Sean, Dec 9): tapping a party-mate's face shows their whole hero: their gear, hat, background, held-item effects and
+   accent, animated, with their name and stats underneath. The frames are drawn once per look (about 4 s of animation) and looped. */
+const PARTY_SCENES = new Map(), PSC_N = 40;
+function partySceneFrames(look){
+  const L = look && typeof look === 'object' ? look : {}, key = JSON.stringify(L); if (PARTY_SCENES.has(key)) return PARTY_SCENES.get(key);
+  const ok = id => typeof id === 'string' && id.length < 40 ? id : null, gear = L.gear && typeof L.gear === 'object' ? L.gear : {};
+  const keep = {T: TRYON, fx: HERO.forceFx, fl: HERO.forceLook, pp: popPreview, tick: HERO.tick, fb: HERO.forceBg}, frames = [];
+  try {
+    TRYON = {weapon: ok(gear.weapon), offhand: ok(gear.offhand), armor: ok(gear.armor), hat: ok(L.hat)};
+    HERO.forceLook = {build: L.build === 'soft' ? 'soft' : 'broad', hair: typeof L.hair === 'string' ? L.hair : '', eyes: typeof L.eyes === 'string' ? L.eyes : ''};
+    HERO.forceFx = L.fx && typeof L.fx === 'object' ? L.fx : {}; HERO.forceBg = typeof L.hbg === 'string' ? L.hbg : ''; popPreview = typeof L.pop === 'string' && POP_IDS.includes(L.pop) ? L.pop : null;
+    for (let k = 0; k < PSC_N; k++){ HERO.tick = k; HERO.figKey = ''; HERO.pxKey = ''; const c = document.createElement('canvas'); drawHeroScene(c, {lv: 8, motion: true, mood: L.mood === 'sleep' ? 'sleep' : L.mood || 'ok', f: k}); frames.push(c); }
+  } catch(e){}
+  finally { TRYON = keep.T; HERO.forceFx = keep.fx; HERO.forceLook = keep.fl; popPreview = keep.pp; HERO.tick = keep.tick; HERO.forceBg = keep.fb; HERO.figKey = ''; HERO.pxKey = ''; }
+  PARTY_SCENES.set(key, frames); return frames;
+}
+let partyScT = 0;
+function partySceneRun(look){
+  clearInterval(partyScT); const cv = document.getElementById('pfScene'); if (!cv) return; const fr = partySceneFrames(look); if (!fr.length) return;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; let k = 0;
+  const step = () => { if (!document.getElementById('pfScene')){ clearInterval(partyScT); return; } g.clearRect(0, 0, 128, 128); g.drawImage(fr[k % fr.length], 0, 0); k++; };
+  step(); if (motionOK) partyScT = setInterval(step, 100);
+}
 function partyCard(m){
   const br = (l, v, mx, c) => `<div class="pfr"><span>${l}</span><div class="pfbar"><i style="width:${mx ? Math.max(0, Math.min(100, 100 * v / mx)) : 0}%;background:${c}"></i></div><span><b>${v}</b><em>/${mx}</em></span></div>`;
-  return `<div class="pfhd"><span class="pfsq"><img src="${partyHead(m.look)}" alt=""></span><div><div class="pfnm">${esc(m.name)}</div><div class="pfsub">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}</div></div></div>
+  return `<div class="pfscene"><canvas id="pfScene" width="128" height="128" aria-label="${esc(m.name)}’s hero"></canvas></div><div class="pfid"><div class="pfnm">${esc(m.name)}</div><div class="pfsub">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}</div></div>
     ${m.status && PARTY_ST[m.status] ? `<div class="pfst"><img src="${partyIcon(m.status)}" alt="">${PARTY_ST[m.status](m.status_left)}</div>` : ''}
     ${br('HP', m.hp, m.max_hp, 'var(--hpc)')}${br('XP', m.xp, m.xp_need, 'var(--yellow)')}${br('MP', m.mp, m.max_mp, 'var(--blue)')}
     <div class="pfft"><span>Last seen</span><span>${partySeen(m.seen_at)}</span></div>`;
@@ -14382,7 +14409,7 @@ function partyPop(html){
   d.addEventListener('click', e => { if (e.target === d) partyPopClose(); }); document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
 }
 function partyPopClose(){ const d = document.getElementById('pfpop'); if (d) d.remove(); }
-function partyFace(uid){ const m = PARTY && PARTY.members.find(x => x.user_id === uid); if (m) partyPop(partyCard(m)); }
+function partyFace(uid){ const m = PARTY && PARTY.members.find(x => x.user_id === uid); if (m){ partyPop(partyCard(m)); partySceneRun(m.look); } }
 function partyAskShow(){
   if (!partyAsk) return; const a = partyAsk, mine = PARTY && PARTY.party;
   partyPop(`<div class="pqask"><div class="pqaskh">Join ${esc(a.leader)}’s party?</div>
@@ -16114,7 +16141,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '04fe427d', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '68e806fc', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
