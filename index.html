@@ -1431,7 +1431,7 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 const PAGES = /*PAGES*/true;
-const BUILD = '0b44421d88';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd62fb47de0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4003,7 +4003,7 @@ async function feedbackSend(body){
 }
 let sbLeaving = false;   // a sign-out you asked for, not a lost session
 function sbLost(){ if (sbLeaving) return; cloud.ref = null; cloud.kind = 'sb'; syncMeta({...SB_FRESH, sbUid: null}); setSync('signedout'); render(); }
-async function sbGoogle(){ try { await sbLoad(); const {error} = await sbClient.auth.signInWithOAuth({provider: 'google', options: {redirectTo: sbBase()}}); if (error) throw error; }
+async function sbGoogle(){ try { await sbLoad(); const {error} = await sbClient.auth.signInWithOAuth({provider: 'google', options: {redirectTo: sbBase(), queryParams: {prompt: 'select_account'}}})   /* gpick-v1 (Dec 9): always show Google's account picker, so a phone with several Google accounts can choose */; if (error) throw error; }
   catch(e){ toast('Could not reach Google sign-in. Check your connection and try again.'); } }
 async function sbSendCode(email){
   sbMail = {email, busy: true}; sbRender();
