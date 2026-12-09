@@ -1438,9 +1438,9 @@ const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; t
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
-const PARTY_FROM = '2026-12-14', PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5;
+const PARTY_FROM = '2026-12-14', PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'ec3e792a97';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7c2032344c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3332,14 +3332,17 @@ function derive(){
         let raw = 0, dodged = 0;
         let counters = 0;
         for (const t of missed){ if (roll('dodge|' + d + '|' + t.id) < C.dodge){ dodged++; if (C.counter && !shielded && bossAlive() && roll('counter|' + d + '|' + t.id) < C.counter){ counters++; hitBoss(F, d, 'counter', C.counterDmg, endTs); } } else raw += (F.boss.atk + Math.floor(F.lvl / 3)) * (sirenCursed(t.id, d) ? 2 : 1); }
-        for (const x of pOthers) for (let k = 0; k < x.n; k++){ if (roll('dodge|' + d + '|p|' + x.u + '|' + k) < C.dodge) dodged++; else raw += F.boss.atk + Math.floor(F.lvl / 3); }   // partyboss-v1: the party-mates' misses hit you too
+        let rawO = 0; for (const x of pOthers) for (let k = 0; k < x.n; k++){ if (roll('dodge|' + d + '|p|' + x.u + '|' + k) < C.dodge) dodged++; else rawO += F.boss.atk + Math.floor(F.lvl / 3); }   // partyboss-v1: the party-mates' misses hit you too
         if (F.party) raw *= PARTY_SHARE * PARTY_ATK;
         if (F.tide > 1) raw = raw * tidePct(TIDE_ATK, F.tide) / 100;   // tides-v1
         const enr = F.twist === 'enraged' && (F.frozen ? (F.frozen.en || []).includes(d) : F.rem * 2 < F.hp);   // twists-v1
         if (enr){ raw *= TWIST_ENRAGE; if (!F.frozen) F.en.push(d); }
-        const taken = shielded ? 0 : Math.round(raw * (1 - C.def) * MOOD_HURT[mood]);
+        // partyboss-v1 (Sean, Dec 9): party-mates' misses hit at the same rate as yours, but take at most PARTY_CAP of your max HP a night
+        if (rawO){ rawO *= PARTY_SHARE * PARTY_ATK; if (F.tide > 1) rawO = rawO * tidePct(TIDE_ATK, F.tide) / 100; if (enr) rawO *= TWIST_ENRAGE; }
+        const takenO0 = shielded ? 0 : Math.round(rawO * (1 - C.def) * MOOD_HURT[mood]), takenO = Math.min(takenO0, Math.round(C.maxHP * PARTY_CAP));
+        const taken = (shielded ? 0 : Math.round(raw * (1 - C.def) * MOOD_HURT[mood])) + takenO;
         hp -= taken;
-        attacks[d] = {...(F.party ? {party: {pool: pPool, mine: missed.length, others: pOthers.slice()}} : {}), boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(enr ? {enraged: true} : {}), ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
+        attacks[d] = {...(F.party ? {party: {pool: pPool, mine: missed.length, others: pOthers.slice(), fromOthers: takenO, ...(takenO < takenO0 ? {capped: takenO0 - takenO} : {})}} : {}), boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(enr ? {enraged: true} : {}), ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
         // load-v1: some nights the boss also uses a special (about 1 night in 5 with a daily missed); the stat it's weak to resists it
         // partyboss-v1: the party's special (1 night in 3) lands on whoever missed the most that night (ties: the first id), so only that member's save takes it
         const pTop = F.party ? (() => { const all = [{u: F.party.me, n: missed.length}, ...pOthers].filter(x => x.n > 0).sort((a, b) => b.n - a.n || (a.u < b.u ? -1 : 1)); return all.length ? all[0].u : null; })() : null;
@@ -14268,13 +14271,14 @@ function partyFightCard(){
   const rows = pfDamage(f), tot = rows.reduce((a, r) => a + r.dmg, 0) || 1;
   return `<div class="card pfight"><div class="pfhead"><b>Party fight</b><span class="small muted">${rows.length} heroes · ${f.status === 'won' ? 'won ' + fmtDow(f.wonOn) : 'ends ' + fmtDow(f.end)}</span></div>
     ${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><span class="pfbar2"><i style="width:${Math.round(100 * r.dmg / tot)}%"></i></span><b>${r.dmg}</b></div>`).join('')}
-    <p class="small muted pfrules">Everyone’s missed dailies add up, and the boss hits the whole party for them (80% each). Its special lands on whoever missed the most.</p></div>`;
+    <p class="small muted pfrules">Everyone’s missed dailies add up, and the boss hits the whole party for them (80% each), though party-mates’ misses take at most half your max HP a night. Its special lands on whoever missed the most.</p></div>`;
 }
 function pfNightInfo(a, f){
   const p = a.party, me = f.party.me, list = [{u: me, n: p.mine}, ...p.others.map(x => ({u: x.u, n: x.n}))].sort((x, y) => y.n - x.n);
   return {head: `Last night: ${p.pool} missed ${p.pool === 1 ? 'daily' : 'dailies'}`, secs: [
     `<div class="pfsheet">${list.map(x => `<div class="pfrow"><span>${esc(pfName(f, x.u))}</span><b>${x.n} missed</b></div>`).join('')}</div>`,
     `<p>In a party fight every missed daily hits the whole party, at 80% of a normal hit. ${a.dodged ? `You dodged ${a.dodged}. ` : ''}You took <b>${a.dmg} HP</b>${a.sp ? `, including the boss’s special (${a.sp.dmg} HP${a.sp.mp ? `, ${a.sp.mp} MP` : ''}), because you missed the most` : ''}.</p>`,
+    p.fromOthers ? `<p>${p.fromOthers} HP of that came from your party-mates’ misses. ${p.capped ? `It was capped at half your max HP, which saved you ${p.capped} HP.` : 'Party-mates’ misses can never take more than half your max HP in a night.'}</p>` : '',
     p.top && p.top !== me && p.pool ? `<p class="muted">The boss’s special can only land on whoever missed the most: ${esc(pfName(f, p.top))} last night.</p>` : '',
     `<p class="muted">The boss healed ${p.pool * (f.boss.titan ? 10 : 6)} HP from those misses.</p>`]};
 }
@@ -14287,7 +14291,7 @@ function todayPopList(){
   const L = [], add = (key, val, o) => { if (DISMISS_KEY.test(key) && !popSeen(key, val)) L.push({key, val, ...o}); }, f = D.cur, today = D.today;
   // new creatures first, once per arrival
   if (D.mini){ const mm = D.mini; add('popmini', mm.from, {creature: 'boss', kicker: 'A mini-boss appears', title: mm.m.name, sub: popCut(mm.m.flavor) || `${mm.rem} HP. Runs off ${fmtDow(mm.flees)}.`, go: 'battle'}); }
-  else if (f.party && f.status === 'now' && !D.inn){ const names = Object.keys(f.party.shares).filter(u => u !== f.party.me).map(u => pfName(f, u)); PINFO.ppstart = {head: `Party fight: ${f.boss.name}`, secs: [`<p>You and ${esc(names.join(', ') || 'your party')} are fighting ${esc(f.boss.name)} together. It has <b>${f.hp} HP</b>: everyone’s usual boss HP added up, ×${PARTY_HP}.</p>`, '<p>Everyone’s damage comes off the same bar. Every missed daily hits the whole party (80% each), and the boss’s special lands on whoever missed the most.</p>', `<p>Win by ${fmtDow(f.end)} for <b>${Math.round(bossReward(f.boss, 1) * PARTY_GOLD)} G</b> each (1.5×) plus ${esc((ITEM[f.boss.drop] || GEAR_BY[f.boss.drop] || {name: 'its drop'}).name)}.</p>`]};
+  else if (f.party && f.status === 'now' && !D.inn){ const names = Object.keys(f.party.shares).filter(u => u !== f.party.me).map(u => pfName(f, u)); PINFO.ppstart = {head: `Party fight: ${f.boss.name}`, secs: [`<p>You and ${esc(names.join(', ') || 'your party')} are fighting ${esc(f.boss.name)} together. It has <b>${f.hp} HP</b>: everyone’s usual boss HP added up, ×${PARTY_HP}.</p>`, '<p>Everyone’s damage comes off the same bar. Every missed daily hits the whole party (80% each), but party-mates’ misses can take at most half your max HP in a night. The boss’s special lands on whoever missed the most.</p>', `<p>Win by ${fmtDow(f.end)} for <b>${Math.round(bossReward(f.boss, 1) * PARTY_GOLD)} G</b> each (1.5×) plus ${esc((ITEM[f.boss.drop] || GEAR_BY[f.boss.drop] || {name: 'its drop'}).name)}.</p>`]};
     add('ppstart', f.start, {creature: 'boss', kicker: 'A party fight begins', title: f.boss.name, sub: `You and ${names.join(', ') || 'your party'} · ${f.hp} HP. Tap for how it works.`, go: 'pinfo:ppstart'}); }
   else if (f.status === 'now' && !D.inn){ const st = cycleStart(f.c); if (dayIdx(today) - dayIdx(st) < CYCLE) add('popboss', st, {creature: 'boss', kicker: f.boss.titan ? 'A titan arrives' : f.boss.seasonal ? 'A holiday boss arrives' : 'A new boss arrives', title: f.boss.name, sub: popCut(f.boss.flavor), go: 'battle'}); }
   if (sirenWaiting()) add('popsiren', weekKey(today), {creature: 'siren', kicker: 'A visitor', title: 'The Siren', sub: 'She holds out a card: a blessing or a curse.', go: 'battle'});
