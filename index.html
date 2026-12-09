@@ -1402,6 +1402,11 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .chin{flex:1;min-width:0;resize:none;min-height:42px;height:42px;border:1.5px solid var(--line);border-radius:20px;background:transparent;color:var(--ink);padding:10px 14px;font:500 16px/1.35 var(--sans);max-height:120px}
 .chsend{width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--pink);color:#171614;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .fbin{width:100%;margin-top:14px;border-radius:16px;text-align:left;height:120px;min-height:120px}
+/* partyboss-v1 */
+.pfight{display:flex;flex-direction:column;gap:8px}.pfhead{display:flex;justify-content:space-between;align-items:baseline}
+.pfrow{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;gap:10px;align-items:center;font-size:14px}.pfsheet .pfrow{grid-template-columns:1fr auto}
+.pfbar2{height:8px;border-radius:5px;background:var(--track);overflow:hidden}.pfbar2 i{display:block;height:100%;background:var(--pink);border-radius:5px}
+.pfrules{margin:4px 0 0}.pfsec p{margin:0;line-height:1.45}.pfsheet{display:flex;flex-direction:column;gap:8px}
 </style>
 </head>
 <body>
@@ -1432,8 +1437,10 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 const LS_KEY = 'tidekeeper-save-v1';   // the app was called Tidekeeper first; this key never changes so existing saves keep loading
 const ANCHOR = '2026-11-16';           // Monday: boss cycle 0 begins
 const CYCLE = 14;                       // days per boss
+/* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
+const PARTY_FROM = '2026-12-14', PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'de1c780366';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ec3e792a97';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2508,6 +2515,16 @@ function sanitize(s, created){
   out.pomoLog = (Array.isArray(s.pomoLog) ? s.pomoLog : []).filter(x => obj(x)).map(x => ({ts: num(x.ts, 0), mins: int(x.mins, 1, 90, 25)})).filter(x => x.ts > 0);
   /* grants-v1 (Dec 9): gold given back by a fix (first use: the 24 G a friend earned on Sean's old starter tasks, removed by starterFix after he'd spent it) */
   out.grants = Array.isArray(s.grants) ? s.grants.filter(x => obj(x) && typeof x.id === 'string' && x.id.length <= 40 && isDate(x.date)).map(x => ({id: x.id, g: int(x.g, 0, 100000, 0), date: x.date, note: typeof x.note === 'string' ? x.note.slice(0, 80) : ''})).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i).slice(0, 50) : [];
+  /* partyboss-v1: each shared fight this save took part in, with every member's day lines (the replay needs them) */
+  out.pfights = {};
+  if (obj(s.pfights)) for (const [k, f] of Object.entries(s.pfights)){
+    const c = int(k, 0, 100000, -1), uid = x => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x);
+    if (c < 0 || !obj(f) || typeof f.id !== 'string' || !uid(f.me)) continue;
+    const shares = {}; if (obj(f.shares)) for (const [u, v] of Object.entries(f.shares)) if (uid(u)) shares[u] = int(v, 1, 100000, 1);
+    const lines = {}; if (obj(f.lines)) for (const [u, L] of Object.entries(f.lines)){ if (!uid(u) || u === f.me || !obj(L)) continue; const o = {}; for (const [d, ln] of Object.entries(L)) if (isDate(d) && obj(ln)) o[d] = {dmg: int(ln.dmg, 0, 1000000, 0), missed: int(ln.missed, 0, 200, 0), inn: ln.inn === true, done: ln.done === true}; lines[u] = o; }
+    const names = {}; if (obj(f.names)) for (const [u, n] of Object.entries(f.names)) if (uid(u) && typeof n === 'string') names[u] = n.slice(0, 24);
+    out.pfights[c] = {id: f.id.slice(0, 40), boss: typeof f.boss === 'string' ? f.boss.slice(0, 40) : '', start: isDate(f.start) ? f.start : cycleStart(c), me: f.me, shares, lines, names};
+  }
   out.testGold = PREVIEW && Array.isArray(s.testGold) ? s.testGold.filter(x => obj(x)).map(x => ({ts: num(x.ts, 0), g: int(x.g, 0, 100000, 0)})) : [];
   // which checklist steps are ticked, per day and task
   if (isDate(s.stepFrom)) out.stepFrom = s.stepFrom; else delete out.stepFrom;
@@ -2574,7 +2591,7 @@ function sanitize(s, created){
   out.sells = (Array.isArray(s.sells) ? s.sells : []).filter(x => obj(x) && typeof x.id === 'string' && (GEAR_BY[x.id] || ITEM[x.id]) && isDate(x.date)).map(x => ({id: x.id, ts: num(x.ts, 0), date: x.date, cost: int(x.cost, 0, 100000, 0), g: int(x.g, 0, 50000, 0)}));
   out.results = {};
   if (obj(s.results)) for (const [c, r] of Object.entries(s.results)){ if (!/^-?\d+$/.test(c) || !obj(r) || !(ALL_BOSSES.some(b => b.id === r.boss))) continue;
-    out.results[c] = {boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {}), ...(int(r.tide, 1, TIDE_TOP, 1) > 1 ? {tide: int(r.tide, 1, TIDE_TOP, 1)} : {}), ...(TWIST_IDS.includes(r.twist) ? {twist: r.twist} : {}), ...(r.twist === 'single' && typeof r.tw === 'string' && STATS[r.tw] ? {tw: r.tw} : {}), ...(r.twist === 'enraged' && Array.isArray(r.en) ? {en: r.en.filter(isDate).slice(0, 31)} : {})}; }
+    out.results[c] = {...(r.party === 1 ? {party: 1} : {}), boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {}), ...(int(r.tide, 1, TIDE_TOP, 1) > 1 ? {tide: int(r.tide, 1, TIDE_TOP, 1)} : {}), ...(TWIST_IDS.includes(r.twist) ? {twist: r.twist} : {}), ...(r.twist === 'single' && typeof r.tw === 'string' && STATS[r.tw] ? {tw: r.tw} : {}), ...(r.twist === 'enraged' && Array.isArray(r.en) ? {en: r.en.filter(isDate).slice(0, 31)} : {})}; }
   /* lookrefund-v1 */  // with the new hero, the old pet's patterns and scenes are gone from Riff: any you bought are taken back for the full price,
   // once each. Logged as a sale (cost = what it counted as, g = all of it back) with a fixed stamp, so both devices write the same record and sync
   // counts it once; an item that already has a refund record isn't refunded again (if it was bought back with the old pet).
@@ -3136,9 +3153,10 @@ function derive(){
   const hitBoss = (F, d, key, dmg, ts) => {
     if (key.slice(0, 6) === 'skill:' && twistWarded(F)) return;   // twists-v1
     F.dmg += dmg; F.hits[key] = (F.hits[key]||0) + dmg;
+    if (F.party && key.slice(0, 6) !== 'party:') F.own[d] = (F.own[d] || 0) + dmg;   // partyboss-v1: what this save posts as its line
     if (F.frozen || F.wonOn) return;
     F.rem -= dmg;
-    if (F.rem <= 0){ F.rem = 0; F.wonOn = d; F.wonTs = ts || 0; gold += bossReward(F.boss, F.tide); drops.add(F.boss.drop); if (F.boss.drop2) drops.add(F.boss.drop2); }
+    if (F.rem <= 0){ F.rem = 0; F.wonOn = d; F.wonTs = ts || 0; gold += F.party ? Math.round(bossReward(F.boss, F.tide) * PARTY_GOLD) : bossReward(F.boss, F.tide); drops.add(F.boss.drop); if (F.boss.drop2) drops.add(F.boss.drop2); }
   };
   const miniLive = ts => !!(mini && !mini.fledOn && !mini.ranOn && (mini.frozen ? !((mini.frozen.status === 'won' || mini.frozen.status === 'ran') && ts > mini.frozen.ts) : !mini.wonOn));
   const miniPay = (M, d, ts) => { gold += M.g; xp += M.xp; if (M.prize === 'keys') for (let n = 1; n <= 3; n++) keysAll.push({key: M.from + '|mini' + n, ts, d}); else miniChests.push(...miniChestIds(M.from)); };
@@ -3152,11 +3170,14 @@ function derive(){
       const boss0 = (fr && ALL_BOSSES.find(b => b.id === fr.boss)) || (tide > 1 && tideRitePick(cyc, c, tide)) || riteFor(lvlNow(), won, c) || bossFor(c);
       const prevF = cyc[c-1], stays = tide >= TIDE_TWIST_FROM && !fr && boss0.rite && prevF && prevF.boss.id === boss0.id && tideOf(prevF) === tide && (prevF.frozen ? prevF.frozen.rem : prevF.rem) > 0;
       const tw = fr ? {twist: fr.twist || '', boss: fr.twist === 'single' && fr.tw ? {...boss0, weak: [fr.tw]} : boss0} : stays ? {twist: prevF.twist || '', boss: prevF.boss} : tideTwistPick(c, tide, boss0);   // twists-v1
-      const boss = tw.boss, twist = tw.twist;
-      const lvl = lvlBase(); let bhp = tideScale(bossHp(boss, lvl, c), TIDE_HP, tide), rem0 = bhp;
-      if (!fr && boss.rite && prevF && prevF.boss.id === boss.id && tideOf(prevF) === tide){ const pr = prevF.frozen ? prevF.frozen.rem : prevF.rem; if (pr > 0){ bhp = prevF.frozen ? prevF.frozen.hp : prevF.hp; rem0 = pr; } }
-      cyc[c] = {c, boss, tide, twist, en: [], lvl, hp: bhp, rem: rem0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: fr || null, start: cycleStart(c), end: addDays(cycleStart(c), CYCLE-1)};
-      if (fr && fr.status === 'won'){ gold += bossReward(boss, tide); drops.add(boss.drop); if (boss.drop2) drops.add(boss.drop2); }
+      // partyboss-v1: a cycle this save fights with its party: the party's boss, everyone's HP shares added up x PARTY_HP, Tide 1, no twist
+      const pf = !fr && cycleStart(c) >= PARTY_FROM && S.pfights && S.pfights[c] && S.pfights[c].shares && S.pfights[c].shares[S.pfights[c].me] ? S.pfights[c] : null;
+      const pfBoss = pf && ALL_BOSSES.find(b => b.id === pf.boss);
+      const boss = pfBoss || tw.boss, twist = pfBoss ? '' : tw.twist;
+      const lvl = lvlBase(); let bhp = pfBoss ? Math.round(Object.values(pf.shares).reduce((a, v) => a + v, 0) * PARTY_HP) : tideScale(bossHp(boss, lvl, c), TIDE_HP, tide), rem0 = bhp;
+      if (!fr && !pfBoss && boss.rite && prevF && prevF.boss.id === boss.id && tideOf(prevF) === tide){ const pr = prevF.frozen ? prevF.frozen.rem : prevF.rem; if (pr > 0){ bhp = prevF.frozen ? prevF.frozen.hp : prevF.hp; rem0 = pr; } }
+      cyc[c] = {c, boss, tide: pfBoss ? 1 : tide, twist, en: [], lvl, hp: bhp, rem: rem0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: fr || null, start: cycleStart(c), end: addDays(cycleStart(c), CYCLE-1), ...(pfBoss ? {party: pf, own: {}, ownMiss: {}, ownInn: {}, pnight: {}} : {})};
+      if (fr && fr.status === 'won'){ gold += fr.party ? Math.round(bossReward(boss, tide) * PARTY_GOLD) : bossReward(boss, tide); drops.add(boss.drop); if (boss.drop2) drops.add(boss.drop2); }
       if (smog && smogOn(d)) smog = Math.floor(smog / 2);   // the next boss blows half the toxic air away
     }
     const F = cyc[c];
@@ -3292,33 +3313,44 @@ function derive(){
     // skills2-v1: a poisoned boss loses PSN_PCT of its HP each night it's poisoned (no crits, nothing boosts it)
     if (d < today && F.psn && d <= F.psn && bossAlive() && !inn){ const pd = Math.max(1, Math.round(F.hp * PSN_PCT)); hitBoss(F, d, 'poison', pd, endOf(d)); psnLog[d] = {boss: F.boss.name, dmg: pd}; }   // no poison while you're at the Inn (the fight is paused)
     if (d < today && F.twist === 'mending' && !F.frozen && bossAlive() && !inn){ const h = Math.max(1, Math.round(F.hp * TWIST_MEND / 100)); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }   // twists-v1: paused at the Inn like the rest of the fight
+    // partyboss-v1: each party-mate's damage that day comes off the same bar (today's keeps growing as their line updates)
+    if (F.party && !F.frozen) for (const [u, L] of Object.entries(F.party.lines || {})){ const ln = L && L[d]; if (ln && ln.dmg > 0 && bossAlive()) hitBoss(F, d, 'party:' + u, ln.dmg, d === today ? Date.now() : endOf(d) - 1); }
+    if (F.party && d < today){ F.ownInn[d] = !!inn; if (inn) F.ownMiss[d] = 0; }
     // end of day: the boss strikes back for each missed daily (and heals a little from each)
     if (d < today && d >= S.created && bossAlive() && !inn){
       const missed = S.tasks.filter(t => dailyOn(t,d) && !covered(d,t.id));
+      // partyboss-v1: in a party fight everyone's misses that night add up, and the whole party is hit for the total
+      const pOthers = []; if (F.party){ F.ownMiss[d] = missed.length; for (const [u, L] of Object.entries(F.party.lines || {})){ const ln = L && L[d]; if (ln && ln.done && !ln.inn && ln.missed > 0) pOthers.push({u, n: Math.min(60, ln.missed)}); } }
+      const pPool = missed.length + pOthers.reduce((a, x) => a + x.n, 0);
       if (missed.length && !live){
         // before combat existed, bosses only healed, and armor reduced that healing
         const g = gearAt(parseKey(d).setHours(23,59,59,999)), ward = Math.min(0.9, Object.values(g).reduce((a, id) => a + (LEGACY_WARD[id] || 0), 0));
         if (!F.frozen){ const h = Math.round(missed.length * (F.boss.titan ? 10 : 6) * (1 - ward)); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
-      } else if (missed.length){
+      } else if (missed.length || (F.party && pPool)){
         const endTs = endOf(d), fxE = fxAt(endTs, d);
         C = combatOf(statLvNow(), lvlNow(), fxE);
         let raw = 0, dodged = 0;
         let counters = 0;
         for (const t of missed){ if (roll('dodge|' + d + '|' + t.id) < C.dodge){ dodged++; if (C.counter && !shielded && bossAlive() && roll('counter|' + d + '|' + t.id) < C.counter){ counters++; hitBoss(F, d, 'counter', C.counterDmg, endTs); } } else raw += (F.boss.atk + Math.floor(F.lvl / 3)) * (sirenCursed(t.id, d) ? 2 : 1); }
+        for (const x of pOthers) for (let k = 0; k < x.n; k++){ if (roll('dodge|' + d + '|p|' + x.u + '|' + k) < C.dodge) dodged++; else raw += F.boss.atk + Math.floor(F.lvl / 3); }   // partyboss-v1: the party-mates' misses hit you too
+        if (F.party) raw *= PARTY_SHARE * PARTY_ATK;
         if (F.tide > 1) raw = raw * tidePct(TIDE_ATK, F.tide) / 100;   // tides-v1
         const enr = F.twist === 'enraged' && (F.frozen ? (F.frozen.en || []).includes(d) : F.rem * 2 < F.hp);   // twists-v1
         if (enr){ raw *= TWIST_ENRAGE; if (!F.frozen) F.en.push(d); }
         const taken = shielded ? 0 : Math.round(raw * (1 - C.def) * MOOD_HURT[mood]);
         hp -= taken;
-        attacks[d] = {boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(enr ? {enraged: true} : {}), ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
+        attacks[d] = {...(F.party ? {party: {pool: pPool, mine: missed.length, others: pOthers.slice()}} : {}), boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(enr ? {enraged: true} : {}), ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
         // load-v1: some nights the boss also uses a special (about 1 night in 5 with a daily missed); the stat it's weak to resists it
-        if (!shielded && d >= LOAD_FROM && roll('special|' + d + '|' + F.boss.id) < tideSpecial(F.tide)){
+        // partyboss-v1: the party's special (1 night in 3) lands on whoever missed the most that night (ties: the first id), so only that member's save takes it
+        const pTop = F.party ? (() => { const all = [{u: F.party.me, n: missed.length}, ...pOthers].filter(x => x.n > 0).sort((a, b) => b.n - a.n || (a.u < b.u ? -1 : 1)); return all.length ? all[0].u : null; })() : null;
+        if (F.party && attacks[d].party) attacks[d].party.top = pTop;
+        if (!shielded && d >= LOAD_FROM && (F.party ? pTop === F.party.me && roll('special|' + d + '|' + F.boss.id + '|party') < PARTY_SPECIAL : roll('special|' + d + '|' + F.boss.id) < tideSpecial(F.tide))){
           const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS * (F.tide > 1 ? tidePct(TIDE_ATK, F.tide) / 100 : 1) * (enr ? TWIST_ENRAGE : 1);
           const sdmg = Math.round(base * (1 - res) * MOOD_HURT[mood]), smp = Math.min(Math.max(0, mp), Math.round(SPECIAL_MP * (1 - res)));
           hp -= sdmg; mp -= smp; attacks[d].dmg += sdmg; attacks[d].sp = {stat: st, dmg: sdmg, mp: smp, res: Math.round(res * 100)};
         }
         if (!shielded && F.boss.status && missed.length >= 2){ status[F.boss.status] = {from: d, until: addDays(d, F.boss.status === 'poison' ? 3 : 2)}; attacks[d].status = F.boss.status; }
-        if (!F.frozen){ const anti = Math.min(1, fxE.antiheal || 0); const h = tideScale(Math.round(missed.length * (F.boss.titan ? 10 : 6) * (1 - anti)), TIDE_HEAL, F.tide); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
+        if (!F.frozen){ const anti = Math.min(1, fxE.antiheal || 0); const h = tideScale(Math.round((F.party ? pPool : missed.length) * (F.boss.titan ? 10 : 6) * (1 - anti)), TIDE_HEAL, F.tide); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
         if (hp <= 0) faint(d, C);
       }
     }
@@ -3383,8 +3415,8 @@ function derive(){
   const fights = Object.values(cyc).sort((a,b) => a.c - b.c).map(F => {
     if (F.frozen) return {...F, ...F.frozen, boss: F.boss, c: F.c, start: F.start, end: F.end};
     const status2 = F.wonOn ? 'won' : (F.c < cycleOf(today) ? 'lost' : 'now');
-    const out = {c:F.c, boss:F.boss, tide: F.tide || 1, twist: F.twist || '', start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
-    if (F.c < freezeBefore) newResults[F.c] = {boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {}), ...(F.tide > 1 ? {tide: F.tide} : {}), ...(F.twist ? {twist: F.twist} : {}), ...(F.twist === 'single' ? {tw: F.boss.weak[0]} : {}), ...(F.en && F.en.length ? {en: F.en.slice()} : {})};
+    const out = {...(F.party ? {party: {id: F.party.id, me: F.party.me, names: F.party.names || {}, shares: F.party.shares || {}}, own: F.own, ownMiss: F.ownMiss, ownInn: F.ownInn} : {}), c:F.c, boss:F.boss, tide: F.tide || 1, twist: F.twist || '', start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
+    if (F.c < freezeBefore) newResults[F.c] = {...(F.party || (F.frozen && F.frozen.party) ? {party: 1} : {}), boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {}), ...(F.tide > 1 ? {tide: F.tide} : {}), ...(F.twist ? {twist: F.twist} : {}), ...(F.twist === 'single' ? {tw: F.boss.weak[0]} : {}), ...(F.en && F.en.length ? {en: F.en.slice()} : {})};
     return out;
   });
   const ritesWon = new Set(fights.filter(x => x.boss.rite && x.status === 'won').map(x => x.boss.id));
@@ -3593,6 +3625,10 @@ function mergeSaves(a, b){
   if (o.habitFrom && (!out.habitFrom || o.habitFrom < out.habitFrom)) out.habitFrom = o.habitFrom;
   if (o.habitWk) out.habitWk = 1;
   if (o.walk) out.walk = 1;   /* walk-v1 */
+  if (isObj(o.pfights)){ if (!isObj(out.pfights)) out.pfights = {};   /* partyboss-v1 */
+    for (const [c, f] of Object.entries(o.pfights)){ const g = out.pfights[c]; if (!isObj(f)) continue; if (!isObj(g)){ out.pfights[c] = f; continue; }
+      g.shares = {...(f.shares || {}), ...(g.shares || {})}; g.names = {...(f.names || {}), ...(g.names || {})}; g.lines = g.lines || {};
+      for (const [u, L] of Object.entries(f.lines || {})){ g.lines[u] = g.lines[u] || {}; for (const [d, ln] of Object.entries(L || {})){ const a = g.lines[u][d]; if (!a || (ln.done && !a.done) || (!!ln.done === !!a.done && ln.dmg > a.dmg)) g.lines[u][d] = ln; } } } }
   if (out.breath || o.breath) out.breath = mergeBreath(out.breath, o.breath);
   if (out.stopwatch || o.stopwatch) out.stopwatch = mergeStopwatch(out.stopwatch, o.stopwatch);   /* stopwatch-v1 */
   if (out.seagull || o.seagull) out.seagull = mergeSeagull(out.seagull, o.seagull);   /* seagull-v1 */
@@ -3947,7 +3983,7 @@ async function profilePush(force){
   const k = JSON.stringify({...row, seen_at: 0}); if (!force && k === profKey && Date.now() - profAt < 600000) return;
   profKey = k; profAt = Date.now(); try { await sbLoad(); await sbClient.from('profiles').upsert(row); } catch(e){ profKey = ''; }
 }
-function partyKick(force){ if (!partyOn()) return; profilePush(force).then(() => partyRefresh(force)).then(() => { if (PARTY){ chatLoad(force); partyNews(); } else if (CHAT.party) chatStop(); }); }
+function partyKick(force){ if (!partyOn()) return; profilePush(force).then(() => partyRefresh(force)).then(() => { if (PARTY){ chatLoad(force); partyNews(); pfightTick(force); } else if (CHAT.party) chatStop(); }); }
 // invite links: ?join=CODE is kept through sign-in, then asked about once you're in
 (function(){ try { const q = new URLSearchParams(location.search), c = q.get('join'); if (PAGES && c && /^[A-Za-z0-9]{6}$/.test(c)){ localStorage.setItem(PARTY_JOIN, c.toUpperCase()); q.delete('join'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch(e){} })();
 let partyAsk = null;
@@ -4006,6 +4042,53 @@ async function partyNews(){
 async function feedbackSend(body){
   const t = String(body || '').trim().slice(0, 2000); if (!t) return false; if (!partyOn()){ toast('Sign in to send feedback.'); return false; }
   try { await sbLoad(); const {error} = await sbClient.from('feedback').insert({user_id: sbUser.id, build: BUILD.startsWith('/*') ? 'artifact' : BUILD, body: t, info: {w: innerWidth, h: innerHeight, ua: navigator.userAgent.slice(0, 160), tab}}); if (error) throw error; return true; } catch(e){ toast('Couldn’t send. Check your connection.'); return false; }
+}
+/* partyboss-v1 client: enter the cycle's shared fight (or wait on deck), pull every member's day lines into the save, post ours.
+   Our lines come from derive() (damage dealt each day, dailies missed once the day is over, Inn); the server never computes combat. */
+let pfAt = 0, pfBusy = false, pfDeck = null, pfSent = {}, pfChan = null, pfChanId = '';
+const pfCycle = () => { const c = cycleOf(todayKey()); return cycleStart(c) >= PARTY_FROM ? c : null; };
+function pfMerge(c, r){
+  const f = S.pfights[c], me = f.me; let ch = false; const set = (o, k, v) => { if (JSON.stringify(o[k]) !== JSON.stringify(v)){ o[k] = v; ch = true; } };
+  set(f, 'shares', r.shares || {}); set(f, 'names', r.names || {}); if (r.boss && !f.boss) set(f, 'boss', r.boss);
+  const lines = {}; for (const ln of (r.days || [])){ if (ln.u === me) continue; (lines[ln.u] = lines[ln.u] || {})[ln.d] = {dmg: ln.dmg | 0, missed: ln.missed | 0, inn: !!ln.inn, done: !!ln.done}; }
+  for (const [u, L] of Object.entries(lines)){ f.lines[u] = f.lines[u] || {}; for (const [d, ln] of Object.entries(L)) set(f.lines[u], d, ln); }
+  return ch;
+}
+async function pfightTick(force){
+  if (!partyOn() || !PARTY || pfBusy || !D) return; const c = pfCycle(); if (c == null) return;
+  if (!force && Date.now() - pfAt < 15000) return; pfBusy = true; pfAt = Date.now();
+  try {
+    S.pfights = S.pfights || {}; let f = S.pfights[c];
+    if (!f){
+      if (pfDeck === c && !force) return;
+      const boss = bossFor(c), share = Math.max(1, Math.round(bossHp(boss, D.lv.level, c)));
+      const r = await partyRpc('party_fight_enter', {p_c: c, p_start: cycleStart(c), p_boss: boss.id, p_share: share});
+      if (!r) return; if (r.deck){ pfDeck = c; if (typeof render === 'function') render(); return; }
+      S.pfights[c] = f = {id: r.id, boss: r.boss, start: r.start, me: sbUser.id, shares: {}, lines: {}, names: {}}; pfMerge(c, r); save(); if (typeof render === 'function') render(); pfListen(f); return pfPost(c);
+    }
+    const r = await partyRpc('party_fight_state', {p_c: c}); if (r && r.id === f.id && pfMerge(c, r)){ save(true); if (typeof render === 'function') render(); }
+    pfListen(f); await pfPost(c);
+  } catch(e){} finally { pfBusy = false; }
+}
+async function pfPost(c){
+  const f = S.pfights[c], F = (D.fights || []).find(x => x.c === c && x.party); if (!f || !F) return;
+  const today = D.today, rows = [];
+  for (let d = F.start; d <= today && d <= F.end; d = addDays(d, 1)){
+    const row = {fight_id: f.id, user_id: f.me, d, dmg: Math.round((F.own || {})[d] || 0), missed: d < today ? ((F.ownMiss || {})[d] || 0) : 0, inn: d < today ? !!(F.ownInn || {})[d] : !!D.inn, done: d < today};
+    const k = f.id + d, j = JSON.stringify(row); if (pfSent[k] !== j) rows.push([k, j, row]);
+  }
+  if (rows.length){ const {error} = await sbClient.from('party_days').upsert(rows.map(x => x[2])); if (!error) rows.forEach(([k, j]) => pfSent[k] = j); }
+  if (F.status === 'won' && F.wonOn && !f.won){ try { await partyRpc('party_fight_win', {p_c: c, p_on: F.wonOn}); f.won = F.wonOn; } catch(e){} }
+  // last night, in the party chat: what you missed and what the boss did to you (once per night)
+  const y = D.yest, a = D.lastAttack, nk = 'oathkeeper-pnight:' + f.id + ':' + y;
+  const allIn = Object.keys(f.shares || {}).every(u => u === f.me || ((f.lines[u] || {})[y] || {}).done);
+  if (y >= F.start && !localStorage.getItem(nk) && (F.ownMiss || {})[y] != null && (allIn || new Date().getHours() >= 18)){
+    try { localStorage.setItem(nk, '1'); await sbClient.from('party_events').insert({party_id: PARTY.party.id, user_id: f.me, kind: 'pnight', data: {missed: F.ownMiss[y] || 0, taken: a && a.party ? a.dmg || 0 : 0, special: !!(a && a.sp), pool: a && a.party ? a.party.pool : 0, inn: !!(F.ownInn || {})[y]}}); } catch(e){}
+  }
+}
+function pfListen(f){
+  if (!sbClient.channel || (pfChan && pfChanId === f.id)) return; try { if (pfChan) sbClient.removeChannel(pfChan); } catch(e){}
+  pfChanId = f.id; try { pfChan = sbClient.channel('pfight-' + f.id).on('postgres_changes', {event: '*', schema: 'public', table: 'party_days', filter: 'fight_id=eq.' + f.id}, () => { pfAt = 0; pfightTick(true); }).subscribe(); } catch(e){ pfChan = null; }
 }
 let sbLeaving = false;   // a sign-out you asked for, not a lost session
 function sbLost(){ if (sbLeaving) return; cloud.ref = null; cloud.kind = 'sb'; syncMeta({...SB_FRESH, sbUid: null}); setSync('signedout'); render(); }
@@ -14172,6 +14255,29 @@ setInterval(() => {
 // own S.settings.dismissed (a daily notice with today's date, a new creature with its arrival date). Several queue one after another.
 // A new creature that day (a boss cycle, a mini-boss, the Siren, Riff) gets the richer card with its live tile. The info itself stays in
 // its section: Battle (boss, mini-boss, visitors, Slump, last night), Skills, Inventory (runes, Keystones, chests), Shop (toxic air), Timers.
+/* partyboss-v1 UI: the game explains every party moment (Sean, Dec 8): a pop-up on Today that opens a half sheet with the details,
+   and a line in the party chat. Plus a Party fight card in Battle. */
+const PINFO = {};
+const pfName = (f, u) => u === (f.party && f.party.me) ? 'You' : (f.party && f.party.names && f.party.names[u]) || 'A party-mate';
+function pfDamage(f){
+  const me = f.party.me, rows = Object.keys(f.party.shares || {}).map(u => ({u, dmg: u === me ? Object.values(f.own || {}).reduce((a, v) => a + v, 0) : (f.hits || {})['party:' + u] || 0}));
+  return rows.sort((a, b) => b.dmg - a.dmg);
+}
+function partyFightCard(){
+  const f = D.cur; if (!f || !f.party) return PAGES && PARTY && pfDeck === cycleOf(D.today) ? `<div class="card pfight"><b>On deck</b><p class="small muted">You joined ${esc(PARTY.party.name)} after this boss arrived, so you’re fighting solo until the next boss day, ${fmtDow(cycleStart(cycleOf(D.today) + 1))}. Then you’ll fight together.</p></div>` : '';
+  const rows = pfDamage(f), tot = rows.reduce((a, r) => a + r.dmg, 0) || 1;
+  return `<div class="card pfight"><div class="pfhead"><b>Party fight</b><span class="small muted">${rows.length} heroes · ${f.status === 'won' ? 'won ' + fmtDow(f.wonOn) : 'ends ' + fmtDow(f.end)}</span></div>
+    ${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><span class="pfbar2"><i style="width:${Math.round(100 * r.dmg / tot)}%"></i></span><b>${r.dmg}</b></div>`).join('')}
+    <p class="small muted pfrules">Everyone’s missed dailies add up, and the boss hits the whole party for them (80% each). Its special lands on whoever missed the most.</p></div>`;
+}
+function pfNightInfo(a, f){
+  const p = a.party, me = f.party.me, list = [{u: me, n: p.mine}, ...p.others.map(x => ({u: x.u, n: x.n}))].sort((x, y) => y.n - x.n);
+  return {head: `Last night: ${p.pool} missed ${p.pool === 1 ? 'daily' : 'dailies'}`, secs: [
+    `<div class="pfsheet">${list.map(x => `<div class="pfrow"><span>${esc(pfName(f, x.u))}</span><b>${x.n} missed</b></div>`).join('')}</div>`,
+    `<p>In a party fight every missed daily hits the whole party, at 80% of a normal hit. ${a.dodged ? `You dodged ${a.dodged}. ` : ''}You took <b>${a.dmg} HP</b>${a.sp ? `, including the boss’s special (${a.sp.dmg} HP${a.sp.mp ? `, ${a.sp.mp} MP` : ''}), because you missed the most` : ''}.</p>`,
+    p.top && p.top !== me && p.pool ? `<p class="muted">The boss’s special can only land on whoever missed the most: ${esc(pfName(f, p.top))} last night.</p>` : '',
+    `<p class="muted">The boss healed ${p.pool * (f.boss.titan ? 10 : 6)} HP from those misses.</p>`]};
+}
 const POP_MS = 5200;
 let popQ = [], popCur = null, popT = 0;
 const popSeen = (k, v) => S.settings.dismissed[k] === v;
@@ -14181,13 +14287,19 @@ function todayPopList(){
   const L = [], add = (key, val, o) => { if (DISMISS_KEY.test(key) && !popSeen(key, val)) L.push({key, val, ...o}); }, f = D.cur, today = D.today;
   // new creatures first, once per arrival
   if (D.mini){ const mm = D.mini; add('popmini', mm.from, {creature: 'boss', kicker: 'A mini-boss appears', title: mm.m.name, sub: popCut(mm.m.flavor) || `${mm.rem} HP. Runs off ${fmtDow(mm.flees)}.`, go: 'battle'}); }
+  else if (f.party && f.status === 'now' && !D.inn){ const names = Object.keys(f.party.shares).filter(u => u !== f.party.me).map(u => pfName(f, u)); PINFO.ppstart = {head: `Party fight: ${f.boss.name}`, secs: [`<p>You and ${esc(names.join(', ') || 'your party')} are fighting ${esc(f.boss.name)} together. It has <b>${f.hp} HP</b>: everyone’s usual boss HP added up, ×${PARTY_HP}.</p>`, '<p>Everyone’s damage comes off the same bar. Every missed daily hits the whole party (80% each), and the boss’s special lands on whoever missed the most.</p>', `<p>Win by ${fmtDow(f.end)} for <b>${Math.round(bossReward(f.boss, 1) * PARTY_GOLD)} G</b> each (1.5×) plus ${esc((ITEM[f.boss.drop] || GEAR_BY[f.boss.drop] || {name: 'its drop'}).name)}.</p>`]};
+    add('ppstart', f.start, {creature: 'boss', kicker: 'A party fight begins', title: f.boss.name, sub: `You and ${names.join(', ') || 'your party'} · ${f.hp} HP. Tap for how it works.`, go: 'pinfo:ppstart'}); }
   else if (f.status === 'now' && !D.inn){ const st = cycleStart(f.c); if (dayIdx(today) - dayIdx(st) < CYCLE) add('popboss', st, {creature: 'boss', kicker: f.boss.titan ? 'A titan arrives' : f.boss.seasonal ? 'A holiday boss arrives' : 'A new boss arrives', title: f.boss.name, sub: popCut(f.boss.flavor), go: 'battle'}); }
   if (sirenWaiting()) add('popsiren', weekKey(today), {creature: 'siren', kicker: 'A visitor', title: 'The Siren', sub: 'She holds out a card: a blessing or a curse.', go: 'battle'});
   if (riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: heroOn() ? 'In town today with songs and backgrounds.' : 'In town today with songs, patterns and scenes.', go: 'battle'});
+  // partyboss-v1: last night as a party, and the win
+  { const a0 = D.lastAttack; if (f.party && a0 && a0.party){ PINFO.ppnight = pfNightInfo(a0, f); add('ppnight', D.yest, {icon: 'sword', kicker: 'Last night, as a party', title: a0.party.pool ? `The party missed ${a0.party.pool} ${a0.party.pool === 1 ? 'daily' : 'dailies'}` : 'Nobody missed a daily', sub: `${a0.party.pool ? `You took ${a0.dmg} HP${a0.sp ? ', with the special' : ''}. ` : ''}Tap for who missed what.`, go: 'pinfo:ppnight'}); } }
+  if (f.party && f.status === 'won' && f.wonOn){ const rows = pfDamage(f); PINFO.ppwin = {head: `The party beat ${f.boss.name}`, secs: [`<div class="pfsheet">${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><b>${r.dmg} damage</b></div>`).join('')}</div>`, `<p>Everyone in the fight gets <b>${Math.round(bossReward(f.boss, 1) * PARTY_GOLD)} G</b> (1.5× the usual) and ${esc((ITEM[f.boss.drop] || GEAR_BY[f.boss.drop] || {name: 'its drop'}).name)}.</p>`]};
+    add('ppwin', f.wonOn, {creature: 'boss', kicker: 'Party victory', title: `${f.boss.name} is down`, sub: 'Tap for everyone’s damage.', go: 'pinfo:ppwin'}); }
   // daily notices
   const a = D.lastAttack;
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
-  else if (a && a.dmg > 0 && !D.inn) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: `${a.boss} hit you for ${a.dmg} HP`, sub: `${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.sp ? ` · it used ${SPECIAL_NAME[a.sp.stat]}` : ''}${a.status ? ` · you're ${STATUS[a.status].name.toLowerCase()}` : ''}.`, go: 'battle'});
+  else if (a && a.dmg > 0 && !D.inn && !a.party) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: `${a.boss} hit you for ${a.dmg} HP`, sub: `${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.sp ? ` · it used ${SPECIAL_NAME[a.sp.stat]}` : ''}${a.status ? ` · you're ${STATUS[a.status].name.toLowerCase()}` : ''}.`, go: 'battle'});
   const bk = D.berserk; if (bk) add('popberserk', bk.from, {icon: 'flame', kicker: `${bk.n} perfect days`, title: 'Berserk Boost', sub: 'Dailies and habits pay 3× for 3 days. It overrides the Siren and Streak Boost.', go: ''});   /* berserk-v1 */
   const sb = D.streakBoost; if (sb && !bk) add('popboost', sb.from, {icon: 'star', kicker: `${sb.n}-day streak`, title: 'Streak Boost', sub: 'Dailies and habits pay 1.5× XP, gold and stat growth through tomorrow.', go: ''});   /* streakboost-v1 */
   const myst = D.mystery[today]; if (myst) add('myst', today, {icon: 'gift', kicker: 'Daily check-in', title: `+${myst.xp ? myst.xp + ' XP' : myst.gold + ' G'}`, sub: myst.x ? `${myst.n}-day streak: ${xTxt(myst.x)}` : 'A bonus for showing up today.', go: ''});   /* streakx-v1 */
@@ -14440,8 +14552,9 @@ function partyFindGo(q){
 let partyTab = '', chatSel = 0;   // '' = automatic: Members while you're alone in the party (to invite), Chat once anyone joins
 const partyTabNow = () => partyTab || (PARTY && PARTY.members.length > 1 ? 'chat' : 'members');
 function partyTabs(){ const u = chatUnread(), pt = partyTabNow(); return `<div class="tdtabs pttabs" role="tablist" aria-label="Party"><button role="tab" class="tdtab ${pt === 'chat' ? 'on' : ''}" data-pttab="chat" aria-selected="${pt === 'chat'}">Chat${u && pt !== 'chat' ? `<i class="ptdot">${u}</i>` : ''}</button><button role="tab" class="tdtab ${pt === 'members' ? 'on' : ''}" data-pttab="members" aria-selected="${pt === 'members'}">Members</button></div>`; }
-const CHAT_EV = {create: n => `${n} started the party`, join: n => `${n} joined the party`, leave: n => `${n} left the party`, removed: n => `${n} was removed from the party`, level: (n, d) => `${n} reached level ${d.lv || ''}`, boss: (n, d) => `${n} defeated ${d.boss || 'a boss'}`, faint: n => `${n} fainted`};
-const CHAT_EVI = {create: 'users', join: 'users', leave: 'users', removed: 'users', level: 'star', boss: 'sword', faint: 'heart'};
+const bossNm = id => (ALL_BOSSES.find(b => b.id === id) || {name: 'the boss'}).name;
+const CHAT_EV = {pfight: (n, d) => `A party fight begins: ${bossNm(d.boss)}. Everyone’s damage comes off one bar, and every missed daily hits the whole party.`, pwin: (n, d) => `The party defeated ${bossNm(d.boss)}! Everyone in the fight gets 1.5× gold.`, pnight: (n, d) => d.inn ? `${n} rested at the Inn last night` : d.missed ? `${n} missed ${d.missed} ${d.missed === 1 ? 'daily' : 'dailies'} last night${d.taken ? ` and took ${d.taken} HP${d.special ? ', with the boss’s special' : ''}` : ''}` : `${n} cleared every daily last night${d.taken ? `, but took ${d.taken} HP from the party’s misses` : ''}`, create: n => `${n} started the party`, join: n => `${n} joined the party`, leave: n => `${n} left the party`, removed: n => `${n} was removed from the party`, level: (n, d) => `${n} reached level ${d.lv || ''}`, boss: (n, d) => `${n} defeated ${d.boss || 'a boss'}`, faint: n => `${n} fainted`};
+const CHAT_EVI = {pfight: 'sword', pwin: 'star', pnight: 'moon', create: 'users', join: 'users', leave: 'users', removed: 'users', level: 'star', boss: 'sword', faint: 'heart'};
 function chatTime(iso){ const t = new Date(iso); return isNaN(t) ? '' : t.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); }
 function chatDay(iso){ const t = new Date(iso), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), dd = Math.round((day(n) - day(t)) / 86400000); return dd === 0 ? 'Today' : dd === 1 ? 'Yesterday' : t.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'}); }
 function chatItems(){
@@ -14521,6 +14634,7 @@ function popClose(){ const el = document.getElementById('tpop'); clearTimeout(po
   const card = el.querySelector('.tpcard'); if (card) card.classList.add('out');
   popT = setTimeout(() => { el.hidden = true; el.innerHTML = ''; popCur = null; popT = setTimeout(popNext, 250); }, 260); }
 function popGo(to){ popClose(); if (!to) return;
+  if (to.slice(0, 6) === 'pinfo:'){ const x = PINFO[to.slice(6)]; if (x){ qmCtx = {kind: 'pinfo', x}; renderQuick(); } return; }   /* partyboss-v1: details in a half sheet */
   if (to === 'timer'){ tab = 'today'; todayTab = 'timer'; try { localStorage.setItem(TODAY_TAB_KEY, 'timer'); } catch(e){} }
   else { if (PAGE_TABS.includes(to) && !PAGE_TABS.includes(tab)) prevTab = tab; tab = to; }
   render(); window.scrollTo(0, 0); }
@@ -14799,6 +14913,7 @@ function renderBattleMain(){
   ${battleSec === 'you' ? `
   ${slumpNote()}
   ${a ? `<div class="card attack"><b>Last night</b><span>${a.shield ? `The Slump blocked ${esc(a.boss)}'s hits` : `${esc(a.boss)} hit you for <b>${a.dmg} HP</b>`} · ${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.counters ? `, ${a.counters} counter${a.counters === 1 ? '' : 's'}` : ''}${a.sp ? ` · ${SPECIAL_NAME[a.sp.stat]} ${a.sp.dmg} HP${a.sp.mp ? `, ${a.sp.mp} MP` : ''} (${STATS[a.sp.stat].name} blocked ${a.sp.res}%)` : ''}${a.status ? ` · ${esc(STATUS[a.status].name)}` : ''}${D.lastPsn ? ` · poison took ${D.lastPsn.dmg} HP from it` : ''}</span></div>` : D.lastPsn ? `<div class="card attack"><b>Last night</b><span>Poison took <b>${D.lastPsn.dmg} HP</b> from ${esc(D.lastPsn.boss)}</span></div>` : ''}
+  ${partyFightCard()}
   <div class="sec-h youline"><span class="muted small">Block ${pctTxt(C.def)} · Dodge ${pctTxt(C.dodge)} · Crit ${pctTxt(C.crit)}${C.critX > 1.5 ? ` ×${C.critX.toFixed(1)}` : ''}${C.counter ? ` · Counter ${pctTxt(C.counter)}` : ''}</span></div>
   ${vitals()}
   ${potionRow()}` : battleSec === 'inn' ? innCard() : battleSec === 'info' ? `
@@ -14819,7 +14934,7 @@ function renderBattleMain(){
     ${tideOf(f) > 1 ? `<b>Tide ${pfNum(f.tide)}</b><span>HP ${tideX(TIDE_HP, f.tide)} · attack ${tideX(TIDE_ATK, f.tide)} · healing ${tideX(TIDE_HEAL, f.tide)} · gold ${tideX(TIDE_GOLD, f.tide)}</span>` : ''}
     <b>Reward</b><span>${bossReward(b, f.tide)} G + ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' + ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}</span>
   </div>
-  ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id === 'counter' ? {name:'Counterattacks'} : id === 'poison' ? {name:'Poison'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
+  ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id.startsWith('party:') ? {name: (D.cur.party && D.cur.party.names[id.slice(6)]) || 'A party-mate'} : id === 'counter' ? {name:'Counterattacks'} : id === 'poison' ? {name:'Poison'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
     return `<div class="tl"><span class="chip-s" style="background:${sk ? 'var(--blue)' : STATS[s0||'MGT'].c}">${sk ? 'SKILL' : esc(STATS[s0||'MGT'].abbr)}</span><span>${esc(sk ? sk.name : (t||{name:id}).name)}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">${d}</span></div>`; }).join('')}</div>` : ''}
   <div class="sec-h"><h2>Boss calendar</h2><span class="muted small">new boss every 2 weeks</span></div>
   <div class="list">${upcoming.map(u => `<div class="tl"><span class="pill ${u.boss.rite ? 'rite' : u.boss.titan||u.boss.seasonal?'now':'next'}">${tag(u.boss)}</span><span>${esc(u.boss.name)}</span><span class="small muted">${fmt(u.start)}</span></div>`).join('')}</div>
@@ -16859,6 +16974,7 @@ function renderQuick(){
   if (qmCtx.kind === 'breath') html = breathSheetHtml();
   else if (String(qmCtx.kind).slice(0, 3) === 'stw'){ html = stwQuickHtml(); if (!qmCtx){ qm.hidden = true; return; } }   /* stopwatch-v1 */
   else if (String(qmCtx.kind).slice(0, 3) === 'sgl'){ html = sglQuickHtml(); if (!qmCtx){ qm.hidden = true; return; } }   /* seagull-v1 */
+  else if (qmCtx.kind === 'pinfo'){ const x = qmCtx.x; html = `<div class="qmhead">${esc(x.head)}</div><div class="qmsecs">${x.secs.filter(Boolean).map(v => `<div class="qmsec pfsec">${v}</div>`).join('')}</div>`; }   /* partyboss-v1 */
   else if (qmCtx.kind === 'i'){ const x = tileInfo[qmCtx.key]; if (!x || !x.detail){ qmCtx = null; qm.hidden = true; return; }
     // the item's own buttons (buy, sell, equip…) become menu lines; they keep their data so the usual handlers run
     const tmp = document.createElement('div'); tmp.innerHTML = x.detail.btn || '';
