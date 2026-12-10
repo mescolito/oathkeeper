@@ -174,6 +174,9 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .kv{display:grid;grid-template-columns:1fr auto;gap:10px 14px;font-size:15px}
 .kv b{font-weight:500;color:var(--muted)}
 .kv span{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.kv.binfo{grid-template-columns:minmax(92px,32%) 1fr;gap:10px 16px}   /* Dec 10 (Sean): Boss Info reads left to right, not right-aligned */
+.kv.binfo span{text-align:left;font-weight:500;line-height:1.35}
+.kv.binfo b{line-height:1.35}
 .loadout{grid-template-columns:auto 1fr}
 .loadout span{text-align:left}
 .bignum{display:flex;align-items:baseline;gap:8px}
@@ -1439,8 +1442,11 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .hamt{display:flex;align-items:center;justify-content:center;gap:22px;padding:6px 0}.hamtb{width:44px;height:44px;border-radius:50%;border:0;background:var(--track);color:var(--ink);font-family:inherit;font-size:28px;font-weight:500;line-height:1;cursor:pointer}.hamtb:disabled{opacity:.35}
 .hamtn{display:inline-flex;align-items:center;gap:8px;min-width:64px;justify-content:center}.hamtn b{font-size:28px}
 /* hunts-v3: the token count on Party in the menu and at the top of the Bag */
-.drtok{display:inline-flex;align-items:center;gap:3px;font-style:normal}
-.drtok svg{display:block}
+.dritem em{display:inline-flex;align-items:center;line-height:1}
+.drtok{display:inline-flex;align-items:center;gap:4px;font-style:normal;line-height:1}
+.drtok svg{display:block;flex:none}
+.drtok b{display:block;font-weight:700;line-height:1}
+.drsep{margin:0 5px;opacity:.6}
 .invhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .invhead .eyebrow{margin:0}
 .htokpill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
@@ -1479,7 +1485,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '0afa0dea96';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '98896383b2';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14344,7 +14350,15 @@ const NEW_ART = {
   gremlin_v1: Object.assign((cv, f, acc, dead) => { drawKneeGremlin.dead = dead; drawKneeGremlin(cv, f, acc); }, {ownDead: true, starY: 50, starX: 62, starRX: 9, starRY: 3, starSmall: true}),
   kraken: Object.assign((cv, f, acc, dead) => { drawCouchKraken.dead = dead; drawCouchKraken(cv, f, acc); }, {ownDead: true, starY: 34}),   // it slumps by itself, so the TV static isn't squashed
 };
-let artLayer = null, oldArtCv = null, panelCv = null, artKey = '', bossTick = -1, artFull;   // bossTick: the steady boss frame counter (−1 = derive from the clock)
+let artLayer = null, oldArtCv = null, panelCv = null, artKey = '', bossTick = -1, artFull;
+// perf-v1 (Dec 10, Sean: the Battle page and Next boss ran slow on desktop): a redrawn boss's loop is the same 64 frames over and over, so each
+// frame is kept after it's drawn once and copied from then on. Only art with a plain 64-frame loop that never reads the clock is kept;
+// at most 400 frames in all (about 21 MB), the oldest dropped first.
+const ART_CACHE = new Map(), ART_CACHE_MAX = 400;
+function artLoopOf(draw){
+  if (draw.__loop !== undefined) return draw.__loop;
+  let src = String(draw); const m = src.match(/(draw[A-Za-z0-9_]+)\s*\(cv/); if (m && typeof window[m[1]] === 'function') src += String(window[m[1]]);
+  return (draw.__loop = /const LOOP = 64\b/.test(src) && !/performance\.now|Date\.now|new Date|HERO\./.test(src.replace(/^[^{]*\{/, '')) ? 64 : 0); }   // bossTick: the steady boss frame counter (−1 = derive from the clock)
 // beaten: three chunky four-point stars circling the head, a bright core with pop-coloured arms, twinkling as they go round
 function dizzyStars(g, cy, A, t, cx = 64, rx = 20, ry = 4, small = false){
   for (let i = 0; i < 3; i++){ const a = t * 0.12 + i * Math.PI * 2 / 3, front = Math.sin(a) > -0.2, x = Math.round(cx + Math.cos(a) * rx), y = Math.round(cy + Math.sin(a) * ry);
@@ -14375,7 +14389,12 @@ function drawBossTile(canvas, boss, f, motion, hurt, dead){
     const layer = draw.fullTile ? artFull : artLayer, OY = draw.fullTile ? 0 : 13;   // a full-tile monster (Leviathan) is too big for the figure layer and runs off the tile's edges
     const acc = popId(), A = POP_RAMPS[acc];
     const af = motion ? (bossTick >= 0 ? bossTick : Math.floor(performance.now() / 100)) : 0, key = boss.shape + '|' + af + '|' + acc + '|' + !!dead;
-    if (key !== artKey){ draw(layer, af, acc, !!dead); artKey = key; }   // the mini and full boss canvases share one render per frame
+    const loop = artLoopOf(draw);
+    if (loop){ const ck = (draw.fullTile ? 'F|' : 'L|') + boss.shape + '|' + (af % loop) + '|' + acc + '|' + !!dead; let hit = ART_CACHE.get(ck);
+      if (!hit){ draw(layer, af, acc, !!dead); hit = document.createElement('canvas'); hit.width = layer.width; hit.height = layer.height; hit.getContext('2d').drawImage(layer, 0, 0); ART_CACHE.set(ck, hit); if (ART_CACHE.size > ART_CACHE_MAX) ART_CACHE.delete(ART_CACHE.keys().next().value); }
+      else { ART_CACHE.delete(ck); ART_CACHE.set(ck, hit); }   // most recently used last
+      if (key !== artKey){ const lg = layer.getContext('2d'); lg.clearRect(0, 0, layer.width, layer.height); lg.drawImage(hit, 0, 0); artKey = key; } }
+    else if (key !== artKey){ draw(layer, af, acc, !!dead); artKey = key; }   // the mini and full boss canvases share one render per frame
     if (dead && draw.ownDead){
       g.drawImage(layer, 0, OY);
       const t = motion ? performance.now() / 100 : 0;
@@ -15926,8 +15945,9 @@ const DRAWER_ITEMS = [
     {tab: 'seagull', label: 'Seagull', icon: 'seagull', status: () => sglStatus()},   /* seagull-v1 */
   ],
   [   // your character
-    {tab: 'party', label: 'Party', icon: 'users', status: () => { const tk = D && D.huntTokens ? D.huntTokens.have : 0, tok = tk ? `<span class="drtok">${huntTokIco(13)}${tk}</span>` : '';   // hunts-v3: your hunt tokens, beside whatever else is new
-      const st = chatUnread() ? `${chatUnread()} new` : partyMates().length ? String(partyMates().length + 1) : PARTY_INV.length && !PARTY ? `${PARTY_INV.length} invite${PARTY_INV.length === 1 ? '' : 's'}` : ''; return st && tok ? `${tok} · ${st}` : st || tok; }},   /* party-v1 */
+    {tab: 'party', label: 'Party', icon: 'users', status: () => { const tk = D && D.huntTokens ? D.huntTokens.have : 0, tok = tk ? `<span class="drtok">${huntTokIco(14)}<b>${tk}</b></span>` : '';   // hunts-v3: your hunt tokens
+      const st = chatUnread() ? `${chatUnread()} new` : PARTY_INV.length && !PARTY ? `${PARTY_INV.length} invite${PARTY_INV.length === 1 ? '' : 's'}` : '';   // Dec 10 (Sean): no member count; only what's new
+      return st && tok ? `${tok}<span class="drsep">·</span>${st}` : st || tok; }},   /* party-v1 */
     {tab: 'shop', label: 'Shop', icon: 'shopbag'},   /* navbag-v1: Shop takes Inventory's old place; Inventory is the Bag in the bottom bar */
     {tab: 'beasts', label: 'Collection', icon: 'book', status: () => { const s = beastStats(), c = collLooks(); return `${beastAll().filter(x => s[x.key]).length + c.have}/${beastAll().length + c.all}`; }},   /* collection-v1 */
     {tab: 'stats', label: 'Stats', icon: 'bars'},
@@ -16548,7 +16568,19 @@ function partyTabs(){ const u = chatUnread(), pt = partyTabNow(); return `<div c
 let huntArm = '';
 const HUNT_TIER = {cheap: 'Quick hunt', mid: 'Hunt', top: 'Great hunt'};
 const huntCv = (shape, cls = '') => `<canvas class="huntcv ${cls}" data-huntcv="${shape}" width="128" height="128" aria-hidden="true"></canvas>`;
-function huntCvDraw(){ document.querySelectorAll('canvas[data-huntcv]').forEach(cv => { if (cv.dataset.drawn) return; cv.dataset.drawn = '1'; try { drawBossTile(cv, {shape: cv.dataset.huntcv}, 0, false, false, false); } catch(e){} }); }
+// perf-v1 (Sean: opening the Bounty Board froze the game for a few seconds): each monster's still picture is drawn once and kept, and the
+// ones not drawn yet are painted one at a time between frames, so the page appears at once and fills in
+const HUNT_TILE = new Map(); let huntCvBusy = false;
+function huntCvDraw(){
+  const todo = [...document.querySelectorAll('canvas[data-huntcv]')].filter(cv => !cv.dataset.drawn), acc = popId();
+  for (const cv of todo){ const k = cv.dataset.huntcv + '|' + acc + '|' + cv.width; const c = HUNT_TILE.get(k); if (c){ cv.dataset.drawn = '1'; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0); } }
+  if (huntCvBusy) return; huntCvBusy = true;
+  const next = () => { const cv = [...document.querySelectorAll('canvas[data-huntcv]')].find(x => !x.dataset.drawn); if (!cv){ huntCvBusy = false; return; }
+    const k = cv.dataset.huntcv + '|' + popId() + '|' + cv.width; let c = HUNT_TILE.get(k);
+    if (!c){ c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; try { drawBossTile(c, {shape: cv.dataset.huntcv}, 0, false, false, false); } catch(e){} HUNT_TILE.set(k, c); }
+    document.querySelectorAll(`canvas[data-huntcv="${cv.dataset.huntcv}"]`).forEach(x => { if (x.dataset.drawn) return; x.dataset.drawn = '1'; const g = x.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0); });
+    setTimeout(next, 0); };
+  setTimeout(next, 0); }
 let huntSub = 'board';   // the Hunts tab's two views: the party's board, and the bounty board (where hunts are bought)
 const infoI = key => `<button class="infoi" data-hinfo="${key}" aria-label="What is this?">i</button>`;   // a little (i) beside a title: the explanation lives in a half sheet
 const HUNT_ERR = {tokens: 'You don’t have enough hunt tokens.', busy: 'You’re already in a hunt. Finish or leave it first.', level: 'You’re not a high enough level for that hunt yet.', closed: 'That hunt isn’t taking anyone now.', nohunt: 'That hunt is gone.', needtwo: 'It needs at least one more hero first.', notfunding: 'It’s already paid for.', noparty: 'Make or join a party first.', nokind: 'That hunt isn’t available.', notproposer: 'Only whoever posted it can do that.', signedout: 'Sign in first.'};
@@ -16983,14 +17015,14 @@ function renderBattleMain(){
   <div class="sec-h youline"><span class="muted small">Block ${pctTxt(C.def)} · Dodge ${pctTxt(C.dodge)} · Crit ${pctTxt(C.crit)}${C.critX > 1.5 ? ` ×${C.critX.toFixed(1)}` : ''}${C.counter ? ` · Counter ${pctTxt(C.counter)}` : ''}</span></div>
   ${vitals()}
   ${potionRow()}` : battleSec === 'inn' ? innCard() : battleSec === 'info' ? `
-  ${D.mini ? `<div class="card kv">
+  ${D.mini ? `<div class="card kv binfo">
     <b>Mini-boss</b><span>${esc(D.mini.m.name)}</span>
     <b>Your damage so far</b><span>${D.mini.dmg}</span>
     <b>Runs off</b><span>${fmtDow(D.mini.flees)}</span>
     <b>Reward</b><span>${D.mini.g} G + ${D.mini.xp} XP + ${miniPrizeTxt(D.mini)}</span>
     <button class="btn sm kvbtn" data-runask aria-haspopup="menu" ${D.ranToday ? 'disabled' : ''}>${D.ranToday ? 'Run away · tried today' : 'Run away'}</button>
   </div>` : ''}
-  <div class="card kv">
+  <div class="card kv binfo">
     <b>Your damage this fight</b><span>${f.dmg}</span>
     <b>Healed by missed dailies</b><span>+${f.heal}</span>
     ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? `<b>Special</b><span>${SPECIAL_NAME[st]} · ${tideOf(f) > 1 ? `${Math.round(tideSpecial(f.tide) * 100)}% of nights` : 'about 1 night in 5'} with a daily missed · your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}%</span>` : ''; })()}
@@ -17457,8 +17489,9 @@ function openNextBoss(){
   el.hidden = false;
   document.querySelectorAll('.app, .nav').forEach(x => x.inert = true);
   const cv = el.querySelector('.nbcv'), t0 = performance.now();
-  const step = now => { if (!cv.isConnected) return; drawBoss(cv, b, Math.floor((now - t0) / 120), motionOK, false, false); if (motionOK) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  // perf-v1: ten frames a second like the boss on the Battle page (it was drawing every screen refresh), stopping once the box closes
+  let lastF = -1; const step = () => { if (!cv.isConnected || el.hidden) return; const fr = Math.floor((performance.now() - t0) / 100); if (fr !== lastF){ lastF = fr; drawBoss(cv, b, fr, motionOK, false, false); } if (motionOK) setTimeout(step, 100); };
+  step();
 }
 
 /* ---------- Try on: the hero on the dark panel wearing a shop item over what it wears now (outfit, then gear). Looks only, never saved. ---------- */
@@ -18324,7 +18357,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'c239601d', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '6afae57c', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
