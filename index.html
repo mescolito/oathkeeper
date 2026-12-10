@@ -1490,7 +1490,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'ae4b7879b2';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd1c14a2194';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -19471,10 +19471,19 @@ function stwPlan(t){
     if (t.rest && i < n - 1){ plan.push({k: 'rest', i, name: 'Rest', s: t.rest, at}); at += t.rest * 1000; } });
   return {plan, total: at};
 }
-function stwSay(text){ try { if (!stwRun || !stwRun.cfg.speak || document.visibilityState !== 'visible' || !window.speechSynthesis) return; speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch(e){} }
-function stwChime(kind){ try { if (!stwRun || !stwRun.cfg.chime || document.visibilityState !== 'visible') return; sfxInit(); if (!actx) return; const t0 = actx.currentTime + 0.02;
+/* stwbg-v1 (Sean: timer sounds didn't always play outside the app, unlike Focus): while a timer runs, the same near-silent loop Focus uses
+   keeps the phone treating the page as media, so the clock keeps ticking and the chimes and voice play with the app in the background or the screen locked */
+var stwKeep = null;
+function stwKeepOn(on){ try {
+  if (!on){ if (stwKeep && !stwKeep.paused) stwKeep.pause(); return; }
+  if (!stwKeep){ stwKeep = new Audio(quietLoopUrl()); stwKeep.loop = true; stwKeep.setAttribute('playsinline', ''); }
+  if (stwKeep.paused){ const p = stwKeep.play(); if (p && p.catch) p.catch(() => {}); }
+  if ('mediaSession' in navigator && stwRun && stwRun.name && !(typeof lofi !== 'undefined' && lofi) && !(typeof sleepRun !== 'undefined' && sleepRun)) navigator.mediaSession.metadata = new MediaMetadata({title: stwRun.name, artist: 'Oathkeeper', album: 'Timer'});
+} catch(e){} }
+function stwSay(text){ try { if (!stwRun || !stwRun.cfg.speak || !window.speechSynthesis) return; speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch(e){} }
+function stwChime(kind){ try { if (!stwRun || !stwRun.cfg.chime) return; sfxInit(); if (!actx) return; const t0 = actx.currentTime + 0.02;
   for (const [f, dt, d] of SFX[kind === 'done' ? 'focusDone' : kind === 'start' ? 'start' : 'breakDone']) tone(f, t0 + dt, d, 0.2); } catch(e){} }
-function stwAwake(on){ try {
+function stwAwake(on){ stwKeepOn(on); try {
   if (!on){ if (stwLock){ const l = stwLock; stwLock = null; l.release().catch(() => {}); } return; }
   if (stwLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
   navigator.wakeLock.request('screen').then(l => { if (stwRun && stwRun.anchor && !stwLock){ stwLock = l; l.addEventListener('release', () => { if (stwLock === l) stwLock = null; }); } else l.release().catch(() => {}); }).catch(() => {}); } catch(e){} }
@@ -19536,7 +19545,8 @@ function stwTick(){
     if (r.cfg.wait && p.k === 'step' && r.seg < r.plan.length - 1){ r.base = p.at + p.s * 1000; r.anchor = null; r.waiting = true; r.seg++; crossed++; break; }
     r.seg++; crossed++; }
   if (r.seg >= r.plan.length) return stwStop(true);
-  if (crossed){ stwChime('step'); if (!r.waiting) stwSay(r.plan[r.seg].name); if (r.waiting) stwAwake(false); stwRefresh(true); } else stwPaint();
+  const lp = crossed ? r.plan[r.seg - 1] : null, late = lp ? el - (lp.at + lp.s * 1000) : 0, fresh = r.waiting || late < 4000;   // stwbg-v1: no stale chimes if the phone held the page for a while
+  if (crossed){ if (fresh) stwChime('step'); if (!r.waiting && fresh) stwSay(r.plan[r.seg].name); if (r.waiting) stwAwake(false); stwRefresh(true); } else stwPaint();
 }
 function stwRefresh(full){ if (tab === 'stopwatch' && full) render(); else stwPaint(); }
 // the live numbers without a re-render
