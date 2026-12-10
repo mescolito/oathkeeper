@@ -428,6 +428,7 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,calc(-100% - 30px));color:#f1ede4;background:rgba(33,30,28,.84);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-radius:22px;padding:13px 20px;font-size:15px;font-weight:600;line-height:1.3;z-index:61;width:max-content;max-width:min(460px,calc(100% - 20px));text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.32),inset 0 0 0 1px rgba(255,255,255,.09);opacity:0;pointer-events:none;transition:transform .26s ease-in,opacity .26s ease-in}
 .toast.show{opacity:1;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .3s ease}
 .toast:empty{padding:0;box-shadow:none}
+.ptpush{display:flex;align-items:center;justify-content:space-between;gap:14px}.ptpush>div{display:flex;flex-direction:column;gap:3px}   /* push-v1 */
 .pseg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--track)}.pseg button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}.pseg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .lofibrk{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap;padding:10px 4px 4px;margin-top:6px;border-top:1px solid var(--line);font-size:13px}   /* brksnd-v1 */
 .pnote{display:flex;align-items:flex-start;gap:10px;text-align:left;border:0;cursor:pointer;font:inherit;color:#f1ede4;z-index:62;font-weight:500;font-size:14px}.pnote .pnico{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--pink);color:var(--pastel-ink)}.pnote .pntx{display:flex;flex-direction:column;gap:1px}.pnote .pntx b{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a59f92}   /* partylive-v1 */
@@ -1512,7 +1513,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '9b4ba2a1a3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '40036c68a1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4229,6 +4230,7 @@ const PN_KINDS = {hpropose: 'hunts', hopen: 'hunts', hjoin: 'hunts', hstart: 'hu
 const pnKey = () => 'oathkeeper-pnseen:' + (PARTY ? PARTY.party.id : '');
 let pnQueue = [], pnT = 0;
 function partyNotices(){
+  if (!pushState.checked) pushCheck();
   if (!PARTY || CHAT.party !== PARTY.party.id || !sbUser) return; const me = sbUser.id;
   let seen = null; try { seen = JSON.parse(localStorage.getItem(pnKey()) || 'null'); } catch(e){}
   const evMax = CHAT.events.reduce((a, e) => Math.max(a, +e.id || 0), 0), chMax = CHAT.chat.reduce((a, m) => Math.max(a, +m.id || 0), 0);
@@ -4249,13 +4251,34 @@ function partyNotices(){
   pnQueue.push(...(notes.length > 3 ? [...notes.slice(-2), {go: notes[0].go, ico: 'users', text: `And ${notes.length - 2} more party updates`}] : notes));
   if (!pnT && typeof pnShow === 'function') pnShow();
 }
-function partyLiveCheck(){   // after the phone wakes the app: rejoin channels the OS dropped, then catch up
+function partyLiveCheck(){ if (!pushState.checked) pushCheck();   // after the phone wakes the app: rejoin channels the OS dropped, then catch up
   if (!partyOn() || !PARTY) return;
   try { if (chatChan && chatChan.state && chatChan.state !== 'joined' && chatChan.state !== 'joining'){ sbClient.removeChannel(chatChan); chatChan = null; chatChanParty = ''; } } catch(e){}
   try { if (huntChan && huntChan.state && huntChan.state !== 'joined' && huntChan.state !== 'joining'){ sbClient.removeChannel(huntChan); huntChan = null; huntChanId = ''; } } catch(e){}
   chatLoad(true); huntAt = 0; huntRefresh(true);
 }
 setInterval(() => { try { if (document.hidden || !partyOn() || !PARTY) return; chatLoad(); if (typeof tab !== 'undefined' && tab === 'party') huntRefresh(); } catch(e){} }, 20000);   // fallback if realtime is down: every 20 s while the app is open
+/* push-v1 (Sean: notifications outside the app): this device subscribes to web push; the server (Supabase function "push", fired by a trigger on new
+   party news and chat) sends to everyone in the party but the person who did it. While the app is on screen here, seen_at stays fresh and the server
+   skips this device, since the app shows its own notice. */
+const pushOK = () => typeof PAGES !== 'undefined' && PAGES && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let pushState = {on: false, checked: false};
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushCheck(){ try { if (!pushOK()) return; const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === 'granted', checked: true}; if (pushState.on) pushSeen(true); } catch(e){} }
+async function pushEnable(){
+  if (!pushOK()) throw new Error('unsupported'); if (!sbUser) throw new Error('signin');
+  const perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('denied');
+  const reg = await navigator.serviceWorker.ready, r = await fetch(SB_URL + '/functions/v1/push'), {key} = await r.json(); if (!key) throw new Error('server');
+  let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(key)});
+  const j = sub.toJSON(); const {error} = await sbClient.from('push_subs').upsert({endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: sbUser.id, seen_at: new Date().toISOString()}, {onConflict: 'endpoint'});
+  if (error) throw new Error(error.message); pushState = {on: true, checked: true}; }
+async function pushDisable(){ try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub){ try { await sbClient.from('push_subs').delete().eq('endpoint', sub.endpoint); } catch(e){} await sub.unsubscribe(); } } catch(e){} pushState = {on: false, checked: true}; }
+let pushSeenAt = 0;
+async function pushSeen(here){ try { if (!pushState.on || !sbClient || !sbUser) return; if (here && Date.now() - pushSeenAt < 50000) return; pushSeenAt = here ? Date.now() : 0;
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return;
+  await sbClient.from('push_subs').update({seen_at: here ? new Date().toISOString() : null}).eq('endpoint', sub.endpoint); } catch(e){} }
+setInterval(() => { if (!document.hidden) pushSeen(true); }, 60000);
+document.addEventListener('visibilitychange', () => pushSeen(!document.hidden));
 function chatStop(){ try { if (chatChan) sbClient.removeChannel(chatChan); } catch(e){} chatChan = null; chatChanParty = ''; CHAT = {party: '', chat: [], events: [], at: 0, busy: false}; }
 async function chatSend(body){
   const t = String(body || '').trim().slice(0, 500); if (!t || !PARTY || !partyOn()) return false;
@@ -16885,6 +16908,8 @@ function renderParty(){
     ${lead && !m.me ? `<button class="btn ${partyArm === 'rm:' + m.user_id ? 'danger' : ''} ptrm" data-ptremove="${esc(m.user_id)}">${partyArm === 'rm:' + m.user_id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`;
   return wrap(partyTabs() + `<div class="card"><h3 class="pth">${esc(P.name)}</h3><p class="small muted" style="margin:2px 0 0">${ms.length} of ${PARTY_MAX}${lead ? ' · You lead' : ''}</p></div>
     <div class="card ptlist">${ms.map(row).join('')}</div>
+    ${typeof PAGES !== 'undefined' && PAGES && !pushOK() ? `<div class="card ptpush"><div><b>Phone notifications</b><span class="small muted">On iPhone, add the app to your Home Screen (Share, then Add to Home Screen) and open it from there to turn these on.</span></div></div>` : ''}
+    ${pushOK() ? `<div class="card ptpush"><div><b>Phone notifications</b><span class="small muted">${pushState.on ? 'On for this device. You’ll hear about new bounties, hunts starting, joins and chat when the app is closed.' : 'Get told about new bounties, hunts starting, joins and chat when the app is closed.'}</span></div><button class="ptog ${pushState.on ? 'on' : ''}" data-pushtog aria-pressed="${pushState.on}">${pushState.on ? 'On' : 'Off'}</button></div>` : ''}   <!-- push-v1 -->
     ${full ? '' : `<div class="sec-h"><h2>Invite friends</h2></div><div class="card ptinv"><div class="ptcode">${esc(P.code)}</div><p class="small muted">Send the link, or have them type the code on their Party page.</p><div class="ptinvb"><button class="btn primary" data-ptshare>${svg('extlink', 16, 2.2)} Share link</button><button class="btn" data-ptcopy>${svg('copy', 16, 2.2)} Copy code</button></div></div>
     <div class="sec-h"><h2>Find a player</h2></div><div class="card ptfind"><input id="ptFind" class="ptin" maxlength="24" placeholder="Hero name" autocomplete="off" value="${esc(partyFind.q)}"><div id="ptFindRes">${partyFindRows()}</div></div>`}
     <button class="btn danger ptleave" data-ptleave>${partyArm === 'leave' ? 'Tap again to leave' : 'Leave party'}</button>`);
@@ -18957,6 +18982,10 @@ function starStep(now){
   else { S2.raf = 0; S2.cv.remove(); stars = null; }
 }
 let toastT;
+/* push-v1: tapping a phone notification opens the right place */
+function pushGo(go){ if (!go) return; tab = go === 'focus' ? 'focus' : 'party'; if (go !== 'focus'){ partyTab = go === 'chat' ? 'chat' : go === 'members' ? 'members' : 'hunts'; if (go === 'hunts') huntSub = 'board'; try { chatLoad(true); huntAt = 0; } catch(e){} } render(); window.scrollTo(0, 0); }
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'go') pushGo(e.data.go); }); } catch(e){}
+try { const g = new URLSearchParams(location.search).get('go'); if (g){ setTimeout(() => pushGo(g), 800); history.replaceState(null, '', location.pathname); } } catch(e){}
 /* partylive-v1: party notices, one at a time, tappable to open what they're about */
 function pnShow(){ const n = pnQueue.shift(); let el = document.getElementById('pnote'); if (!n){ pnT = 0; if (el) el.classList.remove('show'); return; }
   if (!el){ el = document.createElement('button'); el.id = 'pnote'; el.className = 'toast pnote'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
@@ -20486,6 +20515,8 @@ function onClick(e){
   if (el.dataset.hjoin){ huntJoin(el.dataset.hjoin).then(() => { toast('You joined the hunt'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.hleave){ huntLeave(el.dataset.hleave).then(() => render()).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.hstart){ huntStart(el.dataset.hstart).then(() => { toast('The hunt is on'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
+  if (el.dataset.pushtog !== undefined){ (pushState.on ? pushDisable() : pushEnable()).then(() => { toast(pushState.on ? 'Phone notifications are on for this device.' : 'Phone notifications are off for this device.'); render(); })   // push-v1
+      .catch(e => { const m = String(e && e.message || e); toast(m === 'denied' ? 'Notifications are blocked. Turn them on for this app in your phone’s settings.' : m === 'unsupported' ? 'On iPhone, add the app to your Home Screen first, then turn this on there.' : 'Couldn’t turn notifications on. Try again in a moment.'); render(); }); return; }
   if (el.dataset.hsell){ const id = el.dataset.hsell; if (huntArm !== 's:' + id){ huntArm = 's:' + id; render(); return; } huntArm = ''; const n = huntSell(id); toast(n ? `Sold back. ${n} token${n === 1 ? '' : 's'} returned.` : 'Sold back.'); render(); return; }   // huntsell-v1
   if (el.dataset.hcancel){ const id = el.dataset.hcancel; if (huntArm !== 'x:' + id){ huntArm = 'x:' + id; if (qmCtx && qmCtx.kind === 'hcard') renderQuick(); else render(); return; } if (qmCtx) closeQuick(); huntArm = ''; huntCancel(id).then(() => { toast('Hunt called off, tokens back'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.pttab){ partyTab = el.dataset.pttab; chatSel = 0; render(); if (partyTab === 'chat') chatLoad(true); return; }   /* chat-v1 */
