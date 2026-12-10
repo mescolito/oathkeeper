@@ -1513,7 +1513,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '40036c68a1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '8c8040d377';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4229,8 +4229,16 @@ function chatListen(){
 const PN_KINDS = {hpropose: 'hunts', hopen: 'hunts', hjoin: 'hunts', hstart: 'hunts', hwin: 'hunts', hcancel: 'hunts', pfight: 'hunts', pwin: 'hunts', join: 'members', leave: 'members', removed: 'members'};
 const pnKey = () => 'oathkeeper-pnseen:' + (PARTY ? PARTY.party.id : '');
 let pnQueue = [], pnT = 0;
+/* nightnote-v1 (Sean): when a hunt's night strike hit you and you're not on Today (where the morning pop-up says it), a notice with the damage.
+   Shown once: it marks the morning pop-up as seen, so you don't get both. */
+function huntNightNote(){ try {
+  const f = D && D.cur, a0 = D && D.lastAttack; if (!f || !f.party || !a0 || !a0.party || !a0.party.pool || !a0.dmg) return;
+  if (typeof tab === 'undefined' || tab === 'today' || popSeen('ppnight', D.yest)) return;
+  popMark('ppnight', D.yest);
+  pnQueue.push({go: 'battle', ico: 'moon', label: 'Last night', text: `${f.boss.name} hit you for ${a0.dmg} HP${a0.sp ? ' with its special' : ''}. The party missed ${a0.party.pool} ${a0.party.pool === 1 ? 'daily' : 'dailies'}.`});
+  if (!pnT && typeof pnShow === 'function') pnShow(); } catch(e){} }
 function partyNotices(){
-  if (!pushState.checked) pushCheck();
+  if (!pushState.checked) pushCheck(); huntNightNote();
   if (!PARTY || CHAT.party !== PARTY.party.id || !sbUser) return; const me = sbUser.id;
   let seen = null; try { seen = JSON.parse(localStorage.getItem(pnKey()) || 'null'); } catch(e){}
   const evMax = CHAT.events.reduce((a, e) => Math.max(a, +e.id || 0), 0), chMax = CHAT.chat.reduce((a, m) => Math.max(a, +m.id || 0), 0);
@@ -18989,7 +18997,7 @@ try { const g = new URLSearchParams(location.search).get('go'); if (g){ setTimeo
 /* partylive-v1: party notices, one at a time, tappable to open what they're about */
 function pnShow(){ const n = pnQueue.shift(); let el = document.getElementById('pnote'); if (!n){ pnT = 0; if (el) el.classList.remove('show'); return; }
   if (!el){ el = document.createElement('button'); el.id = 'pnote'; el.className = 'toast pnote'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
-    el.addEventListener('click', () => { const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); if (go === 'focus'){ tab = 'focus'; render(); window.scrollTo(0, 0); return; } tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
+    el.addEventListener('click', () => { const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); if (go === 'focus' || go === 'battle'){ tab = go; if (go === 'battle') battleSec = 'you'; render(); window.scrollTo(0, 0); return; } tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
   el.dataset.go = n.go; el.innerHTML = `<span class="pnico">${svg(n.ico, 15, 2.2)}</span><span class="pntx"><b>${esc(n.label || 'Party')}</b>${esc(n.text)}</span>`;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); try { if (typeof gs === 'function') gs('visitor'); } catch(e){} stackNotes();
   clearTimeout(pnT); pnT = setTimeout(() => { el.classList.remove('show'); pnT = setTimeout(pnShow, 450); }, 5200); }
