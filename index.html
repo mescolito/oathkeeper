@@ -1490,7 +1490,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'd1c14a2194';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a1751852a1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3830,6 +3830,7 @@ function mergeSaves(a, b){
     const seen = new Set(out[k].map(x => JSON.stringify(x)));
     for (const x of o[k]){ const j = JSON.stringify(x); if (!seen.has(j)){ seen.add(j); out[k].push(x); } }
     // the same stay on both devices: a check-out on either one counts
+    if (k === 'huntOwned'){ const by = new Map(); for (const x of out[k]){ if (!x || !x.id) continue; const cur = by.get(x.id); if (!cur || (!cur.posted && x.posted)) by.set(x.id, x); } out[k] = [...by.values()]; }   // huntsell-v1: one copy per hunt, posted or sold wins
     if (k === 'inn'){ const by = new Map(); for (const st of out[k]){ if (!st || !st.from) continue; const cur = by.get(st.from); if (!cur || (st.to && (!cur.to || st.to < cur.to))) by.set(st.from, st); } out[k] = [...by.values()]; }
     out[k].sort((x, y) => ((x && (x.ts || 0)) - (y && (y.ts || 0))) || ((x && x.from || '') < (y && y.from || '') ? -1 : 0));
   }
@@ -4319,6 +4320,8 @@ async function huntPropose(kind, fund){ const H = HUNTS.find(x => x.id === kind)
   const r = await huntRpc('hunt_propose', {p_kind: kind, p_fund: n, p_share: huntMine() || !huntLvOk(kind) ? 0 : huntShare()}); if (r && r.hunt){ huntSpend(r.hunt.id, r.funded | 0); huntAt = 0; await huntRefresh(true); } return r; }
 function huntBuy(kind){ const H = HUNTS.find(x => x.id === kind); if (!H || (D.huntTokens.have || 0) < H.cost) throw new Error('tokens');
   const id = 'own' + Date.now().toString(36); S.huntOwned = S.huntOwned || []; S.huntOwned.push({id, kind, ts: Date.now(), posted: ''}); huntSpend(id, H.cost); return id; }   // paid in full, kept in Your hunts
+// huntsell-v1 (Sean: bought a hunt his friend is too low to join): a hunt you bought but haven't posted can be sold back for every token it cost
+function huntSell(ownId){ const o = (S.huntOwned || []).find(x => x.id === ownId && !x.posted); if (!o) return 0; const back = huntSpendOf(ownId); o.posted = 'sold'; if (back > 0) huntSpend(ownId, -back); else save(); return back; }
 async function huntPost(ownId){ const o = (S.huntOwned || []).find(x => x.id === ownId && !x.posted); if (!o) return; const H = HUNTS.find(x => x.id === o.kind);
   const r = await huntRpc('hunt_propose', {p_kind: o.kind, p_fund: H.cost, p_share: huntMine() || !huntLvOk(o.kind) ? 0 : huntShare()});
   if (r && r.hunt){ o.posted = r.hunt.id; huntSpend(r.hunt.id, H.cost); huntSpend(ownId, -H.cost); save(); huntAt = 0; await huntRefresh(true); } return r; }   // the spend moves onto the posted hunt, so calling it off refunds it
@@ -16663,14 +16666,19 @@ const huntCv = (shape, cls = '') => `<canvas class="huntcv ${cls}" data-huntcv="
 // perf-v1 (Sean: opening the Bounty Board froze the game for a few seconds): each monster's still picture is drawn once and kept, and the
 // ones not drawn yet are painted one at a time between frames, so the page appears at once and fills in
 const HUNT_TILE = new Map(); let huntCvBusy = false;
+// tilesmooth-v1 (Sean: a checkered background on the Party Board thumbnails): a 128px tile shown smaller than its pixels (the 72px card
+// thumbnail on a desktop screen) is shrunk smoothly, so the fine dither behind the monster stays an even backdrop instead of a checkerboard
+function huntCvPaint(x, c){ const g0 = x.getBoundingClientRect().width * (window.devicePixelRatio || 1), w = Math.round(g0);
+  if (w > 8 && w < c.width * 0.95){ x.width = x.height = w; x.style.imageRendering = 'auto'; const g = x.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, w); return; }
+  const g = x.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0); }
 function huntCvDraw(){
   const todo = [...document.querySelectorAll('canvas[data-huntcv]')].filter(cv => !cv.dataset.drawn), acc = popId();
-  for (const cv of todo){ const k = cv.dataset.huntcv + '|' + acc + '|' + cv.width; const c = HUNT_TILE.get(k); if (c){ cv.dataset.drawn = '1'; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0); } }
+  for (const cv of todo){ const k = cv.dataset.huntcv + '|' + acc + '|128'; const c = HUNT_TILE.get(k); if (c){ cv.dataset.drawn = '1'; huntCvPaint(cv, c); } }
   if (huntCvBusy) return; huntCvBusy = true;
   const next = () => { const cv = [...document.querySelectorAll('canvas[data-huntcv]')].find(x => !x.dataset.drawn); if (!cv){ huntCvBusy = false; return; }
-    const k = cv.dataset.huntcv + '|' + popId() + '|' + cv.width; let c = HUNT_TILE.get(k);
-    if (!c){ c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; try { drawBossTile(c, {shape: cv.dataset.huntcv}, 0, false, false, false); } catch(e){} HUNT_TILE.set(k, c); }
-    document.querySelectorAll(`canvas[data-huntcv="${cv.dataset.huntcv}"]`).forEach(x => { if (x.dataset.drawn) return; x.dataset.drawn = '1'; const g = x.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0); });
+    const k = cv.dataset.huntcv + '|' + popId() + '|128'; let c = HUNT_TILE.get(k);
+    if (!c){ c = document.createElement('canvas'); c.width = 128; c.height = 128; try { drawBossTile(c, {shape: cv.dataset.huntcv}, 0, false, false, false); } catch(e){} HUNT_TILE.set(k, c); }
+    document.querySelectorAll(`canvas[data-huntcv="${cv.dataset.huntcv}"]`).forEach(x => { if (x.dataset.drawn) return; x.dataset.drawn = '1'; huntCvPaint(x, c); });
     setTimeout(next, 0); };
   setTimeout(next, 0); }
 let huntSub = 'board';   // the Hunts tab's two views: the party's board, and the bounty board (where hunts are bought)
@@ -16707,7 +16715,7 @@ function huntsHtml(){
       : h.status === 'open' ? `<span class="small">${n < 2 ? 'Needs one more hero' : prop ? 'Ready to start' : 'Ready'} · ${n} joined</span>` : `<span class="small">${n} heroes${joined ? ' · you’re in it' : ''}</span>`;
     return `<div class="card hcard hq ${live ? 'live' : 'prop'}">${corners}<button class="hopen" data-hcard="${esc(h.id)}" aria-label="${esc(H.name)}: details">${huntCv(H.shape)}</button><div class="hbody"><span class="hstate">${live ? 'Live' : 'Proposed'}</span><b class="hname" data-hcard="${esc(h.id)}">${esc(H.name)}</b>${line}${btn.length ? `<div class="hbtns">${btn.join('')}</div>` : ''}</div></div>`; };
   const ocard = o => { const H = HUNTS.find(x => x.id === o.kind); return `<div class="card hcard">${huntCv(H.shape)}<div class="hbody"><span class="small muted">Paid · ${HUNT_TIER[H.tier]}</span><b class="hname">${esc(H.name)}</b>
-    <div class="hbtns"><button class="btn primary" data-hpost="${esc(o.id)}" ${mine ? 'disabled' : ''}>Post to the party</button></div></div></div>`; };
+    <div class="hbtns"><button class="btn primary" data-hpost="${esc(o.id)}" ${mine ? 'disabled' : ''}>Post to the party</button><button class="btn" data-hsell="${esc(o.id)}">${huntArm === 's:' + o.id ? `Tap again: ${H.cost} back` : `${huntTokIco(14)} Sell back`}</button></div></div></div>`; };   // huntsell-v1
   return sub + tok + err + `<div class="sec-h hsec"><h2>Party Board</h2>${infoI('board')}</div>`
     + (board.length ? board.map(bcard).join('') : `<div class="card hempty"><p class="small muted">Nothing on the board yet.</p><button class="btn" data-hsub="bounty">Browse bounties</button></div>`)
     + (owned.length ? `<div class="sec-h hsec"><h2>Your Hunts</h2>${infoI('owned')}</div>${owned.map(ocard).join('')}` : '');
@@ -20387,6 +20395,7 @@ function onClick(e){
   if (el.dataset.hjoin){ huntJoin(el.dataset.hjoin).then(() => { toast('You joined the hunt'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.hleave){ huntLeave(el.dataset.hleave).then(() => render()).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.hstart){ huntStart(el.dataset.hstart).then(() => { toast('The hunt is on'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
+  if (el.dataset.hsell){ const id = el.dataset.hsell; if (huntArm !== 's:' + id){ huntArm = 's:' + id; render(); return; } huntArm = ''; const n = huntSell(id); toast(n ? `Sold back. ${n} token${n === 1 ? '' : 's'} returned.` : 'Sold back.'); render(); return; }   // huntsell-v1
   if (el.dataset.hcancel){ const id = el.dataset.hcancel; if (huntArm !== 'x:' + id){ huntArm = 'x:' + id; if (qmCtx && qmCtx.kind === 'hcard') renderQuick(); else render(); return; } if (qmCtx) closeQuick(); huntArm = ''; huntCancel(id).then(() => { toast('Hunt called off, tokens back'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.pttab){ partyTab = el.dataset.pttab; chatSel = 0; render(); if (partyTab === 'chat') chatLoad(true); return; }   /* chat-v1 */
   if ('chsend' in el.dataset){ const t = document.getElementById('chIn'); if (!t || !t.value.trim()) return; const v = t.value; t.value = ''; chatSend(v).then(ok => { if (!ok){ const t2 = document.getElementById('chIn'); if (t2 && !t2.value) t2.value = v; } else chatScroll(); }); return; }
