@@ -1512,7 +1512,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'c200322727';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '9b4ba2a1a3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18962,8 +18962,12 @@ function pnShow(){ const n = pnQueue.shift(); let el = document.getElementById('
   if (!el){ el = document.createElement('button'); el.id = 'pnote'; el.className = 'toast pnote'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
     el.addEventListener('click', () => { const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); if (go === 'focus'){ tab = 'focus'; render(); window.scrollTo(0, 0); return; } tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
   el.dataset.go = n.go; el.innerHTML = `<span class="pnico">${svg(n.ico, 15, 2.2)}</span><span class="pntx"><b>${esc(n.label || 'Party')}</b>${esc(n.text)}</span>`;
-  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); try { if (typeof gs === 'function') gs('visitor'); } catch(e){}
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); try { if (typeof gs === 'function') gs('visitor'); } catch(e){} stackNotes();
   clearTimeout(pnT); pnT = setTimeout(() => { el.classList.remove('show'); pnT = setTimeout(pnShow, 450); }, 5200); }
+/* notestack-v1: a toast and a Focus/Party notice showing at once used to sit on top of each other; the notice now drops below the toast */
+function stackNotes(){ try { const t = document.getElementById('toast'), p = document.getElementById('pnote'); if (!p) return;
+  p.style.top = t && t.classList.contains('show') && p.classList.contains('show') ? `${Math.round(t.getBoundingClientRect().bottom + 8)}px` : ''; } catch(e){} }
+try { new MutationObserver(stackNotes).observe(document.getElementById('toast'), {attributes: true, attributeFilter: ['class']}); } catch(e){}
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); toastT = setTimeout(() => { t.textContent = ''; }, 300); }, 2600); }   // toastglass-v1: the text stays while it slides away
 
 // what an undo is not allowed to take away
