@@ -246,6 +246,10 @@ html.sliding,html.sliding body{overflow-x:clip}
 /* roomier inventory and bestiary pages */
 .invpage{display:flex;flex-direction:column;gap:30px}
 .invpage section{display:flex;flex-direction:column;gap:14px}
+/* notice-gap-v1 (Sean: a notice right under the title and date sat tight to the date and far from what follows): the date hangs below the title
+   without taking space, so a notice at the top of a page is pushed down to leave 18px under the date, and in the Bag the gap after it is 18px too */
+#view > .mystery:first-child, #view > :first-child > .mystery:first-child, #view > :first-child > :first-child > .mystery:first-child{margin-top:18px}
+.invpage > .mystery + *{margin-top:-12px}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
 .invpage .slotgrid{gap:12px;margin-bottom:0}
 .invpage .slot{padding:12px 4px 12px;gap:5px;border-radius:20px}
@@ -1485,7 +1489,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '13f5e62810';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'c35608f4d8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
