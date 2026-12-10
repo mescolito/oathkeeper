@@ -428,6 +428,7 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,calc(-100% - 30px));color:#f1ede4;background:rgba(33,30,28,.84);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-radius:22px;padding:13px 20px;font-size:15px;font-weight:600;line-height:1.3;z-index:61;width:max-content;max-width:min(460px,calc(100% - 20px));text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.32),inset 0 0 0 1px rgba(255,255,255,.09);opacity:0;pointer-events:none;transition:transform .26s ease-in,opacity .26s ease-in}
 .toast.show{opacity:1;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .3s ease}
 .toast:empty{padding:0;box-shadow:none}
+.pnote{display:flex;align-items:flex-start;gap:10px;text-align:left;border:0;cursor:pointer;font:inherit;color:#f1ede4;z-index:62;font-weight:500;font-size:14px}.pnote .pnico{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--pink);color:var(--pastel-ink)}.pnote .pntx{display:flex;flex-direction:column;gap:1px}.pnote .pntx b{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a59f92}   /* partylive-v1 */
 @media (prefers-reduced-motion: reduce){.toast,.toast.show{transform:translate(-50%,0)}}
 .starburst{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:70;image-rendering:pixelated;image-rendering:crisp-edges}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:25;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -1509,7 +1510,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'a259ed0c06';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '32f6411cd7';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4211,7 +4212,7 @@ async function chatLoad(force){
   if (!partyOn() || !PARTY || CHAT.busy) return; if (!force && CHAT.party === PARTY.party.id && Date.now() - CHAT.at < 15000) return;
   CHAT.busy = true; try { const r = await partyRpc('party_recent', {p_limit: 80}), was = JSON.stringify([CHAT.chat, CHAT.events]); CHAT.party = PARTY.party.id; CHAT.chat = (r && r.chat) || []; CHAT.events = (r && r.events) || []; CHAT.at = Date.now();
     if (JSON.stringify([CHAT.chat, CHAT.events]) !== was && typeof chatRedraw === 'function') chatRedraw(); } catch(e){} finally { CHAT.busy = false; }
-  chatListen();
+  chatListen(); try { partyNotices(); } catch(e){}
 }
 function chatListen(){
   if (!partyOn() || !PARTY || !sbClient.channel) return; const id = PARTY.party.id; if (chatChan && chatChanParty === id) return;
@@ -4219,6 +4220,40 @@ function chatListen(){
   chatChanParty = id; const kick = () => chatLoad(true);
   try { chatChan = sbClient.channel('party-' + id).on('postgres_changes', {event: '*', schema: 'public', table: 'party_chat', filter: 'party_id=eq.' + id}, kick).on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'party_events', filter: 'party_id=eq.' + id}, kick).subscribe(); } catch(e){ chatChan = null; }
 }
+/* partylive-v1 (Sean: nothing told him when a party-mate posted a bounty, joined or started a hunt, and the board only caught up on reload).
+   Every party-feed update (realtime, or the fallback poll) is checked for news from others since you last looked: a tappable notice drops in
+   from the top (party news and chat), and the hunts and member list refresh at once. The first load only records where you are. */
+const PN_KINDS = {hpropose: 'hunts', hopen: 'hunts', hjoin: 'hunts', hstart: 'hunts', hwin: 'hunts', hcancel: 'hunts', pfight: 'hunts', pwin: 'hunts', join: 'members', leave: 'members', removed: 'members'};
+const pnKey = () => 'oathkeeper-pnseen:' + (PARTY ? PARTY.party.id : '');
+let pnQueue = [], pnT = 0;
+function partyNotices(){
+  if (!PARTY || CHAT.party !== PARTY.party.id || !sbUser) return; const me = sbUser.id;
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(pnKey()) || 'null'); } catch(e){}
+  const evMax = CHAT.events.reduce((a, e) => Math.max(a, +e.id || 0), 0), chMax = CHAT.chat.reduce((a, m) => Math.max(a, +m.id || 0), 0);
+  const keep = o => { try { localStorage.setItem(pnKey(), JSON.stringify(o)); } catch(e){} };
+  if (!seen){ keep({ev: evMax, ch: chMax}); return; }
+  const evs = CHAT.events.filter(e => +e.id > seen.ev && e.user_id !== me && PN_KINDS[e.kind]), msgs = CHAT.chat.filter(m => +m.id > seen.ch && m.user_id !== me);
+  keep({ev: Math.max(seen.ev, evMax), ch: Math.max(seen.ch, chMax)});
+  if (evs.some(e => PN_KINDS[e.kind] === 'hunts')){ huntAt = 0; huntRefresh(true); }
+  if (evs.some(e => PN_KINDS[e.kind] === 'members')) partyRefresh(true);
+  const onChat = typeof tab !== 'undefined' && tab === 'party' && typeof partyTabNow === 'function' && partyTabNow() === 'chat' && !document.hidden;
+  const PN_TEXT = {hpropose: (n, d) => `${n} posted a bounty: ${huntNm(d.kind)}`, hopen: (n, d) => `${huntNm(d.kind)} is paid for. Tap to join.`, hjoin: (n, d) => `${n} joined the hunt for ${huntNm(d.kind)}`,
+    hstart: (n, d) => `The hunt for ${huntNm(d.kind)} has begun`, hwin: (n, d) => `The party beat ${huntNm(d.kind)}!`, hcancel: (n, d) => `${n} called off ${huntNm(d.kind)}. Tokens refunded.`};
+  const props = new Set(evs.filter(e => e.kind === 'hpropose').map(e => (e.data || {}).hunt));   // a bounty posted already paid sends both: keep one
+  const notes = evs.filter(e => !(e.kind === 'hopen' && props.has((e.data || {}).hunt))).map(e => { const nm = e.name || 'A party-mate', d = e.data || {}, f = PN_TEXT[e.kind] || (typeof CHAT_EV !== 'undefined' && CHAT_EV[e.kind]);
+    return {go: PN_KINDS[e.kind], ico: (typeof CHAT_EVI !== 'undefined' && CHAT_EVI[e.kind]) || 'users', text: f ? f(nm, d) : ''}; }).filter(n => n.text);
+  if (!onChat && msgs.length) notes.push(msgs.length === 1 ? {go: 'chat', ico: 'send', text: `${msgs[0].name || 'A party-mate'}: ${String(msgs[0].body || '').slice(0, 90)}`} : {go: 'chat', ico: 'send', text: `${msgs.length} new messages in party chat`});
+  if (!notes.length) return;
+  pnQueue.push(...(notes.length > 3 ? [...notes.slice(-2), {go: notes[0].go, ico: 'users', text: `And ${notes.length - 2} more party updates`}] : notes));
+  if (!pnT && typeof pnShow === 'function') pnShow();
+}
+function partyLiveCheck(){   // after the phone wakes the app: rejoin channels the OS dropped, then catch up
+  if (!partyOn() || !PARTY) return;
+  try { if (chatChan && chatChan.state && chatChan.state !== 'joined' && chatChan.state !== 'joining'){ sbClient.removeChannel(chatChan); chatChan = null; chatChanParty = ''; } } catch(e){}
+  try { if (huntChan && huntChan.state && huntChan.state !== 'joined' && huntChan.state !== 'joining'){ sbClient.removeChannel(huntChan); huntChan = null; huntChanId = ''; } } catch(e){}
+  chatLoad(true); huntAt = 0; huntRefresh(true);
+}
+setInterval(() => { try { if (document.hidden || !partyOn() || !PARTY) return; chatLoad(); if (typeof tab !== 'undefined' && tab === 'party') huntRefresh(); } catch(e){} }, 20000);   // fallback if realtime is down: every 20 s while the app is open
 function chatStop(){ try { if (chatChan) sbClient.removeChannel(chatChan); } catch(e){} chatChan = null; chatChanParty = ''; CHAT = {party: '', chat: [], events: [], at: 0, busy: false}; }
 async function chatSend(body){
   const t = String(body || '').trim().slice(0, 500); if (!t || !PARTY || !partyOn()) return false;
@@ -4298,10 +4333,13 @@ const huntMine = () => HUNTS_LIST.find(h => ['funding', 'open', 'active'].includ
 const huntSpendOf = id => (S.huntSpend || []).filter(x => x.hunt === id).reduce((a, x) => a + x.n, 0);
 function huntSpend(id, n){ if (!n) return; S.huntSpend = S.huntSpend || []; S.huntSpend.push({id: id + ':' + Date.now().toString(36), n, ts: Date.now(), hunt: id}); save(); }
 async function huntRpc(fn, args){ huntErr = ''; try { return await partyRpc(fn, args); } catch(e){ huntErr = String(e && e.message || e); throw e; } }
+let huntAgain = false;   // partylive-v1: a refresh asked for mid-refresh (a realtime ping) runs right after, instead of being dropped
 async function huntRefresh(force){
+  if (huntBusy && force){ huntAgain = true; return; }
   if (!partyOn() || !PARTY || huntBusy) return; if (!force && Date.now() - huntAt < 15000) return; huntBusy = true; huntAt = Date.now();
   try { const list = await partyRpc('hunt_list', {}); if (Array.isArray(list)){ const was = JSON.stringify(HUNTS_LIST); HUNTS_LIST = list; huntReconcile(); if (JSON.stringify(list) !== was && typeof render === 'function') render(); }
     await huntSync(); huntListen(); } catch(e){} finally { huntBusy = false; }
+  if (huntAgain){ huntAgain = false; setTimeout(() => huntRefresh(true), 60); }
 }
 // refunds for cancelled hunts I paid into; copy hunts I'm in that have started into the save
 function huntReconcile(){ let ch = false; const me = sbUser && sbUser.id; if (!me) return;
@@ -18915,6 +18953,13 @@ function starStep(now){
   else { S2.raf = 0; S2.cv.remove(); stars = null; }
 }
 let toastT;
+/* partylive-v1: party notices, one at a time, tappable to open what they're about */
+function pnShow(){ const n = pnQueue.shift(); let el = document.getElementById('pnote'); if (!n){ pnT = 0; if (el) el.classList.remove('show'); return; }
+  if (!el){ el = document.createElement('button'); el.id = 'pnote'; el.className = 'toast pnote'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
+    el.addEventListener('click', () => { const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
+  el.dataset.go = n.go; el.innerHTML = `<span class="pnico">${svg(n.ico, 15, 2.2)}</span><span class="pntx"><b>Party</b>${esc(n.text)}</span>`;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); try { if (typeof gs === 'function') gs('visitor'); } catch(e){}
+  clearTimeout(pnT); pnT = setTimeout(() => { el.classList.remove('show'); pnT = setTimeout(pnShow, 450); }, 5200); }
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); toastT = setTimeout(() => { t.textContent = ''; }, 300); }, 2600); }   // toastglass-v1: the text stays while it slides away
 
 // what an undo is not allowed to take away
@@ -21078,7 +21123,7 @@ let tabSyncAt = 0;
 function tabSync(){ if (!PAGES || recoveryMode) return; const now = Date.now(); if (now - tabSyncAt < 3000) return; tabSyncAt = now; gistPull(); partyKick(); }
 if (PAGES) window.addEventListener('focus', () => tabSync());
 if (PAGES) window.addEventListener('storage', e => { if (e.key && e.key.startsWith(SB_STORE) && !sbUser && sbHasSession()) gistPull(); });   /* sbsync-v1: signed in from another window */
-if (PAGES){ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkForUpdate(); tabSyncAt = Date.now(); gistPull(); } }); window.addEventListener('online', () => gistPull()); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
+if (PAGES){ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkForUpdate(); tabSyncAt = Date.now(); gistPull(); partyLiveCheck(); } });   /* partylive-v1 */ window.addEventListener('online', () => gistPull()); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 initCloud().finally(() => { if (migratedNow){ migratedNow = false; save(); render(); } });
 
 document.addEventListener('submit', e => {
