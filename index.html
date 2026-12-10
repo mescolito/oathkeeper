@@ -174,6 +174,18 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .kv{display:grid;grid-template-columns:1fr auto;gap:10px 14px;font-size:15px}
 .kv b{font-weight:500;color:var(--muted)}
 .kv span{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+/* infostyle-v1: info rows. Label | headline in ink, details in muted below, live tags in colour; rules between rows */
+.kv2{display:flex;flex-direction:column;padding-top:4px;padding-bottom:4px}.kv2 .kvbtn{align-self:flex-start;margin:10px 0 8px}
+.kvr{display:grid;grid-template-columns:minmax(92px,30%) 1fr;gap:14px;padding:11px 0;border-top:1px solid var(--line)}.kvr:first-child,.kvs:first-child{border-top:0}
+.kvk,.kvk2>span:first-child{color:var(--muted);font-size:14px;line-height:1.4}
+.kvv{display:flex;flex-direction:column;gap:3px;min-width:0}.kvh{font-size:15px;font-weight:600;line-height:1.35;color:var(--ink);font-variant-numeric:tabular-nums}
+.kvd{font-size:13.5px;font-weight:400;line-height:1.4;color:var(--muted)}
+.kvlive{display:flex;gap:8px;align-items:baseline;margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--ink)}.kvlive em{flex:none;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:var(--pink);color:var(--pastel-ink)}
+.kvlive.today em{background:var(--track);color:var(--ink)}
+.kvchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.kvchips>span{font-size:13px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--track);font-variant-numeric:tabular-nums}.kvchips i{font-style:normal;font-weight:400;color:var(--muted)}
+.kvs{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:11px 0;border-top:1px solid var(--line)}.kvk2{display:flex;flex-direction:column;gap:2px}.card.kv2 span{text-align:left}.kvk2>span:first-child{color:var(--ink);font-weight:500;font-size:15px}
+.kv2 .tidestep{justify-content:flex-start;align-self:flex-start}.kvr:has(.tidestep){align-items:center}
+.kvn{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kv.binfo{grid-template-columns:minmax(92px,32%) 1fr;gap:10px 16px}   /* Dec 10 (Sean): Boss Info reads left to right, not right-aligned */
 .kv.binfo span{text-align:left;font-weight:500;line-height:1.35}
 .kv.binfo b{line-height:1.35}
@@ -1497,7 +1509,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '86723c405e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a259ed0c06';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2006,19 +2018,19 @@ const HUNT_GOLD = {cheap: 300, mid: 750, top: 1800}, HUNT_LATE_HEAL = 0.01, HUNT
 // hunts-v3 (Sean, Dec 10): each monster has its own twist, shown as a chip on the boss, a row with its live state on Boss Info, on its Bounty Board sheet,
 // and a line in the morning recap when it does something. Personal twists change only your own hits (so the line you post already carries them);
 // shared ones work only from what every device in the hunt can see (everyone's daily lines), so the HP bar stays the same for everyone.
-const HUNT_MECH = {
-  burrow:     {name: 'Burrow',       text: 'Every third day it’s underground: your hits do half, but it can’t strike that night.'},
+const HUNT_MECH = {   // infostyle-v1: plain sentences, no semicolons or colons
+  burrow:     {name: 'Burrow',       text: 'Every third day it hides underground. Your hits do half, but it can’t strike that night.'},
   lure:       {name: 'Lure',         text: 'Until you finish a Focus session each day, it soaks up 10% of your hits.'},
-  hoard:      {name: 'Hoard',        text: 'Every open to-do older than a week is a plate of armor against you: +3% each, up to 30%. Clear old to-dos to knock them off.'},
-  jammed:     {name: 'Jammed',       text: 'Your crits don’t land on it, but every 4th task shakes loose a snack that heals you 5%.'},
-  restart:    {name: 'Start Over',   text: 'The first night it’s under half, it carves 10% of its HP back, unless everyone in the hunt cleared all their dailies that day.'},
-  nightwatch: {name: 'Night Watch',  text: 'Dailies you finish after 9 pm only do half damage to it.'},
+  hoard:      {name: 'Hoard',        text: 'Each open to-do older than a week gives it a plate of armor, 3% each, up to 30%. Clear old to-dos to knock plates off.'},
+  jammed:     {name: 'Jammed',       text: 'Your crits don’t land on it. Every 4th task shakes loose a snack that heals you 5%.'},
+  restart:    {name: 'Start Over',   text: 'The first night it drops under half, it carves back 10% of its HP. Everyone in the hunt clearing all their dailies that day stops it.'},
+  nightwatch: {name: 'Night Watch',  text: 'Dailies you finish after 9 pm do half damage to it.'},
   ninetynine: {name: 'Ninety-Nine',  text: 'Every missed daily in the hunt adds a tentacle. At five, it grabs that night’s top misser for an extra hit. A night with no misses cuts one off.'},
-  second:     {name: 'Second-Guess', text: 'Your first hit each day lands at half; the rest land in full.'},
-  reflect:    {name: 'Reflection',   text: 'Each day it raises a shield worth half the best day anyone in the hunt had yesterday; the shield breaks before its HP does.'},
-  redtape:    {name: 'Red Tape',     text: 'Your first two tasks each day get tangled and do nothing. Every to-do you finish cuts a thread: +5% damage for the rest of the day, up to +25%.'},
-  weight:     {name: 'Weight',       text: 'Each day nobody in the hunt clears all their dailies, it gains a stone layer: 5% less damage from everyone, up to 40%. A day when everyone clears them shatters every layer.'},
-  avalanche:  {name: 'Avalanche',    text: 'Every missed daily in the hunt piles 2% HP onto it, up to +30%. A night with no misses, it sheds 5% of the pile.'},
+  second:     {name: 'Second-Guess', text: 'Your first hit each day lands at half. The rest land in full.'},
+  reflect:    {name: 'Reflection',   text: 'Each day it raises a shield worth half of yesterday’s best day in the hunt. The shield breaks before its HP does.'},
+  redtape:    {name: 'Red Tape',     text: 'Your first two tasks each day get tangled and do nothing. Each to-do you finish cuts a thread for +5% damage the rest of the day, up to +25%.'},
+  weight:     {name: 'Weight',       text: 'Each day someone in the hunt misses a daily, it gains a stone layer that cuts everyone’s damage by 5%, up to 40%. A day when everyone clears their dailies shatters them all.'},
+  avalanche:  {name: 'Avalanche',    text: 'Every missed daily in the hunt piles 2% HP onto it, up to +30%. A night with no misses sheds 5% of the pile.'},
 };
 const HUNT_LV = {cheap: 1, mid: 5, top: 15}, HUNT_CAP = 0.2, HUNT_ENRAGE = 1.15, HUNT_ROOKIE_LV = 5, HUNT_ROOKIE = 0.5, HUNT_CATCHUP_MAX = 0.3;
 const ALL_BOSSES = [...BOSSES, ...TITANS, ...SEASONAL, ...RITES, ...HUNTS];
@@ -16349,6 +16361,14 @@ setInterval(() => {
 // its section: Battle (boss, mini-boss, visitors, Slump, last night), Skills, Inventory (runes, Keystones, chests), Shop (toxic air), Timers.
 /* partyboss-v1 UI: the game explains every party moment (Sean, Dec 8): a pop-up on Today that opens a half sheet with the details,
    and a line in the party chat. Plus a Party fight card in Battle. */
+/* infostyle-v1 (Sean: the info rows were blocks of bold text, with no way to tell what matters): one way to write every info row.
+   Label (muted) | headline: the one fact, a name, number or date, in ink | details: short plain sentences in muted, one idea per line |
+   live state: a small coloured tag (Now, Today) and its words. No semicolons; a middle dot only between two facts in a headline. */
+const kvSentence = t => { t = String(t || '').trim(); if (!t) return ''; t = t[0].toUpperCase() + t.slice(1); return /[.!?]$/.test(t) ? t : t + '.'; };
+const kvr = (k, v, d, extra = '') => `<div class="kvr"><span class="kvk">${k}</span><div class="kvv"><span class="kvh">${v}</span>${(Array.isArray(d) ? d : [d]).filter(Boolean).map(x => `<span class="kvd">${x}</span>`).join('')}${extra}</div></div>`;
+const kvLive = (tag, txt, cls = '') => `<span class="kvlive ${cls}"><em>${tag}</em><span>${txt}</span></span>`;
+const kvChips = list => `<span class="kvchips">${list.map(([a, b]) => `<span><i>${a}</i> ${b}</span>`).join('')}</span>`;
+const kvs = (k, v, d) => `<div class="kvs"><span class="kvk2"><span>${k}</span>${d ? `<span class="kvd">${d}</span>` : ''}</span><b class="kvn">${v}</b></div>`;   // the stats panel: the number on the right, where it came from under the label
 const PINFO = {};
 const pfName = (f, u) => u === (f.party && f.party.me) ? 'You' : (f.party && f.party.names && f.party.names[u]) || 'A party-mate';
 function pfDamage(f){
@@ -16372,20 +16392,20 @@ function partyFightCard(){
     <p class="small muted pfrules">Everyone’s missed dailies add up and hit the whole party. Your own hit like they do solo; party-mates’ hit harder but take at most half your max HP a night. Its special lands on whoever missed the most.</p></div>`;
 }
 // hunts-v3: what a monster's twist is doing right now, in a few words (for the chip on the boss and the Boss Info row)
-function huntMechNow(f){ const M = f.boss.mech, ms = f.ms || {}, n = x => x || 0;
+function huntMechNow(f){ const M = f.boss.mech, ms = f.ms || {}, n = x => x || 0, pl = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;   // infostyle-v1: sentence case, no middle dots
   switch (M){
-    case 'burrow': return (dayIdx(D.today) - dayIdx(f.start)) % 3 === 2 ? 'underground today' : (dayIdx(D.today) - dayIdx(f.start)) % 3 === 1 ? 'burrows tomorrow' : 'on the surface';
-    case 'lure': return (S.pomoLog || []).some(p => todayKeyAt(p.ts) === D.today) || (S.restLog || []).some(p => todayKeyAt(p.ts) === D.today) ? 'you focused today: full hits' : 'soaking up 10% until you focus';
-    case 'hoard': return n(ms.plates) ? `${ms.plates} plate${ms.plates === 1 ? '' : 's'} · −${ms.plates * 3}%` : 'no plates';
-    case 'jammed': return `snack in ${4 - n(ms.tasks) % 4} task${4 - n(ms.tasks) % 4 === 1 ? '' : 's'}`;
-    case 'restart': return ms.carved ? (ms.spared ? 'stopped from starting over' : 'already started over') : f.rem * 2 < f.hp ? 'under half: watch tonight' : 'not yet';
-    case 'nightwatch': return new Date().getHours() >= 21 ? 'after 9 pm: half damage now' : 'half damage after 9 pm';
+    case 'burrow': return (dayIdx(D.today) - dayIdx(f.start)) % 3 === 2 ? 'Underground today' : (dayIdx(D.today) - dayIdx(f.start)) % 3 === 1 ? 'Burrows tomorrow' : 'On the surface';
+    case 'lure': return (S.pomoLog || []).some(p => todayKeyAt(p.ts) === D.today) || (S.restLog || []).some(p => todayKeyAt(p.ts) === D.today) ? 'You focused today, so your hits land in full' : 'Soaking up 10% until you focus';
+    case 'hoard': return n(ms.plates) ? `${pl(ms.plates, 'plate')}, −${ms.plates * 3}% damage` : 'No plates';
+    case 'jammed': return `Snack in ${pl(4 - n(ms.tasks) % 4, 'task')}`;
+    case 'restart': return ms.carved ? (ms.spared ? 'Stopped from starting over' : 'Already started over') : f.rem * 2 < f.hp ? 'Under half, so watch tonight' : 'Not yet';
+    case 'nightwatch': return new Date().getHours() >= 21 ? 'After 9 pm, so half damage now' : 'Half damage after 9 pm';
     case 'ninetynine': return `${n(ms.tent)} of 5 tentacles`;
-    case 'second': return ms.first === false ? 'full hits for the rest of today' : 'your next hit lands at half';
-    case 'reflect': return n(ms.shield) > 0 ? `shield ${ms.shield} of ${ms.shield0}` : ms.shield0 ? 'shield broken today' : 'no shield today';
-    case 'redtape': return n(ms.tasks) < 2 ? `${2 - n(ms.tasks)} tangled task${2 - n(ms.tasks) === 1 ? '' : 's'} left` : `${n(ms.thread)} thread${n(ms.thread) === 1 ? '' : 's'} cut · +${n(ms.thread) * 5}%`;
-    case 'weight': return n(ms.layers) ? `${ms.layers} stone layer${ms.layers === 1 ? '' : 's'} · −${ms.layers * 5}%` : 'no layers';
-    case 'avalanche': return n(ms.pile) ? `pile +${ms.pile} HP` : 'no pile';
+    case 'second': return ms.first === false ? 'Full hits for the rest of today' : 'Your next hit lands at half';
+    case 'reflect': return n(ms.shield) > 0 ? `Shield at ${ms.shield} of ${ms.shield0}` : ms.shield0 ? 'Shield broken today' : 'No shield today';
+    case 'redtape': return n(ms.tasks) < 2 ? `${pl(2 - n(ms.tasks), 'tangled task')} left` : `${pl(n(ms.thread), 'thread')} cut, +${n(ms.thread) * 5}% damage`;
+    case 'weight': return n(ms.layers) ? `${pl(ms.layers, 'stone layer')}, −${ms.layers * 5}% damage` : 'No layers';
+    case 'avalanche': return n(ms.pile) ? `Pile of +${ms.pile} HP` : 'No pile';
   } return ''; }
 function pfNightInfo(a, f){
   const p = a.party, me = f.party.me, list = [{u: me, n: p.mine}, ...p.others.map(x => ({u: x.u, n: x.n}))].sort((x, y) => y.n - x.n);
@@ -17018,11 +17038,12 @@ function tidesCard(){
   const t = D.tide, T = n => 'Tide ' + pfNum(n);
   if (t.max < 2) return `<div class="sec-h"><h2>Tides</h2><span class="muted small">${T(1)}</span></div><p class="how">Beat the final boss and ${T(2)} opens: the bosses come back stronger and pay more gold.</p>`;
   return `<div class="sec-h"><h2>Tides</h2><span class="muted small">this fight: ${T(t.now)}</span></div>
-  <div class="card kv tidecard">
-    <b>Next fight</b><span class="tidestep"><button class="btn sm" data-tideset="${t.next - 1}" ${t.next > 1 ? '' : 'disabled'} aria-label="Lower the tide">−</button><b>${T(t.next)}</b><button class="btn sm" data-tideset="${t.next + 1}" ${t.next < t.max ? '' : 'disabled'} aria-label="Raise the tide">+</button></span>
-    ${t.next > 1 ? `<b>${T(t.next)} bosses</b><span>HP ${tideX(TIDE_HP, t.next)} · attack ${tideX(TIDE_ATK, t.next)} · healing ${tideX(TIDE_HEAL, t.next)} · special ${Math.round(tideSpecial(t.next) * 100)}% · gold ${tideX(TIDE_GOLD, t.next)}</span>
-    <b>Rites</b><span>${t.ritesNext.length} of ${RITES.length} beaten · one every third boss</span>${t.next >= TIDE_TWIST_FROM ? '<b>Twists</b><span>Each boss rolls one for its fight</span>' : ''}` : `<b>${T(1)} bosses</b><span>The normal rotation</span>`}
-    <b>Highest open</b><span>${T(t.max)}</span>
+  <div class="card kv2 tidecard">
+    <div class="kvr"><span class="kvk">Next fight</span><div class="kvv"><span class="tidestep"><button class="btn sm" data-tideset="${t.next - 1}" ${t.next > 1 ? '' : 'disabled'} aria-label="Lower the tide">−</button><b>${T(t.next)}</b><button class="btn sm" data-tideset="${t.next + 1}" ${t.next < t.max ? '' : 'disabled'} aria-label="Raise the tide">+</button></span></div></div>
+    ${t.next > 1 ? kvr(`${T(t.next)} bosses`, 'Tougher, and they pay more', '', kvChips([['HP', tideX(TIDE_HP, t.next)], ['Attack', tideX(TIDE_ATK, t.next)], ['Healing', tideX(TIDE_HEAL, t.next)], ['Special', Math.round(tideSpecial(t.next) * 100) + '%'], ['Gold', tideX(TIDE_GOLD, t.next)]]))
+      + kvr('Rites', `${t.ritesNext.length} of ${RITES.length} beaten`, 'One comes every third boss.') + (t.next >= TIDE_TWIST_FROM ? kvr('Twists', 'One per boss', 'Each boss rolls a twist for its fight.') : '')
+      : kvr(`${T(1)} bosses`, 'The normal rotation')}
+    ${kvr('Highest open', T(t.max))}
   </div>`;
 }
 // the Slump: a warning the day before it attaches, then what it's doing while it's stuck to you
@@ -17133,24 +17154,24 @@ function renderBattleMain(){
   ${vitals()}
   ${potionRow()}
   ${partyFightCard()}` : battleSec === 'inn' ? innCard() : battleSec === 'info' ? `
-  ${D.mini ? `<div class="card kv binfo">
-    <b>Mini-boss</b><span>${esc(D.mini.m.name)}</span>
-    <b>Your damage so far</b><span>${D.mini.dmg}</span>
-    <b>Runs off</b><span>${fmtDow(D.mini.flees)}</span>
-    <b>Reward</b><span>${D.mini.g} G + ${D.mini.xp} XP + ${miniPrizeTxt(D.mini)}</span>
+  ${D.mini ? `<div class="card kv2">
+    ${kvr('Mini-boss', esc(D.mini.m.name))}
+    ${kvr('Your damage', D.mini.dmg)}
+    ${kvr('Runs off', fmtDow(D.mini.flees))}
+    ${kvr('Reward', `${D.mini.g} G + ${D.mini.xp} XP`, `Plus ${miniPrizeTxt(D.mini)}.`)}
     <button class="btn sm kvbtn" data-runask aria-haspopup="menu" ${D.ranToday ? 'disabled' : ''}>${D.ranToday ? 'Run away · tried today' : 'Run away'}</button>
   </div>` : ''}
-  <div class="card kv binfo">
-    <b>Your damage this fight</b><span>${f.dmg}</span>
-    <b>Healed by missed dailies</b><span>+${f.heal}</span>
-    ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? `<b>Special</b><span>${SPECIAL_NAME[st]} · ${tideOf(f) > 1 ? `${Math.round(tideSpecial(f.tide) * 100)}% of nights` : 'about 1 night in 5'} with a daily missed · your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}%</span>` : ''; })()}
-    ${typeof f.c === 'number' && bossLoadMul(f.c) > 1 ? `<b>Sized to your load</b><span>×${bossLoadMul(f.c).toFixed(2)} HP · ${bossLoad(f.c).perDay.toFixed(1)} tasks a day</span>` : ''}
-    ${f.hunt ? `<b>${f.status === 'won' ? 'Defeated on' : 'Target'}</b><span>${f.status === 'won' ? fmtDow(f.wonOn) : fmtDow(f.end) + ' · it doesn\'t escape, but each day past this it heals more and shrugs off more of each hit'}</span><b>Reward</b><span>${HUNT_GOLD[f.boss.tier]} G each</span>`
-      : `<b>${f.status==='won' ? 'Defeated on' : 'Escapes after'}</b><span>${f.status==='won' ? fmtDow(f.wonOn) : fmtDow(f.end)}</span>`}
-    ${f.twist ? `<b>Twist</b><span>${TWIST_BY[f.twist].name}: ${TWIST_BY[f.twist].text}</span>` : ''}
-    ${f.hunt && b.mech && HUNT_MECH[b.mech] ? `<b>Twist</b><span>${HUNT_MECH[b.mech].name}: ${HUNT_MECH[b.mech].text}${f.status !== 'won' ? `<br><b>Now:</b> ${esc(huntMechNow(f))}` : ''}${(f.mlog || {})[D.today] ? `<br><b>Today:</b> ${f.mlog[D.today].map(esc).join('; ')}` : ''}</span>` : ''}
-    ${tideOf(f) > 1 ? `<b>Tide ${pfNum(f.tide)}</b><span>HP ${tideX(TIDE_HP, f.tide)} · attack ${tideX(TIDE_ATK, f.tide)} · healing ${tideX(TIDE_HEAL, f.tide)} · gold ${tideX(TIDE_GOLD, f.tide)}</span>` : ''}
-    ${f.hunt ? '' : `<b>Reward</b><span>${bossReward(b, f.tide)} G + ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' + ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}</span>`}
+  <div class="card kv2">
+    ${kvr('Your damage', f.dmg)}
+    ${kvr('Healed by missed dailies', '+' + f.heal)}
+    ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? kvr('Special', SPECIAL_NAME[st], [`${tideOf(f) > 1 ? `${Math.round(tideSpecial(f.tide) * 100)}% of nights` : 'About 1 night in 5'} when a daily is missed.`, `Your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}% of it.`]) : ''; })()}
+    ${typeof f.c === 'number' && bossLoadMul(f.c) > 1 ? kvr('Sized to your load', `×${bossLoadMul(f.c).toFixed(2)} HP`, `You do about ${bossLoad(f.c).perDay.toFixed(1)} tasks a day.`) : ''}
+    ${f.hunt ? (f.status === 'won' ? kvr('Defeated on', fmtDow(f.wonOn)) : kvr('Win by', fmtDow(f.end), 'It won’t escape. Each day past this, it heals a little and shrugs off more of each hit.')) + kvr('Reward', `${HUNT_GOLD[f.boss.tier]} G each`)
+      : kvr(f.status === 'won' ? 'Defeated on' : 'Escapes after', fmtDow(f.status === 'won' ? f.wonOn : f.end))}
+    ${f.twist ? kvr('Twist', TWIST_BY[f.twist].name, kvSentence(TWIST_BY[f.twist].text)) : ''}
+    ${f.hunt && b.mech && HUNT_MECH[b.mech] ? kvr('Twist', HUNT_MECH[b.mech].name, HUNT_MECH[b.mech].text, (f.status !== 'won' ? kvLive('Now', esc(huntMechNow(f))) : '') + ((f.mlog || {})[D.today] || []).map(x => kvLive('Today', esc(kvSentence(x)), 'today')).join('')) : ''}
+    ${tideOf(f) > 1 ? kvr('Tide', pfNum(f.tide), '', kvChips([['HP', tideX(TIDE_HP, f.tide)], ['Attack', tideX(TIDE_ATK, f.tide)], ['Healing', tideX(TIDE_HEAL, f.tide)], ['Gold', tideX(TIDE_GOLD, f.tide)]])) : ''}
+    ${f.hunt ? '' : kvr('Reward', `${bossReward(b, f.tide)} G`, `Drops ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' and ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}.`)}
   </div>
   ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id.startsWith('party:') ? {name: (D.cur.party && D.cur.party.names[id.slice(6)]) || 'A party-mate'} : id === 'counter' ? {name:'Counterattacks'} : id === 'poison' ? {name:'Poison'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
     return `<div class="tl"><span class="chip-s" style="background:${sk ? 'var(--blue)' : STATS[s0||'MGT'].c}">${sk ? 'SKILL' : esc(STATS[s0||'MGT'].abbr)}</span><span>${esc(sk ? sk.name : (t||{name:id}).name)}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">${d}</span></div>`; }).join('')}</div>` : ''}
@@ -17200,7 +17221,7 @@ function renderBattleMain(){
     <div style="margin-top:10px">${bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
-  <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${tideScale(b.atk + Math.floor((f.lvl || D.lv.level)/3), TIDE_ATK, f.tide)} per missed daily</span>${f.twist ? `<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">${TWIST_BY[f.twist].name}</span>` : ''}${f.hunt && b.mech && HUNT_MECH[b.mech] ? `<span class="chip-s plain" style="background:var(--pink);color:var(--pastel-ink);font-size:13px;padding:5px 12px">${HUNT_MECH[b.mech].name} · ${esc(huntMechNow(f))}</span>` : ''}${D.bossPsn ? `<span class="chip-s" style="background:#a9b97c;font-size:13px;padding:5px 12px">Poisoned · ${D.bossPsn.left === 1 ? 'tonight' : `${D.bossPsn.left} nights`}</span>` : ''}</div>
+  <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${tideScale(b.atk + Math.floor((f.lvl || D.lv.level)/3), TIDE_ATK, f.tide)} per missed daily</span>${f.twist ? `<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">${TWIST_BY[f.twist].name}</span>` : ''}${f.hunt && b.mech && HUNT_MECH[b.mech] ? `<span class="chip-s plain" style="background:var(--pink);color:var(--pastel-ink);font-size:13px;padding:5px 12px">${HUNT_MECH[b.mech].name} · ${esc(huntMechNow(f).replace(/^./, c => c.toLowerCase()))}</span>` : ''}${D.bossPsn ? `<span class="chip-s" style="background:#a9b97c;font-size:13px;padding:5px 12px">Poisoned · ${D.bossPsn.left === 1 ? 'tonight' : `${D.bossPsn.left} nights`}</span>` : ''}</div>
   ${battleBottom()}`;
 }
 
@@ -18300,15 +18321,15 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
   ${lean && lean.style !== 'mon' ? `<div class="card leancard" style="--bc:${STYLES[lean.style].c}"><span class="bdot"></span><span><b>Your build leans ${STYLES[lean.style].name}</b><span class="small muted" style="display:block">${lean.n} ${STYLES[lean.style].name} pieces equipped: that branch's skills work.</span></span></div>` : lean ? '' : ``}
   <div class="tree">${skillRows}</div>
   <button class="btn" data-gobattle style="align-self:flex-start">Use skills in Battle ›</button></div>` : `
-  <div class="card kv combat">
-    <b>Max HP</b><span>${C.maxHP} <span class="muted small">from ${esc(STATS.STA.name)}</span></span>
-    <b>Max MP</b><span>${C.maxMP} <span class="muted small">from ${esc(STATS.HRT.name)}</span></span>
-    <b>Attack bonus</b><span>+${C.atk} <span class="muted small">from ${esc(STATS.MGT.name)}</span></span>
-    <b>Crit chance</b><span>${pctTxt(C.crit)} <span class="muted small">from ${esc(STATS.MGT.name)}</span></span>
-    <b>Dodge</b><span>${pctTxt(C.dodge)} <span class="muted small">from ${esc(STATS.MOB.name)}</span></span>
-    <b>Damage blocked</b><span>${pctTxt(C.def)} <span class="muted small">from ${esc(STATS.ARM.name)} · cap ${D.fx.lean === 'guard' ? '70% (Guardian build)' : '60%'}</span></span>
-    <b>Crit damage</b><span>×${C.critX.toFixed(2)} <span class="muted small">${D.fx.lean === 'rogue' ? 'Assassin build: crit past 50% adds to this' : 'an Assassin build turns crit past 50% into more'}</span></span>
-    ${D.fx.lean === 'rogue' ? `<b>Counterattack</b><span>${pctTxt(C.counter)} <span class="muted small">of dodged hits strike back for ${C.counterDmg}</span></span>` : ''}
+  <div class="card kv2 combat">
+    ${kvs('Max HP', C.maxHP, `From ${esc(STATS.STA.name)}.`)}
+    ${kvs('Max MP', C.maxMP, `From ${esc(STATS.HRT.name)}.`)}
+    ${kvs('Attack bonus', '+' + C.atk, `From ${esc(STATS.MGT.name)}.`)}
+    ${kvs('Crit chance', pctTxt(C.crit), `From ${esc(STATS.MGT.name)}.`)}
+    ${kvs('Dodge', pctTxt(C.dodge), `From ${esc(STATS.MOB.name)}.`)}
+    ${kvs('Damage blocked', pctTxt(C.def), `From ${esc(STATS.ARM.name)}. Caps at ${D.fx.lean === 'guard' ? '70% with a Guardian build' : '60%'}.`)}
+    ${kvs('Crit damage', '×' + C.critX.toFixed(2), D.fx.lean === 'rogue' ? 'Your Assassin build adds crit chance past 50% to this.' : 'An Assassin build turns crit chance past 50% into more of this.')}
+    ${D.fx.lean === 'rogue' ? kvs('Counterattack', pctTxt(C.counter), `Of dodged hits strike back for ${C.counterDmg}.`) : ''}
   </div>
   <div class="list">${cards}</div>
   `}`;
