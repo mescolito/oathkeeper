@@ -1413,6 +1413,11 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 /* partyboss-v1 */
 .pfight{display:flex;flex-direction:column;gap:8px}.pft{display:inline-flex;align-items:center;gap:6px}.pfhead{display:flex;justify-content:space-between;align-items:baseline}
 .pfrow{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;gap:10px;align-items:center;font-size:14px}.pfsheet .pfrow{grid-template-columns:1fr auto}
+.pfvends{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}.pfvn{display:inline-flex;gap:8px;align-items:baseline}.pfvn b{font-variant-numeric:tabular-nums}.pfvn.r{flex-direction:row-reverse}
+.pfvs{position:relative;display:flex;height:12px;border-radius:7px;overflow:hidden;background:var(--track)}.pfvs i{display:block;height:100%;transition:width .4s}
+.pfvs em{position:absolute;top:-1px;bottom:-1px;width:3px;margin-left:-1.5px;background:var(--card);transition:left .4s}
+.pfs0{background:var(--pink)}.pfs1{background:var(--muted)}.pfs2{background:#8e867b}.pfs3{background:#57514b}
+.pfvleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.pfvleg span{display:inline-flex;align-items:center;gap:6px}.pfvleg i{width:10px;height:10px;border-radius:3px}   /* huntcard-v3 */
 .pfbar2{height:8px;border-radius:5px;background:var(--track);overflow:hidden}.pfbar2 i{display:block;height:100%;background:var(--pink);border-radius:5px}
 .pfrules{margin:4px 0 0}.pfsec p{margin:0;line-height:1.45}.pfsheet{display:flex;flex-direction:column;gap:8px}
 /* hunts-v1 */
@@ -1490,7 +1495,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'eaa207927e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ed764697fb';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16351,11 +16356,15 @@ function pfDamage(f){
 function partyFightCard(){
   const f = D.cur; if (!f || !f.party) return PAGES && PARTY && pfDeck === cycleOf(D.today) ? `<div class="card pfight"><b>On deck</b><p class="small muted">You joined ${esc(PARTY.party.name)} after this boss arrived, so you’re fighting solo until the next boss day, ${fmtDow(cycleStart(cycleOf(D.today) + 1))}. Then you’ll fight together.</p></div>` : '';
   const rows = pfDamage(f), tot = rows.reduce((a, r) => a + r.dmg, 0) || 1;
-  if (f.hunt){   // huntcard-v2 (Sean: the hunt card was unclear): titled for what the bars show, bars as a share of the monster's HP, the rules behind an (i)
+  if (f.hunt){   // huntcard-v3 (Sean): one bar split between the heroes, names on either side, the line leaning toward whoever has dealt more
     const when = f.status === 'won' ? 'Won ' + fmtDow(f.wonOn) : f.late ? `${f.late} day${f.late === 1 ? '' : 's'} past the target` : 'Win by ' + fmtDow(f.end);
+    const me = f.party.me, ord = [...rows.filter(r => r.u === me), ...rows.filter(r => r.u !== me)], sum = ord.reduce((a, r) => a + r.dmg, 0);
+    const pct = ord.map(r => sum ? 100 * r.dmg / sum : 100 / ord.length), segs = ord.map((r, i) => `<i class="pfs${Math.min(i, 3)}" style="width:${pct[i].toFixed(2)}%"></i>`).join('');
+    const lines = pct.slice(0, -1).map((_, i) => pct.slice(0, i + 1).reduce((a, v) => a + v, 0)).filter(x => x > 0.5 && x < 99.5).map(x => `<em style="left:${x.toFixed(2)}%"></em>`).join('');   // no divider when one side has it all
+    const nm = (r, cls) => `<span class="pfvn ${cls}"><span>${esc(pfName(f, r.u))}</span><b>${r.dmg}</b></span>`;
+    const ends = ord.length === 2 ? `<div class="pfvends">${nm(ord[0], '')}${nm(ord[1], 'r')}</div>` : `<div class="pfvleg">${ord.map((r, i) => `<span><i class="pfs${Math.min(i, 3)}"></i>${esc(pfName(f, r.u))} <b>${r.dmg}</b></span>`).join('')}</div>`;
     return `<div class="card pfight"><div class="pfhead"><span class="pft"><b>Damage dealt</b>${infoI('fight')}</span><span class="small muted">${when}</span></div>
-    ${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><span class="pfbar2"><i style="width:${Math.min(100, Math.round(100 * r.dmg / (f.hp || 1)))}%"></i></span><b>${r.dmg}</b></div>`).join('')}
-</div>`; }   // the boss HP above already shows what's left
+    ${ord.length === 2 ? ends : ''}<div class="pfvs">${segs}${lines}</div>${ord.length === 2 ? '' : ends}</div>`; }
   return `<div class="card pfight"><div class="pfhead"><b>${f.hunt ? 'Hunt' : 'Party fight'}</b><span class="small muted">${rows.length} heroes · ${f.status === 'won' ? 'won ' + fmtDow(f.wonOn) : f.hunt ? (f.late ? f.late + ' days past target' : 'target ' + fmtDow(f.end)) : 'ends ' + fmtDow(f.end)}</span></div>
     ${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><span class="pfbar2"><i style="width:${Math.round(100 * r.dmg / tot)}%"></i></span><b>${r.dmg}</b></div>`).join('')}
     <p class="small muted pfrules">Everyone’s missed dailies add up and hit the whole party. Your own hit like they do solo; party-mates’ hit harder but take at most half your max HP a night. Its special lands on whoever missed the most.</p></div>`;
@@ -16694,7 +16703,7 @@ const HUNT_INFO = {
   tokens: ['Hunt tokens', ['<span class="qminfo">Spend them on the Bounty Board.</span>', '+1 each time a habit first reaches Trying, Consistent or Mastery', '+2 for every boss you beat', '+3 for a titan, a seasonal boss or a rite']],
   board: ['Party Board', ['<span class="qminfo">Your party’s hunts.</span>', '<span><b>Proposed</b> (yellow): still needs tokens or another hero. Chip in or join.</span>', '<span><b>Live</b> (pink): being fought now.</span>', 'Whoever posted it starts it once at least one other hero has joined. While you’re in a hunt it replaces your solo boss, which waits for you; a rite picks up where it left off.', '<span class="qmnotetxt">Party rules: your own misses hit you as usual, your party-mates’ misses hit you too but never more than half your max HP a night, and the boss’s special lands on whoever missed the most. There’s no deadline, but past its target the boss heals faster and shrugs off more of each hit.</span>']],
   owned: ['Your Hunts', ['<span class="qminfo">Hunts you bought and kept.</span>', 'Post one to the Party Board whenever you like. It goes up already paid.', 'Changed your mind? Sell it back for every token it cost.']],
-  fight: ['Damage dealt', ['<span class="qminfo">How much of the monster each hero has knocked off. Everyone’s hits come off the same HP.</span>', '<span><b>Win by</b>: the day to aim for. After it, the monster heals 1% a day (up to 3%) and shrugs off more of your damage each day (4% more, up to 30%).</span>', '<span><b>Each night it hits back</b>: your own missed dailies hit you like they do solo, and your party-mates’ missed dailies hit you too, up to 20% of your max HP a night.</span>', 'Below half its HP it’s enraged and hits 15% harder. Below a quarter, every other night, its special lands on whoever missed the most.', 'Its twist is on the pink chip on the monster, and in Boss Info.']],   // huntcard-v2
+  fight: ['Damage dealt', ['<span class="qminfo">Who’s done more of the work. The bar is split by each hero’s share of the damage so far, so the line leans toward whoever has dealt more. Everyone’s hits come off the same HP.</span>', '<span><b>Win by</b>: the day to aim for. After it, the monster heals 1% a day (up to 3%) and shrugs off more of your damage each day (4% more, up to 30%).</span>', '<span><b>Each night it hits back</b>: your own missed dailies hit you like they do solo, and your party-mates’ missed dailies hit you too, up to 20% of your max HP a night.</span>', 'Below half its HP it’s enraged and hits 15% harder. Below a quarter, every other night, its special lands on whoever missed the most.', 'Its twist is on the pink chip on the monster, and in Boss Info.']],   // huntcard-v2
   bounty: ['Bounty Board', ['<span class="qminfo">Every hunt you can take on.</span>', '<span><b>Buy</b>: pay the tokens yourself, then post it now or keep it for later.</span>', '<span><b>Ask the party</b>: put it on the Party Board for everyone to chip in. You can put in some of your own.</span>', '<span><b>Quick hunts</b> are open to everyone; <b>hunts</b> need Lv 5 and <b>great hunts</b> Lv 15 to fight.</span>', 'They fight hard: angrier below half their health, and they heal and shrug off hits if you take too long. New heroes under Lv 5 take half damage.']],
 };
 function huntsHtml(){
@@ -17118,10 +17127,10 @@ function renderBattleMain(){
   ${battleSec === 'you' ? `
   ${slumpNote()}
   ${a ? `<div class="card attack"><b>Last night</b><span>${a.shield ? `The Slump blocked ${esc(a.boss)}'s hits` : `${esc(a.boss)} hit you for <b>${a.dmg} HP</b>`} · ${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.counters ? `, ${a.counters} counter${a.counters === 1 ? '' : 's'}` : ''}${a.sp ? ` · ${SPECIAL_NAME[a.sp.stat]} ${a.sp.dmg} HP${a.sp.mp ? `, ${a.sp.mp} MP` : ''} (${STATS[a.sp.stat].name} blocked ${a.sp.res}%)` : ''}${a.status ? ` · ${esc(STATUS[a.status].name)}` : ''}${D.lastPsn ? ` · poison took ${D.lastPsn.dmg} HP from it` : ''}</span></div>` : D.lastPsn ? `<div class="card attack"><b>Last night</b><span>Poison took <b>${D.lastPsn.dmg} HP</b> from ${esc(D.lastPsn.boss)}</span></div>` : ''}
-  ${partyFightCard()}
   <div class="sec-h youline"><span class="muted small">Block ${pctTxt(C.def)} · Dodge ${pctTxt(C.dodge)} · Crit ${pctTxt(C.crit)}${C.critX > 1.5 ? ` ×${C.critX.toFixed(1)}` : ''}${C.counter ? ` · Counter ${pctTxt(C.counter)}` : ''}</span></div>
   ${vitals()}
-  ${potionRow()}` : battleSec === 'inn' ? innCard() : battleSec === 'info' ? `
+  ${potionRow()}
+  ${partyFightCard()}` : battleSec === 'inn' ? innCard() : battleSec === 'info' ? `
   ${D.mini ? `<div class="card kv binfo">
     <b>Mini-boss</b><span>${esc(D.mini.m.name)}</span>
     <b>Your damage so far</b><span>${D.mini.dmg}</span>
