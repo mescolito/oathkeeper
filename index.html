@@ -207,7 +207,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .item .btn{margin-top:auto}
 .item.eq{box-shadow:inset 0 0 0 2px var(--ink)}
 .erow{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:22px;padding:12px}
-input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:14px;color:var(--ink);font-family:var(--sans);font-size:16px;padding:11px 12px}
+input[type=text],input[type=password],input[type=number],input.opturl,select,textarea{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:14px;color:var(--ink);font-family:var(--sans);font-size:16px;padding:11px 12px}
 textarea{min-height:90px;font-size:13px}
 .filebtn{position:relative;cursor:pointer;display:inline-flex;align-items:center}.filebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
@@ -215,6 +215,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:60
 .chip.on{border-color:transparent}
 .opt{display:flex;flex-direction:column;gap:8px;padding:10px;background:#f4eee2;border-radius:16px}
 .opt .row input{flex:1}
+.opt .opturl::placeholder{color:var(--muted)}   /* rlink-v1 */
 .checkrow{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;cursor:pointer}
 .checkrow{min-height:44px}
 .checkrow input{width:24px;height:24px;accent-color:var(--ink);flex:none}
@@ -308,7 +309,7 @@ html[data-mode="dark"] .btn.primary{background:var(--ink)}
 html[data-mode="dark"] .btn.gold{background:var(--yellow);color:#171614}
 html[data-mode="dark"] .btn.ghost{background:transparent}
 html[data-mode="dark"] .btn.danger{background:transparent;color:#f0a19c}
-html[data-mode="dark"] input[type=text],html[data-mode="dark"] input[type=password],html[data-mode="dark"] input[type=number],html[data-mode="dark"] select,html[data-mode="dark"] textarea,html[data-mode="dark"] .chip,html[data-mode="dark"] .iconpick{background:#171614;color:var(--ink);border-color:#3a3631}
+html[data-mode="dark"] input[type=text],html[data-mode="dark"] input.opturl,html[data-mode="dark"] input[type=password],html[data-mode="dark"] input[type=number],html[data-mode="dark"] select,html[data-mode="dark"] textarea,html[data-mode="dark"] .chip,html[data-mode="dark"] .iconpick{background:#171614;color:var(--ink);border-color:#3a3631}
 html[data-mode="dark"] .iconpick.on{background:var(--ink);color:var(--inv);border-color:var(--ink)}
 html[data-mode="dark"] .fsel select{background:transparent;border:0;color:inherit}
 .fsel select option{background:#fff}
@@ -1489,7 +1490,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'c35608f4d8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ae4b7879b2';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2497,7 +2498,7 @@ function sanitize(s, created){
     const dl = dayList(t.days); if (dl && dl.length && dl.length < 7) o.days = dl;
     if (t.archived) o.archived = true;
     { const rp = o.cad === 'day' ? cleanRep(t.rep) : null; if (rp) o.rep = rp; }
-    if (Array.isArray(t.pool)){ const pool = t.pool.filter(obj).map(p => ({name: str(p.name, 40).trim(), stats: statList(p.stats), ...(typeof p.timer === 'string' && STW_ID.test(p.timer) ? {timer: p.timer} : {})})).filter(p => p.name).slice(0, 12); if (pool.length >= 2){ o.pool = pool; o.stats = pool[0].stats.slice(); } }
+    if (Array.isArray(t.pool)){ const pool = t.pool.filter(obj).map(p => ({name: str(p.name, 40).trim(), stats: statList(p.stats), ...(typeof p.timer === 'string' && STW_ID.test(p.timer) ? {timer: p.timer} : {}), ...(linkUrl(p.url) ? {url: linkUrl(p.url)} : {})})).filter(p => p.name).slice(0, 12);   /* rlink-v1 */ if (pool.length >= 2){ o.pool = pool; o.stats = pool[0].stats.slice(); } }
     if (Array.isArray(t.sched)) o.sched = t.sched.filter(e => obj(e) && isDate(e.from)).map(e => { const dl2 = dayList(e.days); const en = {from: e.from, cad: e.cad === 'week' ? 'week' : 'day', days: dl2 && dl2.length && dl2.length < 7 ? dl2 : null}; const rp = en.cad === 'day' ? cleanRep(e.rep, true) : null; if (rp){ if (!rp.start) rp.start = e.from; en.rep = rp; } return en; });
     if (Array.isArray(t.off)) o.off = t.off.filter(p => Array.isArray(p) && isDate(p[0])).map(p => [p[0], isDate(p[1]) ? p[1] : null]);
     if (taskIconOk(t.icon)) o.icon = t.icon;
@@ -15944,6 +15945,8 @@ const motionOK = !window.matchMedia || !window.matchMedia('(prefers-reduced-moti
 const pauseVeil = (on, act) => `<button type="button" class="sglpause tpause${on ? ' on' : ''}" ${act} aria-label="Paused: tap to resume"${on ? '' : ' tabindex="-1" aria-hidden="true"'}><i></i><i></i></button>`;
 /* rtimer-v1 */ // the timer a task runs on day k: a roulette's rolled routine can have its own (else the task's)
 const taskTimerId = (t, k) => { if (t.pool && t.pool.length){ const p = pickFor(t, k || D.today), o = p && p.idx >= 0 ? t.pool[p.idx] : null; if (o && o.timer) return o.timer; } return t.timer; };
+/* rlink-v1 (Sean): a roulette's routines can each have a link; the rolled routine's wins, else the task's */
+const taskUrl = (t, k) => { if (t.pool && t.pool.length){ const p = pickFor(t, k || D.today), o = p && p.idx >= 0 ? t.pool[p.idx] : null; if (o && o.url) return o.url; } return t.url; };
 const linkTimer = id => id && S.stopwatch && Array.isArray(S.stopwatch.timers) ? S.stopwatch.timers.find(x => x.id === id) || null : null;
 const tlenTag = id => { const tm = linkTimer(id); return tm ? `<span class="tlen"> · ${esc(stwFmtTotal(tm))}</span>` : ''; };   // timerlen-v1 (Sean): the linked timer's length beside the name
 const todoCheck = (L, it, plain) => { const lt = !it.doneOn && linkTimer(it.timer); return lt ? `<button class="check round playc" data-tplay="d|${esc(L.id)}|${esc(it.id)}" aria-label="Start ${esc(lt.name)} for ${esc(it.text)}">${svg('playc',18,0)}</button>` : plain; };
@@ -19097,6 +19100,7 @@ function renderEditor(){
       ${t.pool.map((o,i) => { const lt = linkTimer(o.timer); return `<div class="opt">   <!-- roptui-v1 (Sean): name + trash, then the stat and timer pickers side by side -->
         <div class="row"><input type="text" id="oName${i}" maxlength="40" value="${esc(o.name)}" placeholder="Routine ${i+1}" aria-label="Routine ${i+1} name"><button type="button" class="opttrash" data-odel="${i}" ${t.pool.length<=2?'disabled':''} aria-label="Remove routine ${i+1}">${svg('trash',18,2)}</button></div>
         <div class="optsel"><button type="button" class="optpill" data-pk="t.ostat~${i}" aria-label="Assigned Stat for routine ${i+1}: ${o.stats.map(k => esc(STATS[k].name)).join(', ')}">${sIcon(o.stats[0], 15)}<span>${o.stats.map(k => esc(STATS[k].abbr)).join(' · ')}</span>${svg('down',12,2.4)}</button><button type="button" class="optpill ${lt ? '' : 'off'}" data-pk="t.otimer~${i}" aria-label="Timer for routine ${i+1}: ${lt ? esc(lt.name) : 'none'}">${svg('timer',15,2.2)}<span>${lt ? esc(lt.name) : 'No timer'}</span>${svg('down',12,2.4)}</button></div>
+        <div class="row"><input type="url" inputmode="url" class="opturl" id="oUrl${i}" maxlength="500" value="${esc(o.url || '')}" placeholder="Link (optional): a video or page" aria-label="Link for routine ${i+1}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>   <!-- rlink-v1 -->
       </div>`; }).join('')}
       <button class="btn" data-oadd ${t.pool.length>=8?'disabled':''}>+ Add routine</button></div>` : ''}
     <div class="edcard">
@@ -19117,7 +19121,7 @@ function renderEditor(){
       <div class="edsteps" data-sdlist="editor">${(t.checklist || []).map((c,i) => `<div class="edstep" data-sid="${esc(c.id)}"><span class="edstepdot"></span><input type="text" id="clText${i}" maxlength="60" value="${esc(c.text)}" placeholder="Step" aria-label="Step ${i+1}">${edGrip}<button type="button" class="edtrash" data-cldel="${i}" aria-label="Remove step ${i+1}">${svg('trash',18,2)}</button></div>`).join('')}</div>
       ${(t.checklist || []).length < CHECK_MAX ? edAdd('data-cladd') : ''}</div>
     <textarea class="ednote" id="tNote" maxlength="500" rows="3" placeholder="Write your notes here…" aria-label="Notes">${esc(t.note || '')}</textarea>
-    <input type="url" inputmode="url" class="edurl" id="tUrl" maxlength="500" value="${esc(t.url || '')}" placeholder="Link (optional): a video or page" aria-label="Link" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="url" inputmode="url" class="edurl" id="tUrl" maxlength="500" value="${esc(t.url || '')}" placeholder="${t.pool ? 'Link for every routine (optional)' : 'Link (optional): a video or page'}" aria-label="Link" autocomplete="off" autocapitalize="off" spellcheck="false">
     <p class="how small" id="edErr" role="alert"></p>
     <div class="edfoot">${t.isNew ? '<span></span>' : `<button type="button" class="edtrashbtn ${archArm ? 'armed' : ''}" data-archive aria-label="Delete task">${svg('trash',18,2.2)}${archArm ? '<span>Tap again to delete</span>' : ''}</button>`}<span class="row" style="gap:8px">${t.isNew ? '' : `<button type="button" class="edpill" data-copytask>${svg('copy',15,2.2)} Copy</button>`}<button type="button" class="edpill primary" data-savetask>Save</button></span></div>`;
 }
@@ -19135,7 +19139,7 @@ function readEditorFields(){
   const dm = document.getElementById('tDom'); if (dm && draft.rep && draft.rep.unit === 'month') draft.rep.dom = dm.value === 'last' ? 'last' : clamp(parseInt(dm.value) || 1, 1, 31);
   const tg = document.getElementById('tTarget'); if (tg) draft.target = clamp(parseInt(tg.value)||1, 1, 7);
   const bn = document.getElementById('tBonus'); if (bn) { const v = parseInt(bn.value)||0; draft.bonus = v > draft.target ? clamp(v,1,7) : undefined; }
-  if (draft.pool) draft.pool.forEach((o,i) => { const el = document.getElementById('oName'+i); if (el) o.name = el.value; });
+  if (draft.pool) draft.pool.forEach((o,i) => { const el = document.getElementById('oName'+i); if (el) o.name = el.value; const ul = document.getElementById('oUrl'+i); if (ul) o.url = ul.value; });   // rlink-v1
   if (draft.checklist) draft.checklist.forEach((c,i) => { const el = document.getElementById('clText'+i); if (el) c.text = el.value; });
 }
 function readStatFields(){ if (!statDraft) return; const n = document.getElementById('stName'), b = document.getElementById('stBlurb'); if (n) statDraft.name = n.value; if (b) statDraft.blurb = b.value; }
@@ -19204,7 +19208,7 @@ function renderQuick(){
   else if (qmCtx.kind === 't'){ const t = S.tasks.find(x => x.id === qmCtx.id), pk = vday === 'today' && !recoveryMode, k = D.today;
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
-    else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', pushChain(k, t.id).n ? 'Reschedule again' : 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${t.url ? item('link', 'extlink', 'Open link') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
+    else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', pushChain(k, t.id).n ? 'Reschedule again' : 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${taskUrl(t, k) ? item('link', 'extlink', 'Open link') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
   else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = timerResetHp(Date.now());
     html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${rhp} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? timerDelTxt(tm) : 'Delete timer', 'danger'); }
   else { const {L, it} = todoFind(qmCtx.lid, qmCtx.iid), plain = L.kind === 'plain';
@@ -19413,7 +19417,7 @@ function quickAct(act){
   if (c && String(c.kind).slice(0, 3) === 'sgl'){ sglQuickAct(act); return; }   /* seagull-v1 */
   if (c.kind === 't'){ const t = S.tasks.find(x => x.id === c.id); if (!t) return closeQuick();
     if (act === 'edit'){ closeQuick(); openEditor(t); return; }
-    if (act === 'link'){ closeQuick(); openLeave(t.url); return; }   /* tasklink-v1 */
+    if (act === 'link'){ closeQuick(); openLeave(taskUrl(t, D.today)); return; }   /* tasklink-v1, rlink-v1 */
     if (act === 'copy'){ closeQuick(); openEditor(t); runAction({copytask: ''}); return; }
     if (act === 'push'){ if (vday !== 'today' || !canPush(t, D.today)) return closeQuick(); c.push = {to: null}; renderQuick(); return; }
     if (act.slice(0, 4) === 'pto|'){ if (c.push) c.push.to = act.slice(4); renderQuick(); return; }
@@ -20789,7 +20793,8 @@ function onClick(e){
     const startAt = !draft.rep && draft.start && draft.start > D.today ? draft.start : null, fresh = !S.tasks.some(x => x.id === draft.id) || out.created > D.today;
     if (fresh) out.created = startAt || (out.created > D.today ? D.today : out.created);   // not started yet: the start date is when it begins
     if (draft.pool){
-      const pool = draft.pool.map(o => ({name:o.name.trim(), stats:o.stats.slice(0,2), ...(linkTimer(o.timer) ? {timer: o.timer} : linkTimer(draft.timer) ? {timer: draft.timer} : {})})).filter(o => o.name);   // rtimer-v1: a task-wide timer (from before) becomes each routine's default
+      { const bad = draft.pool.findIndex(o => o.name.trim() && (o.url || '').trim() && !linkUrl(o.url)); if (bad >= 0){ document.getElementById('edErr').textContent = `The link for ${draft.pool[bad].name.trim()} doesn't look right.`; return; } }   // rlink-v1
+      const pool = draft.pool.map(o => ({name:o.name.trim(), stats:o.stats.slice(0,2), ...(linkTimer(o.timer) ? {timer: o.timer} : linkTimer(draft.timer) ? {timer: draft.timer} : {}), ...(linkUrl(o.url) ? {url: linkUrl(o.url)} : {})})).filter(o => o.name);   // rtimer-v1: a task-wide timer (from before) becomes each routine's default
       if (pool.length < 2){ document.getElementById('edErr').textContent = 'A roulette needs at least two named routines.'; return; }
       out.pool = pool; out.stats = pool[0].stats.slice();
     }
