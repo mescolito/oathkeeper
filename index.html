@@ -428,6 +428,8 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,calc(-100% - 30px));color:#f1ede4;background:rgba(33,30,28,.84);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-radius:22px;padding:13px 20px;font-size:15px;font-weight:600;line-height:1.3;z-index:61;width:max-content;max-width:min(460px,calc(100% - 20px));text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.32),inset 0 0 0 1px rgba(255,255,255,.09);opacity:0;pointer-events:none;transition:transform .26s ease-in,opacity .26s ease-in}
 .toast.show{opacity:1;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .3s ease}
 .toast:empty{padding:0;box-shadow:none}
+.pseg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--track)}.pseg button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}.pseg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.lofibrk{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap;padding:10px 4px 4px;margin-top:6px;border-top:1px solid var(--line);font-size:13px}   /* brksnd-v1 */
 .pnote{display:flex;align-items:flex-start;gap:10px;text-align:left;border:0;cursor:pointer;font:inherit;color:#f1ede4;z-index:62;font-weight:500;font-size:14px}.pnote .pnico{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--pink);color:var(--pastel-ink)}.pnote .pntx{display:flex;flex-direction:column;gap:1px}.pnote .pntx b{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a59f92}   /* partylive-v1 */
 @media (prefers-reduced-motion: reduce){.toast,.toast.show{transform:translate(-50%,0)}}
 .starburst{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:70;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -1510,7 +1512,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '32f6411cd7';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'c200322727';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2614,7 +2616,7 @@ function sanitize(s, created){
   out.inn = (Array.isArray(s.inn) ? s.inn : []).filter(st => obj(st) && isDate(st.from) && (st.to == null || isDate(st.to))).map(st => ({from: st.from, to: st.to || null, ts: num(st.ts, 0), paid: isDate(st.paid) ? st.paid : null})).filter(st => !st.to || st.to >= st.from).sort((a,b) => a.from < b.from ? -1 : 1);
   { let open = false; out.inn = out.inn.filter(st => { if (st.to) return true; if (open) return false; open = true; return true; }); }
   if (obj(s.pomo)){ const c = obj(s.pomo.cfg) ? s.pomo.cfg : {}; const r = s.pomo.run;
-    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'phase', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60},
+    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'phase', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60, breakSnd: ['off', 'music', 'noise'].includes(c.breakSnd) ? c.breakSnd : 'off', notify: c.notify === true},   /* brksnd-v1, pomonote-v1 */
       run: obj(r) && ['focus','short','long'].includes(r.phase) ? {phase: r.phase, startTs: num(r.startTs, 0), pausedMs: num(r.pausedMs, 0), pauseAt: r.pauseAt ? num(r.pauseAt, 0) : null, n: int(r.n, 0, 999, 0), idle: !!r.idle, ...(r.mins ? {mins: int(r.mins, 5, 90, 25)} : {}), ...(r.extra ? {extra: int(r.extra, 0, 3600000, 0)} : {})} : null}; }
   if ('seagull' in s) out.seagull = cleanSeagull(obj(s.seagull) ? s.seagull : {});   /* seagull-v1 */ // the Seagull trainer (absent until used)
   if ('stopwatch' in s) out.stopwatch = cleanStopwatch(obj(s.stopwatch) ? s.stopwatch : {});   /* stopwatch-v1 */ // saved multi-step timers (absent until one is saved)
@@ -18003,7 +18005,7 @@ function musicMenuHtml(){
   if (!musicMenu) return '';
   const c = S.pomo.cfg, cur = c.music ? (c.lofi || 'phase') : 'off';
   const opt = (k, label, note) => `<button class="lofiopt ${cur === k ? 'on' : ''}" data-lofi="${k}" aria-pressed="${cur === k}"><b>${label}</b><span>${note}</span></button>`;
-  return `<div class="lofimenu" role="group" aria-label="Lo-fi music">${Object.entries(LOFI_STYLES).filter(([k]) => songOwned(k)).map(([k, st]) => opt(k, st.label, st.note)).join('')}${opt('off', 'Off', 'No music')}</div>`;
+  return `<div class="lofimenu" role="group" aria-label="Lo-fi music">${Object.entries(LOFI_STYLES).filter(([k]) => songOwned(k)).map(([k, st]) => opt(k, st.label, st.note)).join('')}${opt('off', 'Off', 'No music')}${cur === 'off' ? `<div class="lofibrk"><span>On breaks</span><div class="pseg">${[['off', 'Off'], ['music', 'Song'], ['noise', 'Noise']].map(([k, l]) => `<button class="${(c.breakSnd || 'off') === k ? 'on' : ''}" data-pbrk="${k}" aria-pressed="${(c.breakSnd || 'off') === k}">${l}</button>`).join('')}</div></div>` : ''}</div>`;   // brksnd-v1
 }
 function renderFocus(){
   const r = S.pomo.run, c = S.pomo.cfg, running = r && !r.idle, paused = running && r.pauseAt;
@@ -18039,8 +18041,10 @@ function renderFocus(){
     <div class="psteps">${step('focus','Focus',5,90,5)}${step('short','Short break',1,30,1)}${step('long','Long break',5,60,5)}${step('every','Sessions per set',2,8,1)}
       <div class="pstep"><span>Lo-fi music (focus &amp; breaks)</span><button class="ptog ${c.music ? 'on' : ''}" data-ptog="music" aria-pressed="${c.music}">${c.music ? 'On' : 'Off'}</button></div>
       <div class="pstep"><span>Timer chimes</span><button class="ptog ${c.sound ? 'on' : ''}" data-ptog="sound" aria-pressed="${c.sound}">${c.sound ? 'On' : 'Off'}</button></div>
-      <div class="pstep"><span>Vibration</span><button class="ptog ${c.haptic ? 'on' : ''}" data-ptog="haptic" aria-pressed="${c.haptic}">${c.haptic ? 'On' : 'Off'}</button></div></div>
-    <p class="phow">Vibration is Android only.</p>
+      <div class="pstep"><span>Vibration</span><button class="ptog ${c.haptic ? 'on' : ''}" data-ptog="haptic" aria-pressed="${c.haptic}">${c.haptic ? 'On' : 'Off'}</button></div>
+      <div class="pstep"><span>Notify when a session ends</span><button class="ptog ${c.notify ? 'on' : ''}" data-ptog="notify" aria-pressed="${!!c.notify}">${c.notify ? 'On' : 'Off'}</button></div>
+      <div class="pstep pstepcol"><span>Break sound <i class="small muted">when music is off</i></span><div class="pseg" role="group" aria-label="Break sound">${[['off', 'Off'], ['music', 'Song'], ['noise', 'Noise']].map(([k, l]) => `<button class="${(c.breakSnd || 'off') === k ? 'on' : ''}" data-pbrk="${k}" aria-pressed="${(c.breakSnd || 'off') === k}">${l}</button>`).join('')}</div></div></div>
+    <p class="phow">Vibration is Android only. Notifications on iPhone need the app on your Home Screen. Break sound plays the song’s break part or soft white noise during breaks, and stops when the break ends.</p>
     ${running ? '<p class="phow">Stop the timer to change these.</p>' : ''}
     <h3>Legendary drops</h3>
     <p class="phow">Gear 1 in ${LEG_GEAR_ODDS.toLocaleString()} · ${heroOn() ? 'look' : 'pet'} 1 in ${LEG_PET_ODDS.toLocaleString()} per Focus Chest. Chests: Focus ${POMO_MIN}+ min, Breath, Seagull, saved timers ${REST_TIMER_MIN}+ min; ${POMO_ROLLS} a day.</p>
@@ -18956,8 +18960,8 @@ let toastT;
 /* partylive-v1: party notices, one at a time, tappable to open what they're about */
 function pnShow(){ const n = pnQueue.shift(); let el = document.getElementById('pnote'); if (!n){ pnT = 0; if (el) el.classList.remove('show'); return; }
   if (!el){ el = document.createElement('button'); el.id = 'pnote'; el.className = 'toast pnote'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
-    el.addEventListener('click', () => { const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
-  el.dataset.go = n.go; el.innerHTML = `<span class="pnico">${svg(n.ico, 15, 2.2)}</span><span class="pntx"><b>Party</b>${esc(n.text)}</span>`;
+    el.addEventListener('click', () => { const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); if (go === 'focus'){ tab = 'focus'; render(); window.scrollTo(0, 0); return; } tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
+  el.dataset.go = n.go; el.innerHTML = `<span class="pnico">${svg(n.ico, 15, 2.2)}</span><span class="pntx"><b>${esc(n.label || 'Party')}</b>${esc(n.text)}</span>`;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); try { if (typeof gs === 'function') gs('visitor'); } catch(e){}
   clearTimeout(pnT); pnT = setTimeout(() => { el.classList.remove('show'); pnT = setTimeout(pnShow, 450); }, 5200); }
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); toastT = setTimeout(() => { t.textContent = ''; }, 300); }, 2600); }   // toastglass-v1: the text stays while it slides away
@@ -20677,18 +20681,23 @@ function onClick(e){
     if (v === 'off') S.pomo.cfg.music = false; else if (LOFI_STYLES[v]){ S.pomo.cfg.music = true; S.pomo.cfg.lofi = v; musicAsk(); }   /* onesound-v1 */
     save(); render(); return; }
   if ('sfxtog' in el.dataset){ S.settings.sfx = S.settings.sfx === false; save(); render(); if (S.settings.sfx !== false) gs('taskDone'); return; }
+  if (el.dataset.pbrk){ S.pomo.cfg.breakSnd = ['off', 'music', 'noise'].includes(el.dataset.pbrk) ? el.dataset.pbrk : 'off'; sfxInit(); save(); render(); musicSync(); brkSync(); return; }   // brksnd-v1
+  if (el.dataset.ptog === 'notify'){ const c = S.pomo.cfg; if (c.notify){ c.notify = false; save(); render(); return; }   // pomonote-v1
+    if (!('Notification' in window)){ toast('This browser can’t show notifications. On iPhone, add the app to your Home Screen first.'); return; }
+    Notification.requestPermission().then(p => { c.notify = p === 'granted'; save(); render(); toast(p === 'granted' ? 'You’ll get a notification when a session ends.' : 'Notifications are blocked. Turn them on in your phone’s settings for this app.'); }).catch(() => {}); return; }
   if (el.dataset.ptog){ const k = el.dataset.ptog; if (k !== 'sound' && k !== 'haptic' && k !== 'music') return; S.pomo.cfg[k] = !S.pomo.cfg[k]; if (k === 'music') sfxInit(); if (k === 'music' && S.pomo.cfg.music) musicAsk();   /* onesound-v1 */
     save(); render(); if (k === 'sound' && S.pomo.cfg.sound) sfx('resume'); if (k === 'haptic' && S.pomo.cfg.haptic) buzz(40); return; }
   if (el.dataset.pomo){ const a = el.dataset.pomo, r = S.pomo.run, now = Date.now(); sfxInit();
     const cue = {start:['start',[30,40,60]], pause:['pause',30], resume:['resume',30], stop:['stop',[60]], skip:['stop',[40]], plus1:['tick',15]}[a]; if (cue){ sfx(cue[0]); buzz(cue[1]); }
-    if (a === 'start'){ if (r && !r.idle) return; S.pomo.run = {phase:'focus', startTs: now, pausedMs: 0, pauseAt: null, n: r ? r.n : 0, mins: S.pomo.cfg.focus}; }
+    if (a === 'start'){ if (r && !r.idle) return; lofiIdleUntil = 0; S.pomo.run = {phase:'focus', startTs: now, pausedMs: 0, pauseAt: null, n: r ? r.n : 0, mins: S.pomo.cfg.focus}; }
     else if (a === 'pause'){ if (!r || r.idle || r.pauseAt) return; r.pauseAt = now; }
     else if (a === 'resume'){ if (!r || !r.pauseAt) return; r.pausedMs += now - r.pauseAt; r.pauseAt = null; }
     else if (a === 'plus1'){ if (!r || r.idle) return; r.extra = Math.min(60*60000, (r.extra || 0) + 60000); }
-    else if (a === 'stop'){ if (!r) return; S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.n, idle:true}; }
+    else if (a === 'stop'){ if (!r) return; lofiIdleUntil = 0; S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.n, idle:true}; }   // stopbrk-v1 (Sean: Stop could switch to break music that then played on with Stop greyed out): Stop ends the music too
     else if (a === 'skip'){ if (!r || r.phase === 'focus') return; S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.phase === 'long' ? 0 : r.n, idle:true}; }
     if (a === 'start' || a === 'resume') musicAsk();   /* onesound-v1 */ // starting the timer with music on stops Sleep
-    save(); render(); return; }
+    if (a === 'start' || a === 'resume') lofiKeepPlay();   // pomonote-v1: keeps the timer alive outside the app even with music off, so its end can chime and notify
+    save(); render(); musicSync(); brkSync(); return; }
   if (el.dataset.pcfg){ const r = S.pomo.run; if (r && !r.idle) return; const [k, dv] = el.dataset.pcfg.split(':'); const lim = {focus:[5,90], short:[1,30], long:[5,60], every:[2,8]}[k]; if (!lim) return;
     S.pomo.cfg[k] = Math.max(lim[0], Math.min(lim[1], S.pomo.cfg[k] + (+dv))); save(); render(); return; }
   if ('testgold' in el.dataset && PREVIEW){ S.testGold.push({ts: Date.now(), g: 2000}); save(); render(); toast('Added 2000 test gold'); return; }
@@ -21372,21 +21381,46 @@ function pomoTick(){
       S.pomoLog.push({ts: end, mins: r.mins || S.pomo.cfg.focus});
       const n = r.n + 1;
       S.pomo.run = {phase: n % S.pomo.cfg.every === 0 ? 'long' : 'short', startTs: end, pausedMs: 0, pauseAt: null, n};
-      toast((r.mins || S.pomo.cfg.focus) >= POMO_MIN ? 'Focus session done! You earned a Focus Chest.' : 'Focus session done! Break time.'); sfx('focusDone'); buzz([200, 100, 200, 100, 400]);
+      pomoAlert('Focus session done', (r.mins || S.pomo.cfg.focus) >= POMO_MIN ? 'You earned a Focus Chest. Break time.' : 'Break time.', 'star'); sfx('focusDone'); buzz([200, 100, 200, 100, 400]);
     } else {
       // breaks end in a ready state: the next focus block never starts on its own
       S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.phase === 'long' ? 0 : r.n, idle:true};
       lofiIdleUntil = end + 10 * 60000;   // the break music keeps going while the timer waits for you
-      toast('Break over. Ready when you are.'); sfx('breakDone'); buzz([150, 80, 150]);
+      pomoAlert('Break over', 'Ready when you are.', 'leaf'); sfx('breakDone'); buzz([150, 80, 150]);
     }
     changed = true;
   }
-  if (changed && !recoveryMode){ save(); render(); }
+  if (changed && !recoveryMode){ save(); render(); musicSync(); brkSync(); }
   else if (tab === 'focus') updateFocusClock();
 }
+/* pomonote-v1 (Sean: no notice when Focus ends while you're on another screen): on the Focus screen it's the usual toast; anywhere else in the app a
+   tappable notice that opens Focus; outside the app (with Notify on) a phone notification. */
+function pomoAlert(title, body, ico){
+  const note = {go: 'focus', ico, label: 'Focus', text: `${title}. ${body}`};
+  if (!document.hidden){ if (tab === 'focus') toast(note.text); else { pnQueue.push(note); if (!pnT) pnShow(); } return; }
+  pnQueue.push(note);   // waiting in the app when you come back
+  if (S.pomo.cfg.notify && 'Notification' in window && Notification.permission === 'granted'){
+    const opt = {body, tag: 'oathkeeper-focus', renotify: true, icon: 'icon-192-v5.png', badge: 'icon-192-v5.png'};
+    try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opt)).catch(() => { try { new Notification(title, opt); } catch(e){} }); else new Notification(title, opt); } catch(e){} }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && pnQueue.length && !pnT) setTimeout(pnShow, 600); });
+/* brksnd-v1 (Sean): with Lo-fi music off, breaks can still have a sound, the song's break part or soft white noise, so you hear when a break is on and when it ends */
+var brkNoise = null;
+const pomoActive = () => { const r = S.pomo && S.pomo.run; return !!(r && !r.idle && !r.pauseAt); };
+function brkWanted(){ const r = S.pomo && S.pomo.run, c = S.pomo && S.pomo.cfg; return !recoveryMode && c && !c.music && r && !r.idle && !r.pauseAt && r.phase !== 'focus' ? (c.breakSnd || 'off') : 'off'; }
+function brkSync(){ try {
+  const w = brkWanted();
+  if (w === 'noise' && !brkNoise){ sfxInit(); if (!actx) return; lofiKeepPlay();
+    const n = actx.sampleRate * 4, b = actx.createBuffer(2, n, actx.sampleRate); for (let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+    const s = actx.createBufferSource(), hp = actx.createBiquadFilter(), lp = actx.createBiquadFilter(), g = actx.createGain(), t = actx.currentTime;
+    s.buffer = b; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 120; lp.type = 'lowpass'; lp.frequency.value = 6500;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 2.5); s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(actx.destination); s.start(t); brkNoise = {s, g}; }
+  else if (w !== 'noise' && brkNoise){ const {s, g} = brkNoise; brkNoise = null; const t = actx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 3); try { s.stop(t + 3.1); } catch(e){} }
+} catch(e){} }
 setInterval(() => { if (!recoveryMode && D) pomoTick(); }, 1000);
 setInterval(() => { try {
   if (recoveryMode) return;
+  brkSync(); if (pomoActive()) lofiKeepPlay(); else if (!lofi && !brkNoise) lofiKeepStop();   // pomonote-v1, brksnd-v1
   if (!lofiWanted()){ if (lofi) musicSync(); return; }
   if (actx && actx.state !== 'running' && actx.state !== 'closed'){ const p = actx.resume(); if (p && p.catch) p.catch(() => {}); return; }
   if (!lofi || (actx && actx.state === 'closed')){ audioWake.tries = 0; if (actx && actx.state === 'closed') audioRebuild(); else musicSync(); }
@@ -21399,7 +21433,7 @@ let actx = null;
 // the app closed, all night under Sleep too; now it goes to sleep after about 10 s with nothing to play and wakes for the next sound
 let actxQuietAt = 0;
 setInterval(() => { try { if (!actx || actx.state !== 'running') return;
-  if (lofi || (typeof breathRun !== 'undefined' && breathRun) || (typeof sglRun !== 'undefined' && sglRun) || (typeof stwBusy === 'function' && stwBusy()) || (S && S.pomo && S.pomo.run && !S.pomo.run.idle)){ actxQuietAt = Date.now(); return; }
+  if (lofi || brkNoise || (typeof breathRun !== 'undefined' && breathRun) || (typeof sglRun !== 'undefined' && sglRun) || (typeof stwBusy === 'function' && stwBusy()) || (S && S.pomo && S.pomo.run && !S.pomo.run.idle)){ actxQuietAt = Date.now(); return; }
   if (Date.now() - actxQuietAt > 10000){ const p = actx.suspend(); if (p && p.catch) p.catch(() => {}); }
 } catch(e){} }, 4000);
 function sfxInit(){ actxQuietAt = Math.max(actxQuietAt, Date.now() + 5000); try { if (actx && actx.state === 'suspended'){ const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } } catch(e){} try { if (!actx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC){ actx = new AC(); const me = actx; actx.onstatechange = () => { if (actx === me && me.state === 'suspended' && lofi) setTimeout(() => { try { if (actx === me && me.state === 'suspended' && lofi){ const p = me.resume(); if (p && p.catch) p.catch(() => {}); } } catch(e){} }, 300); }; } } if (actx && actx.state === 'suspended') actx.resume(); } catch(e){} }
@@ -21652,6 +21686,7 @@ function lofiWanted(){
   const r = S.pomo && S.pomo.run;
   if (lofiPrev && Date.now() < lofiPrev.until && !recoveryMode) return 'focus';
   if (lofiHush) return null;   /* onesound-v1 */
+  if (brkWanted() === 'music') return 'break';   // brksnd-v1
   if (S.pomo && S.pomo.cfg.music && r && r.idle && Date.now() < lofiIdleUntil && !recoveryMode) return 'break';
   if (!S.pomo || !S.pomo.cfg.music || !r || r.idle || r.pauseAt || recoveryMode) return null;
   return r.phase === 'focus' ? 'focus' : 'break';
@@ -21775,7 +21810,7 @@ function lofiMode(mode){
 }
 function lofiStop(fade = 1.2){
   const L = lofi; lofi = null; if (!L) return;
-  setTimeout(() => { if (!lofi) lofiKeepStop(); }, 400);
+  setTimeout(() => { if (!lofi && !pomoActive() && !brkNoise) lofiKeepStop(); }, 400);
   clearInterval(L.timer);
   try { const t = actx.currentTime; L.master.gain.cancelScheduledValues(t); L.master.gain.setValueAtTime(Math.max(0.0001, L.master.gain.value), t); if (fade > 3){ const v0 = Math.max(0.0001, L.master.gain.value), c = new Float32Array(64); for (let i = 0; i < 64; i++) c[i] = Math.max(0.0001, v0 * Math.cos(i / 63 * Math.PI / 2)); L.master.gain.cancelScheduledValues(t); L.master.gain.setValueCurveAtTime(c, t + 0.01, fade); }
     else L.master.gain.exponentialRampToValueAtTime(0.0001, t + fade);
