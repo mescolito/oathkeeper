@@ -1411,7 +1411,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .chsend{width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--pink);color:#171614;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .fbin{width:100%;margin-top:14px;border-radius:16px;text-align:left;height:120px;min-height:120px}
 /* partyboss-v1 */
-.pfight{display:flex;flex-direction:column;gap:8px}.pfhead{display:flex;justify-content:space-between;align-items:baseline}
+.pfight{display:flex;flex-direction:column;gap:8px}.pft{display:inline-flex;align-items:center;gap:6px}.pfhead{display:flex;justify-content:space-between;align-items:baseline}
 .pfrow{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;gap:10px;align-items:center;font-size:14px}.pfsheet .pfrow{grid-template-columns:1fr auto}
 .pfbar2{height:8px;border-radius:5px;background:var(--track);overflow:hidden}.pfbar2 i{display:block;height:100%;background:var(--pink);border-radius:5px}
 .pfrules{margin:4px 0 0}.pfsec p{margin:0;line-height:1.45}.pfsheet{display:flex;flex-direction:column;gap:8px}
@@ -1490,7 +1490,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'a1751852a1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'eaa207927e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16351,6 +16351,11 @@ function pfDamage(f){
 function partyFightCard(){
   const f = D.cur; if (!f || !f.party) return PAGES && PARTY && pfDeck === cycleOf(D.today) ? `<div class="card pfight"><b>On deck</b><p class="small muted">You joined ${esc(PARTY.party.name)} after this boss arrived, so you’re fighting solo until the next boss day, ${fmtDow(cycleStart(cycleOf(D.today) + 1))}. Then you’ll fight together.</p></div>` : '';
   const rows = pfDamage(f), tot = rows.reduce((a, r) => a + r.dmg, 0) || 1;
+  if (f.hunt){   // huntcard-v2 (Sean: the hunt card was unclear): titled for what the bars show, bars as a share of the monster's HP, the rules behind an (i)
+    const when = f.status === 'won' ? 'Won ' + fmtDow(f.wonOn) : f.late ? `${f.late} day${f.late === 1 ? '' : 's'} past the target` : 'Win by ' + fmtDow(f.end);
+    return `<div class="card pfight"><div class="pfhead"><span class="pft"><b>Damage dealt</b>${infoI('fight')}</span><span class="small muted">${when}</span></div>
+    ${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><span class="pfbar2"><i style="width:${Math.min(100, Math.round(100 * r.dmg / (f.hp || 1)))}%"></i></span><b>${r.dmg}</b></div>`).join('')}
+</div>`; }   // the boss HP above already shows what's left
   return `<div class="card pfight"><div class="pfhead"><b>${f.hunt ? 'Hunt' : 'Party fight'}</b><span class="small muted">${rows.length} heroes · ${f.status === 'won' ? 'won ' + fmtDow(f.wonOn) : f.hunt ? (f.late ? f.late + ' days past target' : 'target ' + fmtDow(f.end)) : 'ends ' + fmtDow(f.end)}</span></div>
     ${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><span class="pfbar2"><i style="width:${Math.round(100 * r.dmg / tot)}%"></i></span><b>${r.dmg}</b></div>`).join('')}
     <p class="small muted pfrules">Everyone’s missed dailies add up and hit the whole party. Your own hit like they do solo; party-mates’ hit harder but take at most half your max HP a night. Its special lands on whoever missed the most.</p></div>`;
@@ -16688,7 +16693,8 @@ const huntErrTxt = e => { const k = Object.keys(HUNT_ERR).find(x => String(e || 
 const HUNT_INFO = {
   tokens: ['Hunt tokens', ['<span class="qminfo">Spend them on the Bounty Board.</span>', '+1 each time a habit first reaches Trying, Consistent or Mastery', '+2 for every boss you beat', '+3 for a titan, a seasonal boss or a rite']],
   board: ['Party Board', ['<span class="qminfo">Your party’s hunts.</span>', '<span><b>Proposed</b> (yellow): still needs tokens or another hero. Chip in or join.</span>', '<span><b>Live</b> (pink): being fought now.</span>', 'Whoever posted it starts it once at least one other hero has joined. While you’re in a hunt it replaces your solo boss, which waits for you; a rite picks up where it left off.', '<span class="qmnotetxt">Party rules: your own misses hit you as usual, your party-mates’ misses hit you too but never more than half your max HP a night, and the boss’s special lands on whoever missed the most. There’s no deadline, but past its target the boss heals faster and shrugs off more of each hit.</span>']],
-  owned: ['Your Hunts', ['<span class="qminfo">Hunts you bought and kept.</span>', 'Post one to the Party Board whenever you like. It goes up already paid.']],
+  owned: ['Your Hunts', ['<span class="qminfo">Hunts you bought and kept.</span>', 'Post one to the Party Board whenever you like. It goes up already paid.', 'Changed your mind? Sell it back for every token it cost.']],
+  fight: ['Damage dealt', ['<span class="qminfo">How much of the monster each hero has knocked off. Everyone’s hits come off the same HP.</span>', '<span><b>Win by</b>: the day to aim for. After it, the monster heals 1% a day (up to 3%) and shrugs off more of your damage each day (4% more, up to 30%).</span>', '<span><b>Each night it hits back</b>: your own missed dailies hit you like they do solo, and your party-mates’ missed dailies hit you too, up to 20% of your max HP a night.</span>', 'Below half its HP it’s enraged and hits 15% harder. Below a quarter, every other night, its special lands on whoever missed the most.', 'Its twist is on the pink chip on the monster, and in Boss Info.']],   // huntcard-v2
   bounty: ['Bounty Board', ['<span class="qminfo">Every hunt you can take on.</span>', '<span><b>Buy</b>: pay the tokens yourself, then post it now or keep it for later.</span>', '<span><b>Ask the party</b>: put it on the Party Board for everyone to chip in. You can put in some of your own.</span>', '<span><b>Quick hunts</b> are open to everyone; <b>hunts</b> need Lv 5 and <b>great hunts</b> Lv 15 to fight.</span>', 'They fight hard: angrier below half their health, and they heal and shrug off hits if you take too long. New heroes under Lv 5 take half damage.']],
 };
 function huntsHtml(){
