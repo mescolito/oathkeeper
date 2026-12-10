@@ -1438,6 +1438,14 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .htile{height:100%}.htile b{flex:1;display:flex;align-items:flex-start;justify-content:center;text-align:center}.htile .tfoot{margin-top:auto}
 .hamt{display:flex;align-items:center;justify-content:center;gap:22px;padding:6px 0}.hamtb{width:44px;height:44px;border-radius:50%;border:0;background:var(--track);color:var(--ink);font-family:inherit;font-size:28px;font-weight:500;line-height:1;cursor:pointer}.hamtb:disabled{opacity:.35}
 .hamtn{display:inline-flex;align-items:center;gap:8px;min-width:64px;justify-content:center}.hamtn b{font-size:28px}
+/* hunts-v3: the token count on Party in the menu and at the top of the Bag */
+.drtok{display:inline-flex;align-items:center;gap:3px;font-style:normal}
+.drtok svg{display:block}
+.invhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.invhead .eyebrow{margin:0}
+.htokpill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.htokpill b{font-size:13px}
+.htokpill span{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1471,7 +1479,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '91eb8dba71';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '14f0939f1d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15860,7 +15868,8 @@ const DRAWER_ITEMS = [
     {tab: 'seagull', label: 'Seagull', icon: 'seagull', status: () => sglStatus()},   /* seagull-v1 */
   ],
   [   // your character
-    {tab: 'party', label: 'Party', icon: 'users', status: () => chatUnread() ? `${chatUnread()} new` : partyMates().length ? String(partyMates().length + 1) : PARTY_INV.length && !PARTY ? `${PARTY_INV.length} invite${PARTY_INV.length === 1 ? '' : 's'}` : ''},   /* party-v1 */
+    {tab: 'party', label: 'Party', icon: 'users', status: () => { const tk = D && D.huntTokens ? D.huntTokens.have : 0, tok = tk ? `<span class="drtok">${huntTokIco(13)}${tk}</span>` : '';   // hunts-v3: your hunt tokens, beside whatever else is new
+      const st = chatUnread() ? `${chatUnread()} new` : partyMates().length ? String(partyMates().length + 1) : PARTY_INV.length && !PARTY ? `${PARTY_INV.length} invite${PARTY_INV.length === 1 ? '' : 's'}` : ''; return st && tok ? `${tok} · ${st}` : st || tok; }},   /* party-v1 */
     {tab: 'shop', label: 'Shop', icon: 'shopbag'},   /* navbag-v1: Shop takes Inventory's old place; Inventory is the Bag in the bottom bar */
     {tab: 'beasts', label: 'Collection', icon: 'book', status: () => { const s = beastStats(), c = collLooks(); return `${beastAll().filter(x => s[x.key]).length + c.have}/${beastAll().length + c.all}`; }},   /* collection-v1 */
     {tab: 'stats', label: 'Stats', icon: 'bars'},
@@ -17304,7 +17313,7 @@ function renderInventory(){
   const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
   <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div><div class="eqpage">${heroStyleCard()}</div></div></section>
-  <section class="invbag"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>
+  <section class="invbag"><div class="invhead"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>${D.huntTokens ? `<button class="htokpill" data-gohunts aria-label="${D.huntTokens.have} hunt tokens, open the Bounty Board">${huntTokIco(14)}<b>${D.huntTokens.have}</b><span>hunt token${D.huntTokens.have === 1 ? '' : 's'}</span></button>` : ''}</div>
   <div class="catpills" role="group" aria-label="Inventory type">${INV_TABS.map(([v,l]) => `<button class="catpill ${invTab===v?'on':''}" data-invtab="${v}" aria-pressed="${invTab===v}">${l} (${nBag(v)})</button>`).join('')}</div>
   ${pre}${tiles.length ? tileGrid(tiles) : list}</section></div>`;
 }
@@ -20148,6 +20157,7 @@ function onClick(e){
   if (el.dataset.sgl !== undefined && sglClick(el)) return;   /* seagull-v1 */
   /* hunts-v1 */
   if (el.dataset.hsub){ huntSub = el.dataset.hsub; partyTab = 'hunts'; render(); return; }
+  if (el.dataset.gohunts !== undefined){ tab = 'party'; partyTab = 'hunts'; huntSub = 'bounty'; render(); window.scrollTo(0, 0); return; }   // hunts-v3: the Bag's token pill opens the Bounty Board
   if (el.dataset.hchip){ qmCtx = {kind: 'hchip', key: el.dataset.hchip}; renderQuick(); return; }
   if (el.dataset.hamt && qmCtx){ qmCtx.n = (qmCtx.n || 0) + (+el.dataset.hamt); renderQuick(); return; }
   if (el.dataset.hinfo){ qmCtx = {kind: 'hinfo', key: el.dataset.hinfo}; renderQuick(); return; }
