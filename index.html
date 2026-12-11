@@ -1373,6 +1373,11 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .pqhd{border:0;padding:0;overflow:hidden;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);cursor:pointer}
 .pqhd img{width:100%;height:100%;image-rendering:pixelated;display:block;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.10),rgba(255,255,255,0) 70%)}
 .pqhd.dead img{filter:grayscale(1);opacity:.55}
+/* buffring-v1: a boosted mate's icon */
+.pqhd.bf,.pfsq.bf{box-sizing:border-box;padding:2px;background:var(--bfr);box-shadow:0 0 7px rgba(255,240,200,.28)}.pqhd.bf img{border-radius:11px;background-color:var(--pqc)}.pfsq.sm.bf>img{border-radius:12px;background-color:#24211f}
+.pq .pqbd{z-index:9}   /* the status badge sat under the icons (they're stacked from z 3 up), so it never showed */
+.pqbf{position:absolute;width:10px;height:10px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #24211f;pointer-events:none;z-index:9}
+.pfsq .pqbf{left:3px;bottom:3px}.pqbf svg{display:block;margin-top:-1px}
 .pqbd{width:16px;height:16px;border-radius:50%;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);display:flex;align-items:center;justify-content:center;pointer-events:none}.pqbd img{width:12px;height:12px;image-rendering:pixelated}
 .pqhb{height:4px;border-radius:3px;background:var(--pqt);overflow:hidden;pointer-events:none}.pqhb i{display:block;height:100%;background:var(--hpc);border-radius:3px}
 .pqtog{width:28px;height:44px;border:0;border-radius:14px;background:var(--pqc);box-shadow:0 0 0 1px var(--pql);color:#a9a39a;display:flex;align-items:center;justify-content:center;padding:0;font:600 16px var(--sans);cursor:pointer}
@@ -1520,7 +1525,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '9a6227a2fc';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a0b3317dcd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4289,7 +4294,7 @@ function profileNow(){
   const status = D.inn ? 'inn' : faint ? 'dead' : sn.para ? 'para' : sn.poison ? 'poison' : '', left = status === 'para' ? sn.para.left : status === 'poison' ? sn.poison.left : 0;
   let cls = ''; try { cls = PET_TITLE(stage(lv.level), titleCls()); } catch(e){}
   return {user_id: sbUser.id, findable: st.findable !== false, name: String(S.petName || 'Hero').slice(0, 24), look: (() => { let L = {}, gr = {}, bg = '', fx = {}; try { L = looks(); gr = looksGear(); bg = heroBg(); fx = S.equip && S.equip.fx && typeof S.equip.fx === 'object' ? Object.fromEntries(Object.entries(S.equip.fx).filter(([k, v]) => hfxMode(k))) : {}; } catch(e){}
-      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || '', role: clsOf(D.fx)}; })(),   /* classes-v1: their class, for Members */   /* partyscene-v1: enough to draw the whole hero for party-mates */
+      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || '', role: clsOf(D.fx), bf: [...new Set(buffsAt(Date.now(), D.today).flatMap(u => Object.keys(u.buff.st || {}).filter(k => u.buff.st[k] > 0)))]}; })(),   /* buffring-v1: the stats a boost skill is raising today */   /* classes-v1: their class, for Members */   /* partyscene-v1: enough to draw the whole hero for party-mates */
     lv: lv.level, cls: String(cls).slice(0, 24), hp: Math.round(D.hp), max_hp: Math.round(D.C.maxHP), mp: Math.round(D.mp), max_mp: Math.round(D.C.maxMP),
     xp: Math.round(lv.into), xp_need: Math.round(lv.need), status, status_left: left || 0, seen_at: new Date().toISOString()};
 }
@@ -16746,7 +16751,7 @@ function todayPopList(){
   { const tl = f.hunt && f.boss.mech && (f.mlog || {})[D.yest]; if (tl && tl.length){ const T = HUNT_MECH[f.boss.mech]; PINFO.pptwist = {head: `${f.boss.name}: ${T.name}`, secs: [tl.map(x => `<p>${esc(x)}.</p>`).join(''), `<p class="muted">${T.text}</p>`, `<p><b>Now:</b> ${esc(huntMechNow(f))}</p>`]};   // hunts-v3
     add('pptwist', D.yest, {icon: 'sword', kicker: `${T.name} · ${f.boss.name}`, title: tl[tl.length - 1], sub: tl.length > 1 ? `And ${tl.length - 1} more. Tap for details.` : 'Tap for details.', go: 'pinfo:pptwist'}); } }
   if (f.party && f.status === 'won' && f.wonOn){ const rows = pfDamage(f), hg = f.hunt ? HUNT_GOLD[f.boss.tier] : 0; PINFO.ppwin = {head: `The party beat ${f.boss.name}`, secs: [`<div class="pfsheet">${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><b>${r.dmg} damage</b></div>`).join('')}</div>`, (hg ? `<p>Everyone in the hunt gets <b>${hg} G</b>. Tomorrow your solo boss picks up where it left off.</p>` : `<p>Everyone in the fight gets <b>${Math.round(bossReward(f.boss, 1) * PARTY_GOLD)} G</b> (1.5× the usual) and ${esc((ITEM[f.boss.drop] || GEAR_BY[f.boss.drop] || {name: 'its drop'}).name)}.</p>`)]};
-    add('ppwin', f.wonOn, {creature: 'boss', kicker: f.hunt ? 'Hunt won' : 'Party victory', title: `${f.boss.name} is down`, sub: 'Tap for everyone’s damage.', go: 'pinfo:ppwin'}); }
+    add('ppwin', f.wonOn, {creature: 'boss', kicker: f.hunt ? 'Hunt won' : 'Party victory', title: `${f.boss.name} is down`, sub: f.hunt ? `You each get ${HUNT_GOLD[f.boss.tier]} G. Tap to see everyone’s damage.` : 'Tap for everyone’s damage.',   /* huntreward-v1 (Sean: the win showed no reward) */ go: 'pinfo:ppwin'}); }
   // daily notices
   const a = D.lastAttack;
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
@@ -16896,10 +16901,16 @@ function partySeen(iso){
 }
 let partyMin = (() => { try { return localStorage.getItem('oathkeeper-partymin') === '1'; } catch(e){ return false; } })(), partyT = partyMin ? 0 : 1, partyRaf = 0;
 const PQ = {sq: 44, gap: 10, tog: 28, hb: 7, row: 55, pill: 32};
+/* buffring-v1 (Sean picked B, with a smaller chip): a party-mate with a stat boost running (War Cry, Bulwark, Quickstep, Vigor) gets a ring
+   round their icon in that stat's colour (two boosts split it) and a small up-arrow chip in the bottom-left corner. */
+const mateBf = m => (m && m.look && Array.isArray(m.look.bf) ? m.look.bf : []).filter(k => SK.includes(k)).slice(0, 4);
+const bfRing = bf => bf.length === 1 ? STATS[bf[0]].c : `conic-gradient(${bf.map((k, i) => `${STATS[k].c} ${i * 100 / bf.length}% ${(i + 1) * 100 / bf.length}%`).join(',')})`;
+const bfAttr = m => { const bf = mateBf(m); return bf.length ? ` style="--bfr:${bfRing(bf)}" data-bf="${bf.map(k => STATS[k].name).join(', ')}"` : ''; };
+const bfChip = (m, i) => { const bf = mateBf(m); return bf.length ? `<span class="pqbf"${i != null ? ` data-i="${i}"` : ''} style="background:${STATS[bf[0]].c}"><svg viewBox="0 0 6 5" width="5" height="4"><path d="M3 0L6 5H0z" fill="#24211f"/></svg></span>` : ''; };
 function partyFacesHtml(){
   const ms = partyMates(); if (!ms.length || !heroOn()) return '';
   return `<div class="pq" id="pq" aria-label="Your party"><div class="pqbg"></div><button class="pqpill" data-pqopen aria-label="Show your party"><b>‹</b><span>Party</span></button>`
-    + ms.map((m, i) => `<span class="pqhb" data-i="${i}"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span><button class="pqhd ${m.status === 'dead' ? 'dead' : ''}" data-i="${i}" data-pqface="${esc(m.user_id)}" aria-label="${esc(m.name)}"><img src="${partyHead(m.look)}" alt=""></button>${m.status && PARTY_ST[m.status] ? `<span class="pqbd" data-i="${i}"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}`).join('')
+    + ms.map((m, i) => `<span class="pqhb" data-i="${i}"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span>${bfChip(m, i)}<button class="pqhd ${m.status === 'dead' ? 'dead' : ''}${mateBf(m).length ? ' bf' : ''}" data-i="${i}" data-pqface="${esc(m.user_id)}" aria-label="${esc(m.name)}${mateBf(m).length ? `, boosted: ${mateBf(m).map(k => STATS[k].name).join(', ')}` : ''}"${bfAttr(m)}><img src="${partyHead(m.look)}" alt=""></button>${m.status && PARTY_ST[m.status] ? `<span class="pqbd" data-i="${i}"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}`).join('')
     + `<button class="pqtog" data-pqclose aria-label="Hide your party">›</button></div>`;
 }
 /* bagpill-v1 (Sean, Dec 8): a Bag pill on the left above the dialogue box, mirroring the party pill on the right (same height and
@@ -16931,6 +16942,7 @@ function partySetT(T){
     const x0 = pL + 26 + i * 15, y0 = H - PQ.pill + 5, x1 = i * (PQ.sq + PQ.gap), y1 = 0, sz = L(22, PQ.sq, e2), x = L(x0, x1, e), y = L(y0, y1, e);
     Object.assign(hd.style, {left: x + 'px', top: y + 'px', width: sz + 'px', height: sz + 'px', borderRadius: L(11, 14, e2) + 'px', zIndex: 3 + n - i}); hd.style.pointerEvents = T < .5 ? 'none' : 'auto';
     const bd = q.querySelector(`.pqbd[data-i="${i}"]`), bt = cl((ti - .6) / .4); if (bd) Object.assign(bd.style, {left: (x + sz - 19) + 'px', top: (y + 3) + 'px', opacity: bt, transform: `scale(${L(.4, 1, bt)})`});
+    const bc = q.querySelector(`.pqbf[data-i="${i}"]`); if (bc) Object.assign(bc.style, {left: (x + 3) + 'px', top: (y + sz - 13) + 'px', opacity: bt, transform: `scale(${L(.4, 1, bt)})`});
     const hb = q.querySelector(`.pqhb[data-i="${i}"]`), ht = cl((ti - .55) / .45); if (hb) Object.assign(hb.style, {left: (x1 + 4) + 'px', top: (PQ.sq + PQ.hb) + 'px', width: L(0, PQ.sq - 8, ease(ht)) + 'px', opacity: cl((ti - .55) / .3)}); });
   const tg = q.querySelector('.pqtog'), tt = cl((T - .45) / .55); Object.assign(tg.style, {left: (W - PQ.tog + L(10, 0, ease(tt))) + 'px', top: '0px', opacity: tt}); tg.style.pointerEvents = T > .5 ? 'auto' : 'none';
 }
@@ -17156,7 +17168,7 @@ function renderParty(){
   const P = PARTY.party, ms = PARTY.members.map(mateView), lead = P.leader === sbUser.id, full = ms.length >= PARTY_MAX;
   if (partyTabNow() === 'chat'){ chatLoad(); return wrap(partyTabs() + chatHtml()); }
   if (partyTabNow() === 'hunts'){ huntRefresh(); return wrap(partyTabs() + huntsHtml()); }   /* hunts-v1 */
-  const row = m => `<div class="ptm" data-pqface="${esc(m.user_id)}" role="button" tabindex="0"><span class="pfsq sm ${m.status === 'dead' ? 'dead' : ''}"><img src="${partyHead(m.look)}" alt="">${m.status && PARTY_ST[m.status] ? `<span class="pqbd on"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}</span>
+  const row = m => `<div class="ptm" data-pqface="${esc(m.user_id)}" role="button" tabindex="0"><span class="pfsq sm ${m.status === 'dead' ? 'dead' : ''}${mateBf(m).length ? ' bf' : ''}"${bfAttr(m)}><img src="${partyHead(m.look)}" alt="">${bfChip(m)}${m.status && PARTY_ST[m.status] ? `<span class="pqbd on"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}</span>
     <span class="ptmb"><span class="ptmn">${esc(m.name)}${m.me ? ' <span class="muted">(you)</span>' : ''}${m.user_id === P.leader ? ' <span class="pill">Leader</span>' : ''}</span><span class="small muted">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}${m.look && clsOk(m.look.role) ? ' · ' + esc(clsName(m.look.role)) : ''} · ${m.me ? 'Here now' : partySeen(m.seen_at)}</span>
     <span class="pthb"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span></span>
     ${lead && !m.me ? `<button class="btn ${partyArm === 'rm:' + m.user_id ? 'danger' : ''} ptrm" data-ptremove="${esc(m.user_id)}">${partyArm === 'rm:' + m.user_id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`;
