@@ -1515,7 +1515,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '47a4305f1e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '05f9cfab17';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15373,7 +15373,7 @@ const heroMood = (mood, cheer) => mood === 'sleep' ? 'sleep' : cheer ? 'cheer' :
 // at full card width like the Battle page's boss canvas, with the same panel. The hero is 1x on it (as big on screen as a boss), its soles
 // HERO_SQ_UP rows above the tile's row 116 so its ground glow sits where the bosses stand. With the Slump on, hero and Slump move left
 // together (the Slump reaches 52 px left of its grip and 84 px right), so the Slump still grips the shins and fits the tile.
-const HERO_SQ_UP = 4, HERO_SQ_SLUMP = 16;
+const HERO_SQ_UP = 4;
 // the smog, re-laid out for the square: drawSmog's bands and fumes on a 64 x 64 grid (2 tile px a speck, the same on-screen size as before),
 // bands above the head, at the shoulders and the hips, fumes rising from the hero's ground; a dim haze behind the hero
 function heroSmogSq(g, o, gy){
@@ -16013,17 +16013,92 @@ function drawHeroBgPreview(cv, id){
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N);
   g.drawImage(id && HERO_BG.gen[id] ? heroBgCanvas(id, 0) : heroPanel(), 0, 0); { const o0 = {lv: D.lv.level, motion: false, state: ''}; heroCape(g, o0, 0, 0); g.drawImage(heroFig(o0), 0, 0); }
 }
+/* slump-v2 (Sean, Dec 11): the Slump on the Today card has the hero inside it. A volcano of tar wraps round the hero's legs (or waist, or chest),
+   its top a lip that curves down in front and rises behind; the hero stays centred and is never pushed aside. Over an 8 s loop: the hero's light
+   runs down into it, dark-red pull lines drag down into the mouth, they rush in for one last breath and stop, then it clamps down hard (the hero
+   sinks and shudders, its colour drains), and slowly lets go. Lit from the left with a dithered sheen and fixed specks; its puddle dithers away
+   toward the card's edges. How high it has climbed (stage 1 to 3) comes from slumpStage(). */
+const SLUMP2_LOOP = 80, SLUMP2_LH = [0, 22, 42, 60];
+const slumpHex = h => { const n = parseInt(h.slice(1), 16); return 0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16); };
+const SLUMP2 = {hwKey: '', hw: null};
+// where it is in its loop: the crush (0..1), how far the hero is pulled down, the shudder, the breath before it
+function slumpBeat(t){ const tt = ((t % SLUMP2_LOOP) + SLUMP2_LOOP) % SLUMP2_LOOP, ph = tt / SLUMP2_LOOP;
+  const sq = ph < 0.55 || ph > 0.88 ? 0 : ph < 0.6 ? Math.pow((ph - 0.55) / 0.05, 0.6) : ph < 0.72 ? 1 : 1 - Math.pow((ph - 0.72) / 0.16, 0.8);
+  return {tt, ph, sq, pull: Math.round(sq * 4), shake: sq > 0.8 ? ((tt & 1) ? 1 : -1) : 0, inh: ph < 0.3 ? 0 : ph < 0.53 ? (ph - 0.3) / 0.23 : 0, gone: ph >= 0.53 && ph < 0.9, fadeIn: ph >= 0.9 ? (ph - 0.9) / 0.1 : 1, sw: (ph * 2) % 1}; }
+// the hero's half-width at each height, from its still pose (so the tar doesn't jitter as it breathes), only ever widening downward
+function slumpHW(ho, N, cx, foot){ const key = heroBuild() + '|' + heroSt(ho.lv) + '|' + heroArm() + '|' + (S && S.equip ? JSON.stringify(looks()) : ''); if (SLUMP2.hwKey === key && SLUMP2.hw) return SLUMP2.hw;
+  const c = document.createElement('canvas'); c.width = N; c.height = N; const cg = c.getContext('2d'); const h0 = {...ho, motion: false}; cg.drawImage(heroFig(h0), 0, -HERO_SQ_UP); heroMark(cg, h0, 0, -HERO_SQ_UP, PW);
+  const d = cg.getImageData(0, 0, N, N).data, L = new Float32Array(N), R = new Float32Array(N); let ml = 6, mr = 6;
+  for (let y = 0; y < N; y++){ let l = 0, r = 0; if (y < foot - 6) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3]){ l = Math.max(l, cx - x); r = Math.max(r, x - cx); }
+    if (y > 40){ ml = Math.max(ml, l); mr = Math.max(mr, r); } L[y] = Math.max(l, ml); R[y] = Math.max(r, mr); }
+  SLUMP2.hwKey = key; return SLUMP2.hw = {L, R}; }
+// its two layers for one frame: back (behind the hero: the far lip) and front (the body, the lines)
+function slumpWrap(ho, t, st){
+  const N = 128, C = NPC_C, A = (POP_RAMPS[popId()] || POP_RAMPS.blush).map(slumpHex), RED = POP_RAMPS.curse.map(slumpHex), K = slumpHex(C.K), G1 = slumpHex(C.G1), G2 = slumpHex(C.G2), G3 = slumpHex(C.G3), G4 = slumpHex(C.G4);
+  const foot = HERO_FOOT - HERO_SQ_UP, cx = 64, TAU = Math.PI * 2, bt = slumpBeat(t), {tt, ph, sq, pull, inh, gone, fadeIn, sw} = bt, Lh = SLUMP2_LH[st];
+  // the hero's silhouette this frame (where it has been pulled to)
+  const hc = document.createElement('canvas'); hc.width = N; hc.height = N; const hg = hc.getContext('2d'), oy = -HERO_SQ_UP + pull;
+  heroCape(hg, ho, bt.shake, oy); hg.drawImage(heroFig(ho), bt.shake, oy); const hd = hg.getImageData(0, 0, N, N).data;
+  const M = new Uint8Array(N * N); for (let q = 0; q < N * N; q++) M[q] = hd[q * 4 + 3] > 0 ? 1 : 0;
+  const B = new Uint32Array(N * N), F = new Uint32Array(N * N), set = (L, x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N) L[y * N + x] = c; };
+  // the puddle: solid by the slump, dithered away toward the card's edges (the sunk feet always covered)
+  const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let y = foot - 1; y <= foot + 8; y++) for (let x = 0; x < N; x++){ if (Math.abs(x - cx) < 24 && y <= foot + 4 + pull){ set(F, x, y, K); continue; }
+    const ex = Math.abs(x - cx) - 26 - 3 * Math.sin(ph * TAU + x * 0.05), ey = Math.abs(y - (foot + 1.5)) / 3, dens = Math.max(0, Math.min(1, 1 - ex / 36)) * Math.max(0, 1 - ey * ey);
+    if (dens * 16 > BY[(y & 3) * 4 + (x & 3)]) set(F, x, y, K); }
+  // the volcano, one solid shape: just outside the hero up high, flaring wide to the ground, waves and a swallow running down its sides; crushing, it tightens and surges up
+  const HW = slumpHW(ho, N, cx, foot), hwL = y => HW.L[Math.max(0, Math.min(N - 1, Math.round(y)))], hwR = y => HW.R[Math.max(0, Math.min(N - 1, Math.round(y)))];
+  const hs = (f, y) => { let a = 0; for (let k = -3; k <= 3; k++) a += f(y + k); return a / 7; };
+  const swY = foot - Lh + 2 + sw * (Lh - 4), swell = y => 3 * Math.sin(sw * Math.PI) * Math.max(0, 1 - Math.abs(y - swY) / 7);
+  for (let y = foot - Lh - Math.round(6 * sq); y <= foot + 2 + pull; y++){ const spread = Math.min(1, Math.max(0, (y - (foot - Lh)) / Lh));
+    const wl = Math.sin(y * 0.23 - ph * TAU) * 1.5 * spread, wr = Math.sin(y * 0.19 - ph * TAU + 2.1) * 1.5 * spread, pinch = 10 * sq * Math.max(0, 1 - spread * 1.6);
+    const l = Math.round(cx - hs(hwL, y) - 2 - 18 * Math.pow(spread, 1.8) + wl - swell(y) + pinch), r = Math.round(cx + hs(hwR, y) + 2 + 15 * Math.pow(spread, 1.8) + wr + swell(y) - pinch);
+    for (let x = l; x <= r; x++){ const u = (x - l) / Math.max(1, r - l), d = (x + y) & 1, hh = (x * 374761393 + y * 668265263) >>> 0;   // lit from the left: a dithered sheen, then dark; a few fixed specks
+      set(F, x, y, x <= l || x >= r ? G1 : u < 0.06 ? (d ? G2 : G1) : u < 0.16 ? (d ? G1 : K) : u < 0.24 && d && (y & 1) ? G1 : u > 0.9 && d && (y & 1) ? G1 : (hh % 47 === 0 ? G2 : hh % 29 === 0 ? G1 : K)); } }
+  // the lip: its near half curves down in front of the hero, its far half rises behind, so the hero is inside
+  let yT = 0; while (yT < foot && !F[yT * N + cx]) yT++;
+  let hl = cx, hr = cx; const yr = Math.min(N - 1, yT + 4); for (let x = 0; x < N; x++) if (F[yr * N + x]){ hl = Math.min(hl, x); hr = Math.max(hr, x); }
+  const rx = Math.max(1, (hr - hl) / 2), lc = (hl + hr) / 2, ry = 3.5 + st * 0.7 - sq;
+  for (let x = Math.floor(lc - rx); x <= Math.ceil(lc + rx); x++){ if (x < 0 || x >= N) continue; const e = Math.sqrt(Math.max(0, 1 - ((x - lc) / rx) ** 2)), yf = Math.round(yT + 1 + ry * e), yb = Math.round(yT + 1 - ry * e + Math.sin(x * 0.4 + ph * TAU) * 0.6);
+    for (let y = yT - 12; y < yf; y++) if (y >= 0 && F[y * N + x] && !(y >= yb && !M[y * N + x])) F[y * N + x] = 0;
+    F[yf * N + x] = x < lc ? G4 : G3; if (yf + 1 < N && !F[(yf + 1) * N + x]) F[(yf + 1) * N + x] = K;
+    if (F[(yf + 1) * N + x] && ((x + tt >> 2) & 1) && M[(yf + 1) * N + x]) F[(yf + 1) * N + x] = 0;   // a thin dithered membrane where it meets the hero
+    for (let y = Math.max(0, yb); y <= yf + 1; y++) B[y * N + x] = y === yb ? G3 : y === yb + 1 ? G2 : K; }
+  const topY = new Int16Array(N); for (let x = 0; x < N; x++){ let y = 0; while (y < N && !F[y * N + x]) y++; topY[x] = y; }
+  // the pull: dark-red lines falling past the hero into the mouth; they rush in for one last breath, then stop before the crush
+  if (!gone){ const yS = Math.max(6, yT - 46), pos = tt * 1.25 + 40 * inh * inh;
+    for (const [side, o, out] of [[-1, 0, 3], [-1, 0.5, 8], [1, 0.3, 3], [1, 0.8, 8]]) for (let y = yS; y < yT + 2; y++){ const k = (y - yS) / (yT + 2 - yS);
+      const x0 = cx + side * ((side < 0 ? hwL(y) : hwR(y)) + out), x1 = lc + side * rx * 0.75, x = Math.round(x0 + (x1 - x0) * k * k), m = (((y - yS) - pos + o * 20) % 20 + 20) % 20, q = y * N + x;
+      if (m >= 8 * fadeIn || q < 0 || q >= N * N || M[q] || F[q]) continue; set(F, x, y, m >= 6.5 ? RED[3] : m >= 3.5 ? RED[2] : RED[1]); }
+    // the drain: the hero's light running down its body into the tar
+    const srcY = Math.max(30, foot - Lh - 16);
+    for (const [sx, sy, o] of [[cx - 1, srcY, 0], [cx - 12, srcY + 6, 2.1], [cx + 11, srcY + 5, 4.2]]){
+      for (let y = sy; y < foot; y++){ const x = Math.round(sx + Math.sin(y * 0.33 + o) * 1.6 + (sx - cx) * (y - sy) / 60); if (x < 0 || x >= N || y >= topY[x]) break; if (!M[y * N + x]) continue;
+        const mm = ((((y - sy) - tt * 0.7 - 28 * inh * inh + o * 7) % 7) + 7) % 7; if (mm < 1) set(F, x, y, A[3]); else if (mm < 2.5) set(F, x, y, A[1]); }
+      set(F, sx, sy, ((tt >> 2) & 1) ? A[2] : A[3]); } }
+  const out = L => { const c = document.createElement('canvas'); c.width = N; c.height = N; const cg = c.getContext('2d'), im = cg.createImageData(N, N); new Uint32Array(im.data.buffer).set(L); cg.putImageData(im, 0, 0); return c; };
+  return {back: out(B), front: out(F), pull, shake: bt.shake, drain: Math.min(0.95, 0.2 * st + 0.2 * Math.pow(Math.sin(sw * Math.PI), 2) + 0.5 * pull / 4)};
+}
+// the hero, losing its colour (the glowing eyes and accents keep a little)
+function slumpDrain(src, amt){ const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.drawImage(src, 0, 0); const im = g.getImageData(0, 0, 128, 128), d = im.data;
+  for (let i = 0; i < d.length; i += 4){ if (!d[i + 3]) continue; const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], b = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); if (b > 60 && l > 90) continue;
+    for (let k = 0; k < 3; k++) d[i + k] = Math.round(d[i + k] + (l * 0.85 - d[i + k]) * amt); } g.putImageData(im, 0, 0); return c; }
 function drawHeroScene(canvas, o){
   const N = 128; if (canvas.width !== N || canvas.height !== N){ canvas.width = N; canvas.height = N; }
   const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N);
   const inn = o.bg === 'inn', hbg = inn ? 'hb_inn' : heroBg(); g.drawImage(hbg ? heroBgCanvas(hbg, heroBgK({motion: o.motion, state: inn ? '' : heroMood(o.mood, o.cheer)})) : heroPanel(), 0, hbg ? -HERO_SQ_UP : 0);   // innbg-v1: checked in, the Inn's own background (moving while the hero sleeps)   // backgrounds-v1: moves up with the hero
-  const foot = HERO_FOOT - HERO_SQ_UP, ox = o.slump ? -HERO_SQ_SLUMP : 0;
+  const foot = HERO_FOOT - HERO_SQ_UP;
   if (o.smog) heroSmogSq(g, o, (foot + 1) >> 1);
-  const ho = {lv: o.lv, motion: o.motion, state: heroMood(o.mood, o.cheer)}, oy = -HERO_SQ_UP - (o.jump ? 2 : 0);
+  const ho = {lv: o.lv, motion: o.motion, state: heroMood(o.mood, o.cheer)};
+  const SL = o.slump ? slumpWrap(ho, o.motion ? HERO.tick : 0, Math.max(1, Math.min(3, o.slumpStage || 1))) : null;   // slump-v2: the hero stays centred, inside it
+  const ox = SL ? SL.shake : 0, oy = -HERO_SQ_UP - (o.jump ? 2 : 0) + (SL ? SL.pull : 0);
   heroCharge(g, ho, ox, oy);   /* charge-v1 */ // behind the hero
-  heroCape(g, ho, ox, oy); g.drawImage(heroFig(ho), ox, oy); heroFx(g, ho, ox, oy); heroMark(g, ho, ox, oy, PW);   // elements-v1: the held items' effects
+  if (SL) g.drawImage(SL.back, 0, 0);
+  if (SL){ const hc = document.createElement('canvas'); hc.width = N; hc.height = N; const hg = hc.getContext('2d'); heroCape(hg, ho, ox, oy); hg.drawImage(heroFig(ho), ox, oy); g.drawImage(slumpDrain(hc, SL.drain), 0, 0); }
+  else { heroCape(g, ho, ox, oy); g.drawImage(heroFig(ho), ox, oy); }
+  heroFx(g, ho, ox, oy); heroMark(g, ho, ox, oy, PW);   // elements-v1: the held items' effects
   heroAura(g, ho, ox, oy);   /* aura-v1 */
-  if (o.slump) drawSlumpAt(g, ox + 64, foot, o.motion ? HERO.tick : 0);
+  if (SL) g.drawImage(SL.front, 0, 0);
 }
 // Focus and Sleep: the round badge shows the hero on the bosses' dark panel
 function drawHeroBadge(canvas, o){
@@ -17235,6 +17310,8 @@ function weatherShopCard(){
   return `<div class="card weathercard"><canvas class="icon sm" width="64" height="64" data-icon="weather:weather" aria-hidden="true"></canvas><span class="tbody"><span class="tname">Weather Machine</span><span class="small muted">Clears toxic air. Hold 1.</span></span>
     <button class="btn sm ${weatherArm === 'shop' ? 'danger' : 'gold'}" data-weatherbuy ${can ? '' : 'disabled'}>${sm.owned ? 'In your bag' : weatherArm === 'shop' ? `Buy for ${sm.price} G?` : `${sm.price} G`}</button></div>`;
 }
+/* slump-v2: how far the Slump has climbed the hero: 1 (legs) when it takes hold, 2 (waist) after 4 empty days in a row, 3 (chest) after 6; finishing something today sinks it a step */
+function slumpStage(){ const sl = D.slump; if (!sl || !sl.on) return 0; const base = sl.emptyRun >= 6 ? 3 : sl.emptyRun >= 4 ? 2 : 1; return Math.max(1, base - (sl.todayActive ? 1 : 0)); }
 function slumpNote(){
   const sl = D.slump; if (!sl || D.inn) return '';
   if (!sl.on){
@@ -18670,7 +18747,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '7d37eeed', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'f8f765d7', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -18861,7 +18938,7 @@ function draw(heroOnly){   // heroOnly: just the canvases the new hero is on (it
   if (document.querySelector('.pf')) plateFrameDraw();   // cheap: it only redraws when the plate's size, tier, colour or labels change
   const now = Date.now();
   const sc = document.getElementById('scene');
-  if (sc){ const so = {smog: D.inn || !D.smog.pts ? 0 : D.smog.pts >= 9 ? 3 : D.smog.pts >= 4 ? 2 : 1, slump: D.slump && D.slump.on, bg: D.inn ? 'inn' : S.equip.bg, color:S.equip.color, hat:looks().hat, gear:looksGear(), stage:stage(D.lv.level), cls: petCls(), mood: D.inn ? 'sleep' : now < jumpUntil ? 'happy' : D.mood, f:frame, motion:motionOK, jump: !D.inn && now < jumpUntil && (Math.floor(now/120)%2===0)};   // resting at the Inn: asleep all day, no hop
+  if (sc){ const so = {smog: D.inn || !D.smog.pts ? 0 : D.smog.pts >= 9 ? 3 : D.smog.pts >= 4 ? 2 : 1, slump: D.slump && D.slump.on, slumpStage: slumpStage(), bg: D.inn ? 'inn' : S.equip.bg, color:S.equip.color, hat:looks().hat, gear:looksGear(), stage:stage(D.lv.level), cls: petCls(), mood: D.inn ? 'sleep' : now < jumpUntil ? 'happy' : D.mood, f:frame, motion:motionOK, jump: !D.inn && now < jumpUntil && (Math.floor(now/120)%2===0)};   // resting at the Inn: asleep all day, no hop
     if (heroOn()) drawHeroScene(sc, Object.assign(so, {lv: D.lv.level, cheer: !D.inn && now < jumpUntil})); else drawScene(sc, so); }
   if (heroOnly === true){ const hs = document.getElementById('spaceCv'), hn = document.getElementById('nightCv'); if (hs) drawSpace(hs); if (hn) drawNight(hn); const hw = document.getElementById('stwCv'); if (hw) stwDrawCv(hw); const hg = document.getElementById('sglCv'); if (hg) sglDrawCv(hg); return; }
   if (heroOn()) heroThumbs();   // Settings > Character tiles (only the ones not drawn yet)
