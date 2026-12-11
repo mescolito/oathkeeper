@@ -1515,7 +1515,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'e0f681c309';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e8c6f1e100';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16024,7 +16024,7 @@ const SLUMP2 = {hwKey: '', hw: null};
 // where it is in its loop: the crush (0..1), how far the hero is pulled down, the shudder, the breath before it
 function slumpBeat(t){ const tt = ((t % SLUMP2_LOOP) + SLUMP2_LOOP) % SLUMP2_LOOP, ph = tt / SLUMP2_LOOP;
   const sq = ph < 0.55 || ph > 0.88 ? 0 : ph < 0.6 ? Math.pow((ph - 0.55) / 0.05, 0.6) : ph < 0.72 ? 1 : 1 - Math.pow((ph - 0.72) / 0.16, 0.8);
-  return {tt, ph, sq, pull: Math.round(sq * 4), shake: sq > 0.8 ? ((tt & 1) ? 1 : -1) : 0, inh: ph < 0.3 ? 0 : ph < 0.56 ? (ph - 0.3) / 0.26 : 0, gone: ph >= 0.56 && ph < 0.9, cut: ph < 0.46 ? 0 : Math.min(1, Math.pow((ph - 0.46) / 0.1, 1.6)), fadeIn: ph >= 0.9 ? (ph - 0.9) / 0.1 : 1, sw: (ph * 2) % 1}; }
+  return {tt, ph, sq, pull: Math.round(sq * 4), shake: sq > 0.8 ? ((tt & 1) ? 1 : -1) : 0, inh: ph < 0.3 ? 0 : ph < 0.56 ? (ph - 0.3) / 0.26 : 0, gone: ph >= 0.56 && ph < 0.86, back: o => ph < 0.86 ? 1 : Math.min(1, Math.max(0, (ph - 0.86 - o * 0.03) / 0.1)), cut: ph < 0.46 || ph >= 0.86 ? 0 : Math.min(1, Math.pow((ph - 0.46) / 0.1, 1.6)), sw: (ph * 2) % 1}; }
 // the hero's half-width at each height, from its still pose (so the tar doesn't jitter as it breathes), only ever widening downward
 function slumpHW(ho, N, cx, foot){ const key = heroBuild() + '|' + heroSt(ho.lv) + '|' + heroArm() + '|' + (S && S.equip ? JSON.stringify(looks()) : ''); if (SLUMP2.hwKey === key && SLUMP2.hw) return SLUMP2.hw;
   const c = document.createElement('canvas'); c.width = N; c.height = N; const cg = c.getContext('2d'); const h0 = {...ho, motion: false}; cg.drawImage(heroFig(h0), 0, -HERO_SQ_UP); heroMark(cg, h0, 0, -HERO_SQ_UP, PW);
@@ -16035,7 +16035,7 @@ function slumpHW(ho, N, cx, foot){ const key = heroBuild() + '|' + heroSt(ho.lv)
 // its two layers for one frame: back (behind the hero: the far lip) and front (the body, the lines)
 function slumpWrap(ho, t, st){
   const N = 128, C = NPC_C, A = (POP_RAMPS[popId()] || POP_RAMPS.blush).map(slumpHex), RED = POP_RAMPS.curse.map(slumpHex), K = slumpHex(C.K), G1 = slumpHex(C.G1), G2 = slumpHex(C.G2), G3 = slumpHex(C.G3), G4 = slumpHex(C.G4);
-  const foot = HERO_FOOT - HERO_SQ_UP, cx = 64, TAU = Math.PI * 2, bt = slumpBeat(t), {tt, ph, sq, pull, inh, gone, fadeIn, sw, cut} = bt, Lh = SLUMP2_LH[st];
+  const foot = HERO_FOOT - HERO_SQ_UP, cx = 64, TAU = Math.PI * 2, bt = slumpBeat(t), {tt, ph, sq, pull, inh, gone, sw, cut} = bt, Lh = SLUMP2_LH[st];
   // the hero's silhouette this frame (where it has been pulled to)
   const hc = document.createElement('canvas'); hc.width = N; hc.height = N; const hg = hc.getContext('2d'), oy = -HERO_SQ_UP + pull;
   heroCape(hg, ho, bt.shake, oy); hg.drawImage(heroFig(ho), bt.shake, oy); const hd = hg.getImageData(0, 0, N, N).data;
@@ -16069,14 +16069,22 @@ function slumpWrap(ho, t, st){
   if (!gone){ const yS = Math.max(6, yT - 46), pos = tt * 1.25 + 40 * inh * inh;
     for (const [side, o, out] of [[-1, 0, 3], [-1, 0.5, 8], [1, 0.3, 3], [1, 0.8, 8]]) for (let y = yS; y < yT + 2; y++){ const k = (y - yS) / (yT + 2 - yS);
       const x0 = cx + side * ((side < 0 ? hwL(y) : hwR(y)) + out), x1 = lc + side * rx * 0.75, x = Math.round(x0 + (x1 - x0) * k * k), m = (((y - yS) - pos + o * 20) % 20 + 20) % 20, q = y * N + x;
-      if (k < cut || m >= 8 * fadeIn || q < 0 || q >= N * N || M[q] || F[q]) continue; /* the last of them sucked down into the hole */ set(F, x, y, m >= 6.5 ? RED[3] : m >= 3.5 ? RED[2] : RED[1]); }
+      if (k < cut || k > bt.back(o) || m >= 8 || q < 0 || q >= N * N || M[q] || F[q]) continue; /* the last of them sucked down into the hole */ set(F, x, y, m >= 6.5 ? RED[3] : m >= 3.5 ? RED[2] : RED[1]); }
     // the drain: the hero's light running down its body into the tar
     const srcY = Math.max(30, foot - Lh - 16);
     for (const [sx, sy, o] of [[cx - 1, srcY, 0], [cx - 12, srcY + 6, 2.1], [cx + 11, srcY + 5, 4.2]]){
       const yEnd = topY[Math.max(0, Math.min(N - 1, sx))], yCut = sy + (yEnd - sy) * cut;
-      for (let y = sy; y < foot; y++){ const x = Math.round(sx + Math.sin(y * 0.33 + o) * 1.6 + (sx - cx) * (y - sy) / 60); if (x < 0 || x >= N || y >= topY[x]) break; if (!M[y * N + x] || y < yCut) continue;
+      for (let y = sy; y < foot; y++){ const x = Math.round(sx + Math.sin(y * 0.33 + o) * 1.6 + (sx - cx) * (y - sy) / 60); if (x < 0 || x >= N || y >= topY[x]) break; if (!M[y * N + x] || y < yCut || y > sy + (yEnd - sy) * bt.back(o / 4.2)) continue;
         const mm = ((((y - sy) - tt * 0.7 - 28 * inh * inh + o * 7) % 7) + 7) % 7; if (mm < 1) set(F, x, y, A[3]); else if (mm < 2.5) set(F, x, y, A[1]); }
-      if (!cut) set(F, sx, sy, ((tt >> 2) & 1) ? A[2] : A[3]); } }
+      if (!cut && bt.back(o / 4.2) > 0) set(F, sx, sy, ((tt >> 2) & 1) ? A[2] : A[3]); } }
+  // globs: little translucent blobs of tar drifting round it, for depth. Far ones (behind the hero) small and faint, near ones bigger and denser, kept off the hero
+  for (const [x0, y0, r, ax, ay, o, near] of [[20, 42, 3.2, 5, 4, 0, 0], [106, 30, 2.8, 4, 5, 0.37, 0], [32, 72, 2.6, 3, 3, 0.71, 0], [98, 62, 3.4, 6, 3, 0.18, 0], [64, 12, 2.5, 8, 2, 0.55, 0],
+      [12, 86, 5.5, 4, 5, 0.27, 1], [116, 90, 6, 3, 6, 0.81, 1], [20, 18, 4.5, 5, 4, 0.6, 1], [110, 12, 4.2, 4, 3, 0.05, 1]]){
+    const gx = x0 + ax * Math.sin(TAU * (ph + o)), gy = y0 + ay * Math.sin(TAU * (ph + o) * 2 + 1) - 2 * Math.sin(TAU * (ph + o)), L = near ? F : B;
+    for (let y = Math.floor(gy - r - 1); y <= gy + r + 1; y++) for (let x = Math.floor(gx - r - 1); x <= gx + r + 1; x++){ const dd = Math.hypot(x - gx, y - gy) / r; if (dd > 1 || x < 0 || y < 0 || x >= N || y >= N) continue; const q = y * N + x;
+      if (F[q] || M[q]) continue; const rim = dd > 1 - 1.2 / r, hi = Math.hypot(x - (gx - r * 0.4), y - (gy - r * 0.4)) < Math.max(1, r * 0.28);
+      if (near){ if (rim) L[q] = G3; else if (hi) L[q] = slumpHex(C.L2); else if (((x + y) & 1) === 0) L[q] = G4; }   // a near glob: a clear skin, see-through inside, one glint
+      else if (rim ? ((x + y) & 1) === 0 : ((x + y) & 1) === 0 && (y & 1) === 0) L[q] = rim ? G3 : G2; } }
   const out = L => { const c = document.createElement('canvas'); c.width = N; c.height = N; const cg = c.getContext('2d'), im = cg.createImageData(N, N); new Uint32Array(im.data.buffer).set(L); cg.putImageData(im, 0, 0); return c; };
   return {back: out(B), front: out(F), pull, shake: bt.shake, drain: Math.min(0.95, 0.2 * st + 0.2 * Math.pow(Math.sin(sw * Math.PI), 2) + 0.5 * pull / 4)};
 }
@@ -18748,7 +18756,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '66217331', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'f19251d9', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
