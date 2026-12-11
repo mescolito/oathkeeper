@@ -1515,7 +1515,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'e8c6f1e100';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '8c1f80fa3e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16019,6 +16019,7 @@ function drawHeroBgPreview(cv, id){
    sinks and shudders, its colour drains), and slowly lets go. Lit from the left with a dithered sheen and fixed specks; its puddle dithers away
    toward the card's edges. How high it has climbed (stage 1 to 3) comes from slumpStage(). */
 const SLUMP2_LOOP = 80, SLUMP2_LH = [0, 22, 42, 60];
+const SLUMP2_GREEN = ['#1d3a12', '#3f7a1e', '#6fbf2e', '#b5ec6a', '#eefbd9'];   // the light it drains out of the hero: a sickly green (Sean), not the Pop colour
 const slumpHex = h => { const n = parseInt(h.slice(1), 16); return 0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16); };
 const SLUMP2 = {hwKey: '', hw: null};
 // where it is in its loop: the crush (0..1), how far the hero is pulled down, the shudder, the breath before it
@@ -16034,7 +16035,7 @@ function slumpHW(ho, N, cx, foot){ const key = heroBuild() + '|' + heroSt(ho.lv)
   SLUMP2.hwKey = key; return SLUMP2.hw = {L, R}; }
 // its two layers for one frame: back (behind the hero: the far lip) and front (the body, the lines)
 function slumpWrap(ho, t, st){
-  const N = 128, C = NPC_C, A = (POP_RAMPS[popId()] || POP_RAMPS.blush).map(slumpHex), RED = POP_RAMPS.curse.map(slumpHex), K = slumpHex(C.K), G1 = slumpHex(C.G1), G2 = slumpHex(C.G2), G3 = slumpHex(C.G3), G4 = slumpHex(C.G4);
+  const N = 128, C = NPC_C, A = SLUMP2_GREEN.map(slumpHex), RED = POP_RAMPS.curse.map(slumpHex), K = slumpHex(C.K), G1 = slumpHex(C.G1), G2 = slumpHex(C.G2), G3 = slumpHex(C.G3), G4 = slumpHex(C.G4);
   const foot = HERO_FOOT - HERO_SQ_UP, cx = 64, TAU = Math.PI * 2, bt = slumpBeat(t), {tt, ph, sq, pull, inh, gone, sw, cut} = bt, Lh = SLUMP2_LH[st];
   // the hero's silhouette this frame (where it has been pulled to)
   const hc = document.createElement('canvas'); hc.width = N; hc.height = N; const hg = hc.getContext('2d'), oy = -HERO_SQ_UP + pull;
@@ -18756,7 +18757,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'f19251d9', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'd83f4b90', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
