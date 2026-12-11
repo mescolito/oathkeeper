@@ -1517,7 +1517,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '71e321155a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '2b418a6f80';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2971,7 +2971,9 @@ const ONDAY_FROM = '2026-12-10';
 /* weak-v2 (Sean, Dec 11: "beneficial but not critical"; a Lv 3 with all-Focus dailies melted the Focus-weak Moth): a weakness hit is x1.25,
    not x2. Hunts from Dec 11 (that day's hunt damage hadn't landed); solo bosses and mini-bosses from Dec 12, so a day already played keeps its rules.
    The hunts' catch-up bonus for whoever is behind is gone from Dec 11 too. */
-const WEAK_X = 1.25, WEAK_HUNT_FROM = '2026-12-11', WEAK_SOLO_FROM = '2026-12-12', NO_CATCHUP_FROM = '2026-12-11';
+/* Sean asked for it back-dated across the Moth hunt ("so the monster isn't melted"): hunts from Dec 10, the day the Moth (the only hunt with any
+   damage) began. Each device re-sends its day lines when they change, so its landed days re-count under the new numbers. */
+const WEAK_X = 1.25, WEAK_HUNT_FROM = '2026-12-10', WEAK_SOLO_FROM = '2026-12-12', NO_CATCHUP_FROM = '2026-12-10';
 const weakX = (d, hunt) => d >= (hunt ? WEAK_HUNT_FROM : WEAK_SOLO_FROM) ? WEAK_X : 2;
 const EOD_FROM = '2026-12-10', EOD_INSTANT = k => k.slice(0, 6) === 'skill:' || k === 'poison' || k === 'counter';
 const dayOn = d => (S.openDays || []).includes(d) || Object.keys((S.log || {})[d] || {}).length > 0;
