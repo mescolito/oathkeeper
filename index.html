@@ -1516,7 +1516,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '7f8aea71ac';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '998dc07ee7';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3734,32 +3734,7 @@ function derive(){
     for (const F of fights) if (F.status === 'won' && !F.party && !F.hunt){ const n = F.boss.titan || F.boss.seasonal || F.boss.rite || F.boss.final ? 3 : 2; earned += n; log.push({kind: 'boss', id: F.boss.id, d: F.wonOn, n}); }
     const spent = (S.huntSpend || []).reduce((a, x) => a + x.n, 0);
     return {earned, spent, have: Math.max(0, earned - spent), log}; })();
-  /* estmate-v1 (Sean, Dec 11): a party-mate who hasn't opened the app still takes the hits from those who were logged in. Their phone is where it is
-     really worked out, so until it checks in, this phone estimates it from what their last visit published (HP, Defense, dodge, mood, Slump): the
-     same rolls their phone will use, the party-mates' share of the night only, nothing once their Slump would shield them. */
-  const mateEst = {};
-  if (typeof PARTY !== 'undefined' && PARTY && Array.isArray(PARTY.members)) for (const H of huntF){ if (!H.party || H.status === 'won' && H.wonOn && H.wonOn < yest) continue;
-    const me = H.party.me;
-    for (const m of PARTY.members){ const u = m.user_id; if (u === me || !(u in (H.party.shares || {})) || m.status === 'inn' || !m.max_hp) continue;
-      const cs = m.look && m.look.cs && typeof m.look.cs === 'object' ? m.look.cs : null;
-      const seen = cs && isDate(cs.day) ? cs.day : (m.seen_at ? dkey(new Date(m.seen_at)) : null); if (!seen || seen >= today) continue;
-      const L = H.party.lines[u] || {}, def = cs ? Math.max(0, Math.min(0.7, +cs.def || 0)) : 0, dodge = cs ? Math.max(0, Math.min(0.5, +cs.dodge || 0)) : 0;
-      const rr = k => k === seen ? (cs ? +cs.r0 || 0 : 0.5) : k === addDays(seen, -1) ? (cs ? +cs.r1 || 0 : 0.5) : k < seen ? 0.5 : 0;
-      const moodAt = k => { if (k === seen && cs && MOOD_HURT[cs.mood]) return cs.mood; const r = 0.6 * rr(addDays(k, -1)) + 0.4 * rr(addDays(k, -2)); return r >= 0.85 ? 'great' : r >= 0.6 ? 'good' : r >= 0.3 ? 'meh' : r >= 0.1 ? 'bad' : 'awful'; };
-      let hp = m.hp, lost = 0, nights = 0, er = cs ? cs.er | 0 : 0, sl = !!(cs && cs.sl);
-      for (let d = seen < H.start ? H.start : seen; d < today && (!H.wonOn || d <= H.wonOn); d = addDays(d, 1)){
-        if (L[d] && L[d].done) break;   // their phone has done this night itself
-        if (d === seen && cs && cs.ta) er = 0; else er++;
-        const shield = sl; if (!sl && er >= SLUMP_DAYS) sl = true;   // the Slump takes hold after this night, and shields them from the next
-        nights++; if (shield) continue;
-        const others = []; if (!H.ownInn[d] && (H.ownMiss[d] || 0) > 0 && dayOn(d)) others.push({u: me, n: Math.min(60, H.ownMiss[d])});
-        for (const [u2, L2] of Object.entries(H.party.lines || {})){ if (u2 === u) continue; const ln = L2 && L2[d]; if (ln && ln.done && !ln.inn && ln.missed > 0 && (d < ONDAY_FROM || (ln.x && ln.x.on))) others.push({u: u2, n: Math.min(60, ln.missed)}); }
-        let rawO = 0; for (const x of others) for (let k = 0; k < x.n; k++) if (roll('dodge|' + d + '|p|' + x.u + '|' + k) >= dodge) rawO += H.boss.atk + Math.floor((m.lv || 1) / 3);
-        if (!rawO) continue;
-        rawO *= PARTY_SHARE * PARTY_ATK; if (H.tide > 1) rawO = rawO * tidePct(TIDE_ATK, H.tide) / 100; if (attacks[d] && attacks[d].enraged) rawO *= HUNT_ENRAGE; if (m.lv < HUNT_ROOKIE_LV) rawO *= HUNT_ROOKIE;
-        const A = hd(H, d); if (A.guard) rawO *= 1 - A.guard;
-        const t = Math.min(Math.round(rawO * (1 - def) * MOOD_HURT[moodAt(d)]), Math.round(m.max_hp * HUNT_CAP)); hp -= t; lost += t; }
-      if (nights) mateEst[u] = {hp: Math.max(0, hp), lost, since: seen, nights, guess: !cs}; } }
+  const mateEst = {};   // estmate-v1 was removed (Sean, Dec 11: never an estimate, only confirmed damage)
   return {tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, rampage, pheal, mateEst, ratioT: ratio(today), ratioY: ratio(yest), fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
@@ -4261,8 +4236,7 @@ let PARTY = null, partyBusy = false, partyAt = 0, partyErr = '', profAt = 0, pro
 let PARTY_INV = [];   // invites-v1: invites sent to you (my_invites), newest first
 const PARTY_MAX = 4, PARTY_JOIN = 'oathkeeper-join';
 const partyOn = () => PAGES && !!sbUser && !!sbClient;
-// estmate-v1: a party-mate as shown here: with their estimated HP while they're away
-const mateView = m => { const e = m && D && D.mateEst && D.mateEst[m.user_id]; return e ? {...m, hp: e.hp, est: e} : m; };
+const mateView = m => m;   // estmate-v1 removed: a party-mate's HP is what their own phone last confirmed
 const partyMates = () => PARTY && Array.isArray(PARTY.members) ? PARTY.members.filter(m => !m.me).map(mateView) : [];
 const PARTY_ERR = {noparty: 'Make or join a party first.', nouser: 'That player can’t be found.', member: 'They’re already in your party.', noinvite: 'That invite has expired.', already: 'You’re already in a party. Leave it first.', nocode: 'No party has that code.', full: 'That party is full (4 max).', notleader: 'Only the leader can do that.', signedout: 'Sign in first.'};
 const partyErrText = e => { const m = String(e && e.message || e || ''); const k = Object.keys(PARTY_ERR).find(x => m.includes(x)); return k ? PARTY_ERR[k] : 'Couldn’t reach the party server. Check your connection.'; };
@@ -4281,7 +4255,7 @@ function profileNow(){
   const status = D.inn ? 'inn' : faint ? 'dead' : sn.para ? 'para' : sn.poison ? 'poison' : '', left = status === 'para' ? sn.para.left : status === 'poison' ? sn.poison.left : 0;
   let cls = ''; try { cls = PET_TITLE(stage(lv.level), titleCls()); } catch(e){}
   return {user_id: sbUser.id, findable: st.findable !== false, name: String(S.petName || 'Hero').slice(0, 24), look: (() => { let L = {}, gr = {}, bg = '', fx = {}; try { L = looks(); gr = looksGear(); bg = heroBg(); fx = S.equip && S.equip.fx && typeof S.equip.fx === 'object' ? Object.fromEntries(Object.entries(S.equip.fx).filter(([k, v]) => hfxMode(k))) : {}; } catch(e){}
-      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || '', role: clsOf(D.fx), cs: (() => { try { const sl = D.slump || {}; return {day: D.today, def: +(+D.C.def || 0).toFixed(3), dodge: +(+D.C.dodge || 0).toFixed(3), er: sl.emptyRun | 0, sl: !!sl.on, ta: !!sl.todayActive, r0: +(+D.ratioT || 0).toFixed(2), r1: +(+D.ratioY || 0).toFixed(2), mood: D.mood || ''}; } catch(e){ return null; } })()}; })(),   /* estmate-v1: what party-mates need to estimate your HP while you're away */   /* classes-v1: their class, for Members */   /* partyscene-v1: enough to draw the whole hero for party-mates */
+      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || '', role: clsOf(D.fx)}; })(),   /* classes-v1: their class, for Members */   /* partyscene-v1: enough to draw the whole hero for party-mates */
     lv: lv.level, cls: String(cls).slice(0, 24), hp: Math.round(D.hp), max_hp: Math.round(D.C.maxHP), mp: Math.round(D.mp), max_mp: Math.round(D.C.maxMP),
     xp: Math.round(lv.into), xp_need: Math.round(lv.need), status, status_left: left || 0, seen_at: new Date().toISOString()};
 }
