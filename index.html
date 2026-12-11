@@ -428,6 +428,7 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,calc(-100% - 30px));color:#f1ede4;background:rgba(33,30,28,.84);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-radius:22px;padding:13px 20px;font-size:15px;font-weight:600;line-height:1.3;z-index:61;width:max-content;max-width:min(460px,calc(100% - 20px));text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.32),inset 0 0 0 1px rgba(255,255,255,.09);opacity:0;pointer-events:none;transition:transform .26s ease-in,opacity .26s ease-in}
 .toast.show{opacity:1;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .3s ease}
 .toast:empty{padding:0;box-shadow:none}
+.qmkv{margin:2px 0 0}.qmkv .kvr{grid-template-columns:minmax(78px,28%) 1fr;padding:9px 0}   /* monsterinfo-v1 */
 .ptpush{display:flex;align-items:center;justify-content:space-between;gap:14px}.ptpush>div{display:flex;flex-direction:column;gap:3px}   /* push-v1 */
 .pseg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--track)}.pseg button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}.pseg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .lofibrk{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap;padding:10px 4px 4px;margin-top:6px;border-top:1px solid var(--line);font-size:13px}   /* brksnd-v1 */
@@ -1513,7 +1514,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '8c8040d377';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '871ead0003';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2003,10 +2004,10 @@ const RITES = [
    once at least one other member has joined; while you're in one it replaces your solo fight (solo paused like the Inn, a rite frozen with its days).
    tier: 'cheap' (3 tokens, ~4 days), 'mid' (6, ~7 days), 'top' (12, ~10 days). days = the soft clock: past it the boss heals more and shrugs off hits. */
 const HUNTS = [   // hunts-v2 (Sean, Dec 10): six more monsters; longer, tougher fights from the simulation (HP x0.6 / 1.0 / 1.2, targets 6 / 10 / 14 days)
-  {id:'h_wyrm',  name:'The Spiral Wyrm',      shape:'wyrm',    tier:'cheap', cost:3,  days:6,  hpMul:0.6, weak:['STA'],        atk:8,  hunt:true, mech:'burrow', flavor:'It comes up out of the sand under the days you let slip.', beaten:'It sinks back into the dunes and the sand goes still.'},
+  {id:'h_wyrm',  name:'The Spiral Wyrm',      shape:'wyrm',    tier:'cheap', cost:3,  days:6,  hpMul:0.6, weak:['STA'],        atk:8,  hunt:true, mech:'burrow', flavor:'It comes up out of the sand under the days you let slip.', beaten:'It crashes down across the dunes and the spiral stops turning.'},
   {id:'h_moth',  name:'The Doomscroll Moth',  shape:'moth',    tier:'cheap', cost:3,  days:6,  hpMul:0.6, weak:['HRT'],        atk:8,  hunt:true, mech:'lure', flavor:'Its wings never stop scrolling. Neither does its eye.', beaten:'The screens crack and go dark. The eye closes.'},
   {id:'h_golem', name:'The Clutter Golem',    shape:'cgolem',  tier:'cheap', cost:3,  days:6,  hpMul:0.6, weak:['MGT'],        atk:8,  hunt:true, mech:'hoard', flavor:'Every box you never unpacked, standing up at once.', beaten:'It comes apart into a heap of boxes and spilled mail.'},
-  {id:'h_mimic', name:'The Vending Mimic',    shape:'mimic',   tier:'cheap', cost:3,  days:6,  hpMul:0.6, weak:['STA'],        atk:8,  hunt:true, mech:'jammed', flavor:'It takes your coins. It never gives you the snack.', beaten:'Its lights die and the tongue goes limp on the floor.'},
+  {id:'h_mimic', name:'The Vending Mimic',    shape:'mimic',   tier:'cheap', cost:3,  days:6,  hpMul:0.6, weak:['MGT'] /* monsterinfo-v1: shake the machine (its special is Overpower, the rocking lunge) */,        atk:8,  hunt:true, mech:'jammed', flavor:'It takes your coins. It never gives you the snack.', beaten:'Its lights die and the tongue goes limp on the floor.'},
   {id:'h_sculptor', name:'The Self-Carving Sculptor', shape:'sculptor', tier:'cheap', cost:3, days:6, hpMul:0.6, weak:['HRT'], atk:8, hunt:true, mech:'restart', flavor:'Never finished. Never right. It starts its face again.', beaten:'It crumbles off its block and the chisel finally stops.'},
   {id:'h_owl',   name:'The Insomniowl',       shape:'owl',     tier:'cheap', cost:3,  days:6,  hpMul:0.6, weak:['MOB'],        atk:8,  hunt:true, mech:'nightwatch', flavor:'It counts every minute you don’t sleep.', beaten:'It falls asleep at last. The clock stops at three.'},
   {id:'h_kraken',name:'The Inbox Kraken',     shape:'ikraken', tier:'mid',   cost:6,  days:10, hpMul:1.0, weak:['HRT','MOB'],  atk:11, hunt:true, mech:'ninetynine', flavor:'Ninety-nine and counting. It juggles the rest.', beaten:'It sinks into the paper sea. The badge reads zero.'},
@@ -2016,6 +2017,8 @@ const HUNTS = [   // hunts-v2 (Sean, Dec 10): six more monsters; longer, tougher
   {id:'h_apathy',name:'Apathy, the Grey Colossus', shape:'apathy', tier:'top', cost:12, days:14, hpMul:1.2, weak:['STA','HRT','MGT'], atk:15, hunt:true, mech:'weight', flavor:'It sat down long ago and chained itself there.', beaten:'The embers go out and the crown falls in pieces.'},
   {id:'h_pileup',name:'The Pile-Up',          shape:'pileup',  tier:'top',   cost:12, days:14, hpMul:1.2, weak:['STA','MGT','HRT'], atk:15, hunt:true, mech:'avalanche', flavor:'Everything you put off, heaped up and looking back at you.', beaten:'It slumps flat. The great eye shuts.'},
 ];
+// twisttune-v1 (Sean, Dec 10, from sketches_party/sim_twists.mjs): Mirror, Apathy, Pile-Up and Spider softened. From Dec 11 on, so days already played keep their rules.
+const TWIST_TUNE_FROM = '2026-12-11', tt = d => d >= TWIST_TUNE_FROM;
 const HUNT_GOLD = {cheap: 300, mid: 750, top: 1800}, HUNT_LATE_HEAL = 0.01, HUNT_LATE_HEAL_CAP = 3, HUNT_LATE_SHRUG = 0.04, HUNT_LATE_SHRUG_MAX = 0.3;
 // hunts-v2 difficulty (simulated, Sean approved Dec 10): level gates; mates' misses capped lower; enraged below half; a special every other night below a quarter;
 // a rookie shield for new heroes; and a catch-up boost for whoever's behind the rest of the hunt
@@ -2025,16 +2028,16 @@ const HUNT_GOLD = {cheap: 300, mid: 750, top: 1800}, HUNT_LATE_HEAL = 0.01, HUNT
 const HUNT_MECH = {   // infostyle-v1: plain sentences, no semicolons or colons
   burrow:     {name: 'Burrow',       text: 'Every third day it hides underground. Your hits do half, but it can’t strike that night.'},
   lure:       {name: 'Lure',         text: 'Until you finish a Focus session each day, it soaks up 10% of your hits.'},
-  hoard:      {name: 'Hoard',        text: 'Each open to-do older than a week gives it a plate of armor, 3% each, up to 30%. Clear old to-dos to knock plates off.'},
+  hoard:      {name: 'Hoard',        text: 'Every open to-do of yours older than a week becomes another box in its armor, 3% less damage each, up to 30%. Clear old to-dos to knock boxes off.'},
   jammed:     {name: 'Jammed',       text: 'Your crits don’t land on it. Every 4th task shakes loose a snack that heals you 5%.'},
   restart:    {name: 'Start Over',   text: 'The first night it drops under half, it carves back 10% of its HP. Everyone in the hunt clearing all their dailies that day stops it.'},
-  nightwatch: {name: 'Night Watch',  text: 'Dailies you finish after 9 pm do half damage to it.'},
-  ninetynine: {name: 'Ninety-Nine',  text: 'Every missed daily in the hunt adds a tentacle. At five, it grabs that night’s top misser for an extra hit. A night with no misses cuts one off.'},
+  nightwatch: {name: 'Night Watch',  text: 'Tasks you finish after 9 pm do half damage to it.'},
+  ninetynine: {name: 'Overflow',     text: 'Every missed daily in the hunt adds an unread to its badge. At five it overflows and grabs that night’s top misser for an extra hit, 8% of their HP. A night with no misses clears one.'},
   second:     {name: 'Second-Guess', text: 'Your first hit each day lands at half. The rest land in full.'},
-  reflect:    {name: 'Reflection',   text: 'Each day it raises a shield worth half of yesterday’s best day in the hunt. The shield breaks before its HP does.'},
-  redtape:    {name: 'Red Tape',     text: 'Your first two tasks each day get tangled and do nothing. Each to-do you finish cuts a thread for +5% damage the rest of the day, up to +25%.'},
-  weight:     {name: 'Weight',       text: 'Each day someone in the hunt misses a daily, it gains a stone layer that cuts everyone’s damage by 5%, up to 40%. A day when everyone clears their dailies shatters them all.'},
-  avalanche:  {name: 'Avalanche',    text: 'Every missed daily in the hunt piles 2% HP onto it, up to +30%. A night with no misses sheds 5% of the pile.'},
+  reflect:    {name: 'Reflection',   text: 'Each day it raises a shield worth a quarter of yesterday’s best day in the hunt. The shield breaks before its HP does.'},
+  redtape:    {name: 'Red Tape',     text: 'Your first two tasks each day get tangled and land at half. Each to-do you finish cuts a thread for +5% damage the rest of the day, up to +25%.'},
+  weight:     {name: 'Weight',       text: 'Each night nobody in the hunt clears all their dailies, it gains a stone layer that cuts everyone’s damage by 3%, up to 15%. A night when anyone clears them knocks a layer off, and when everyone does, they all shatter.'},
+  avalanche:  {name: 'Avalanche',    text: 'Every missed daily in the hunt piles 1% more HP onto it, up to +10%. A night with no misses sheds a tenth of the pile.'},
 };
 const HUNT_LV = {cheap: 1, mid: 5, top: 15}, HUNT_CAP = 0.2, HUNT_ENRAGE = 1.15, HUNT_ROOKIE_LV = 5, HUNT_ROOKIE = 0.5, HUNT_CATCHUP_MAX = 0.3;
 const ALL_BOSSES = [...BOSSES, ...TITANS, ...SEASONAL, ...RITES, ...HUNTS];
@@ -3281,7 +3284,7 @@ function derive(){
   const allLines = (F, d) => Object.entries(F.party.lines || {}).filter(([u]) => u !== F.party.me).map(([u, L]) => [u, (L || {})[d]]);
   const huntMechDay = (F, d) => {   // once at the start of each hunt day
     const M = F.boss.mech, ms = F.ms; ms.day = d; ms.first = true; ms.tasks = 0; ms.thread = 0;
-    if (M === 'reflect'){ const y = addDays(d, -1); let best = d > F.start ? (F.own[y] || 0) : 0; for (const [, ln] of allLines(F, y)) if (ln && ln.dmg > best) best = ln.dmg; ms.shield = Math.round(best * 0.5); ms.shield0 = ms.shield; }
+    if (M === 'reflect'){ const y = addDays(d, -1); let best = d > F.start ? (F.own[y] || 0) : 0; for (const [, ln] of allLines(F, y)) if (ln && ln.dmg > best) best = ln.dmg; ms.shield = Math.round(best * (tt(d) ? 0.25 : 0.5)); ms.shield0 = ms.shield; }
     if (M === 'hoard'){ const old = addDays(d, -7); let n = 0; for (const L of ((S.todos || {}).lists || [])) for (const it of (L.items || [])) if (it.createdOn && it.createdOn <= old && !(it.doneOn && it.doneOn <= d)) n++; ms.plates = Math.min(10, n); }
   };
   const huntMechTask = (F, d, e, dmg, crit, C) => {   // your own hit, before it's posted to the hunt
@@ -3293,7 +3296,7 @@ function derive(){
     if (M === 'jammed'){ if (crit) dmg /= C.critX; if (ms.tasks % 4 === 0){ hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * 0.05)); mlog(F, d, 'A snack shook loose and healed you 5%'); } }
     if (M === 'nightwatch' && hour >= 21) dmg *= 0.5;
     if (M === 'second' && ms.first) dmg *= 0.5;
-    if (M === 'redtape'){ if (ms.tasks <= 2) dmg = 0; else dmg *= 1 + Math.min(0.25, 0.05 * ms.thread); }
+    if (M === 'redtape'){ if (ms.tasks <= 2) dmg *= tt(d) ? 0.5 : 0; else dmg *= 1 + Math.min(0.25, 0.05 * ms.thread); }
     ms.first = false; return dmg; };
   const huntMechTodo = (F, d) => { if (F.boss.mech === 'redtape' && F.ms.thread < 5){ F.ms.thread++; if (F.ms.thread === 5) mlog(F, d, 'You cut every thread: +25% damage for the rest of the day'); } };
   const huntMechNight = (F, d, C) => {   // after the day's hits are in, before the monster strikes back
@@ -3301,13 +3304,18 @@ function derive(){
     const pool = mine + lines.reduce((a, [, ln]) => a + (ln && ln.done && !ln.inn ? Math.min(60, ln.missed || 0) : 0), 0);
     const everyone = mine === 0 && lines.every(([, ln]) => ln && ln.done && !(ln.missed > 0)), nobody = mine > 0 && lines.every(([, ln]) => !ln || !ln.done || ln.missed > 0);
     if (M === 'restart' && !ms.carved && F.rem * 2 < F.hp){ ms.carved = d; if (everyone){ ms.spared = true; mlog(F, d, 'It tried to start over, but everyone cleared their dailies'); } else { const h = Math.round(F.hp * 0.1); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); mlog(F, d, 'It carved 10% of its HP back'); } }
-    if (M === 'ninetynine'){ ms.tent = Math.max(0, (ms.tent || 0) + pool - (pool ? 0 : 1)); if (!pool && ms.tent) mlog(F, d, 'A night with no misses cut a tentacle off');
+    if (M === 'ninetynine'){ ms.tent = Math.max(0, (ms.tent || 0) + pool - (pool ? 0 : 1)); if (!pool && ms.tent) mlog(F, d, 'A night with no misses cleared one unread');
       if (ms.tent >= 5){ ms.tent = 0; let top = mine, me = true; for (const [, ln] of lines) if (ln && ln.done && (ln.missed || 0) > top){ top = ln.missed; me = false; }
-        if (me && mine > 0){ hp = Math.max(1, hp - Math.round(C.maxHP * 0.08)); mlog(F, d, 'Five tentacles: it grabbed you for an extra hit (8% of your HP)'); } else mlog(F, d, 'Five tentacles: it grabbed the night’s top misser'); } }
-    if (M === 'weight'){ if (everyone){ if (ms.layers) mlog(F, d, 'Everyone cleared their dailies: every stone layer shattered'); ms.layers = 0; } else if (nobody && (ms.layers || 0) < 8){ ms.layers = (ms.layers || 0) + 1; mlog(F, d, `Nobody cleared their dailies: a stone layer (${ms.layers * 5}% less damage)`); } }
-    if (M === 'avalanche'){ const base = F.hp0 || F.hp; F.hp0 = base; const cap = Math.round(base * 0.3), now = F.hp - base;
-      if (pool){ const add = Math.min(cap - now, Math.round(base * 0.02 * pool)); if (add > 0){ F.hp += add; F.rem += add; ms.pile = F.hp - base; mlog(F, d, `${pool} missed dailies piled ${add} HP onto it`); } }
-      else if (now > 0){ const shed = Math.max(1, Math.round(now * 0.05)); F.hp -= shed; F.rem = Math.max(1, F.rem - shed); ms.pile = F.hp - base; mlog(F, d, 'A night with no misses: it shed some of the pile'); } }
+        if (me && mine > 0){ hp = Math.max(1, hp - Math.round(C.maxHP * 0.08)); mlog(F, d, 'Its badge overflowed and it grabbed you for an extra hit, 8% of your HP'); } else mlog(F, d, 'Its badge overflowed and it grabbed the night’s top misser'); } }
+    if (M === 'weight'){ const per = tt(d) ? 3 : 5, cap = tt(d) ? 5 : 8, someone = mine === 0 || lines.some(([, ln]) => ln && ln.done && !(ln.missed > 0));
+      if (tt(d) && (ms.layers || 0) > cap) ms.layers = cap;
+      if (everyone){ if (ms.layers) mlog(F, d, 'Everyone cleared their dailies, so every stone layer shattered'); ms.layers = 0; }
+      else if (tt(d) && someone && ms.layers){ ms.layers--; mlog(F, d, `Someone cleared all their dailies and knocked a layer off (${ms.layers * per}% less damage now)`); }
+      else if (nobody && (ms.layers || 0) < cap){ ms.layers = (ms.layers || 0) + 1; mlog(F, d, `Nobody cleared all their dailies, so it gained a stone layer (${ms.layers * per}% less damage)`); } }
+    if (M === 'avalanche'){ const base = F.hp0 || F.hp; F.hp0 = base; const cap = Math.round(base * (tt(d) ? 0.1 : 0.3)); if (F.hp - base > cap){ const cut = F.hp - base - cap; F.hp -= cut; F.rem = Math.max(1, F.rem - cut); ms.pile = cap; }   // a pile from before the tune shrinks to the new cap
+      const now = F.hp - base;
+      if (pool){ const add = Math.min(cap - now, Math.round(base * (tt(d) ? 0.01 : 0.02) * pool)); if (add > 0){ F.hp += add; F.rem += add; ms.pile = F.hp - base; mlog(F, d, `${pool} missed dailies piled ${add} HP onto it`); } }
+      else if (now > 0){ const shed = Math.max(1, Math.round(now * (tt(d) ? 0.1 : 0.05))); F.hp -= shed; F.rem = Math.max(1, F.rem - shed); ms.pile = F.hp - base; mlog(F, d, 'A night with no misses: it shed some of the pile'); } }
   };
   const hitBoss = (F, d, key, dmg, ts) => {
     if (key.slice(0, 6) === 'skill:' && twistWarded(F)) return;   // twists-v1
@@ -3315,7 +3323,7 @@ function derive(){
     F.dmg += dmg; F.hits[key] = (F.hits[key]||0) + dmg;
     if (F.party && key.slice(0, 6) !== 'party:') F.own[d] = (F.own[d] || 0) + dmg;   // partyboss-v1: what this save posts as its line
     if (F.frozen || F.wonOn) return;
-    if (F.hunt && F.boss.mech === 'weight' && F.ms.layers) dmg = Math.round(dmg * (1 - 0.05 * F.ms.layers));   // hunts-v3: Apathy's stone layers
+    if (F.hunt && F.boss.mech === 'weight' && F.ms.layers) dmg = Math.round(dmg * (1 - (tt(d) ? 0.03 : 0.05) * F.ms.layers));   // hunts-v3: Apathy's stone layers
     if (F.hunt && F.boss.mech === 'reflect' && F.ms.shield > 0 && F.ms.day === d){ const a = Math.min(F.ms.shield, dmg); F.ms.shield -= a; dmg -= a; }   // the Mirror's shield breaks first
     if (F.hunt && d > F.end && key.slice(0, 6) !== 'party:') dmg = Math.round(dmg * Math.max(1 - HUNT_LATE_SHRUG_MAX, 1 - HUNT_LATE_SHRUG * (dayIdx(d) - dayIdx(F.end))));   // hunts-v1: past the soft clock it shrugs off part of each hit
     F.rem -= dmg;
@@ -16463,19 +16471,28 @@ function partyFightCard(){
     <p class="small muted pfrules">Everyone’s missed dailies add up and hit the whole party. Your own hit like they do solo; party-mates’ hit harder but take at most half your max HP a night. Its special lands on whoever missed the most.</p></div>`;
 }
 // hunts-v3: what a monster's twist is doing right now, in a few words (for the chip on the boss and the Boss Info row)
+/* monsterinfo-v1 (Sean: the monster descriptions didn't always make sense): a hunt monster's facts, written to the info-row rules */
+const listAnd = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const HUNT_SPECIAL_TXT = ['About 1 night in 3, on whoever missed the most dailies.', 'Every other night once it’s under a quarter of its HP.'];
+function huntFacts(H){ const T = H.mech && HUNT_MECH[H.mech];
+  return `<div class="kv2 qmkv">${kvr('Hunt', HUNT_TIER[H.tier], `About ${H.days} days for two heroes.${HUNT_LV[H.tier] > 1 ? ` Lv ${HUNT_LV[H.tier]}+ to fight.` : ''}`)}
+    ${kvr('Reward', `${HUNT_GOLD[H.tier]} G each`)}
+    ${kvr('Weak to', listAnd(H.weak.map(x => STATS[x].name)), H.weak.length > 1 ? 'Tasks for these stats hit it harder.' : 'Tasks for this stat hit it harder.')}
+    ${kvr('Special', SPECIAL_NAME[H.weak[0]], HUNT_SPECIAL_TXT)}
+    ${T ? kvr('Twist', T.name, T.text) : ''}</div>`; }
 function huntMechNow(f){ const M = f.boss.mech, ms = f.ms || {}, n = x => x || 0, pl = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;   // infostyle-v1: sentence case, no middle dots
   switch (M){
     case 'burrow': return (dayIdx(D.today) - dayIdx(f.start)) % 3 === 2 ? 'Underground today' : (dayIdx(D.today) - dayIdx(f.start)) % 3 === 1 ? 'Burrows tomorrow' : 'On the surface';
     case 'lure': return (S.pomoLog || []).some(p => todayKeyAt(p.ts) === D.today) || (S.restLog || []).some(p => todayKeyAt(p.ts) === D.today) ? 'You focused today, so your hits land in full' : 'Soaking up 10% until you focus';
-    case 'hoard': return n(ms.plates) ? `${pl(ms.plates, 'plate')}, −${ms.plates * 3}% damage` : 'No plates';
+    case 'hoard': return n(ms.plates) ? `${ms.plates} ${ms.plates === 1 ? 'box' : 'boxes'} in its armor, −${ms.plates * 3}% damage` : 'No boxes in its armor';
     case 'jammed': return `Snack in ${pl(4 - n(ms.tasks) % 4, 'task')}`;
     case 'restart': return ms.carved ? (ms.spared ? 'Stopped from starting over' : 'Already started over') : f.rem * 2 < f.hp ? 'Under half, so watch tonight' : 'Not yet';
     case 'nightwatch': return new Date().getHours() >= 21 ? 'After 9 pm, so half damage now' : 'Half damage after 9 pm';
-    case 'ninetynine': return `${n(ms.tent)} of 5 tentacles`;
+    case 'ninetynine': return `${n(ms.tent)} of 5 unread`;
     case 'second': return ms.first === false ? 'Full hits for the rest of today' : 'Your next hit lands at half';
     case 'reflect': return n(ms.shield) > 0 ? `Shield at ${ms.shield} of ${ms.shield0}` : ms.shield0 ? 'Shield broken today' : 'No shield today';
-    case 'redtape': return n(ms.tasks) < 2 ? `${pl(2 - n(ms.tasks), 'tangled task')} left` : `${pl(n(ms.thread), 'thread')} cut, +${n(ms.thread) * 5}% damage`;
-    case 'weight': return n(ms.layers) ? `${pl(ms.layers, 'stone layer')}, −${ms.layers * 5}% damage` : 'No layers';
+    case 'redtape': return n(ms.tasks) < 2 ? `${pl(2 - n(ms.tasks), 'tangled task')} left, at half` : `${pl(n(ms.thread), 'thread')} cut, +${n(ms.thread) * 5}% damage`;
+    case 'weight': return n(ms.layers) ? `${pl(ms.layers, 'stone layer')}, −${ms.layers * (D.today >= TWIST_TUNE_FROM ? 3 : 5)}% damage` : 'No layers';
     case 'avalanche': return n(ms.pile) ? `Pile of +${ms.pile} HP` : 'No pile';
   } return ''; }
 function pfNightInfo(a, f){
@@ -16809,7 +16826,7 @@ function huntsHtml(){
   const err = huntErr ? `<div class="card"><p class="small muted">${esc(huntErrTxt(huntErr))}</p></div>` : '';
   if (huntSub === 'bounty'){
     const tiles = HUNTS.map(H => ({key: 'hb:' + H.id, art: huntCv(H.shape, 'icon'), name: esc(H.name.replace(/^The /, '').replace(/, the Grey Colossus$/, '')), foot: HUNT_LV[H.tier] > 1 && D.lv.level < HUNT_LV[H.tier] ? `<span class="muted">Lv ${HUNT_LV[H.tier]}+</span>` : `${huntTokIco(12)} ${H.cost}`, cls: 'htile',
-      detail: {title: H.name, secs: [`<span class="qminfo">${esc(H.flavor)}</span>`, `${HUNT_TIER[H.tier]} · about ${H.days} days${HUNT_LV[H.tier] > 1 ? ` · Lv ${HUNT_LV[H.tier]}+ to fight` : ''}`, `Win: ${HUNT_GOLD[H.tier]} G each · weak to ${H.weak.map(x => STATS[x].name).join(' and ')}`, ...(H.mech && HUNT_MECH[H.mech] ? [`<span class="qmnotetxt"><b>Twist · ${HUNT_MECH[H.mech].name}:</b> ${HUNT_MECH[H.mech].text}</span>`] : []), `<span class="qmnotetxt">${H.cost} tokens · you have ${have}</span>`],
+      detail: {title: H.name, secs: [`<span class="qminfo">${esc(H.flavor)}</span>`, huntFacts(H), `<span class="qmnotetxt">${H.cost} tokens · you have ${have}</span>`],   // monsterinfo-v1: the facts in the info-row format
         btn: `<button data-hbuy="${H.id}" ${have < H.cost ? 'disabled' : ''}>Buy · ${H.cost} tokens</button><button data-hask="${H.id}">Ask the party</button>`}}));
     return sub + tok + err + `<div class="sec-h hsec"><h2>Bounty Board</h2>${infoI('bounty')}</div>` + tileGrid(tiles);
   }
@@ -17237,7 +17254,7 @@ function renderBattleMain(){
   <div class="card kv2">
     ${kvr('Your damage', f.dmg)}
     ${kvr('Healed by missed dailies', '+' + f.heal)}
-    ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? kvr('Special', SPECIAL_NAME[st], [`${tideOf(f) > 1 ? `${Math.round(tideSpecial(f.tide) * 100)}% of nights` : 'About 1 night in 5'} when a daily is missed.`, `Your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}% of it.`]) : ''; })()}
+    ${(() => { const st = (b.weak && b.weak[0]) || 'ARM'; return D.today >= LOAD_FROM ? kvr('Special', SPECIAL_NAME[st], [...(f.hunt ? HUNT_SPECIAL_TXT : [`${tideOf(f) > 1 ? `${Math.round(tideSpecial(f.tide) * 100)}% of nights` : 'About 1 night in 5'} when a daily is missed.`]), `Your ${STATS[st].name} blocks ${Math.round(specialResist(D.statLv[st]) * 100)}% of it.`]) : ''; })()}
     ${typeof f.c === 'number' && bossLoadMul(f.c) > 1 ? kvr('Sized to your load', `×${bossLoadMul(f.c).toFixed(2)} HP`, `You do about ${bossLoad(f.c).perDay.toFixed(1)} tasks a day.`) : ''}
     ${f.hunt ? (f.status === 'won' ? kvr('Defeated on', fmtDow(f.wonOn)) : kvr('Win by', fmtDow(f.end), 'It won’t escape. Each day past this, it heals a little and shrugs off more of each hit.')) + kvr('Reward', `${HUNT_GOLD[f.boss.tier]} G each`)
       : kvr(f.status === 'won' ? 'Defeated on' : 'Escapes after', fmtDow(f.status === 'won' ? f.wonOn : f.end))}
