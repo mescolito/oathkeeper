@@ -1515,7 +1515,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '607effa31f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '414fe9b2be';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16086,7 +16086,7 @@ function slumpWrap(ho, t, st){
       if (F[q] || M[q]) continue; const lx = (x - gx) / r, ly = (y - gy) / r, lit = -(lx + ly) * 0.7 + 0.15, d2 = (x + y) & 1, edge = dd > 1 - 1.1 / r;   // a glob of the same tar: black, shaded like the slump, lit from the top left
       const hi = near && Math.hypot(x - (gx - r * 0.4), y - (gy - r * 0.4)) < Math.max(0.8, r * 0.22);
       L[q] = hi ? G3 : edge ? (lit > 0 ? G2 : G1) : lit > 0.45 ? (d2 ? G2 : G1) : lit > 0.15 ? (d2 ? G1 : K) : lit > -0.15 && d2 && (y & 1) ? G1 : K; } }  const out = L => { const c = document.createElement('canvas'); c.width = N; c.height = N; const cg = c.getContext('2d'), im = cg.createImageData(N, N); new Uint32Array(im.data.buffer).set(L); cg.putImageData(im, 0, 0); return c; };
-  return {back: out(B), front: out(F), globsBack: out(GB), globsFront: out(GF), pull, shake: bt.shake, drain: Math.min(0.95, 0.2 * st + 0.2 * Math.pow(Math.sin(sw * Math.PI), 2) + 0.5 * pull / 4)};
+  return {back: out(B), front: out(F), globsBack: out(GB), globsFront: out(GF), pull, shake: bt.shake, flash: tt >= 44 && tt <= 49 && (tt & 1) === 0, drain: Math.min(0.95, 0.2 * st + 0.2 * Math.pow(Math.sin(sw * Math.PI), 2) + 0.5 * pull / 4)};
 }
 /* slump-red (Sean, Dec 11): while the Slump has you, the Today card turns false-colour: the panel red, the hero blue, the tar black with green
    edges, sheen and specks (its globs too), the pull lines near-black so they read on the red. Each layer is remapped by brightness. */
@@ -16117,7 +16117,9 @@ function drawHeroScene(canvas, o){
     const hc = document.createElement('canvas'); hc.width = N; hc.height = N; const hg = hc.getContext('2d'); heroCharge(hg, ho, ox, oy); heroCape(hg, ho, ox, oy); hg.drawImage(heroFig(ho), ox, oy);
     const hd = slumpDrain(hc, SL.drain), hdg = hd.getContext('2d'); heroFx(hdg, ho, ox, oy); heroMark(hdg, ho, ox, oy, PW);
     g.drawImage(slumpTint(hd, SLUMP_RED.hero), 0, 0); heroAura(g, ho, ox, oy);
-    g.drawImage(slumpTint(SL.front, SLUMP_RED.tar), 0, 0); g.drawImage(slumpTint(SL.globsFront, SLUMP_RED.tar), 0, 0); return; }
+    g.drawImage(slumpTint(SL.front, SLUMP_RED.tar), 0, 0); g.drawImage(slumpTint(SL.globsFront, SLUMP_RED.tar), 0, 0);
+    if (SL.flash){ g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'source-over'; }   // the boss's hit flash, as it clamps down (Sean)
+    return; }
   heroCharge(g, ho, ox, oy);   /* charge-v1 */ // behind the hero
   heroCape(g, ho, ox, oy); g.drawImage(heroFig(ho), ox, oy);
   heroFx(g, ho, ox, oy); heroMark(g, ho, ox, oy, PW);   // elements-v1: the held items' effects
@@ -18770,7 +18772,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '398c8cff', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'a6afe915', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
