@@ -1520,7 +1520,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '086ba7d0ad';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '9a6227a2fc';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16865,11 +16865,14 @@ window.addEventListener('resize', () => { if (walkOn) walkPlace(); });
    the two with a slight overshoot (partyAnim). Each face is drawn from the friend's own hero (partyHead) and framed on the head. */
 const PARTY_HEADS = new Map();
 function partyHead(look){
-  const L = look && typeof look === 'object' ? look : {}, lk = {build: L.build === 'soft' ? 'soft' : 'broad', hair: typeof L.hair === 'string' ? L.hair : '', eyes: typeof L.eyes === 'string' ? L.eyes : '', pop: typeof L.pop === 'string' && POP_IDS.includes(L.pop) ? L.pop : null};
+  const L = look && typeof look === 'object' ? look : {}, ok = id => typeof id === 'string' && id.length < 40 ? id : null, gear = L.gear && typeof L.gear === 'object' ? L.gear : {};
+  /* mateicon-v2 (Sean, Dec 11: his friend's icon still showed the look from when they partied up): the icon drew the face, hair and eyes only, with
+     no hat or armor, so a new hat or armor never reached it. It now wears the hat and armor the card shows. */
+  const lk = {build: L.build === 'soft' ? 'soft' : 'broad', hair: typeof L.hair === 'string' ? L.hair : '', eyes: typeof L.eyes === 'string' ? L.eyes : '', pop: typeof L.pop === 'string' && POP_IDS.includes(L.pop) ? L.pop : null, hat: ok(L.hat), armor: ok(gear.armor)};
   const key = JSON.stringify(lk); if (PARTY_HEADS.has(key)) return PARTY_HEADS.get(key);
   const keep = {T: TRYON, fx: HERO.forceFx, fl: HERO.forceLook, pp: popPreview, tick: HERO.tick}; let url = '';
   try {
-    TRYON = {weapon: null, offhand: null, armor: null, hat: null}; HERO.forceFx = {}; HERO.forceLook = {build: lk.build, hair: lk.hair, eyes: lk.eyes}; popPreview = lk.pop; HERO.figKey = ''; HERO.pxKey = ''; HERO.tick = 0;
+    TRYON = {weapon: null, offhand: null, armor: lk.armor, hat: lk.hat}; HERO.forceFx = {}; HERO.forceLook = {build: lk.build, hair: lk.hair, eyes: lk.eyes}; popPreview = lk.pop; HERO.figKey = ''; HERO.pxKey = ''; HERO.tick = 0;
     const t = document.createElement('canvas'); t.width = t.height = 128; const g = t.getContext('2d'); g.drawImage(heroFig({lv: 8, motion: false, state: ''}), 0, 0);
     const d = g.getImageData(0, 0, 128, 128).data, on = (x, y) => d[(y * 128 + x) * 4 + 3] > 0, cnt = y => { let n = 0; for (let x = 0; x < 128; x++) if (on(x, y)) n++; return n; };
     let y0 = 4; while (y0 < 100 && cnt(y0) < 3) y0++; let x0 = 128, x1 = 0; for (let y = y0; y < y0 + 26; y++) for (let x = 0; x < 128; x++) if (on(x, y)){ if (x < x0) x0 = x; if (x > x1) x1 = x; }
