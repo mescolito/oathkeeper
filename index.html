@@ -1437,6 +1437,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .pfvs em{position:absolute;top:1px;width:14px;height:14px;margin-left:-7px;background:var(--card);border:2px solid var(--ink);box-sizing:border-box;transform:rotate(45deg);transition:left .4s}
 .pfs0{background:var(--pink)}.pfs1{background:#8e867b}.pfs2{background:#c9c2b6}.pfs3{background:#57514b}
 .pfroles{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}.pfrl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.pfrl span{display:inline-flex;align-items:center;gap:6px}.pfrl em{font-style:normal;color:var(--muted)}.pfrl .bdot{width:8px;height:8px;border-radius:50%;background:var(--bc)}   /* classes-v1 */
+.hpend{display:flex}.hpend>i{display:block;flex:none}.hpend .pendi{background:var(--pink);opacity:.35;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 3px,transparent 3px 6px)}   /* eodhunt-v1: the damage landing tonight */
 .pfest{font-size:12px;color:var(--muted);margin:-2px 0 6px;line-height:1.35}   /* estmate-v1 */
 .pfvleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.pfvleg span{display:inline-flex;align-items:center;gap:6px}.pfvleg i{width:10px;height:10px;border-radius:3px}   /* huntcard-v3 */
 .pfbar2{height:8px;border-radius:5px;background:var(--track);overflow:hidden}.pfbar2 i{display:block;height:100%;background:var(--pink);border-radius:5px}
@@ -1516,7 +1517,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '2df33a27aa';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e6ddd0e162';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2964,6 +2965,10 @@ const CLASS_FROM = '2026-12-11', RAMPAGE_EVERY = 5, ATTUNE = 0.8;
    something), so an absent hero's misses can't pile up and land on everyone at once when they come back. Their own HP still takes the hits from
    the party-mates who were logged in, until their Slump takes hold. From the hunts' start (Dec 10). */
 const ONDAY_FROM = '2026-12-10';
+/* eodhunt-v1 (Sean, Dec 11): in a hunt, your tasks' damage to the monster builds up through the day and lands at the end of it, and only for days
+   you checked in; a party-mate's lands the same way, at the end of a day they were logged in. Activated skills are the one instant hit (they
+   travel in the day line as x.sk, so everyone sees them at once). During the day the bar shows what is landing tonight, lighter. From Dec 10. */
+const EOD_FROM = '2026-12-10', EOD_INSTANT = k => k.slice(0, 6) === 'skill:' || k === 'poison' || k === 'counter';
 const dayOn = d => (S.openDays || []).includes(d) || Object.keys((S.log || {})[d] || {}).length > 0;
 function markOpen(){ if (!S || !D) return; const t = D.today; if (!Array.isArray(S.openDays)) S.openDays = []; if (S.openDays.includes(t)) return; S.openDays.push(t); S.openDays = S.openDays.filter(isDate).sort().slice(-120); save(true); }
 const AURA = {war: 0.10, guard: 0.10, rogue: 0.25, cast: 1}, AURA_CAP = {dmg: 0.25, guard: 0.30, rogue: 0.50}, AURA_STACK = [1, 0.5, 0.25, 0.125];
@@ -2985,7 +2990,7 @@ function huntMyX(d){ const x = {}, c = clsOf(fxAt(endOf(d), d)); if (c) x.c = c;
 function huntX(x){ const o = {}; if (!obj(x)) return o;   // runs while the save loads, before clsOk exists: check the class without it
   if (typeof x.c === 'string' && x.c.length <= 12 && x.c.split('+').length <= 2 && x.c.split('+').every(k => ['war', 'guard', 'rogue', 'cast'].includes(k))) o.c = x.c;
   for (const k of ['wc', 'tn', 'ex', 'vg', 'on']) if (x[k] === 1 || x[k] === true) o[k] = 1;
-  { const n = int(x.bw, 0, 20, 0); if (n) o.bw = n; }
+  { const n = int(x.bw, 0, 20, 0); if (n) o.bw = n; } { const n = int(x.sk, 0, 1000000, 0); if (n) o.sk = n; }
   if (typeof x.md === 'string' && /^[\w-]{1,40}$/.test(x.md)){ o.md = x.md; o.mf = Math.min(1, Math.max(0, num(x.mf, 0))); }
   { const f = Math.min(1, Math.max(0, num(x.rs, 0))); if (f) o.rs = f; } return o; }
 const leanHas = (L, b) => !!L && (L.style === b || (L.style === 'mon' && L.pair.includes(b)));
@@ -3358,16 +3363,22 @@ function derive(){
       if (pool){ const add = Math.min(cap - now, Math.round(base * (tt(d) ? 0.01 : 0.02) * pool)); if (add > 0){ F.hp += add; F.rem += add; ms.pile = F.hp - base; mlog(F, d, `${pool} missed dailies piled ${add} HP onto it`); } }
       else if (now > 0){ const shed = Math.max(1, Math.round(now * (tt(d) ? 0.1 : 0.05))); F.hp -= shed; F.rem = Math.max(1, F.rem - shed); ms.pile = F.hp - base; mlog(F, d, 'A night with no misses: it shed some of the pile'); } }
   };
-  const hitBoss = (F, d, key, dmg, ts) => {
+  const hitBoss = (F, d, key, dmg, ts, land) => {
+    if (land) return bossTake(F, d, dmg, ts);   // eodhunt-v1: the day's damage landing
     if (key.slice(0, 6) === 'skill:' && twistWarded(F)) return;   // twists-v1
     if (F.hunt && F.catchup && key.slice(0, 6) !== 'party:') dmg = Math.round(dmg * (1 + F.catchup));   // hunts-v2: whoever's behind the rest of the hunt hits a little harder
     if (F.hunt && d >= CLASS_FROM && key.slice(0, 6) !== 'party:' && key !== 'poison'){ const a = hd(F, d); if (key === 'skill:cleave') dmg *= CLEAVE_HUNT; if (a.dmg || key === 'skill:cleave') dmg = Math.round(dmg * (1 + a.dmg)); }   // classes-v1: Front Line, War Cry, Cleave
     F.dmg += dmg; F.hits[key] = (F.hits[key]||0) + dmg;
     if (F.party && key.slice(0, 6) !== 'party:') F.own[d] = (F.own[d] || 0) + dmg;   // partyboss-v1: what this save posts as its line
+    if (F.hunt && key.slice(0, 6) === 'skill:') F.ownSk[d] = (F.ownSk[d] || 0) + dmg;   // eodhunt-v1: the instant part of it
     if (F.frozen || F.wonOn) return;
     if (F.hunt && F.boss.mech === 'weight' && F.ms.layers) dmg = Math.round(dmg * (1 - (tt(d) ? 0.03 : 0.05) * F.ms.layers));   // hunts-v3: Apathy's stone layers
     if (F.hunt && F.boss.mech === 'reflect' && F.ms.shield > 0 && F.ms.day === d){ const a = Math.min(F.ms.shield, dmg); F.ms.shield -= a; dmg -= a; }   // the Mirror's shield breaks first
     if (F.hunt && d > F.end && key.slice(0, 6) !== 'party:') dmg = Math.round(dmg * Math.max(1 - HUNT_LATE_SHRUG_MAX, 1 - HUNT_LATE_SHRUG * (dayIdx(d) - dayIdx(F.end))));   // hunts-v1: past the soft clock it shrugs off part of each hit
+    if (F.hunt && d >= EOD_FROM && key.slice(0, 6) !== 'party:' && !EOD_INSTANT(key)){ F.pend[d] = (F.pend[d] || 0) + dmg; return; }   // eodhunt-v1: lands at the end of the day
+    bossTake(F, d, dmg, ts);
+  };
+  const bossTake = (F, d, dmg, ts) => { if (F.frozen || F.wonOn) return;
     F.rem -= dmg;
     if (F.rem <= 0){ F.rem = 0; F.wonOn = d; F.wonTs = ts || 0;
       if (F.hunt){ gold += HUNT_GOLD[F.boss.tier]; return; }
@@ -3382,7 +3393,7 @@ function derive(){
   const huntF = Object.values(S.hunts || {}).filter(h => h.start && h.status !== 'cancelled' && h.shares && h.shares[h.me]).map(h => { const boss = HUNTS.find(x => x.id === h.kind);
     const hp0 = Math.round(Object.values(h.shares).reduce((a, v) => a + v, 0) * boss.hpMul), sv = Object.values(h.shares), avg = sv.reduce((a, v) => a + v, 0) / sv.length, catchup = Math.min(HUNT_CATCHUP_MAX, Math.max(0, 1 - h.shares[h.me] / avg));   // shares track each hero's level, so a share below the average means behind
     return {c: 'h:' + h.id, boss, tide: 1, twist: '', en: [], lvl: lvlBase(), hp: hp0, rem: hp0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: null, start: h.start, end: addDays(h.start, boss.days - 1),
-      party: h, own: {}, ownMiss: {}, ownInn: {}, pnight: {}, hunt: true, catchup, ms: {}, mlog: {}}; }).sort((a, b) => a.start < b.start ? -1 : 1);
+      party: h, own: {}, ownSk: {}, pend: {}, ownMiss: {}, ownInn: {}, pnight: {}, hunt: true, catchup, ms: {}, mlog: {}}; }).sort((a, b) => a.start < b.start ? -1 : 1);
   const huntOn = d => { for (let i = huntF.length - 1; i >= 0; i--){ const H = huntF[i]; if (d >= H.start && (!H.wonOn || d <= H.wonOn)) return H; } return null; };
   /* classes-v1: the party's auras and party skills on day d of hunt F, from my own build and casts and everyone else's day lines */
   const HD = {}, HD0 = {on: false, dmg: 0, guard: 0, shadow: 0, well: 0, crit: 0, arm: 0, taunt: null, heal: 0, cure: false, from: [], all: [], mates: []};
@@ -3562,7 +3573,12 @@ function derive(){
     if (d < today && F.psn && d <= F.psn && bossAlive() && !inn){ const pd = Math.max(1, Math.round(F.hp * PSN_PCT)); hitBoss(F, d, 'poison', pd, endOf(d)); psnLog[d] = {boss: F.boss.name, dmg: pd}; }   // no poison while you're at the Inn (the fight is paused)
     if (d < today && F.twist === 'mending' && !F.frozen && bossAlive() && !inn){ const h = Math.max(1, Math.round(F.hp * TWIST_MEND / 100)); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }   // twists-v1: paused at the Inn like the rest of the fight
     // partyboss-v1: each party-mate's damage that day comes off the same bar (today's keeps growing as their line updates)
-    if (F.party && !F.frozen) for (const [u, L] of Object.entries(F.party.lines || {})){ const ln = L && L[d]; if (ln && ln.dmg > 0 && bossAlive()) hitBoss(F, d, 'party:' + u, ln.dmg, d === today ? Date.now() : endOf(d) - 1); }
+    if (F.party && !F.frozen && !(F.hunt && d >= EOD_FROM)) for (const [u, L] of Object.entries(F.party.lines || {})){ const ln = L && L[d]; if (ln && ln.dmg > 0 && bossAlive()) hitBoss(F, d, 'party:' + u, ln.dmg, d === today ? Date.now() : endOf(d) - 1); }
+    if (F.hunt && d >= EOD_FROM && !F.frozen){   // eodhunt-v1: party-mates' skills hit at once; the rest of everyone's day lands when it ends (only days they checked in)
+      for (const [u, L] of Object.entries(F.party.lines || {})){ const ln = L && L[d], sk = ln && ln.x ? ln.x.sk || 0 : 0; if (!ln) continue;
+        if (sk > 0 && bossAlive()) hitBoss(F, d, 'party:' + u, Math.min(sk, ln.dmg), d === today ? Date.now() : endOf(d) - 1);
+        if (d < today && ln.x && ln.x.on && ln.dmg - sk > 0 && bossAlive()) hitBoss(F, d, 'party:' + u, ln.dmg - Math.min(sk, ln.dmg), endOf(d) - 1); }
+      if (d < today && F.pend[d] > 0 && bossAlive()) hitBoss(F, d, '', F.pend[d], endOf(d) - 1, true); }
     if (F.party && d < today){ F.ownInn[d] = !!inn; if (inn) F.ownMiss[d] = 0; }
     if (d < today && F.hunt && F.boss.mech && !F.frozen && bossAlive()) huntMechNight(F, d, C);   // hunts-v3
     const burrowed = F.hunt && F.boss.mech === 'burrow' && (dayIdx(d) - dayIdx(F.start)) % 3 === 2;
@@ -3701,7 +3717,7 @@ function derive(){
   const points = Math.max(0, lv.level - Object.values(S.skills).reduce((a,b) => a + b, 0));
   /* hunts-v1: hunt summaries, shaped like a fight; while a hunt is on (through the day it's won) it is the current fight and the solo one waits */
   const hunts = huntF.map(F => ({party: {id: F.party.id, me: F.party.me, names: F.party.names || {}, shares: F.party.shares || {}}, own: F.own, ownMiss: F.ownMiss, ownInn: F.ownInn, hunt: true, c: F.c, boss: F.boss, tide: 1, twist: '', start: F.start, end: F.end,
-    hp: F.hp, rem: F.rem, heal: F.heal, dmg: F.dmg, hits: F.hits, ms: F.ms, mlog: F.mlog, status: F.wonOn ? 'won' : 'now', wonOn: F.wonOn, wonTs: F.wonTs, late: !F.wonOn && today > F.end ? dayIdx(today) - dayIdx(F.end) : 0, aura: today >= F.start ? hd(F, today) : HD0}));   // classes-v1
+    hp: F.hp, rem: F.rem, heal: F.heal, dmg: F.dmg, hits: F.hits, ms: F.ms, mlog: F.mlog, status: F.wonOn ? 'won' : 'now', wonOn: F.wonOn, wonTs: F.wonTs, late: !F.wonOn && today > F.end ? dayIdx(today) - dayIdx(F.end) : 0, pend: F.wonOn ? 0 : Math.min(F.rem, Math.round((F.pend[today] || 0) + Object.values(F.party.lines || {}).reduce((t, L) => { const ln = L && L[today]; return t + (ln && ln.x && ln.x.on ? Math.max(0, ln.dmg - (ln.x.sk || 0)) : 0); }, 0))), aura: today >= F.start ? hd(F, today) : HD0}));   // classes-v1
   const huntNow = hunts.slice().reverse().find(h => h.start <= today && (!h.wonOn || h.wonOn >= today)) || null;
   const soloCur = fights[fights.length-1], cur = huntNow || soloCur;
   const weakLv = Math.max(...cur.boss.weak.map(k => statLv[k]));
@@ -4460,7 +4476,8 @@ function huntReconcile(){ let ch = false; const me = sbUser && sbUser.id; if (!m
     if (h.status === 'cancelled' && paid > 0){ S.huntSpend.push({id: 'refund:' + h.id, n: -paid, ts: Date.now(), hunt: h.id}); ch = true; }
     if (['active', 'won'].includes(h.status) && h.shares && h.shares[me]){ S.hunts = S.hunts || {}; const g = S.hunts[h.id];
       if (!g){ S.hunts[h.id] = {id: h.id, kind: h.kind, start: h.start, me, shares: h.shares, lines: {}, names: h.names || {}, status: h.status, won: h.won_on || null}; ch = true; }
-      else { if (JSON.stringify(g.shares) !== JSON.stringify(h.shares)){ g.shares = h.shares; ch = true; } if (h.status === 'won' && g.status !== 'won'){ g.status = 'won'; g.won = h.won_on; ch = true; } } } }
+      else { if (JSON.stringify(g.shares) !== JSON.stringify(h.shares)){ g.shares = h.shares; ch = true; } if (h.status === 'won' && g.status !== 'won'){ g.status = 'won'; g.won = h.won_on; ch = true; }
+        if (h.status === 'active' && g.status === 'won'){ g.status = 'active'; g.won = null; ch = true; } } } }   // eodhunt-v1: the server can reopen a hunt (Dec 11: the Moth's early win was undone)
   if (ch) save(); }
 function huntMerge(h, r){ let ch = false; const set = (o, k, v) => { if (JSON.stringify(o[k]) !== JSON.stringify(v)){ o[k] = v; ch = true; } };
   set(h, 'shares', r.shares || {}); set(h, 'names', r.names || {});
@@ -4473,7 +4490,7 @@ async function huntSync(){
   const r = await partyRpc('hunt_state', {p_id: h.id}); if (r && huntMerge(h, r)){ save(true); if (typeof render === 'function') render(); }
   const F2 = (D.hunts || []).find(x => x.c === 'h:' + h.id) || F, today = D.today, rows = [];
   for (let d = F2.start; d <= today && (!F2.wonOn || d <= F2.wonOn); d = addDays(d, 1)){
-    const row = {hunt_id: h.id, user_id: h.me, d, dmg: Math.round((F2.own || {})[d] || 0), missed: d < today ? ((F2.ownMiss || {})[d] || 0) : 0, inn: d < today ? !!(F2.ownInn || {})[d] : !!D.inn, done: d < today, x: huntMyX(d)};   // classes-v1: my class and party skills that day
+    const row = {hunt_id: h.id, user_id: h.me, d, dmg: Math.round((F2.own || {})[d] || 0), missed: d < today ? ((F2.ownMiss || {})[d] || 0) : 0, inn: d < today ? !!(F2.ownInn || {})[d] : !!D.inn, done: d < today, x: {...huntMyX(d), ...((F2.ownSk || {})[d] ? {sk: Math.round(F2.ownSk[d])} : {})}};   // classes-v1: my class and party skills that day
     const k = h.id + d, j = JSON.stringify(row); if (huntSent[k] !== j) rows.push([k, j, row]); }
   if (rows.length){ const {error} = await sbClient.from('hunt_days').upsert(rows.map(x => x[2])); if (!error){ rows.forEach(([k, j]) => huntSent[k] = j); huntSyncWarned = false; }
     else if (!huntSyncWarned){ huntSyncWarned = true; console.warn('hunt day lines not saved', error); if (typeof toast === 'function') toast('Your hunt progress didn\u2019t reach the party. It will keep trying.'); } }   // huntsync-v2: never fail silently again (Dec 11: the table had no grants)
@@ -17509,7 +17526,7 @@ function renderBattleMain(){
   </section>
   <div>
     <div class="hprow"><div class="bignum"><b>${f.rem}</b><span>of ${f.hp} boss HP</span></div>${f.status === 'won' ? (() => { const n = dayIdx(upcoming[0].start) - dayIdx(D.today); return `<button class="nextboss" data-nextboss>Next boss · ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n}d`} ›</button>`; })() : ''}</div>
-    <div style="margin-top:10px">${bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
+    <div style="margin-top:10px">${f.hunt && f.pend > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.pend} landing tonight"><i style="width:${clamp(100 * (f.rem - f.pend) / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="width:${clamp(100 * f.pend / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.pend} landing tonight, from the party’s tasks today</div>` : bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
   <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${tideScale(b.atk + Math.floor((f.lvl || D.lv.level)/3), TIDE_ATK, f.tide)} per missed daily</span>${f.twist ? `<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">${TWIST_BY[f.twist].name}</span>` : ''}${f.hunt && b.mech && HUNT_MECH[b.mech] ? `<span class="chip-s plain" style="background:var(--pink);color:var(--pastel-ink);font-size:13px;padding:5px 12px">${HUNT_MECH[b.mech].name} · ${esc(huntMechNow(f).replace(/^./, c => c.toLowerCase()))}</span>` : ''}${D.bossPsn ? `<span class="chip-s" style="background:#a9b97c;font-size:13px;padding:5px 12px">Poisoned · ${D.bossPsn.left === 1 ? 'tonight' : `${D.bossPsn.left} nights`}</span>` : ''}</div>
