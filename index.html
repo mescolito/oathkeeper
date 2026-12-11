@@ -1515,7 +1515,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '414fe9b2be';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '47acf90401';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4450,6 +4450,7 @@ function huntMerge(h, r){ let ch = false; const set = (o, k, v) => { if (JSON.st
   set(h, 'shares', r.shares || {}); set(h, 'names', r.names || {});
   for (const ln of (r.days || [])){ if (ln.u === h.me) continue; h.lines[ln.u] = h.lines[ln.u] || {}; set(h.lines[ln.u], ln.d, {dmg: ln.dmg | 0, missed: ln.missed | 0, inn: !!ln.inn, done: !!ln.done, x: huntX(ln.x)}); }
   return ch; }
+let huntSyncWarned = false;
 async function huntSync(){
   const h = Object.values(S.hunts || {}).find(x => x.status === 'active'), F = h && D && (D.hunts || []).find(x => x.c === 'h:' + h.id); if (!h || !F) return;
   const r = await partyRpc('hunt_state', {p_id: h.id}); if (r && huntMerge(h, r)){ save(true); if (typeof render === 'function') render(); }
@@ -4457,7 +4458,8 @@ async function huntSync(){
   for (let d = F2.start; d <= today && (!F2.wonOn || d <= F2.wonOn); d = addDays(d, 1)){
     const row = {hunt_id: h.id, user_id: h.me, d, dmg: Math.round((F2.own || {})[d] || 0), missed: d < today ? ((F2.ownMiss || {})[d] || 0) : 0, inn: d < today ? !!(F2.ownInn || {})[d] : !!D.inn, done: d < today, x: huntMyX(d)};   // classes-v1: my class and party skills that day
     const k = h.id + d, j = JSON.stringify(row); if (huntSent[k] !== j) rows.push([k, j, row]); }
-  if (rows.length){ const {error} = await sbClient.from('hunt_days').upsert(rows.map(x => x[2])); if (!error) rows.forEach(([k, j]) => huntSent[k] = j); }
+  if (rows.length){ const {error} = await sbClient.from('hunt_days').upsert(rows.map(x => x[2])); if (!error){ rows.forEach(([k, j]) => huntSent[k] = j); huntSyncWarned = false; }
+    else if (!huntSyncWarned){ huntSyncWarned = true; console.warn('hunt day lines not saved', error); if (typeof toast === 'function') toast('Your hunt progress didn\u2019t reach the party. It will keep trying.'); } }   // huntsync-v2: never fail silently again (Dec 11: the table had no grants)
   if (F2.status === 'won' && F2.wonOn && h.status !== 'won'){ try { await partyRpc('hunt_win', {p_id: h.id, p_on: F2.wonOn}); h.status = 'won'; h.won = F2.wonOn; save(true); } catch(e){} }
   // last night, in the party chat, once everyone's night is in (or by 6 pm)
   const y = D.yest, a = D.lastAttack, nk = 'oathkeeper-hnight:' + h.id + ':' + y;
