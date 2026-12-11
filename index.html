@@ -1515,7 +1515,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '8c1f80fa3e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b0db5af880';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16019,7 +16019,7 @@ function drawHeroBgPreview(cv, id){
    sinks and shudders, its colour drains), and slowly lets go. Lit from the left with a dithered sheen and fixed specks; its puddle dithers away
    toward the card's edges. How high it has climbed (stage 1 to 3) comes from slumpStage(). */
 const SLUMP2_LOOP = 80, SLUMP2_LH = [0, 22, 42, 60];
-const SLUMP2_GREEN = ['#1d3a12', '#3f7a1e', '#6fbf2e', '#b5ec6a', '#eefbd9'];   // the light it drains out of the hero: a sickly green (Sean), not the Pop colour
+const SLUMP2_GREEN = ['#1d3a12', '#3f7a1e', '#6fbf2e', '#b5ec6a', '#eefbd9'];   // the globs drifting round it: a sickly green (Sean)
 const slumpHex = h => { const n = parseInt(h.slice(1), 16); return 0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16); };
 const SLUMP2 = {hwKey: '', hw: null};
 // where it is in its loop: the crush (0..1), how far the hero is pulled down, the shudder, the breath before it
@@ -16035,7 +16035,7 @@ function slumpHW(ho, N, cx, foot){ const key = heroBuild() + '|' + heroSt(ho.lv)
   SLUMP2.hwKey = key; return SLUMP2.hw = {L, R}; }
 // its two layers for one frame: back (behind the hero: the far lip) and front (the body, the lines)
 function slumpWrap(ho, t, st){
-  const N = 128, C = NPC_C, A = SLUMP2_GREEN.map(slumpHex), RED = POP_RAMPS.curse.map(slumpHex), K = slumpHex(C.K), G1 = slumpHex(C.G1), G2 = slumpHex(C.G2), G3 = slumpHex(C.G3), G4 = slumpHex(C.G4);
+  const N = 128, C = NPC_C, A = (POP_RAMPS[popId()] || POP_RAMPS.blush).map(slumpHex), GR = SLUMP2_GREEN.map(slumpHex), RED = POP_RAMPS.curse.map(slumpHex), K = slumpHex(C.K), G1 = slumpHex(C.G1), G2 = slumpHex(C.G2), G3 = slumpHex(C.G3), G4 = slumpHex(C.G4);
   const foot = HERO_FOOT - HERO_SQ_UP, cx = 64, TAU = Math.PI * 2, bt = slumpBeat(t), {tt, ph, sq, pull, inh, gone, sw, cut} = bt, Lh = SLUMP2_LH[st];
   // the hero's silhouette this frame (where it has been pulled to)
   const hc = document.createElement('canvas'); hc.width = N; hc.height = N; const hg = hc.getContext('2d'), oy = -HERO_SQ_UP + pull;
@@ -16084,8 +16084,8 @@ function slumpWrap(ho, t, st){
     const gx = x0 + ax * Math.sin(TAU * (ph + o)), gy = y0 + ay * Math.sin(TAU * (ph + o) * 2 + 1) - 2 * Math.sin(TAU * (ph + o)), L = near ? F : B;
     for (let y = Math.floor(gy - r - 1); y <= gy + r + 1; y++) for (let x = Math.floor(gx - r - 1); x <= gx + r + 1; x++){ const dd = Math.hypot(x - gx, y - gy) / r; if (dd > 1 || x < 0 || y < 0 || x >= N || y >= N) continue; const q = y * N + x;
       if (F[q] || M[q]) continue; const rim = dd > 1 - 1.2 / r, hi = Math.hypot(x - (gx - r * 0.4), y - (gy - r * 0.4)) < Math.max(1, r * 0.28);
-      if (near){ if (rim) L[q] = G3; else if (hi) L[q] = slumpHex(C.L2); else if (((x + y) & 1) === 0) L[q] = G4; }   // a near glob: a clear skin, see-through inside, one glint
-      else if (rim ? ((x + y) & 1) === 0 : ((x + y) & 1) === 0 && (y & 1) === 0) L[q] = rim ? G3 : G2; } }
+      if (near){ if (rim) L[q] = GR[1]; else if (hi) L[q] = GR[3]; else if (((x + y) & 1) === 0) L[q] = GR[2]; }   // a near glob: a green skin, see-through inside, one glint
+      else if (rim ? ((x + y) & 1) === 0 : ((x + y) & 1) === 0 && (y & 1) === 0) L[q] = rim ? GR[1] : GR[0]; } }
   const out = L => { const c = document.createElement('canvas'); c.width = N; c.height = N; const cg = c.getContext('2d'), im = cg.createImageData(N, N); new Uint32Array(im.data.buffer).set(L); cg.putImageData(im, 0, 0); return c; };
   return {back: out(B), front: out(F), pull, shake: bt.shake, drain: Math.min(0.95, 0.2 * st + 0.2 * Math.pow(Math.sin(sw * Math.PI), 2) + 0.5 * pull / 4)};
 }
@@ -18757,7 +18757,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'd83f4b90', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '86bef669', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
