@@ -1525,7 +1525,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'abe6e6f314';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '281759410b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3149,12 +3149,16 @@ const stage = lv => lv < 5 ? 0 : lv < 12 ? 1 : lv < 20 ? 2 : lv < 60 ? 3 : 4;   
    a week that misses its target costs 6 points and breaks the streak. Weeks with an Inn stay don't count either way.
    Progress counts from S.habitFrom (the start of the week this arrived), and a Mastered habit adds +2 to its main stat (+1 to the second). */
 const HABIT_LV = [{k:'new', name:'New Habit', at:0, icon:'leaf'}, {k:'try', name:'Trying', at:4, icon:'bolt'}, {k:'reg', name:'Consistent', at:35, icon:'flame'}, {k:'mast', name:'Mastery', at:80, icon:'star'}];
+/* shards-v1 (Sean, Dec 11: habits don't pay enough, and party players shouldn't need solo boss wins for tokens): each habit that hits its
+   week's goal gives a habit shard, 3 shards make a hunt token, and habits give at most 6 shards (2 tokens) a week. An Assassin casting Quickstep at
+   full level has a 1 in 10 chance to find a shard too (outside the weekly cap). From the week of Dec 11, with no pay for past weeks. */
+const SHARD_FROM_WK = weekKey('2026-12-11'), SHARD_PER_TOKEN = 3, SHARD_WEEK_CAP = 6, QUICK_SHARD = 0.1;
 const HABIT_WEEK = 3, HABIT_HIT = 2, HABIT_BONUS = 2, HABIT_STREAK_MAX = 4, HABIT_MISS = 6;
 const habitLvOf = pts => { let i = 0; for (let j = 0; j < HABIT_LV.length; j++) if (pts >= HABIT_LV[j].at) i = j; return i; };
 const masteryFx = t => { const st = {}; const s0 = (t.stats || [])[0], s1 = (t.stats || [])[1]; if (s0) st[s0] = 2; if (s1 && s1 !== s0) st[s1] = (st[s1] || 0) + 1; return {st}; };
-let HAB = {lv: {}, tl: []};
+let HAB = {lv: {}, tl: [], sh: []};
 function habitInfo(innOn, today){
-  const out = {lv: {}, tl: []};
+  const out = {lv: {}, tl: [], sh: []};
   if (!S.habitFrom) return out;
   const from = S.habitFrom, startWk = weekKey(from);
   for (const t of S.tasks){
@@ -3171,7 +3175,7 @@ function habitInfo(innOn, today){
         if (done(d, t.id)){ n++; if (d >= from){ any = true; const ts = S.log[d][t.id] || parseKey(d).getTime();
           set(pts + (n <= tg ? HABIT_WEEK / tg : Math.min(1, HABIT_WEEK / tg)), ts);   // a week's check-offs are worth the same whatever the goal
           // hitting the week's goal pays its bonus right away, and so does reaching the bonus goal
-          if (n === tg) set(pts + HABIT_HIT + Math.min(run, HABIT_STREAK_MAX), ts);
+          if (n === tg){ set(pts + HABIT_HIT + Math.min(run, HABIT_STREAK_MAX), ts); if (wk >= SHARD_FROM_WK) out.sh.push({tid: t.id, wk, ts}); }   // shards-v1
           if (bn > tg && n === bn) set(pts + HABIT_BONUS, ts); } } }
       if (!habitWeek || wkEnd >= today) continue;          // only weeks that are over get judged
       const endTs = endOf(wkEnd);
@@ -3771,8 +3775,13 @@ function derive(){
   const huntTokens = (() => { const log = []; let earned = 0;
     for (const [id, h] of Object.entries(HAB.lv || {})){ let best = 0; for (const e of (h.hist || []).slice().sort((a, b) => a.ts - b.ts)){ if (e.lv > best){ for (let l = best + 1; l <= e.lv; l++){ earned += 1; log.push({kind: 'habit', id, lv: l, ts: e.ts, n: 1}); } best = e.lv; } } }
     for (const F of fights) if (F.status === 'won' && !F.party && !F.hunt){ const n = F.boss.titan || F.boss.seasonal || F.boss.rite || F.boss.final ? 3 : 2; earned += n; log.push({kind: 'boss', id: F.boss.id, d: F.wonOn, n}); }
+    /* shards-v1: habit shards (capped per week) and Quickstep finds, in time order; every 3rd makes a token */
+    const perWk = {}, ev = (HAB.sh || []).slice().sort((a, b) => a.ts - b.ts).filter(x => (perWk[x.wk] = (perWk[x.wk] || 0) + 1) <= SHARD_WEEK_CAP).map(x => ({ts: x.ts, from: 'habit'}));
+    for (const u of S.skillLog) if (u.shard && u.date && u.date >= SHARD_FROM_WK && u.date <= today) ev.push({ts: u.ts, from: 'quick'});
+    ev.sort((a, b) => a.ts - b.ts); let k = 0; for (const e of ev){ k++; if (k % SHARD_PER_TOKEN === 0){ earned += 1; log.push({kind: 'shards', ts: e.ts, n: 1}); } }
+    const wkNow = weekKey(today), shWeek = Math.min(SHARD_WEEK_CAP, perWk[wkNow] || 0);
     const spent = (S.huntSpend || []).reduce((a, x) => a + x.n, 0);
-    return {earned, spent, have: Math.max(0, earned - spent), log}; })();
+    return {earned, spent, have: Math.max(0, earned - spent), log, shards: k % SHARD_PER_TOKEN, shWeek}; })();
   const mateEst = {};   // estmate-v1 was removed (Sean, Dec 11: never an estimate, only confirmed damage)
   return {outDay, tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, rampage, pheal, mateEst, ratioT: ratio(today), ratioY: ratio(yest), fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
@@ -17051,7 +17060,7 @@ const HUNT_INFO = {
     ${kvr('Assassin', 'It heals 25% less', ['Missed dailies heal the monster less.', 'Expose Weakness gives party-mates +10% crit chance against it for 2 days.'])}
     ${kvr('Caster', '+1 MP per task for party-mates', ['Mend can heal a party-mate instead of you.', 'Restoration heals party-mates half as much and cures them.'])}
     ${kvr('Doubling up', 'Two of a class still helps', ['The second adds half as much and the third a quarter.', 'A Hybrid gives both of its classes’ bonuses at half strength.', 'Damage tops out at +25% and weaker hits at 30%.'])}</div>`]],
-  tokens: ['Hunt tokens', ['<span class="qminfo">Spend them on the Bounty Board.</span>', '+1 each time a habit first reaches Trying, Consistent or Mastery', '+2 for every boss you beat', '+3 for a titan, a seasonal boss or a rite']],
+  tokens: ['Hunt tokens', ['<span class="qminfo">Spend them on the Bounty Board.</span>', '+1 each time a habit first reaches Trying, Consistent or Mastery', '+1 for every 3 habit shards. Each habit that hits its goal for the week gives a shard, up to 6 shards a week.', 'An Assassin with Quickstep at full level has a 1 in 10 chance to find a shard each cast', '+2 for every boss you beat', '+3 for a titan, a seasonal boss or a rite']],
   board: ['Party Board', ['<span class="qminfo">Your party’s hunts.</span>', '<span><b>Proposed</b> (yellow): still needs tokens or another hero. Chip in or join.</span>', '<span><b>Live</b> (pink): being fought now.</span>', 'Whoever posted it starts it once at least one other hero has joined. While you’re in a hunt it replaces your solo boss, which waits for you; a rite picks up where it left off.', '<span class="qmnotetxt">Party rules: your own misses hit you as usual, your party-mates’ misses hit you too but never more than half your max HP a night, and the boss’s special lands on whoever missed the most. There’s no deadline, but past its target the boss heals faster and shrugs off more of each hit.</span>']],
   owned: ['Your Hunts', ['<span class="qminfo">Hunts you bought and kept.</span>', 'Post one to the Party Board whenever you like. It goes up already paid.', 'Changed your mind? Sell it back for every token it cost.']],
   fight: ['Damage dealt', ['<span class="qminfo">Who’s done more of the work. It’s a tug-of-war: the rope is split by each hero’s share of the damage so far, so whoever has dealt more has the longer side. Everyone’s hits come off the same HP.</span>', '<span><b>Win by</b>: the day to aim for. After it, the monster heals 1% a day (up to 3%) and shrugs off more of your damage each day (4% more, up to 30%).</span>', '<span><b>Each night it hits back</b>: your own missed dailies hit you like they do solo, and your party-mates’ missed dailies hit you too, up to 20% of your max HP a night.</span>', 'Below half its HP it’s enraged and hits 15% harder. Below a quarter, every other night, its special lands on whoever missed the most.', 'Its twist is on the pink chip on the monster, and in Boss Info.']],   // huntcard-v2
@@ -17905,7 +17914,7 @@ function renderInventory(){
   const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
   <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div><div class="eqpage">${heroStyleCard()}</div></div></section>
-  <section class="invbag"><div class="invhead"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>${D.huntTokens ? `<button class="htokpill" data-gohunts aria-label="${D.huntTokens.have} hunt tokens, open the Bounty Board">${huntTokIco(14)}<b>${D.huntTokens.have}</b><span>hunt token${D.huntTokens.have === 1 ? '' : 's'}</span></button>` : ''}</div>
+  <section class="invbag"><div class="invhead"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>${D.huntTokens ? `<button class="htokpill" data-gohunts aria-label="${D.huntTokens.have} hunt tokens, open the Bounty Board">${huntTokIco(14)}<b>${D.huntTokens.have}</b><span>hunt token${D.huntTokens.have === 1 ? '' : 's'}${D.huntTokens.shards ? ` · ${D.huntTokens.shards} of ${SHARD_PER_TOKEN} shards` : ''}</span></button>` : ''}</div>
   <div class="catpills" role="group" aria-label="Inventory type">${INV_TABS.map(([v,l]) => `<button class="catpill ${invTab===v?'on':''}" data-invtab="${v}" aria-pressed="${invTab===v}">${l} (${nBag(v)})</button>`).join('')}</div>
   ${pre}${tiles.length ? tileGrid(tiles) : list}</section></div>`;
 }
@@ -19403,6 +19412,7 @@ function cast(id, el){
     if (id === 'vigor'){ use.heal = +VIGOR_PCT(st.l).toFixed(2); msg += ` · +${pctTxt(VIGOR_PCT(st.l))} HP`; }   /* skills2-v1 */
   }
   /* skills2-v1 */
+  if (id === 'quick' && st.l >= SKILL_MAX && clsOf(D.fx).split('+').includes('rogue') && D.today >= SHARD_FROM_WK && Math.random() < QUICK_SHARD){ use.shard = 1; msg += ' · you found a habit shard'; }   /* shards-v1 */
   if (id === 'expose' && D.cur.status === 'now' && Math.random() < PSN_CHANCE(st.l)){ use.psn = 1; msg += ` · ${D.cur.boss.name} is poisoned for ${PSN_NIGHTS} nights`; }
   if (sk.kind === 'heal'){ const f = id === 'resto' ? RESTO_PCT(st.l) : MEND_PCT(st.l); use.heal = +f.toFixed(2); msg = `${sk.name}: +${pctTxt(f)} HP`;
     if (id === 'mend'){ const sel = document.getElementById('sel-mend'), v = sel && sel.value, p = mendParty() || [], m = p.find(x => x.id === v);   // classes-v1: Mend on a party-mate
