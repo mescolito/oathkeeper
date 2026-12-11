@@ -1525,7 +1525,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'a0b3317dcd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'abe6e6f314';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -19466,7 +19466,7 @@ function renderSheet(){
 }
 function openEditor(t, roulette, fromPlus){
   if (!fromPlus) sheetMode = null;
-  draft = t ? clone(t) : {id:'t'+Date.now().toString(36), name:'', stats:['MGT'], cad:'day', target:3, created:D.today, isNew:true};
+  draft = t ? clone(t) : {id:'t'+Date.now().toString(36), name:'', stats:[leastStat()], cad:'day', target:3, created:D.today, isNew:true};
   if (!t && roulette) draft.pool = [{name:'', stats:['MGT']}, {name:'', stats:['MOB']}];
   if (!draft.days || !draft.days.length) draft.days = [0,1,2,3,4,5,6];
   if (draft.pool && linkTimer(draft.timer)){ draft.pool.forEach(o => { if (!o.timer) o.timer = draft.timer; }); delete draft.timer; }   // rtimer-v1: a roulette's one timer becomes each routine's
@@ -20747,11 +20747,14 @@ function saveTodoDraft(){
 // quick add: a bar at the bottom with a few chips, and ••• for the full editor
 let qaCtx = null;
 const QA_REP = [['day', 'Every day'], ['weekdays', 'Weekdays'], ['weekends', 'Weekends']];
-const mainStatGuess = () => { const n = {}; for (const t of S.tasks) if (!t.archived && t.stats && t.stats[0]) n[t.stats[0]] = (n[t.stats[0]] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || 'MGT'; };
+/* leaststat-v1 (Sean: his friend's list was all Focus): a new task starts on the stat you have the fewest tasks in (by main stat), with a random
+   pick between ties. It used to start on the stat you already had the most of, so one stat snowballed. */
+const leastStat = () => { const n = Object.fromEntries(SK.map(k => [k, 0])); for (const t of S.tasks) if (!t.archived && t.stats && n[t.stats[0]] != null) n[t.stats[0]]++;
+  const lo = Math.min(...Object.values(n)), ks = SK.filter(k => n[k] === lo); return ks[Math.floor(Math.random() * ks.length)]; };
 function openQuickAdd(spec){
   const [kind, a, b] = spec.split('|');
   qaCtx = kind === 'todo' ? {kind, lid: a, pri: PRI.some(p => p[0] === b) ? b : 'none', sec: b && b.startsWith('sec:') ? b.slice(4) : ''} :   /* secs-v1 */
-    {kind, cad: a === 'week' ? 'week' : 'day', tod: TOD_KEYS.includes(b) ? b : 'any', rep: 'day', target: 3, stat: qaCtx && qaCtx.stat || mainStatGuess()};
+    {kind, cad: a === 'week' ? 'week' : 'day', tod: TOD_KEYS.includes(b) ? b : 'any', rep: 'day', target: 3, stat: leastStat()};
   renderQuickAdd(''); const i = document.getElementById('qaText'); if (i) i.focus({preventScroll: true});   // focus inside the tap so the keyboard comes up
 }
 function renderQuickAdd(text){
