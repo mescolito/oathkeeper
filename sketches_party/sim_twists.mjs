@@ -26,7 +26,12 @@ const hpMulL = L => Math.min(3.6, 1.2 + 0.15 * Math.min(10, Math.max(0, L - 5)) 
 const share = m => (1200 + 85 * (m.lv - 1)) * hpMulL(m.lv) * clamp(Math.sqrt(m.T / 10), 1, 2);
 const WEIGHT = +(process.env.WEIGHT_RULE === 'someone' ? 1 : 0);
 const V = {mirror: +(process.env.MIRROR || 0.25), wPer: +(process.env.WPER || 0.03), wMax: +(process.env.WMAX || 5), wDrop: process.env.WDROP || 'any', aPer: +(process.env.APER || 0.01), aCap: +(process.env.ACAP || 0.1), aShed: +(process.env.ASHED || 0.1), red: +(process.env.RED || 2)};   // twisttune-v1 defaults (shipped Dec 11)   // 0 = as coded (a layer when nobody cleared), 1 = as written (a layer when anyone missed)
-function hunt(ms, tier, mech){
+// classes-v1 draft: always-on party auras, stacking full, half, quarter for the same class; caps +25% damage, 30% weaker hits
+const AURA = {war: +(process.env.FL || 0.10), guard: +(process.env.SW || 0.10), rogue: +(process.env.SH || 0.25), cast: +(process.env.WS || 1)};
+function auras(cls){ const n = c => cls.filter(x => x === c).length, st = (k, v) => [1, .5, .25, .125].slice(0, k).reduce((a, b) => a + b, 0) * v;
+  return {dmg: Math.min(.25, st(n('war'), AURA.war)), guard: Math.min(.30, st(n('guard'), AURA.guard)), antiheal: Math.min(.5, st(n('rogue'), AURA.rogue)), mp: st(n('cast'), AURA.cast)}; }
+let CLS = [];
+function hunt(ms, tier, mech){ const AU = auras(CLS);
   const T = TIER[tier], base = ms.reduce((s, m) => s + share(m), 0) * T.mul; let max = base, HP = base;
   const avgLv = ms.reduce((s, m) => s + m.lv, 0) / ms.length, st = ms.map(m => ({hp: m.hp, faints: 0}));
   let carved = false, tent = 0, layers = 0, best = 0;
@@ -44,7 +49,7 @@ function hunt(ms, tier, mech){
       if (mech === 'nightwatch') tot *= 1 - m.late * 0.5;
       if (mech === 'second' && done) tot -= per * 0.5;
       if (mech === 'redtape') tot = (Math.max(0, done - V.red) + Math.min(done, V.red) * 0.5) * per * (1 + Math.min(.25, .05 * m.todo));
-      tot *= (1 + catchup) * (day > T.target ? shrug : 1); lines.push(tot); bestToday = Math.max(bestToday, tot);
+      tot *= (1 + catchup) * (day > T.target ? shrug : 1) * (1 + AU.dmg) * (1 + 0.015 * AU.mp * (CLS[i] === 'cast' ? 0 : 1)); lines.push(tot); bestToday = Math.max(bestToday, tot);
       st[i].hp = Math.min(m.hp, st[i].hp + done * 2); });
     dealt = lines.reduce((a, b) => a + b, 0);
     if (mech === 'reflect' && day > 1) dealt = Math.max(0, dealt - V.mirror * best);
@@ -58,12 +63,12 @@ function hunt(ms, tier, mech){
     if (mech === 'avalanche'){ const cap = base * V.aCap, now = max - base; if (pool){ const add = Math.min(cap - now, base * V.aPer * pool); if (add > 0){ max += add; HP += add; } } else if (now > 0){ const shed = now * V.aShed; max -= shed; HP = Math.max(1, HP - shed); } }
     const top = missed.indexOf(Math.max(...missed)), spOdds = frac < .25 ? (day % 2 ? 1 : 0) : 1 / 3;
     if (mech === 'ninetynine'){ tent = Math.max(0, tent + pool - (pool ? 0 : 1)); }
-    ms.forEach((m, i) => { if (under) return; const hit = (T.atk + Math.floor(m.lv / 3)) * (1 - m.def) * enr, rook = m.lv < 5 ? .5 : 1;
+    ms.forEach((m, i) => { if (under) return; const hit = (T.atk + Math.floor(m.lv / 3)) * (1 - m.def) * enr * (1 - AU.guard), rook = m.lv < 5 ? .5 : 1;
       let own = missed[i] * hit * (R() < .1 ? 0 : 1), mates = ms.length > 1 ? Math.min(m.hp * CAP, (pool - missed[i]) * hit * 1.28) : 0;
       let sp = (i === top && missed[i] > 0 && R() < spOdds) ? hit * 3 : 0, grab = mech === 'ninetynine' && tent >= 5 && i === top && missed[i] > 0 ? m.hp * 0.08 : 0;
       st[i].hp -= (own + mates + sp + grab) * rook; if (st[i].hp <= 0){ st[i].faints++; st[i].hp = m.hp / 2; } });
     if (mech === 'ninetynine' && tent >= 5) tent = 0;
-    HP = Math.min(max, HP + pool * 6 + (over > 0 ? max * LATE.heal * Math.min(LATE.healCap, over) : 0));
+    HP = Math.min(max, HP + pool * 6 * (1 - AU.antiheal) + (over > 0 ? max * LATE.heal * Math.min(LATE.healCap, over) : 0));
   }
   return {days: 99, faints: st.map(s => s.faints)};
 }
@@ -85,3 +90,9 @@ if (process.env.LEVELS){ console.log('\n-- level gates: no twist, then the harde
   const hard = {cheap: 'burrow', mid: 'redtape', top: 'weight'};
   for (const [tier, ps] of Object.entries(L)) for (const p of ps){ const b = run(p, tier, null), t = run(p, tier, hard[tier]);
     console.log(`${tier.padEnd(5)} ${p.join('+').padEnd(12)} days ${b.med} (p90 ${b.p90}), with ${hard[tier]} ${t.med} (p90 ${t.p90})  faints per hero ${b.faints.join('/')} → ${t.faints.join('/')}`); } }
+
+if (process.env.CLASSES){ console.log('\n-- class auras: days and faints per hero, no auras vs with auras --');
+  const comps = [['sean+medium', ['sean', 'medium'], 'mid'], ['sean+lv3', ['sean', 'lv3'], 'cheap'], ['lv10+lv10', ['lv10', 'lv10'], 'top'], ['sean+medium+light', ['sean', 'medium', 'light'], 'mid']];
+  const sets = [[], ['war', 'war'], ['war', 'guard'], ['war', 'cast'], ['war', 'rogue'], ['guard', 'cast'], ['war', 'guard', 'cast'], ['war', 'guard', 'cast', 'rogue']];
+  for (const [nm, p, tier] of comps) for (const cs of sets){ if (cs.length && cs.length !== p.length && !(cs.length > p.length)) continue; if (cs.length > p.length) continue; CLS = cs; const r = run(p, tier, null); CLS = [];
+    console.log(`${tier.padEnd(5)} ${nm.padEnd(18)} ${(cs.join('+') || 'no auras').padEnd(22)} days ${String(r.med).padStart(2)} (p90 ${r.p90})  faints ${r.faints.join('/')}`); } }

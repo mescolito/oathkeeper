@@ -1436,6 +1436,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .pfvs i{position:relative;display:block;height:4px;transition:width .4s}.pfvs i:first-child{border-radius:2px 0 0 2px}.pfvs i:last-of-type{border-radius:0 2px 2px 0}
 .pfvs em{position:absolute;top:1px;width:14px;height:14px;margin-left:-7px;background:var(--card);border:2px solid var(--ink);box-sizing:border-box;transform:rotate(45deg);transition:left .4s}
 .pfs0{background:var(--pink)}.pfs1{background:#8e867b}.pfs2{background:#c9c2b6}.pfs3{background:#57514b}
+.pfroles{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}.pfrl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.pfrl span{display:inline-flex;align-items:center;gap:6px}.pfrl em{font-style:normal;color:var(--muted)}.pfrl .bdot{width:8px;height:8px;border-radius:50%;background:var(--bc)}   /* classes-v1 */
 .pfvleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.pfvleg span{display:inline-flex;align-items:center;gap:6px}.pfvleg i{width:10px;height:10px;border-radius:3px}   /* huntcard-v3 */
 .pfbar2{height:8px;border-radius:5px;background:var(--track);overflow:hidden}.pfbar2 i{display:block;height:100%;background:var(--pink);border-radius:5px}
 .pfrules{margin:4px 0 0}.pfsec p{margin:0;line-height:1.45}.pfsheet{display:flex;flex-direction:column;gap:8px}
@@ -1514,7 +1515,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '27add92255';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '47a4305f1e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1925,35 +1926,35 @@ const SKILLS = [
   {id:'wind',    branch:'rogue', name:'Second Wind',     kind:'relief', unlock:2,  cost:l => 45 - 4*(l-1),
     text:l => `Rest ${reliefN(l) === 1 ? 'one' : reliefN(l)} of today's dailies. Your streak holds, the boss doesn't heal from ${reliefN(l) === 1 ? 'it' : 'them'}, and it can't hit you for ${reliefN(l) === 1 ? 'it' : 'them'}. Once a day.`},
   {id:'expose',  branch:'rogue', needStat:{MOB:4}, name:'Expose Weakness',  kind:'dmg',    unlock:3,  cost:l => 40 - 3*(l-1),  power:(l, lv) => Math.round((10 + 8*lv) * (1 + 0.25*(l-1))),
-    text:(l, lv) => `Damage grows with your weakness stat. Right now: ${Math.round((10 + 8*lv) * (1 + 0.25*(l-1)))} damage. ${pctTxt(PSN_CHANCE(l))} chance to poison the boss: it loses ${PSN_PCT * 100}% of its HP each night for ${PSN_NIGHTS} nights.`},
+    text:(l, lv) => `Damage grows with your weakness stat. Right now: ${Math.round((10 + 8*lv) * (1 + 0.25*(l-1)))} damage. ${pctTxt(PSN_CHANCE(l))} chance to poison the boss: it loses ${PSN_PCT * 100}% of its HP each night for ${PSN_NIGHTS} nights. In a hunt, party-mates also get +${EXPOSE_CRIT * 100}% crit chance against it for 2 days.`},
   {id:'lighten', branch:'core', name:'Lighten the Load', kind:'relief', unlock:4,  cost:l => 60 - 5*(l-1),
     text:l => `Drop one weekly goal's target by ${reliefN(l)} for this week (minimum 1). Once a week.`},
   {id:'catch',   branch:'core', name:'Catch Your Breath', kind:'relief', unlock:3, cost:l => 40 - 3*(l-1),
     text:l => `Rest one of today's dailies. Your streak holds, the boss doesn't heal from it, and it can't hit you for it. ${l >= 3 ? 'Three times' : 'Twice'} a week.`},
   {id:'mend',    branch:'core', name:'Mend',             kind:'heal',   unlock:2,  cost:l => 30 - 2*(l-1),
-    text:l => `Heal ${pctTxt(MEND_PCT(l))} of your max HP. Once a day.`},
+    text:l => `Heal ${pctTxt(MEND_PCT(l))} of your max HP. In a hunt you can heal a party-mate instead. Once a day.`},
   {id:'rally',   branch:'core', name:'Rally',            kind:'rally',  unlock:5,  cost:l => 30 - 2*(l-1),
     text:l => `The next ${RALLY_N(l)} tasks you finish today each hit for +${RALLY_B(l)} damage. Once a day.`},
   {id:'sanct',   branch:'war', name:'Sanctuary',         kind:'relief', unlock:8,  cost:l => 100 - 8*(l-1),
     text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you.${l > 1 ? ` Heals ${10 * (l - 1)}% of your max HP.` : ''} Once a week.`},
   // boosts: temporary stat points, like a short rune you cast with MP
   {id:'bulwark', branch:'guard', name:'Bulwark',          kind:'buff',   unlock:2,  cost:l => 30 - 2*(l-1),  stat:'ARM', amt:l => 1 + l, days:2,
-    text:l => `+${1 + l} ${STATS.ARM.name} for 2 days.`},
+    text:l => `+${1 + l} ${STATS.ARM.name} for 2 days. In a hunt, your party-mates get it too.`},
   {id:'warcry',  branch:'war', needStat:{MGT:5}, name:'War Cry',          kind:'buff',   unlock:5,  cost:l => 35 - 2*(l-1),  stat:'MGT', amt:l => 1 + l, days:2,
-    text:l => `+${1 + l} ${STATS.MGT.name} for 2 days: harder hits and more crits.`},
+    text:l => `+${1 + l} ${STATS.MGT.name} for 2 days: harder hits and more crits. In a hunt, the whole party also deals ${WARCRY_PARTY * 100}% more damage.`},
   {id:'quick',   branch:'rogue', name:'Quickstep',        kind:'buff',   unlock:6,  cost:l => 30 - 2*(l-1),  stat:'MOB', amt:l => 1 + l, days:2,
     text:l => `+${1 + l} ${STATS.MOB.name} for 2 days: dodge more boss hits.`},
   {id:'vigor',   branch:'guard', needStat:{STA:5}, name:'Vigor',            kind:'buff',   unlock:7,  cost:l => 40 - 3*(l-1),  stat:'STA', amt:l => 1 + l, days:2,
-    text:l => `+${1 + l} ${STATS.STA.name} for 2 days: more max HP. Heals ${pctTxt(VIGOR_PCT(l))} of your max HP when cast.`},
+    text:l => `+${1 + l} ${STATS.STA.name} for 2 days: more max HP. Heals ${pctTxt(VIGOR_PCT(l))} of your max HP when cast. In a hunt it heals each party-mate ${VIGOR_MATE * 100}% too.`},
   {id:'wave',    branch:'cast', name:'Tidal Wave',       kind:'dmg',    unlock:10, cost:l => 80 - 6*(l-1),  power:l => 140 + 45*(l-1),
     text:l => `Crash a wave on the boss for ${140 + 45*(l-1)} damage.`},
   {id:'resto',   branch:'cast', name:'Restoration',      kind:'heal',   unlock:8,  cost:l => 60 - 4*(l-1),
-    text:l => `Heal ${pctTxt(RESTO_PCT(l))} of your max HP and cure poison and paralysis. Once a day.`},
+    text:l => `Heal ${pctTxt(RESTO_PCT(l))} of your max HP and cure poison and paralysis. In a hunt it heals party-mates half as much and cures them too. Once a day.`},
   // build skills whose damage grows with a stat (e = your stats including gear)
   {id:'cleave',  branch:'war', name:'Cleave', kind:'dmg', unlock:6, cost:l => 35 - 2*(l-1), power:(l, lv, e) => 35 + 4*e.MGT + 10*(l-1),
-    text:(l, lv, e) => `A heavy swing that grows with ${STATS.MGT.name}: ${35 + 4*e.MGT + 10*(l-1)} damage right now.`},
+    text:(l, lv, e) => `A heavy swing that grows with ${STATS.MGT.name}: ${35 + 4*e.MGT + 10*(l-1)} damage right now. In a hunt it hits the monster ${Math.round((CLEAVE_HUNT - 1) * 100)}% harder.`},
   {id:'bash',    branch:'guard', name:'Shield Bash', kind:'dmg', unlock:4, cost:l => 30 - 2*(l-1), power:(l, lv, e) => 20 + 5*e.ARM + 8*(l-1),
-    text:(l, lv, e) => `Slam your shield; grows with ${STATS.ARM.name}: ${20 + 5*e.ARM + 8*(l-1)} damage right now.`},
+    text:(l, lv, e) => `Slam your shield. It grows with ${STATS.ARM.name}: ${20 + 5*e.ARM + 8*(l-1)} damage right now. In a hunt it taunts, so tonight's special lands on you.`},
   {id:'bolt',    branch:'cast', needStat:{HRT:5}, name:'Arcane Bolt', kind:'dmg', unlock:5, cost:l => 30 - 2*(l-1), power:(l, lv, e) => 10 + 6*e.HRT + 8*(l-1),
     text:(l, lv, e) => `A focused bolt that grows with ${STATS.HRT.name}: ${10 + 6*e.HRT + 8*(l-1)} damage right now.`}
 ];
@@ -2567,7 +2568,7 @@ function sanitize(s, created){
   out.skills = {}; if (obj(s.skills)) for (const k of Object.keys(s.skills)) if (SKILL_BY[k]){ const l = int(s.skills[k], 0, SKILL_MAX, 0); if (l) out.skills[k] = l; }
   if (Array.isArray(s.skillEq)) out.skillEq = Array.from(new Set(s.skillEq.filter(id => typeof id === 'string' && SKILL_BY[id] && out.skills[id]))).slice(0, SKILL_SLOTS);
   out.skillUnlock = {}; if (obj(s.skillUnlock)) for (const k of Object.keys(s.skillUnlock)) if (SKILL_BY[k]) out.skillUnlock[k] = num(s.skillUnlock[k], 0);
-  out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40); if (Array.isArray(u.tasks)) o.tasks = u.tasks.filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 40)); if (u.heal != null) o.heal = Math.max(0, Math.min(1, num(u.heal, 0)));   /* relieflv-v1 */ if (u.psn) o.psn = 1; if (u.cure) o.cure = 1; if (obj(u.rally)) o.rally = {n: int(u.rally.n, 0, 10, 0), b: int(u.rally.b, 0, 100, 0)};   /* skills2-v1 */
+  out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40); if (Array.isArray(u.tasks)) o.tasks = u.tasks.filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 40)); if (u.heal != null) o.heal = Math.max(0, Math.min(1, num(u.heal, 0)));   /* relieflv-v1 */ if (u.psn) o.psn = 1; if (u.cure) o.cure = 1; if (typeof u.tgt === 'string' && /^[\w-]{1,40}$/.test(u.tgt)) o.tgt = u.tgt;   /* classes-v1: Mend on a party-mate */ if (obj(u.rally)) o.rally = {n: int(u.rally.n, 0, 10, 0), b: int(u.rally.b, 0, 100, 0)};   /* skills2-v1 */
     if (SKILL_BY[u.id].kind === 'buff' && obj(u.buff) && obj(u.buff.st)){ const st = {}; for (const k of SK) if (u.buff.st[k] != null) st[k] = int(u.buff.st[k], 0, 20, 0); o.buff = {st, days: int(u.buff.days, 1, 7, 2)}; }
     return o; });
   out.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => obj(b) && (b.kind === 'reroll' || b.kind === 'skilleq' || b.kind === 'weather' || b.kind === 'weatherbuy' || b.kind === 'weatheruse' || b.kind === 'sirenoff' || b.kind === 'song' || b.kind === 'push' || (b.kind === 'look' && ITEM[b.id]) || (b.kind === 'gear' && GEAR_BY[b.id]))).map(b => { const o = {kind: b.kind, id: str(b.id, 40), ts: num(b.ts, 0), g: int(b.g, 0, 100000, 0)}; if (isDate(b.date)) o.date = b.date; return o; });
@@ -2640,7 +2641,7 @@ function sanitize(s, created){
     const uid = x => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x);
     if (!obj(h) || typeof h.id !== 'string' || !uid(h.me) || !HUNTS.some(x => x.id === h.kind)) continue;
     const shares = {}; if (obj(h.shares)) for (const [u, v] of Object.entries(h.shares)) if (uid(u)) shares[u] = int(v, 1, 200000, 1);
-    const lines = {}; if (obj(h.lines)) for (const [u, L] of Object.entries(h.lines)){ if (!uid(u) || u === h.me || !obj(L)) continue; const o2 = {}; for (const [d, ln] of Object.entries(L)) if (isDate(d) && obj(ln)) o2[d] = {dmg: int(ln.dmg, 0, 1000000, 0), missed: int(ln.missed, 0, 200, 0), inn: ln.inn === true, done: ln.done === true}; lines[u] = o2; }
+    const lines = {}; if (obj(h.lines)) for (const [u, L] of Object.entries(h.lines)){ if (!uid(u) || u === h.me || !obj(L)) continue; const o2 = {}; for (const [d, ln] of Object.entries(L)) if (isDate(d) && obj(ln)) o2[d] = {dmg: int(ln.dmg, 0, 1000000, 0), missed: int(ln.missed, 0, 200, 0), inn: ln.inn === true, done: ln.done === true, x: huntX(ln.x)}; lines[u] = o2; }
     const names = {}; if (obj(h.names)) for (const [u, n] of Object.entries(h.names)) if (uid(u) && typeof n === 'string') names[u] = n.slice(0, 24);
     out.hunts[h.id.slice(0, 40)] = {id: h.id.slice(0, 40), kind: h.kind, start: isDate(h.start) ? h.start : null, me: h.me, shares, lines, names, status: ['active', 'won', 'cancelled'].includes(h.status) ? h.status : 'active', won: isDate(h.won) ? h.won : null};
   }
@@ -2918,7 +2919,7 @@ function fxOf(g, runes, buffs, ts){
   if (ts != null && ts >= balTs()){ fx.bal = true;   // bal3-v1
     fx.rogueHand = [g.weapon, g.offhand].some(id => id && GEAR_BY[id] && GEAR_BY[id].style === 'rogue');
     const b = Object.entries(lean).filter(([k]) => BRANCH_STYLES.includes(k)).sort((x, y) => y[1] - x[1]);
-    if (b.length === 2 && b[0][1] === 2 && b[1][1] === 2 && Object.keys(lean).length === 2) fx.all += 0.10;   // Hybrid (was called Master of None)
+    if (b.length === 2 && b[0][1] === 2 && b[1][1] === 2 && Object.keys(lean).length === 2){ fx.all += 0.10; fx.pair = [b[0][0], b[1][0]]; }   // Hybrid (was called Master of None); classes-v1: its pair, for the hunt auras
     else if (ts >= RESPEC_TS && !(b.length && b[0][1] >= 2)) fx.all += 0.10; }   // skills2-v1: Master of None (no class: core skills only) gets +10% damage from Dec 4
   for (const r of (runes || [])){ const rr = RUNE_BY[r.id]; if (rr) addFx(fx, rr.fx); }
   for (const u of (buffs || [])) addFx(fx, u.buff);
@@ -2947,6 +2948,37 @@ function buildLean(){ const n = {}; for (const id of [...Object.values(S.gear), 
   if (best[1] && best[1][1] === best[0][1]){ const two = [best[0][0], best[1][0]]; return best[0][1] === 2 && !best[2] && two.every(st => BRANCH_STYLES.includes(st)) ? {style:'mon', pair: two, n: 2} : null; }
   return {style: best[0][0], n: best[0][1]}; }
 const BRANCH_STYLES = ['war', 'guard', 'rogue', 'cast'], MON_TAX = 0.25;
+/* classes-v1 (Sean, Dec 11): every class plays its own way and has its own job in a hunt. All of it from CLASS_FROM, so past days never change.
+   Solo perks: Warrior Rampage (every 5th task you finish in a day hits twice as hard), Caster Attunement (skills cost 20% less MP); the
+   Guardian's 70% block cap and the Assassin's overflow crits and counters were already there.
+   Party auras in a hunt, from each hero's build that day (it travels in their day line, x.c): Warrior Front Line (+10% damage for everyone),
+   Guardian Shield Wall (the monster's hits 10% weaker for everyone), Assassin Shadow (it heals 25% less from missed dailies), Caster Wellspring
+   (party-mates get +1 MP per task). The same class twice stacks full, half, a quarter, an eighth; a Hybrid counts half for each of its classes.
+   Party skills (also in the line, x): War Cry +5% damage for everyone for its 2 days, Cleave +25% on the hunt monster, Bulwark lends party-mates
+   its Defense, Shield Bash taunts (tonight's special lands on that Guardian), Vigor heals party-mates 5%, Mend can heal a party-mate instead,
+   Restoration heals party-mates at half strength and cures them, Expose Weakness gives party-mates +10% crit chance for 2 days. */
+const CLASS_FROM = '2026-12-11', RAMPAGE_EVERY = 5, ATTUNE = 0.8;
+const AURA = {war: 0.10, guard: 0.10, rogue: 0.25, cast: 1}, AURA_CAP = {dmg: 0.25, guard: 0.30, rogue: 0.50}, AURA_STACK = [1, 0.5, 0.25, 0.125];
+const WARCRY_PARTY = 0.05, CLEAVE_HUNT = 1.25, VIGOR_MATE = 0.05, EXPOSE_CRIT = 0.10;
+const clsOf = fx => fx && fx.pair ? fx.pair.slice().sort().join('+') : fx && BRANCH_STYLES.includes(fx.lean) ? fx.lean : '';
+const clsOk = c => typeof c === 'string' && c.length <= 12 && c.split('+').length <= 2 && c.split('+').every(k => BRANCH_STYLES.includes(k));
+const clsStr = (c, k) => !c ? 0 : c === k ? 1 : c.split('+').includes(k) ? 0.5 : 0;
+const auraSum = (cs, k) => cs.map(c => clsStr(c, k)).filter(Boolean).sort((a, b) => b - a).slice(0, AURA_STACK.length).reduce((a, v, i) => a + v * AURA_STACK[i], 0);
+const clsName = c => !c ? 'No class' : c.includes('+') ? c.split('+').map(k => STYLES[k].name).join('/') + ' Hybrid' : STYLES[c].name;
+// what this save tells its hunt party about day d: its class and the party skills it cast that day
+function huntMyX(d){ const x = {}, c = clsOf(fxAt(endOf(d), d)); if (c) x.c = c;
+  for (const u of (S.skillLog || [])){ if (u.date !== d) continue;
+    if (u.id === 'warcry') x.wc = 1; if (u.id === 'bash') x.tn = 1; if (u.id === 'expose') x.ex = 1; if (u.id === 'vigor') x.vg = 1;
+    if (u.id === 'bulwark' && u.buff && u.buff.st && u.buff.st.ARM) x.bw = u.buff.st.ARM;
+    if (u.id === 'mend' && u.tgt){ x.md = u.tgt; x.mf = u.heal || 0; }
+    if (u.id === 'resto') x.rs = u.heal || 0; }
+  return x; }
+// a party-mate's x, checked (it comes from the server)
+function huntX(x){ const o = {}; if (!obj(x)) return o; if (clsOk(x.c)) o.c = x.c;
+  for (const k of ['wc', 'tn', 'ex', 'vg']) if (x[k] === 1 || x[k] === true) o[k] = 1;
+  { const n = int(x.bw, 0, 20, 0); if (n) o.bw = n; }
+  if (typeof x.md === 'string' && /^[\w-]{1,40}$/.test(x.md)){ o.md = x.md; o.mf = Math.min(1, Math.max(0, num(x.mf, 0))); }
+  { const f = Math.min(1, Math.max(0, num(x.rs, 0))); if (f) o.rs = f; } return o; }
 const leanHas = (L, b) => !!L && (L.style === b || (L.style === 'mon' && L.pair.includes(b)));
 const aName = n => (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n;   // skills2-v1: an Assassin build
 const skillStatOk = (sk, statLv) => Object.entries(sk.needStat || {}).every(([k, v]) => (statLv[k] || 0) >= v);
@@ -3320,6 +3352,7 @@ function derive(){
   const hitBoss = (F, d, key, dmg, ts) => {
     if (key.slice(0, 6) === 'skill:' && twistWarded(F)) return;   // twists-v1
     if (F.hunt && F.catchup && key.slice(0, 6) !== 'party:') dmg = Math.round(dmg * (1 + F.catchup));   // hunts-v2: whoever's behind the rest of the hunt hits a little harder
+    if (F.hunt && d >= CLASS_FROM && key.slice(0, 6) !== 'party:' && key !== 'poison'){ const a = hd(F, d); if (key === 'skill:cleave') dmg *= CLEAVE_HUNT; if (a.dmg || key === 'skill:cleave') dmg = Math.round(dmg * (1 + a.dmg)); }   // classes-v1: Front Line, War Cry, Cleave
     F.dmg += dmg; F.hits[key] = (F.hits[key]||0) + dmg;
     if (F.party && key.slice(0, 6) !== 'party:') F.own[d] = (F.own[d] || 0) + dmg;   // partyboss-v1: what this save posts as its line
     if (F.frozen || F.wonOn) return;
@@ -3342,6 +3375,22 @@ function derive(){
     return {c: 'h:' + h.id, boss, tide: 1, twist: '', en: [], lvl: lvlBase(), hp: hp0, rem: hp0, heal: 0, dmg: 0, hits: {}, wonOn: null, wonTs: 0, frozen: null, start: h.start, end: addDays(h.start, boss.days - 1),
       party: h, own: {}, ownMiss: {}, ownInn: {}, pnight: {}, hunt: true, catchup, ms: {}, mlog: {}}; }).sort((a, b) => a.start < b.start ? -1 : 1);
   const huntOn = d => { for (let i = huntF.length - 1; i >= 0; i--){ const H = huntF[i]; if (d >= H.start && (!H.wonOn || d <= H.wonOn)) return H; } return null; };
+  /* classes-v1: the party's auras and party skills on day d of hunt F, from my own build and casts and everyone else's day lines */
+  const HD = {}, HD0 = {on: false, dmg: 0, guard: 0, shadow: 0, well: 0, crit: 0, arm: 0, taunt: null, heal: 0, cure: false, from: [], all: [], mates: []};
+  const hd = (F, d) => { if (!F || !F.hunt || d < CLASS_FROM) return HD0; const k = F.c + '|' + d; if (HD[k]) return HD[k];
+    const me = F.party.me, lines = F.party.lines || {}, pd = addDays(d, -1), mx = huntMyX(d), mxp = huntMyX(pd);
+    const mates = Object.keys(F.party.shares || {}).filter(u => u !== me).sort().map(u => ({u, x: ((lines[u] || {})[d] || {}).x || {}, xp: ((lines[u] || {})[pd] || {}).x || {}}));
+    const all = [mx.c || '', ...mates.map(m => m.x.c || '')], wc = (mx.wc || mxp.wc ? 1 : 0) + mates.filter(m => m.x.wc || m.xp.wc).length;
+    const tn = [...(mx.tn ? [me] : []), ...mates.filter(m => m.x.tn).map(m => m.u)].sort();
+    let heal = 0, cure = false; const from = [];
+    for (const m of mates){ if (m.x.vg){ heal += VIGOR_MATE; from.push({u: m.u, sk: 'vigor', f: VIGOR_MATE}); }
+      if (m.x.md === me && m.x.mf){ heal += m.x.mf; from.push({u: m.u, sk: 'mend', f: m.x.mf}); }
+      if (m.x.rs){ heal += m.x.rs / 2; cure = true; from.push({u: m.u, sk: 'resto', f: m.x.rs / 2}); } }
+    return HD[k] = {on: true, all, mates, from, heal, cure,
+      dmg: Math.min(AURA_CAP.dmg, AURA.war * auraSum(all, 'war') + WARCRY_PARTY * wc), guard: Math.min(AURA_CAP.guard, AURA.guard * auraSum(all, 'guard')),
+      shadow: Math.min(AURA_CAP.rogue, AURA.rogue * auraSum(all, 'rogue')), well: AURA.cast * auraSum(mates.map(m => m.x.c || ''), 'cast'),
+      crit: mates.some(m => m.x.ex || m.xp.ex) ? EXPOSE_CRIT : 0, arm: mates.reduce((a, m) => a + (m.x.bw || 0) + (m.xp.bw || 0), 0), taunt: tn[0] || null}; };
+  let rampD = '', rampN = 0, wellD = '', wellAcc = 0; const rampage = {}, pheal = {};   // classes-v1: Rampage's count and Wellspring's part-MP, per day
   for (let d = start; d <= today; d = addDays(d,1)){
     const c = cycleOf(d);
     if (!cyc[c]){
@@ -3406,6 +3455,7 @@ function derive(){
       const fx = fxAt(e.ts, d);
       if (e.k === 'task'){
         const t = T[e.tid]; if (!t) continue;
+        if (rampD !== d){ rampD = d; rampN = 0; } rampN++;   // classes-v1: Rampage counts every task finished that day
         const sn = (S.snap[d]||{})[e.tid];
         const stats = sn ? sn.s : statsFor(t, d), prim = stats[0];
         const r = sn ? {xp:sn.xp, gold:sn.g} : rewardOf(t), lull = lullAt(F, e.ts) && !miniLive(e.ts);
@@ -3419,8 +3469,9 @@ function derive(){
         if (foe && !innAtD(d, e.ts)){
           const weak = stats.some(x => foe.weak.includes(x));
           let dmg = (10 + 2*(live ? sl[prim] + (fx.st[prim]||0) : sl[prim]) + (live ? C.atk + (fx.bal ? fx.flat || 0 : 0) : (fx.flat||0))) * (weak ? 2 : 1) * (1 + fx.all + (fx.pct[prim]||0)) * boost;
-          let critHit = false; if (live && roll('crit|' + d + '|' + e.tid) < C.crit){ dmg *= C.critX; critHit = true; }
+          let critHit = false; if (live && roll('crit|' + d + '|' + e.tid) < C.crit + (foe === F.boss ? hd(F, d).crit : 0)){ dmg *= C.critX; critHit = true; }   // classes-v1: a party-mate's Expose Weakness
           if (rally && rally.d === d && rally.n > 0 && e.ts >= rally.ts){ dmg += rally.b; rally.n--; }   /* skills2-v1 */
+          if (d >= CLASS_FROM && fx.lean === 'war' && !fx.pair && rampN % RAMPAGE_EVERY === 0){ dmg *= 2; rampage[d + '|' + e.tid] = 1; }   // classes-v1: Rampage
           if (statusOn('para', d)) dmg *= 0.5;
           if (hv !== 1) dmg *= hv;
           if (foe === F.boss && F.hunt && F.boss.mech) dmg = huntMechTask(F, d, e, dmg, critHit, C);   // hunts-v3
@@ -3428,7 +3479,8 @@ function derive(){
         }
         stats.forEach((x,i) => stat[x] += Math.round((i===0 ? 10 : 5) * (1 + (fx.sxp[x]||0)) * sirX));
         C = combatOf(statLvNow(), lvlNow(), fx);
-        if (!lull) mp = Math.min(C.maxMP, mp + (d >= MP_FROM ? MP_TASK_NEW : MP_PER_TASK) + (live ? (fx.mpTask||0) : 0)); hp = Math.min(C.maxHP, hp + 2);
+        let well = 0; if (!lull && F.hunt && bossAlive() && hd(F, d).well){ if (wellD !== d){ wellD = d; wellAcc = 0; } wellAcc += hd(F, d).well; well = Math.floor(wellAcc + 1e-9); wellAcc -= well; }   // classes-v1: Wellspring
+        if (!lull) mp = Math.min(C.maxMP, mp + (d >= MP_FROM ? MP_TASK_NEW : MP_PER_TASK) + (live ? (fx.mpTask||0) : 0) + well); hp = Math.min(C.maxHP, hp + 2);
         lvUp(fx);
         checkIn(fx, e.ts);
         if (bz.left.delete(e.tid) && !bz.left.size && !bz.hit){ bz.hit = true; perfRun++;   /* berserk-v1 */ // this check-off finished a perfect day
@@ -3461,7 +3513,7 @@ function derive(){
         mp = Math.max(0, mp - cost);
         if (e.u.dmg && bossAlive() && !innAtD(d, e.ts)) hitBoss(F, d, 'skill:' + e.u.id, e.u.dmg, e.ts);
         else if (e.u.dmg && miniLive(e.ts) && !innAtD(d, e.ts) && hitMini('skill:' + e.u.id, e.u.dmg, d, e.ts)) lvUp(fx);
-        if (e.u.heal){ C = combatOf(statLvNow(), lvlNow(), fx); hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * e.u.heal)); }   // relieflv-v1: Sanctuary's heal (and Mend, Restoration, Vigor)
+        if (e.u.heal && !e.u.tgt){ C = combatOf(statLvNow(), lvlNow(), fx); hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * e.u.heal)); }   // relieflv-v1: Sanctuary's heal (and Mend, Restoration, Vigor)
         if (e.u.cure){ status.poison = null; status.para = null; }   /* skills2-v1 */
         if (e.u.rally && !innAtD(d, e.ts)) rally = {d, ts: e.ts, n: e.u.rally.n, b: e.u.rally.b};
         if (e.u.psn && bossAlive() && !innAtD(d, e.ts)) F.psn = addDays(d, PSN_NIGHTS - 1);   // poisons tonight and the next night; casting again starts it over
@@ -3479,6 +3531,9 @@ function derive(){
       else if (e.k === 'sell'){ dyn += e.x.cost; gold += e.x.g; }
       else if (e.k === 'tlog'){ if (e.x.kind === 'reset'){ dyn += e.x.cost || 0; hp = Math.max(1, hp - (e.x.hp || 0)); } else { xp += e.x.xp || 0; gold += e.x.g || 0; lvUp(fx); } }
     }
+    // classes-v1: party-mates' Vigor, Mend and Restoration that day (today's as soon as their line arrives)
+    if (F.hunt && d >= F.start && !inn){ const a = hd(F, d); if (a.heal || a.cure){ const Ch = combatOf(statLvNow(), lvlNow(), fxAt(endOf(d), d)), n = Math.min(Ch.maxHP - hp, Math.round(Ch.maxHP * a.heal));
+      if (n > 0) hp += n; if (a.cure){ status.poison = null; status.para = null; } pheal[d] = {hp: Math.max(0, n), cure: a.cure, from: a.from}; } }
     // end of day: steps ticked on things you didn't finish today pay out (see STEP_CAP)
     if (d < today && S.stepFrom && d >= S.stepFrom && !(lullAt(F, parseKey(d).getTime()) && !miniLive(endOf(d)))){
       let g = 0, n = 0;
@@ -3514,8 +3569,8 @@ function derive(){
         const g = gearAt(parseKey(d).setHours(23,59,59,999)), ward = Math.min(0.9, Object.values(g).reduce((a, id) => a + (LEGACY_WARD[id] || 0), 0));
         if (!F.frozen){ const h = Math.round(missed.length * (F.boss.titan ? 10 : 6) * (1 - ward)); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
       } else if (missed.length || (F.party && pPool)){
-        const endTs = endOf(d), fxE = fxAt(endTs, d);
-        C = combatOf(statLvNow(), lvlNow(), fxE);
+        const endTs = endOf(d), fxE = fxAt(endTs, d), A = hd(F, d);   // classes-v1: a party-mate's Bulwark lends its Defense
+        C = combatOf(statLvNow(), lvlNow(), A.arm ? {...fxE, st: {...fxE.st, ARM: (fxE.st.ARM || 0) + A.arm}} : fxE);
         let raw = 0, dodged = 0;
         let counters = 0;
         for (const t of missed){ if (roll('dodge|' + d + '|' + t.id) < C.dodge){ dodged++; if (C.counter && !shielded && bossAlive() && roll('counter|' + d + '|' + t.id) < C.counter){ counters++; hitBoss(F, d, 'counter', C.counterDmg, endTs); } } else raw += (F.boss.atk + Math.floor(F.lvl / 3)) * (sirenCursed(t.id, d) ? 2 : 1); }
@@ -3527,6 +3582,7 @@ function derive(){
         const hEnr = F.hunt && F.rem * 2 < F.hp, rookie = F.hunt && lvlNow() < HUNT_ROOKIE_LV;   // hunts-v2: enraged below half its HP; new heroes take half
         if (hEnr){ raw *= HUNT_ENRAGE; rawO *= HUNT_ENRAGE; }
         if (rookie){ raw *= HUNT_ROOKIE; rawO *= HUNT_ROOKIE; }
+        if (A.guard){ raw *= 1 - A.guard; rawO *= 1 - A.guard; }   // classes-v1: Shield Wall
         // partyboss-v1 (Sean, Dec 9): party-mates' misses hit at the same rate as yours, but take at most PARTY_CAP of your max HP a night
         if (rawO){ rawO *= PARTY_SHARE * PARTY_ATK; if (F.tide > 1) rawO = rawO * tidePct(TIDE_ATK, F.tide) / 100; if (enr) rawO *= TWIST_ENRAGE; }
         const takenO0 = shielded ? 0 : Math.round(rawO * (1 - C.def) * MOOD_HURT[mood]), takenO = Math.min(takenO0, Math.round(C.maxHP * (F.hunt ? HUNT_CAP : PARTY_CAP)));
@@ -3535,15 +3591,15 @@ function derive(){
         attacks[d] = {...(F.party ? {party: {pool: pPool, mine: missed.length, others: pOthers.slice(), fromOthers: takenO, ...(takenO < takenO0 ? {capped: takenO0 - takenO} : {})}} : {}), boss: F.boss.name, missed: missed.length, dodged, dmg: taken, mood, ...(enr || hEnr ? {enraged: true} : {}), ...(rookie ? {rookie: true} : {}), ...(shielded ? {shield: true} : {}), ...(counters ? {counters} : {})};
         // load-v1: some nights the boss also uses a special (about 1 night in 5 with a daily missed); the stat it's weak to resists it
         // partyboss-v1: the party's special (1 night in 3) lands on whoever missed the most that night (ties: the first id), so only that member's save takes it
-        const pTop = F.party ? (() => { const all = [{u: F.party.me, n: missed.length}, ...pOthers].filter(x => x.n > 0).sort((a, b) => b.n - a.n || (a.u < b.u ? -1 : 1)); return all.length ? all[0].u : null; })() : null;
+        const pTop = F.party ? A.taunt && pPool > 0 ? A.taunt : (() => { const all = [{u: F.party.me, n: missed.length}, ...pOthers].filter(x => x.n > 0).sort((a, b) => b.n - a.n || (a.u < b.u ? -1 : 1)); return all.length ? all[0].u : null; })() : null;   // classes-v1: Shield Bash taunts
         if (F.party && attacks[d].party) attacks[d].party.top = pTop;
         if (!shielded && d >= LOAD_FROM && (F.party ? pTop === F.party.me && (F.hunt && F.rem * 4 < F.hp ? dayIdx(d) % 2 === 0 : roll('special|' + d + '|' + F.boss.id + '|party') < PARTY_SPECIAL) : roll('special|' + d + '|' + F.boss.id) < tideSpecial(F.tide))){
-          const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS * (F.tide > 1 ? tidePct(TIDE_ATK, F.tide) / 100 : 1) * (enr ? TWIST_ENRAGE : 1) * (hEnr ? HUNT_ENRAGE : 1) * (rookie ? HUNT_ROOKIE : 1);
+          const st = (F.boss.weak && F.boss.weak[0]) || 'ARM', res = specialResist(statLvNow()[st]), base = (F.boss.atk + Math.floor(F.lvl / 3)) * SPECIAL_HITS * (F.tide > 1 ? tidePct(TIDE_ATK, F.tide) / 100 : 1) * (enr ? TWIST_ENRAGE : 1) * (hEnr ? HUNT_ENRAGE : 1) * (rookie ? HUNT_ROOKIE : 1) * (1 - A.guard);
           const sdmg = Math.round(base * (1 - res) * MOOD_HURT[mood]), smp = Math.min(Math.max(0, mp), Math.round(SPECIAL_MP * (1 - res)));
           hp -= sdmg; mp -= smp; attacks[d].dmg += sdmg; attacks[d].sp = {stat: st, dmg: sdmg, mp: smp, res: Math.round(res * 100)};
         }
         if (!shielded && F.boss.status && missed.length >= 2){ status[F.boss.status] = {from: d, until: addDays(d, F.boss.status === 'poison' ? 3 : 2)}; attacks[d].status = F.boss.status; }
-        if (!F.frozen){ const anti = Math.min(1, fxE.antiheal || 0); const h = tideScale(Math.round((F.party ? pPool : missed.length) * (F.boss.titan ? 10 : 6) * (1 - anti)), TIDE_HEAL, F.tide); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
+        if (!F.frozen){ const anti = Math.min(1, (fxE.antiheal || 0) + A.shadow) /* classes-v1: Shadow */; const h = tideScale(Math.round((F.party ? pPool : missed.length) * (F.boss.titan ? 10 : 6) * (1 - anti)), TIDE_HEAL, F.tide); F.heal += h; F.rem = Math.min(F.hp, F.rem + h); }
         if (hp <= 0) faint(d, C);
       }
     }
@@ -3636,14 +3692,14 @@ function derive(){
   const points = Math.max(0, lv.level - Object.values(S.skills).reduce((a,b) => a + b, 0));
   /* hunts-v1: hunt summaries, shaped like a fight; while a hunt is on (through the day it's won) it is the current fight and the solo one waits */
   const hunts = huntF.map(F => ({party: {id: F.party.id, me: F.party.me, names: F.party.names || {}, shares: F.party.shares || {}}, own: F.own, ownMiss: F.ownMiss, ownInn: F.ownInn, hunt: true, c: F.c, boss: F.boss, tide: 1, twist: '', start: F.start, end: F.end,
-    hp: F.hp, rem: F.rem, heal: F.heal, dmg: F.dmg, hits: F.hits, ms: F.ms, mlog: F.mlog, status: F.wonOn ? 'won' : 'now', wonOn: F.wonOn, wonTs: F.wonTs, late: !F.wonOn && today > F.end ? dayIdx(today) - dayIdx(F.end) : 0}));
+    hp: F.hp, rem: F.rem, heal: F.heal, dmg: F.dmg, hits: F.hits, ms: F.ms, mlog: F.mlog, status: F.wonOn ? 'won' : 'now', wonOn: F.wonOn, wonTs: F.wonTs, late: !F.wonOn && today > F.end ? dayIdx(today) - dayIdx(F.end) : 0, aura: today >= F.start ? hd(F, today) : HD0}));   // classes-v1
   const huntNow = hunts.slice().reverse().find(h => h.start <= today && (!h.wonOn || h.wonOn >= today)) || null;
   const soloCur = fights[fights.length-1], cur = huntNow || soloCur;
   const weakLv = Math.max(...cur.boss.weak.map(k => statLv[k]));
   const skills = {};
   const effNowStats = effStats(statLv, fxNow);
   const leanNow = buildLean(), monTax = leanNow && leanNow.style === 'mon' && today < BAL_FROM;   // bal3-v1: no MP tax from Dec 1
-  for (const sk of SKILLS){ const l = S.skills[sk.id] || 0; if (!l){ skills[sk.id] = {l:0}; continue; } const cost = monTax && sk.branch && sk.branch !== 'core' ? Math.ceil(sk.cost(l) * (1 + MON_TAX)) : sk.cost(l); skills[sk.id] = {l, cost, mp, ready: mp >= cost, power: sk.power ? Math.round(sk.power(l, weakLv, effNowStats) * (1 + (fxNow.spell||0))) : 0}; }
+  for (const sk of SKILLS){ const l = S.skills[sk.id] || 0; if (!l){ skills[sk.id] = {l:0}; continue; } const cost = monTax && sk.branch && sk.branch !== 'core' ? Math.ceil(sk.cost(l) * (1 + MON_TAX)) : today >= CLASS_FROM && fxNow.lean === 'cast' && !fxNow.pair ? Math.round(sk.cost(l) * ATTUNE) : sk.cost(l) /* classes-v1: Attunement */; skills[sk.id] = {l, cost, mp, ready: mp >= cost, power: sk.power ? Math.round(sk.power(l, weakLv, effNowStats) * (1 + (fxNow.spell||0))) : 0}; }
   const readyCount = Object.entries(skills).filter(([id, x]) => x.ready && skillEqd(id)).length;
   const spent = staticSpent + dyn;
   const newDrops = [...drops].filter(id => isDrop(id) && !S.seenDrops.includes(id));
@@ -3670,7 +3726,7 @@ function derive(){
     for (const F of fights) if (F.status === 'won' && !F.party && !F.hunt){ const n = F.boss.titan || F.boss.seasonal || F.boss.rite || F.boss.final ? 3 : 2; earned += n; log.push({kind: 'boss', id: F.boss.id, d: F.wonOn, n}); }
     const spent = (S.huntSpend || []).reduce((a, x) => a + x.n, 0);
     return {earned, spent, have: Math.max(0, earned - spent), log}; })();
-  return {tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
+  return {tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, rampage, pheal, fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
 /* ---------- persistence ---------- */
@@ -4184,7 +4240,7 @@ function profileNow(){
   const status = D.inn ? 'inn' : faint ? 'dead' : sn.para ? 'para' : sn.poison ? 'poison' : '', left = status === 'para' ? sn.para.left : status === 'poison' ? sn.poison.left : 0;
   let cls = ''; try { cls = PET_TITLE(stage(lv.level), titleCls()); } catch(e){}
   return {user_id: sbUser.id, findable: st.findable !== false, name: String(S.petName || 'Hero').slice(0, 24), look: (() => { let L = {}, gr = {}, bg = '', fx = {}; try { L = looks(); gr = looksGear(); bg = heroBg(); fx = S.equip && S.equip.fx && typeof S.equip.fx === 'object' ? Object.fromEntries(Object.entries(S.equip.fx).filter(([k, v]) => hfxMode(k))) : {}; } catch(e){}
-      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || ''}; })(),   /* partyscene-v1: enough to draw the whole hero for party-mates */
+      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || '', role: clsOf(D.fx)}; })(),   /* classes-v1: their class, for Members */   /* partyscene-v1: enough to draw the whole hero for party-mates */
     lv: lv.level, cls: String(cls).slice(0, 24), hp: Math.round(D.hp), max_hp: Math.round(D.C.maxHP), mp: Math.round(D.mp), max_mp: Math.round(D.C.maxMP),
     xp: Math.round(lv.into), xp_need: Math.round(lv.need), status, status_left: left || 0, seen_at: new Date().toISOString()};
 }
@@ -4392,14 +4448,14 @@ function huntReconcile(){ let ch = false; const me = sbUser && sbUser.id; if (!m
   if (ch) save(); }
 function huntMerge(h, r){ let ch = false; const set = (o, k, v) => { if (JSON.stringify(o[k]) !== JSON.stringify(v)){ o[k] = v; ch = true; } };
   set(h, 'shares', r.shares || {}); set(h, 'names', r.names || {});
-  for (const ln of (r.days || [])){ if (ln.u === h.me) continue; h.lines[ln.u] = h.lines[ln.u] || {}; set(h.lines[ln.u], ln.d, {dmg: ln.dmg | 0, missed: ln.missed | 0, inn: !!ln.inn, done: !!ln.done}); }
+  for (const ln of (r.days || [])){ if (ln.u === h.me) continue; h.lines[ln.u] = h.lines[ln.u] || {}; set(h.lines[ln.u], ln.d, {dmg: ln.dmg | 0, missed: ln.missed | 0, inn: !!ln.inn, done: !!ln.done, x: huntX(ln.x)}); }
   return ch; }
 async function huntSync(){
   const h = Object.values(S.hunts || {}).find(x => x.status === 'active'), F = h && D && (D.hunts || []).find(x => x.c === 'h:' + h.id); if (!h || !F) return;
   const r = await partyRpc('hunt_state', {p_id: h.id}); if (r && huntMerge(h, r)){ save(true); if (typeof render === 'function') render(); }
   const F2 = (D.hunts || []).find(x => x.c === 'h:' + h.id) || F, today = D.today, rows = [];
   for (let d = F2.start; d <= today && (!F2.wonOn || d <= F2.wonOn); d = addDays(d, 1)){
-    const row = {hunt_id: h.id, user_id: h.me, d, dmg: Math.round((F2.own || {})[d] || 0), missed: d < today ? ((F2.ownMiss || {})[d] || 0) : 0, inn: d < today ? !!(F2.ownInn || {})[d] : !!D.inn, done: d < today};
+    const row = {hunt_id: h.id, user_id: h.me, d, dmg: Math.round((F2.own || {})[d] || 0), missed: d < today ? ((F2.ownMiss || {})[d] || 0) : 0, inn: d < today ? !!(F2.ownInn || {})[d] : !!D.inn, done: d < today, x: huntMyX(d)};   // classes-v1: my class and party skills that day
     const k = h.id + d, j = JSON.stringify(row); if (huntSent[k] !== j) rows.push([k, j, row]); }
   if (rows.length){ const {error} = await sbClient.from('hunt_days').upsert(rows.map(x => x[2])); if (!error) rows.forEach(([k, j]) => huntSent[k] = j); }
   if (F2.status === 'won' && F2.wonOn && h.status !== 'won'){ try { await partyRpc('hunt_win', {p_id: h.id, p_on: F2.wonOn}); h.status = 'won'; h.won = F2.wonOn; save(true); } catch(e){} }
@@ -16465,11 +16521,19 @@ function partyFightCard(){
     const nm = (r, cls) => `<span class="pfvn ${cls}"><span>${esc(pfName(f, r.u))}</span><b>${r.dmg}</b></span>`;
     const ends = ord.length === 2 ? `<div class="pfvends">${nm(ord[0], '')}${nm(ord[1], 'r')}</div>` : `<div class="pfvleg">${ord.map((r, i) => `<span><i class="pfs${Math.min(i, 3)}"></i>${esc(pfName(f, r.u))} <b>${r.dmg}</b></span>`).join('')}</div>`;
     return `<div class="card pfight"><div class="pfhead"><span class="pft"><b>Damage dealt</b>${infoI('fight')}</span><span class="small muted">${when}</span></div>
-    ${ord.length === 2 ? ends : ''}<div class="pfvs">${segs}${lines}</div>${ord.length === 2 ? '' : ends}</div>`; }
+    ${ord.length === 2 ? ends : ''}<div class="pfvs">${segs}${lines}</div>${ord.length === 2 ? '' : ends}${huntRolesHtml(f)}</div>`; }
   return `<div class="card pfight"><div class="pfhead"><b>${f.hunt ? 'Hunt' : 'Party fight'}</b><span class="small muted">${rows.length} heroes · ${f.status === 'won' ? 'won ' + fmtDow(f.wonOn) : f.hunt ? (f.late ? f.late + ' days past target' : 'target ' + fmtDow(f.end)) : 'ends ' + fmtDow(f.end)}</span></div>
     ${rows.map(r => `<div class="pfrow"><span>${esc(pfName(f, r.u))}</span><span class="pfbar2"><i style="width:${Math.round(100 * r.dmg / tot)}%"></i></span><b>${r.dmg}</b></div>`).join('')}
     <p class="small muted pfrules">Everyone’s missed dailies add up and hit the whole party. Your own hit like they do solo; party-mates’ hit harder but take at most half your max HP a night. Its special lands on whoever missed the most.</p></div>`;
 }
+/* classes-v1: who plays which class in this hunt, and the party bonuses working today */
+const pctN = v => Math.round(v * 100) + '%';
+function huntRolesHtml(f){ const A = f.aura; if (!A || !A.on || f.status !== 'now') return '';
+  const heroes = [{u: f.party.me, c: A.all[0]}, ...A.mates.map(m => ({u: m.u, c: m.x.c || ''}))];
+  const dot = c => `<i class="bdot" style="--bc:${c && !c.includes('+') ? STYLES[c].c : STYLES.mon.c}"></i>`;
+  const on = [A.dmg && `+${pctN(A.dmg)} damage`, A.guard && `hits ${pctN(A.guard)} weaker`, A.shadow && `it heals ${pctN(A.shadow)} less`, A.well && 'more MP per task', A.crit && `+${pctN(A.crit)} crit chance`, A.arm && `+${A.arm} ${STATS.ARM.name}`, A.taunt && `${A.taunt === f.party.me ? 'you take' : esc(pfName(f, A.taunt)) + ' takes'} tonight’s special`].filter(Boolean);
+  return `<div class="pfroles"><span class="pft"><b>Party roles</b>${infoI('roles')}</span><div class="pfrl">${heroes.map(h => `<span>${dot(h.c)}${esc(pfName(f, h.u))} <em>${esc(clsName(h.c))}</em></span>`).join('')}</div>
+    ${kvLive('Today', on.length ? kvSentence(listAnd(on)) : 'No party bonuses yet. Two or more pieces of one class’s gear give one.')}</div>`; }
 // hunts-v3: what a monster's twist is doing right now, in a few words (for the chip on the boss and the Boss Info row)
 /* monsterinfo-v1 (Sean: the monster descriptions didn't always make sense): a hunt monster's facts, written to the info-row rules */
 const listAnd = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -16742,7 +16806,7 @@ function partySceneRun(look){
 }
 function partyCard(m){
   const br = (l, v, mx, c) => `<div class="pfr"><span>${l}</span><div class="pfbar"><i style="width:${mx ? Math.max(0, Math.min(100, 100 * v / mx)) : 0}%;background:${c}"></i></div><span><b>${v}</b><em>/${mx}</em></span></div>`;
-  return `<div class="pfscene"><canvas id="pfScene" width="128" height="128" aria-label="${esc(m.name)}’s hero"></canvas></div><div class="pfid"><div class="pfnm">${esc(m.name)}</div><div class="pfsub">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}</div></div>
+  return `<div class="pfscene"><canvas id="pfScene" width="128" height="128" aria-label="${esc(m.name)}’s hero"></canvas></div><div class="pfid"><div class="pfnm">${esc(m.name)}</div><div class="pfsub">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}${m.look && clsOk(m.look.role) ? ' · ' + esc(clsName(m.look.role)) : ''}</div></div>
     ${m.status && PARTY_ST[m.status] ? `<div class="pfst"><img src="${partyIcon(m.status)}" alt="">${PARTY_ST[m.status](m.status_left)}</div>` : ''}
     ${br('HP', m.hp, m.max_hp, 'var(--hpc)')}${br('XP', m.xp, m.xp_need, 'var(--yellow)')}${br('MP', m.mp, m.max_mp, 'var(--blue)')}
     <div class="pfft"><span>Last seen</span><span>${partySeen(m.seen_at)}</span></div>`;
@@ -16810,6 +16874,12 @@ const infoI = key => `<button class="infoi" data-hinfo="${key}" aria-label="What
 const HUNT_ERR = {tokens: 'You don’t have enough hunt tokens.', busy: 'You’re already in a hunt. Finish or leave it first.', level: 'You’re not a high enough level for that hunt yet.', closed: 'That hunt isn’t taking anyone now.', nohunt: 'That hunt is gone.', needtwo: 'It needs at least one more hero first.', notfunding: 'It’s already paid for.', noparty: 'Make or join a party first.', nokind: 'That hunt isn’t available.', notproposer: 'Only whoever posted it can do that.', signedout: 'Sign in first.'};
 const huntErrTxt = e => { const k = Object.keys(HUNT_ERR).find(x => String(e || '').includes(x)); return k ? HUNT_ERR[k] : 'Something went wrong. Try again in a moment.'; };   // was missing: errors from the hunt calls, in plain words
 const HUNT_INFO = {
+  roles: ['Party roles', ['<span class="qminfo">Each class helps the whole party in its own way. Your class comes from your gear, with 2 or more pieces of one class.</span>',
+    `<div class="kv2 qmkv">${kvr('Warrior', '+10% damage for everyone', ['War Cry adds 5% more for its 2 days.', 'Cleave hits the monster 25% harder.'])}
+    ${kvr('Guardian', 'Hits 10% weaker for everyone', ['Bulwark lends party-mates its Defense.', 'Shield Bash taunts, so tonight’s special lands on the Guardian.', 'Vigor heals each party-mate 5%.'])}
+    ${kvr('Assassin', 'It heals 25% less', ['Missed dailies heal the monster less.', 'Expose Weakness gives party-mates +10% crit chance against it for 2 days.'])}
+    ${kvr('Caster', '+1 MP per task for party-mates', ['Mend can heal a party-mate instead of you.', 'Restoration heals party-mates half as much and cures them.'])}
+    ${kvr('Doubling up', 'Two of a class still helps', ['The second adds half as much and the third a quarter.', 'A Hybrid gives both of its classes’ bonuses at half strength.', 'Damage tops out at +25% and weaker hits at 30%.'])}</div>`]],
   tokens: ['Hunt tokens', ['<span class="qminfo">Spend them on the Bounty Board.</span>', '+1 each time a habit first reaches Trying, Consistent or Mastery', '+2 for every boss you beat', '+3 for a titan, a seasonal boss or a rite']],
   board: ['Party Board', ['<span class="qminfo">Your party’s hunts.</span>', '<span><b>Proposed</b> (yellow): still needs tokens or another hero. Chip in or join.</span>', '<span><b>Live</b> (pink): being fought now.</span>', 'Whoever posted it starts it once at least one other hero has joined. While you’re in a hunt it replaces your solo boss, which waits for you; a rite picks up where it left off.', '<span class="qmnotetxt">Party rules: your own misses hit you as usual, your party-mates’ misses hit you too but never more than half your max HP a night, and the boss’s special lands on whoever missed the most. There’s no deadline, but past its target the boss heals faster and shrugs off more of each hit.</span>']],
   owned: ['Your Hunts', ['<span class="qminfo">Hunts you bought and kept.</span>', 'Post one to the Party Board whenever you like. It goes up already paid.', 'Changed your mind? Sell it back for every token it cost.']],
@@ -16928,7 +16998,7 @@ function renderParty(){
   if (partyTabNow() === 'chat'){ chatLoad(); return wrap(partyTabs() + chatHtml()); }
   if (partyTabNow() === 'hunts'){ huntRefresh(); return wrap(partyTabs() + huntsHtml()); }   /* hunts-v1 */
   const row = m => `<div class="ptm" data-pqface="${esc(m.user_id)}" role="button" tabindex="0"><span class="pfsq sm ${m.status === 'dead' ? 'dead' : ''}"><img src="${partyHead(m.look)}" alt="">${m.status && PARTY_ST[m.status] ? `<span class="pqbd on"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}</span>
-    <span class="ptmb"><span class="ptmn">${esc(m.name)}${m.me ? ' <span class="muted">(you)</span>' : ''}${m.user_id === P.leader ? ' <span class="pill">Leader</span>' : ''}</span><span class="small muted">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''} · ${m.me ? 'Here now' : partySeen(m.seen_at)}</span>
+    <span class="ptmb"><span class="ptmn">${esc(m.name)}${m.me ? ' <span class="muted">(you)</span>' : ''}${m.user_id === P.leader ? ' <span class="pill">Leader</span>' : ''}</span><span class="small muted">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}${m.look && clsOk(m.look.role) ? ' · ' + esc(clsName(m.look.role)) : ''} · ${m.me ? 'Here now' : partySeen(m.seen_at)}</span>
     <span class="pthb"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span></span>
     ${lead && !m.me ? `<button class="btn ${partyArm === 'rm:' + m.user_id ? 'danger' : ''} ptrm" data-ptremove="${esc(m.user_id)}">${partyArm === 'rm:' + m.user_id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`;
   return wrap(partyTabs() + `<div class="card"><h3 class="pth">${esc(P.name)}</h3><p class="small muted" style="margin:2px 0 0">${ms.length} of ${PARTY_MAX}${lead ? ' · You lead' : ''}</p></div>
@@ -16993,10 +17063,14 @@ function renderToday(){
     : `${hide && weekliesAll.length && !weeklies.length ? '<p class="how">All done here.</p>' : ''}${todGroups(weeklies, 'week', k)}`}
   `}`;
 }
+// classes-v1: the party-mates Mend can reach, while a hunt is on
+function mendParty(){ const f = D.cur; if (!f || !f.hunt || f.status !== 'now' || D.today < CLASS_FROM) return null; const p = f.party, mates = Object.keys(p.shares || {}).filter(u => u !== p.me).sort();
+  return mates.length ? mates.map(u => ({id: u, name: p.names[u] || 'A party-mate'})) : null; }
 function skillTargets(id){
   const k = D.today;
   if (id === 'wind' || id === 'catch') return active().filter(t => t.cad === 'day' && isDue(t,k) && !covered(k,t.id));
   if (id === 'lighten') return active().filter(t => t.cad === 'week' && effTarget(t,k) > 1 && weekCount(t.id,k) < effTarget(t,k));
+  if (id === 'mend'){ const p = mendParty(); if (p) return [{id: '@me', name: 'You'}, ...p]; }   // classes-v1: Mend can heal a party-mate in a hunt
   return null;
 }
 // why a learned skill can't be used right now ('' when it can)
@@ -17011,10 +17085,16 @@ function skillWhy(sk){
   if (sk.kind === 'dmg' && D.inn) return 'Resting at the Inn';
   if (sk.kind === 'rally' && !bossLive) return 'Boss defeated';   /* skills2-v1 */
   if (sk.kind === 'rally' && D.inn) return 'Resting at the Inn';
-  if (sk.kind === 'heal' && D.hp >= D.C.maxHP && !(sk.id === 'resto' && (D.status.poison || D.status.para))) return 'HP is full';
+  if (sk.kind === 'heal' && D.hp >= D.C.maxHP && !(sk.id === 'resto' && (D.status.poison || D.status.para)) && !(sk.id === 'mend' && mendParty()) && !(sk.id === 'resto' && D.cur.hunt && D.cur.status === 'now' && D.today >= CLASS_FROM)) return 'HP is full';
   if (sk.kind === 'buff'){ const u = D.activeBuffs.find(x => x.id === sk.id); if (u) return `Active · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d left`; }
   return '';
 }
+/* classes-v1: each class's own perk and its job in a hunt, for the build card */
+const CLASS_PERK = {war: ['Every 5th task you finish in a day hits twice as hard.', 'In a hunt, the whole party deals 10% more damage.'],
+  guard: ['You can block up to 70% of a hit instead of 60%.', 'In a hunt, the monster’s hits are 10% weaker for everyone.'],
+  rogue: ['With an Assassin weapon or off hand, crit chance past 50% becomes crit damage and dodges past 50% can hit back.', 'In a hunt, the monster heals 25% less from missed dailies.'],
+  cast: ['Your skills cost 20% less MP.', 'In a hunt, your party-mates get +1 MP per task.'],
+  mon: ['You deal 10% more damage.', 'In a hunt, you give both classes’ party bonuses at half strength.']};
 const KIND_TXT = {dmg:'Damage', relief:'Relief', buff:'Boost', heal:'Heal', rally:'Boost'};
 const pipsOf = l => { let p = ''; for (let i=0;i<SKILL_MAX;i++) p += `<i class="${i<l?'on':''}"></i>`; return `<span class="lvpips" aria-label="Level ${l} of ${SKILL_MAX}">${p}</span>`; };
 let skillSwap = null;   // a skill waiting to be swapped into a full slot
@@ -17039,9 +17119,9 @@ function skillQuickHtml(){
       const prev = c.tgts || [c.tgt], seen = new Set(), cur = [];
       // skilltgt-v1 (Sean, Dec 8): every row starts at None, so nothing is cast on a task you didn't choose; Use waits for a pick
       for (let i = 0; i < n; i++){ const id = prev[i]; if (id === '-'){ cur.push('-'); continue; } if (id && tg.some(x => x.id === id) && !seen.has(id)){ cur.push(id); seen.add(id); } else cur.push(null); }
-      for (let i = 0; i < n; i++) if (!cur[i]) cur[i] = '-';
+      for (let i = 0; i < n; i++) if (!cur[i]) cur[i] = sk.id === 'mend' ? '@me' : '-';   // classes-v1: Mend starts on you
       c.tgts = cur; c.tgt = cur[0];
-      acts += cur.map((id, i) => item('sktgt|' + i, 'list', `Task: ${id === '-' ? 'None' : esc(tg.find(x => x.id === id).name)}`)).join('') + `<input type="hidden" id="sel-${sk.id}" value="${esc(cur.filter(x => x !== '-').join(','))}">`; }
+      acts += cur.map((id, i) => item('sktgt|' + i, sk.id === 'mend' ? 'heart' : 'list', `${sk.id === 'mend' ? 'Heal' : 'Task'}: ${id === '-' ? 'None' : esc(tg.find(x => x.id === id).name)}`)).join('') + `<input type="hidden" id="sel-${sk.id}" value="${esc(cur.filter(x => x !== '-').join(','))}">`; }
     const needPick = !!(tg && tg.length && !why) && !(c.tgts || []).some(x => x && x !== '-');
     if (st.ready && !why) acts += needPick ? item('skuse', 'bolt', 'Pick a task to use it', true) : item('skuse', 'bolt', `Use · ${st.cost} MP`);
     if (rest.length) acts += c.swap ? rest.map(o => item('skswap|' + o.id, 'cycle', `Swap for ${esc(o.name)} · ${fee}`, !rich)).join('') : item('skswapopen', 'cycle', 'Swap');
@@ -18410,7 +18490,9 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
   ${lean && lean.style === 'mon' ? `<div class="card leancard" style="--bc:${STYLES.mon.c}"><span class="bdot"></span><span><b>Hybrid build</b><span class="small muted" style="display:block">${lean.pair.map(x => STYLES[x].name).join(' + ')}: both branches' skills work, +10% damage, no class perk.</span></span></div>`
     : !lean ? `<div class="card leancard" style="--bc:${STYLES.mon.c}"><span class="bdot"></span><span><b>Master of None</b><span class="small muted" style="display:block">No class: core skills only, +10% damage. Wear 2 or more pieces of one class to open its branch.</span></span></div>`
     : `<p class="how"><b>Hybrid</b> (2 pieces each of two classes): both branches' skills, +10% damage.</p>`}
-  ${lean && lean.style !== 'mon' ? `<div class="card leancard" style="--bc:${STYLES[lean.style].c}"><span class="bdot"></span><span><b>Your build leans ${STYLES[lean.style].name}</b><span class="small muted" style="display:block">${lean.n} ${STYLES[lean.style].name} pieces equipped: that branch's skills work.</span></span></div>` : lean ? '' : ``}
+  ${lean && (lean.style !== 'mon' ? STYLES[lean.style] : lean.pair) ? (() => { const hy = lean.style === 'mon', nm = hy ? clsName(lean.pair.slice().sort().join('+')) : STYLES[lean.style].name;   /* classes-v1: the class's perk and its job in a hunt */
+    const lines = [hy ? `2 pieces each of ${lean.pair.map(k => STYLES[k].name).join(' and ')}, so both classes’ skills work.` : `${lean.n} ${nm} pieces equipped, so ${nm} skills work.`, ...(CLASS_PERK[hy ? 'mon' : lean.style] || [])];
+    return `<div class="card leancard" style="--bc:${hy ? STYLES.mon.c : STYLES[lean.style].c}"><span class="bdot"></span><span><b>${hy ? `Your build is a ${nm}` : `Your build leans ${nm}`}</b>${lines.map(t => `<span class="small muted" style="display:block">${esc(t)}</span>`).join('')}</span></div>`; })() : ''}
   <div class="tree">${skillRows}</div>
   <button class="btn" data-gobattle style="align-self:flex-start">Use skills in Battle ›</button></div>` : `
   <div class="card kv2 combat">
@@ -19150,6 +19232,9 @@ function cast(id, el){
   /* skills2-v1 */
   if (id === 'expose' && D.cur.status === 'now' && Math.random() < PSN_CHANCE(st.l)){ use.psn = 1; msg += ` · ${D.cur.boss.name} is poisoned for ${PSN_NIGHTS} nights`; }
   if (sk.kind === 'heal'){ const f = id === 'resto' ? RESTO_PCT(st.l) : MEND_PCT(st.l); use.heal = +f.toFixed(2); msg = `${sk.name}: +${pctTxt(f)} HP`;
+    if (id === 'mend'){ const sel = document.getElementById('sel-mend'), v = sel && sel.value, p = mendParty() || [], m = p.find(x => x.id === v);   // classes-v1: Mend on a party-mate
+      if (m){ use.tgt = m.id; msg = `Mend: +${pctTxt(f)} HP to ${m.name}`; } else if (D.hp >= D.C.maxHP){ toast('HP is full'); return; } }
+    if (id === 'resto' && D.cur.hunt && D.cur.status === 'now' && D.today >= CLASS_FROM) msg += ' · your party heals half as much';
     if (id === 'resto'){ use.cure = 1; const c = [D.status.poison && 'poison', D.status.para && 'paralysis'].filter(Boolean); if (c.length) msg += ` · cured ${c.join(' and ')}`; } }
   if (sk.kind === 'rally'){ if ((D.cur.status !== 'now' && !D.mini) || D.inn) return; use.rally = {n: RALLY_N(st.l), b: RALLY_B(st.l)}; msg = `Rally: your next ${use.rally.n} tasks today hit for +${use.rally.b}`; }
   // backstop: replay the day with this cast and refuse it if MP would run short anywhere
@@ -19420,6 +19505,7 @@ function pickOpts(key){
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
   if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || [], i = qmCtx.slot || 0, cur = qmCtx.tgts || [qmCtx.tgt], other = cur.filter((x, j) => j !== i);   // relieflv-v1: each row its own daily
+    if (qmCtx.id === 'mend') return {title: 'Heal who', opts: tg.map(t => pkOpt(t.id, t.name, cur[i] === t.id))};   // classes-v1
     return {title: qmCtx.id === 'wind' || qmCtx.id === 'catch' ? 'Rest which daily' : 'Lighten which habit', opts: [pkOpt('-', 'None', cur[i] === '-'), ...tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))]}; }   // windnone-v1   /* skmenu-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
