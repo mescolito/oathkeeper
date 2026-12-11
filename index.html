@@ -1525,7 +1525,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '281759410b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '569ca60e20';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3153,6 +3153,12 @@ const HABIT_LV = [{k:'new', name:'New Habit', at:0, icon:'leaf'}, {k:'try', name
    week's goal gives a habit shard, 3 shards make a hunt token, and habits give at most 6 shards (2 tokens) a week. An Assassin casting Quickstep at
    full level has a 1 in 10 chance to find a shard too (outside the weekly cap). From the week of Dec 11, with no pay for past weeks. */
 const SHARD_FROM_WK = weekKey('2026-12-11'), SHARD_PER_TOKEN = 3, SHARD_WEEK_CAP = 6, QUICK_SHARD = 0.1;
+/* ladder-v1 (Sean, Dec 11: habits with different goals and schedules can't all climb the same ladder): from Dec 12 a habit's points (check-offs,
+   goal and bonus pay, streak, and the missed-week loss) are scaled by sqrt(goal / 3), so a goal of 3 a week is unchanged, 5 a week climbs faster and
+   1 a week slower (Mastery in about 8 / 10 / 17 of its own weeks). A habit only counts the weeks it's due, so a schedule of every other week counts
+   its own weeks. Also from Dec 12, reaching Trying no longer pays a hunt token (a new habit reached it in its first week, so new habits were free
+   tokens); Consistent and Mastery still do, and shards don't depend on the level. Days before Dec 12 keep their old points. */
+const LADDER_FROM = '2026-12-12', TRY_TOKEN_END = new Date(2026, 11, 12).getTime(), ladderX = (tg, d) => d >= LADDER_FROM ? Math.sqrt(Math.max(1, tg) / 3) : 1;
 const HABIT_WEEK = 3, HABIT_HIT = 2, HABIT_BONUS = 2, HABIT_STREAK_MAX = 4, HABIT_MISS = 6;
 const habitLvOf = pts => { let i = 0; for (let j = 0; j < HABIT_LV.length; j++) if (pts >= HABIT_LV[j].at) i = j; return i; };
 const masteryFx = t => { const st = {}; const s0 = (t.stats || [])[0], s1 = (t.stats || [])[1]; if (s0) st[s0] = 2; if (s1 && s1 !== s0) st[s1] = (st[s1] || 0) + 1; return {st}; };
@@ -3173,14 +3179,15 @@ function habitInfo(innOn, today){
         const sc = schedAt(t, d); if (sc.cad !== 'week' || offOn(t, d) || (t.created || S.created) > d) continue;
         habitWeek = true;
         if (done(d, t.id)){ n++; if (d >= from){ any = true; const ts = S.log[d][t.id] || parseKey(d).getTime();
-          set(pts + (n <= tg ? HABIT_WEEK / tg : Math.min(1, HABIT_WEEK / tg)), ts);   // a week's check-offs are worth the same whatever the goal
+          const lx = ladderX(tg, d);   // ladder-v1
+          set(pts + lx * (n <= tg ? HABIT_WEEK / tg : Math.min(1, HABIT_WEEK / tg)), ts);   // a week's check-offs are worth the same whatever the goal (scaled from Dec 12)
           // hitting the week's goal pays its bonus right away, and so does reaching the bonus goal
-          if (n === tg){ set(pts + HABIT_HIT + Math.min(run, HABIT_STREAK_MAX), ts); if (wk >= SHARD_FROM_WK) out.sh.push({tid: t.id, wk, ts}); }   // shards-v1
-          if (bn > tg && n === bn) set(pts + HABIT_BONUS, ts); } } }
+          if (n === tg){ set(pts + lx * (HABIT_HIT + Math.min(run, HABIT_STREAK_MAX)), ts); if (wk >= SHARD_FROM_WK) out.sh.push({tid: t.id, wk, ts}); }   // shards-v1
+          if (bn > tg && n === bn) set(pts + lx * HABIT_BONUS, ts); } } }
       if (!habitWeek || wkEnd >= today) continue;          // only weeks that are over get judged
       const endTs = endOf(wkEnd);
       if (n >= tg) run++;
-      else if (!inn && wk >= from){ any = true; set(pts - HABIT_MISS, endTs); run = 0; }
+      else if (!inn && wk >= from){ any = true; set(pts - ladderX(tg, wkEnd) * HABIT_MISS, endTs); run = 0; }
       else if (!inn) run = 0;
     }
     if (mastAt != null) out.tl.push({tid: t.id, from: mastAt, to: Infinity, fx: masteryFx(t)});
@@ -3773,7 +3780,7 @@ function derive(){
   /* hunts-v1 (Sean, Dec 9): hunt tokens. 1 each time a habit first reaches Trying, Consistent or Mastery; 2 per solo boss beaten, 3 for a titan, seasonal boss or rite.
      Counted from history, so every account is credited with what it has already earned. Minus what has been spent on hunts. */
   const huntTokens = (() => { const log = []; let earned = 0;
-    for (const [id, h] of Object.entries(HAB.lv || {})){ let best = 0; for (const e of (h.hist || []).slice().sort((a, b) => a.ts - b.ts)){ if (e.lv > best){ for (let l = best + 1; l <= e.lv; l++){ earned += 1; log.push({kind: 'habit', id, lv: l, ts: e.ts, n: 1}); } best = e.lv; } } }
+    for (const [id, h] of Object.entries(HAB.lv || {})){ let best = 0; for (const e of (h.hist || []).slice().sort((a, b) => a.ts - b.ts)){ if (e.lv > best){ for (let l = best + 1; l <= e.lv; l++){ if (l === 1 && e.ts >= TRY_TOKEN_END) continue;   /* ladder-v1 */ earned += 1; log.push({kind: 'habit', id, lv: l, ts: e.ts, n: 1}); } best = e.lv; } } }
     for (const F of fights) if (F.status === 'won' && !F.party && !F.hunt){ const n = F.boss.titan || F.boss.seasonal || F.boss.rite || F.boss.final ? 3 : 2; earned += n; log.push({kind: 'boss', id: F.boss.id, d: F.wonOn, n}); }
     /* shards-v1: habit shards (capped per week) and Quickstep finds, in time order; every 3rd makes a token */
     const perWk = {}, ev = (HAB.sh || []).slice().sort((a, b) => a.ts - b.ts).filter(x => (perWk[x.wk] = (perWk[x.wk] || 0) + 1) <= SHARD_WEEK_CAP).map(x => ({ts: x.ts, from: 'habit'}));
@@ -17060,7 +17067,7 @@ const HUNT_INFO = {
     ${kvr('Assassin', 'It heals 25% less', ['Missed dailies heal the monster less.', 'Expose Weakness gives party-mates +10% crit chance against it for 2 days.'])}
     ${kvr('Caster', '+1 MP per task for party-mates', ['Mend can heal a party-mate instead of you.', 'Restoration heals party-mates half as much and cures them.'])}
     ${kvr('Doubling up', 'Two of a class still helps', ['The second adds half as much and the third a quarter.', 'A Hybrid gives both of its classes’ bonuses at half strength.', 'Damage tops out at +25% and weaker hits at 30%.'])}</div>`]],
-  tokens: ['Hunt tokens', ['<span class="qminfo">Spend them on the Bounty Board.</span>', '+1 each time a habit first reaches Trying, Consistent or Mastery', '+1 for every 3 habit shards. Each habit that hits its goal for the week gives a shard, up to 6 shards a week.', 'An Assassin with Quickstep at full level has a 1 in 10 chance to find a shard each cast', '+2 for every boss you beat', '+3 for a titan, a seasonal boss or a rite']],
+  tokens: ['Hunt tokens', ['<span class="qminfo">Spend them on the Bounty Board.</span>', '+1 each time a habit first reaches Consistent or Mastery', '+1 for every 3 habit shards. Each habit that hits its goal for the week gives a shard, up to 6 shards a week.', 'An Assassin with Quickstep at full level has a 1 in 10 chance to find a shard each cast', '+2 for every boss you beat', '+3 for a titan, a seasonal boss or a rite']],
   board: ['Party Board', ['<span class="qminfo">Your party’s hunts.</span>', '<span><b>Proposed</b> (yellow): still needs tokens or another hero. Chip in or join.</span>', '<span><b>Live</b> (pink): being fought now.</span>', 'Whoever posted it starts it once at least one other hero has joined. While you’re in a hunt it replaces your solo boss, which waits for you; a rite picks up where it left off.', '<span class="qmnotetxt">Party rules: your own misses hit you as usual, your party-mates’ misses hit you too but never more than half your max HP a night, and the boss’s special lands on whoever missed the most. There’s no deadline, but past its target the boss heals faster and shrugs off more of each hit.</span>']],
   owned: ['Your Hunts', ['<span class="qminfo">Hunts you bought and kept.</span>', 'Post one to the Party Board whenever you like. It goes up already paid.', 'Changed your mind? Sell it back for every token it cost.']],
   fight: ['Damage dealt', ['<span class="qminfo">Who’s done more of the work. It’s a tug-of-war: the rope is split by each hero’s share of the damage so far, so whoever has dealt more has the longer side. Everyone’s hits come off the same HP.</span>', '<span><b>Win by</b>: the day to aim for. After it, the monster heals 1% a day (up to 3%) and shrugs off more of your damage each day (4% more, up to 30%).</span>', '<span><b>Each night it hits back</b>: your own missed dailies hit you like they do solo, and your party-mates’ missed dailies hit you too, up to 20% of your max HP a night.</span>', 'Below half its HP it’s enraged and hits 15% harder. Below a quarter, every other night, its special lands on whoever missed the most.', 'Its twist is on the pink chip on the monster, and in Boss Info.']],   // huntcard-v2
