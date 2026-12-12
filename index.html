@@ -441,6 +441,26 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .sldaynote{margin:14px 2px 0}
 .tditem .tbody.slbtn>.tmeta.slmeta{display:block}
 .edsel{width:auto!important;text-align:right;color:var(--muted)!important;font-weight:600}
+/* matestats-v1: block, dodge, crit and boosts on the mate card */
+.pfcs{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 0;border-top:1px solid var(--line);padding-top:12px}
+.pfbfs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.pfcs span{display:flex;flex-direction:column;align-items:center;gap:1px}
+.pfcs b{font-size:15px;font-weight:700;color:var(--ink)}
+.pfcs em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pfbf{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink)}
+.pfcs ~ .pfft{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.pfbf i{flex:none;width:8px;height:8px;border-radius:50%}
+.pfbf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfbf em{font-style:normal;color:var(--muted);font-size:12px}
+/* fxgroup-v1: the list of effects behind the chips */
+.fxlist{display:flex;flex-direction:column}
+.fxr{display:flex;align-items:center;gap:12px;padding:11px 22px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;width:100%}
+button.fxr{cursor:pointer}
+.fxr i{flex:none;width:10px;height:10px;border-radius:50%}
+.fxr .b{flex:1;min-width:0}.fxr b{display:block;font-size:14px;font-weight:700}.fxr .b span{display:block;font-size:12.5px;color:var(--muted);line-height:1.35}
+.fxr em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+.fxr svg{color:var(--muted);flex:none}
+.fxr .b .fxwhen{color:var(--ink);opacity:.7;margin-top:2px}
 /* waiting-v1: the "Waiting on you" stack on Today */
 .wbx{display:grid;margin:2px 0 22px;position:relative;touch-action:pan-y}
 .wbx>.wbc{grid-area:1/1}
@@ -1585,7 +1605,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '0846f1ec9a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '95a584cfa3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4378,7 +4398,10 @@ function profileNow(){
   const status = D.inn ? 'inn' : faint ? 'dead' : sn.para ? 'para' : sn.poison ? 'poison' : '', left = status === 'para' ? sn.para.left : status === 'poison' ? sn.poison.left : 0;
   let cls = ''; try { cls = PET_TITLE(stage(lv.level), titleCls()); } catch(e){}
   return {user_id: sbUser.id, findable: st.findable !== false, name: String(S.petName || 'Hero').slice(0, 24), look: (() => { let L = {}, gr = {}, bg = '', fx = {}; try { L = looks(); gr = looksGear(); bg = heroBg(); fx = S.equip && S.equip.fx && typeof S.equip.fx === 'object' ? Object.fromEntries(Object.entries(S.equip.fx).filter(([k, v]) => hfxMode(k))) : {}; } catch(e){}
-      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || '', role: clsOf(D.fx), bf: [...new Set(buffsAt(Date.now(), D.today).flatMap(u => Object.keys(u.buff.st || {}).filter(k => u.buff.st[k] > 0)))]}; })(),   /* buffring-v1: the stats a boost skill is raising today */   /* classes-v1: their class, for Members */   /* partyscene-v1: enough to draw the whole hero for party-mates */
+      return {build: st.heroBuild === 'soft' ? 'soft' : 'broad', hair: st.heroHair || '', eyes: st.heroEyes || '', pop: popId(), gear: {weapon: gr.weapon || null, offhand: gr.offhand || null, armor: gr.armor || null}, hat: L.hat || null, hbg: bg || '', fx, mood: D.inn ? 'sleep' : D.mood || '', role: clsOf(D.fx), bf: [...new Set(buffsAt(Date.now(), D.today).flatMap(u => Object.keys(u.buff.st || {}).filter(k => u.buff.st[k] > 0)))],
+        /* matestats-v1 (Sean, Dec 12): block, dodge and crit, and the boosts running today (skill, stats, days left), for the mate card */
+        cs: (() => { try { const C = D.C; return {bl: Math.round(C.def * 100), dg: Math.round(C.dodge * 100), cr: Math.round(C.crit * 100)}; } catch(e){ return null; } })(),
+        pl: (() => { try { return myPills(); } catch(e){ return []; } })()}; })(),   /* buffring-v1: the stats a boost skill is raising today */   /* classes-v1: their class, for Members */   /* partyscene-v1: enough to draw the whole hero for party-mates */
     lv: lv.level, cls: String(cls).slice(0, 24), hp: Math.round(D.hp), max_hp: Math.round(D.C.maxHP), mp: Math.round(D.mp), max_mp: Math.round(D.C.maxMP),
     xp: Math.round(lv.into), xp_need: Math.round(lv.need), status, status_left: left || 0, seen_at: new Date().toISOString()};
 }
@@ -16576,7 +16599,8 @@ function vitals(compact){
   const lv = D.lv, C = D.C;
   const pb = (cls, key, label, aria) => `<button class="${cls} chip-siren" data-pill="${key}" aria-haspopup="menu" aria-label="${esc(aria)}. Show details"><span class="cst">${label}</span></button>`;   /* pills-v1 */
   const st = Object.keys(D.status).map(k => pb('chip-status', 'status:' + k, `${esc(STATUS[k].name)} · ${D.status[k].left}d`, STATUS[k].name)).join('');
-  const runes = D.activeRunes.map((r, i) => pb('chip-rune', 'rune:' + i, `${esc(runeName(RUNE_BY[r.id]))} · ${dayIdx(runeUntil(r)) - dayIdx(D.today) + 1}d`, runeName(RUNE_BY[r.id]))).join('')
+  const nBoost = D.activeRunes.length + D.activeBuffs.length + (D.rallyNow ? 1 : 0);   /* fxgroup-v1 (Sean, Dec 12): two or more boosts fold into one chip that opens the list */
+  const runes = nBoost >= 2 ? `<button class="chip-rune chip-siren" data-fxlist aria-haspopup="menu" aria-label="${nBoost} boosts. Show them all"><span class="cst">${nBoost} boosts</span>${svg('back',12,2.8).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button>` : D.activeRunes.map((r, i) => pb('chip-rune', 'rune:' + i, `${esc(runeName(RUNE_BY[r.id]))} · ${dayIdx(runeUntil(r)) - dayIdx(D.today) + 1}d`, runeName(RUNE_BY[r.id]))).join('')
     + D.activeBuffs.map((u, i) => pb('chip-rune chip-buff', 'buff:' + i, `${esc(SKILL_BY[u.id].name)} +${Object.values(u.buff.st)[0]} ${esc(STATS[Object.keys(u.buff.st)[0]].abbr)} · ${dayIdx(buffUntil(u)) - dayIdx(D.today) + 1}d`, SKILL_BY[u.id].name)).join('')
     + (D.rallyNow ? pb('chip-rune chip-buff', 'rally', `Rally +${D.rallyNow.b} · ${D.rallyNow.n} left`, 'Rally') : '');   /* skills2-v1 */
   const haz = D.inn ? '' : (D.smog && D.smog.pts ? pb('chip-status', 'smog', `Toxic air · ${D.smog.pts}`, `Toxic air at ${D.smog.pts}`) : '') + (D.slump && D.slump.on ? pb('chip-status', 'slump', 'Slump', 'Slump attached') : '');   // hazards wear a pill too (Sean, Dec 6)
@@ -16589,6 +16613,26 @@ function vitals(compact){
     <div class="vrow"><span class="vlbl">MP</span>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}<span class="vnum"><b>${D.mp}</b>/${C.maxMP}</span></div>
     ${!compact && (st || haz || runes || D.streak || sp || D.streakBoost || D.berserk) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}-day streak`, `${D.streak}-day streak`) : ''}${D.berserk ? pb('chip-streak', 'berserk', 'Berserk Boost', 'Berserk Boost') : D.streakBoost ? pb('chip-streak', 'boost', 'Streak Boost', 'Streak Boost') : ''}${sp}${haz}${st}${runes}</div>` : ''}
   </section>`;
+}
+/* matestats-v2 (Sean, Dec 12: he has five boosts and a streak): every chip on your own HP card (streak, Streak or Berserk Boost, the Siren's
+   card, hazards, statuses, runes, skill boosts, Rally), as plain data for your party-mates' card of you. c: its colour (streak, status, rune). */
+function myFx(){   // fxgroup-v1: every effect behind your HP card's chips, with what it does, for the list sheet and your party-mates
+  const o = [], add = (c, attr, card, boost) => { if (card && o.length < 12) o.push({c, attr, boost: !!boost, t: String(card.title).slice(0, 40), w: String(card.what || '').slice(0, 90), l: String(card.when || '').slice(0, 40)}); };
+  if (D.streak) add('streak', 'data-pill="streak"', pillCard('streak'));
+  if (D.berserk) add('streak', 'data-pill="berserk"', pillCard('berserk')); else if (D.streakBoost) add('streak', 'data-pill="boost"', pillCard('boost'));
+  const sc = sirenCard(); if (sc) add(sc.bless ? 'streak' : 'status', 'data-sirenpill', sc);
+  if (!D.inn){ add('status', 'data-pill="smog"', pillCard('smog')); add('status', 'data-pill="slump"', pillCard('slump')); }
+  for (const k of Object.keys(D.status || {})) add('status', `data-pill="status:${k}"`, pillCard('status:' + k));
+  (D.activeRunes || []).forEach((r, i) => add('rune', `data-pill="rune:${i}"`, pillCard('rune:' + i), true));
+  (D.activeBuffs || []).forEach((u, i) => add('rune', `data-pill="buff:${i}"`, pillCard('buff:' + i), true));
+  if (D.rallyNow) add('rune', 'data-pill="rally"', pillCard('rally'), true);
+  return o;
+}
+const myPills = () => myFx().map(({c, t, w, l, boost}) => ({c, t, w, l, ...(boost ? {b: 1} : {})}));
+// the list sheet: one row per effect (dot, name, what it does, how long); a row of your own opens its full sheet
+function fxListSheet(list, title, tap){
+  const dot = c => c === 'streak' ? 'var(--yellow)' : c === 'status' ? '#f1c9c6' : 'var(--blue)';
+  return `<div class="qmhead">${esc(title)}</div><div class="fxlist">${list.map(x => `<${tap ? `button ${x.attr}` : 'div'} class="fxr"><i style="background:${dot(x.c)}"></i><span class="b"><b>${esc(x.t)}</b>${x.w ? `<span>${esc(x.w)}</span>` : ''}${x.l && x.l.length > 14 ? `<span class="fxwhen">${esc(x.l)}</span>` : ''}</span>${x.l && x.l.length <= 14 ? `<em>${esc(x.l)}</em>` : ''}${tap ? svg('back',14,2.6).replace('<svg', '<svg style="transform:rotate(180deg)"') : ''}</${tap ? 'button' : 'div'}>`).join('')}</div>`;
 }
 // the Siren's card while it is in force this week: a short pill in the vitals row (the streak chip's style; a curse the status chip's);
 // tap it, like a task, for the half sheet with what it does, when it ends and her note. Read-only: S.siren, the task, the to-do.
@@ -17183,7 +17227,20 @@ function partyCard(m){
   return `<div class="pfscene"><canvas id="pfScene" width="128" height="128" aria-label="${esc(m.name)}’s hero"></canvas></div><div class="pfid"><div class="pfnm">${esc(m.name)}</div><div class="pfsub">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}${m.look && clsOk(m.look.role) ? ' · ' + esc(clsName(m.look.role)) : ''}</div></div>
     ${m.status && PARTY_ST[m.status] ? `<div class="pfst"><img src="${partyIcon(m.status)}" alt="">${PARTY_ST[m.status](m.status_left)}</div>` : ''}
     ${br('HP', m.hp, m.max_hp, 'var(--hpc)')}${m.est ? `<div class="pfest">${m.est.lost ? `About ${m.est.lost} HP lost to the party’s missed dailies since ${m.est.since === D.yest ? 'yesterday' : esc(fmt(m.est.since))}` : 'No hits from the party since they were last here'}. An estimate until their phone checks in.</div>` : ''}${br('XP', m.xp, m.xp_need, 'var(--yellow)')}${br('MP', m.mp, m.max_mp, 'var(--blue)')}
+    ${mateStatsHtml(m)}
     <div class="pfft"><span>Last seen</span><span>${partySeen(m.seen_at)}</span></div>`;
+}
+/* matestats-v1 (Sean, Dec 12: show block, dodge, crit and buffs, clean and not busy): one quiet row of three numbers under the bars,
+   and a line per boost that's running ("War Cry · Might · 1 day left"). Each hero's own app publishes them, so a mate shows them once
+   their app has updated; nothing shows until then. */
+function mateStatsHtml(m){
+  const L = m && m.look || {}, cs = L.cs && typeof L.cs === 'object' ? L.cs : null, n = v => Math.max(0, Math.min(99, Math.round(+v || 0)));
+  const pls = (Array.isArray(L.pl) ? L.pl : []).filter(x => x && typeof x.t === 'string' && ['streak', 'status', 'rune'].includes(x.c)).slice(0, 12);
+  if (!cs && !pls.length) return '';
+  return `${cs ? `<div class="pfcs">${[['Block', cs.bl], ['Dodge', cs.dg], ['Crit', cs.cr]].map(([l, v]) => `<span><b>${n(v)}%</b><em>${l}</em></span>`).join('')}</div>` : ''}
+    ${pls.length ? `<div class="pfbfs chips small">${(() => { const bo = pls.filter(x => x.b || (x.c === 'rune' && x.b == null)), rest = pls.filter(x => !bo.includes(x));
+      const chip = x => `<button class="chip-${x.c} chip-siren" data-mfx="${esc(m.user_id)}"><span class="cst">${esc(x.t)}</span></button>`;
+      return rest.map(chip).join('') + (bo.length >= 2 ? `<button class="chip-rune chip-siren" data-mfx="${esc(m.user_id)}" aria-label="${bo.length} boosts. Show them all"><span class="cst">${bo.length} boosts</span>${svg('back',12,2.8).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button>` : bo.map(chip).join('')); })()}</div>` : ''}`;
 }
 function partyPop(html){
   partyPopClose(); const d = document.createElement('div'); d.className = 'pfpop'; d.id = 'pfpop'; d.innerHTML = `<div class="pfcard" role="dialog">${html}</div>`;
@@ -20020,6 +20077,9 @@ function renderQuick(){
     html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
       + item('secdel', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete section', 'danger'); }
   else if (qmCtx.kind === 'sk' || qmCtx.kind === 'skslot'){ html = skillQuickHtml(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* skmenu-v1 */
+  else if (qmCtx.kind === 'fxlist'){ const l = myFx(); if (!l.length){ qmCtx = null; qm.hidden = true; return; } html = fxListSheet(l, 'Your streak, curses and boosts', true); }   /* fxgroup-v1 */
+  else if (qmCtx.kind === 'mfx'){ const m = PARTY && PARTY.members.find(x => x.user_id === qmCtx.uid), l = (m && m.look && Array.isArray(m.look.pl) ? m.look.pl : []).filter(x => x && typeof x.t === 'string' && ['streak', 'status', 'rune'].includes(x.c)).slice(0, 12);
+    if (!l.length){ qmCtx = null; qm.hidden = true; return; } html = fxListSheet(l.map(x => ({c: x.c, t: x.t, w: typeof x.w === 'string' ? x.w : '', l: typeof x.l === 'string' ? x.l : ''})), `${m.name}’s streak, curses and boosts`, false); }
   else if (qmCtx.kind === 'pill'){ const c = pillCard(qmCtx.key); if (!c){ qmCtx = null; qm.hidden = true; return; }   /* pills-v1 */
     html = `<div class="qmhead">${esc(c.title)}</div><div class="qmsecs">${[`<span class="qminfo">${esc(c.what)}</span>`, esc(c.when), c.note ? `<span class="qmnotetxt">${esc(c.note)}</span>` : ''].filter(Boolean).map(v => `<div class="qmsec">${v}</div>`).join('')}</div>`; }
   else if (qmCtx.kind === 'run'){ html = runSheet(item); if (!html){ qmCtx = null; qm.hidden = true; return; } }   // runask-v1
@@ -21307,6 +21367,8 @@ function onClick(e){
   // the Siren's card: wave her off, or draw for a 50/50 blessing or curse (picked from this week's seed, so it can't be rerolled)
   if (el.dataset.secmenu){ if (secHeld){ secHeld = false; return; } const [lid, sid] = el.dataset.secmenu.split('|'), L = S.todos.lists.find(x => x.id === lid);   /* secs-v2 */
     if (!secOk(L, sid)) return; qmCtx = {kind: 'sec', lid, sid, del: false}; renderQuick(); return; }
+  if ('fxlist' in el.dataset){ qmCtx = {kind: 'fxlist'}; renderQuick(); return; }   // fxgroup-v1
+  if (el.dataset.mfx){ partyPopClose(); qmCtx = {kind: 'mfx', uid: el.dataset.mfx}; renderQuick(); return; }
   if (el.dataset.pill){ if (!pillCard(el.dataset.pill)) return; qmCtx = {kind: 'pill', key: el.dataset.pill}; renderQuick(); return; }   /* pills-v1 */
   if ('sirenpill' in el.dataset){ if (!sirenCard()) return; qmCtx = {kind: 'siren'}; renderQuick(); return; }
   if (el.dataset.tideset){ const n = clamp(parseInt(el.dataset.tideset, 10) || 1, 1, D.tide.max);   // tides-v1: one dated choice a day, used by fights that start after today
