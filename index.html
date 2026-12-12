@@ -428,6 +428,7 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,calc(-100% - 30px));color:#f1ede4;background:rgba(33,30,28,.84);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-radius:22px;padding:13px 20px;font-size:15px;font-weight:600;line-height:1.3;z-index:61;width:max-content;max-width:min(460px,calc(100% - 20px));text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.32),inset 0 0 0 1px rgba(255,255,255,.09);opacity:0;pointer-events:none;transition:transform .26s ease-in,opacity .26s ease-in}
 .toast.show{opacity:1;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .3s ease}
 .toast:empty{padding:0;box-shadow:none}
+.toast.show{pointer-events:auto}   /* swipenote-v1: a showing toast can be swiped up */
 .qmkv{margin:2px 0 0}.qmkv .kvr{grid-template-columns:minmax(78px,28%) 1fr;padding:9px 0}   /* monsterinfo-v1 */
 .ptpush{display:flex;align-items:center;justify-content:space-between;gap:14px}.ptpush>div{display:flex;flex-direction:column;gap:3px}   /* push-v1 */
 .pseg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--track)}.pseg button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}.pseg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.18)}
@@ -1546,7 +1547,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'c5bdab5cf7';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '6214bbb51e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16901,7 +16902,7 @@ function todayPops(){
 }
 function popEl(){ let el = document.getElementById('tpop'); if (el) return el;
   el = document.createElement('div'); el.id = 'tpop'; el.className = 'tpop'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
-  let y0 = null; el.addEventListener('pointerdown', e => { y0 = e.clientY; }); el.addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 < -24){ e.preventDefault(); popClose(); el.dataset.swiped = '1'; setTimeout(() => delete el.dataset.swiped, 400); } y0 = null; });
+  try { swipeUpAway(el, popClose, y => `translateY(${Math.round(y)}px)`); } catch(e){}   // swipenote-v1
   return el; }
 /* walk-v1 (Sean, Dec 8): the first-run walkthrough. Plain spotlights on the real screens (no Pip; the pet is no longer in the game).
    It runs once for new players (saves created from WALK_FROM) when they first reach Today after building their hero; S.walk = 1 marks
@@ -19476,7 +19477,8 @@ try { const g = new URLSearchParams(location.search).get('go'); if (g){ setTimeo
 /* partylive-v1: party notices, one at a time, tappable to open what they're about */
 function pnShow(){ const n = pnQueue.shift(); let el = document.getElementById('pnote'); if (!n){ pnT = 0; if (el) el.classList.remove('show'); return; }
   if (!el){ el = document.createElement('button'); el.id = 'pnote'; el.className = 'toast pnote'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
-    el.addEventListener('click', () => { const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); if (go === 'focus' || go === 'battle'){ tab = go; if (go === 'battle') battleSec = 'you'; render(); window.scrollTo(0, 0); return; } tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
+    swipeUpAway(el, () => { clearTimeout(pnT); el.classList.remove('show'); pnT = setTimeout(pnShow, 450); }, xfMid);
+    el.addEventListener('click', () => { if (el.dataset.swiped) return; const go = el.dataset.go; clearTimeout(pnT); pnQueue = []; pnT = 0; el.classList.remove('show'); if (go === 'focus' || go === 'battle'){ tab = go; if (go === 'battle') battleSec = 'you'; render(); window.scrollTo(0, 0); return; } tab = 'party'; partyTab = go === 'chat' ? 'chat' : go === 'hunts' ? 'hunts' : 'members'; if (go === 'hunts') huntSub = 'board'; if (go === 'chat') chatLoad(true); render(); window.scrollTo(0, 0); }); }
   el.dataset.go = n.go; el.innerHTML = `<span class="pnico">${svg(n.ico, 15, 2.2)}</span><span class="pntx"><b>${esc(n.label || 'Party')}</b>${esc(n.text)}</span>`;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); try { if (typeof gs === 'function') gs('visitor'); } catch(e){} stackNotes();
   clearTimeout(pnT); pnT = setTimeout(() => { el.classList.remove('show'); pnT = setTimeout(pnShow, 450); }, 5200); }
@@ -19485,6 +19487,23 @@ function stackNotes(){ try { const t = document.getElementById('toast'), p = doc
   p.style.top = t && t.classList.contains('show') && p.classList.contains('show') ? `${Math.round(t.getBoundingClientRect().bottom + 8)}px` : ''; } catch(e){} }
 try { new MutationObserver(stackNotes).observe(document.getElementById('toast'), {attributes: true, attributeFilter: ['class']}); } catch(e){}
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); toastT = setTimeout(() => { t.textContent = ''; }, 300); }, 2600); }   // toastglass-v1: the text stays while it slides away
+/* swipenote-v1 (Sean, Dec 11): the toast, the Focus/Party notice and the top pop-up follow a finger and go away when swiped up.
+   A short drag snaps back; a tap on the toast also clears it; a drag past 24 px (or a quick flick) sends it off the top. dataset.swiped blocks the tap that follows. */
+function swipeUpAway(el, away, xf, tapAway){ if (!el || el.dataset.swu) return; el.dataset.swu = '1'; el.style.touchAction = 'none';
+  let y0 = null, dy = 0, t0 = 0, pid = null;
+  const back = () => { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; };
+  el.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; t0 = Date.now(); pid = e.pointerId; });
+  el.addEventListener('pointermove', e => { if (y0 == null || e.pointerId !== pid) return; dy = e.clientY - y0; if (Math.abs(dy) < 4) return;
+    try { el.setPointerCapture(pid); } catch(_){}
+    el.style.transition = 'none'; el.style.transform = xf(dy < 0 ? dy : dy * .25); });
+  const up = e => { if (y0 == null || e.pointerId !== pid) return; y0 = null; const v = dy / Math.max(1, Date.now() - t0);
+    if (dy < -24 || (dy < -8 && v < -.4)){ el.dataset.swiped = '1'; setTimeout(() => delete el.dataset.swiped, 400);
+      const h = el.getBoundingClientRect().bottom + 30; el.style.transition = 'transform .24s ease-in, opacity .24s ease-in'; el.style.transform = xf(-h); el.style.opacity = '0';
+      away(); setTimeout(back, 300); }
+    else if (Math.abs(dy) >= 4) back(); else if (tapAway) away(); dy = 0; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { if (e.pointerId === pid){ y0 = null; dy = 0; back(); } }); }
+const xfMid = y => `translate(-50%, ${Math.round(y)}px)`;
+try { swipeUpAway(document.getElementById('toast'), () => { const t = document.getElementById('toast'); clearTimeout(toastT); t.classList.remove('show'); toastT = setTimeout(() => { t.textContent = ''; }, 300); }, xfMid, true); } catch(e){}   // a tap clears the toast too, so it never sits over the pop-up below it
 
 // what an undo is not allowed to take away
 function undoLock(chk, before){
