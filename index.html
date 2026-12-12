@@ -429,6 +429,30 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast.show{opacity:1;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .3s ease}
 .toast:empty{padding:0;box-shadow:none}
 .toast.show{pointer-events:auto}   /* swipenote-v1: a showing toast can be swiped up */
+/* waiting-v1: the "Waiting on you" stack on Today */
+.wbx{display:grid;margin:2px 0 22px;position:relative;touch-action:pan-y}
+.wbx>.wbc{grid-area:1/1}
+.wbc{display:flex;gap:12px;align-items:stretch;background:var(--card);border-radius:18px;box-shadow:0 1px 0 var(--line),0 6px 18px rgba(0,0,0,.22);padding:10px 12px 10px 10px;transform-origin:50% 100%;
+  transform:translateY(calc(var(--d) * 7px)) scale(calc(1 - var(--d) * .045));transition:transform .32s cubic-bezier(.2,.9,.25,1.1),opacity .32s;will-change:transform;user-select:none;-webkit-user-select:none}
+.wbc.back{pointer-events:none}
+.wbc.back{box-shadow:0 1px 0 var(--line),0 3px 8px rgba(0,0,0,.15)}
+.wbt{flex:none;width:62px;min-height:78px;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;overflow:hidden;color:#24211f}
+.wbt img{image-rendering:pixelated;display:block;max-height:70px;max-width:56px}
+.wbt>svg{align-self:center;margin-bottom:-6px}
+.wbt>.htok,.wbt>span{align-self:center}
+.wbb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.wbk{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.wbk span{margin-left:auto;letter-spacing:0;font-weight:600;text-transform:none}
+.wbm{font-size:14px;line-height:1.3;color:var(--ink)}
+.wbm b{font-weight:700}
+.wba{display:flex;gap:8px;margin-top:auto;padding-top:5px}
+.wba .btn{min-height:30px;padding:4px 14px;font-size:13px}
+.wbend{overflow:hidden;animation:wbend 2.4s ease forwards}
+.wbdone{border-radius:18px;background:var(--accent);display:flex;align-items:center;justify-content:center;gap:12px;color:#24211f;font-weight:700;font-size:15px;min-height:88px}
+.wbdone img{image-rendering:pixelated;max-height:64px}
+@keyframes wbend{0%{opacity:0;transform:scale(.96);max-height:120px}12%{opacity:1;transform:scale(1)}62%{opacity:1;max-height:120px;margin-bottom:22px}100%{opacity:0;transform:scale(.98);max-height:0;margin-bottom:0}}
+@media (prefers-reduced-motion: reduce){.wbc{transition:none}}
+
 .qmkv{margin:2px 0 0}.qmkv .kvr{grid-template-columns:minmax(78px,28%) 1fr;padding:9px 0}   /* monsterinfo-v1 */
 .ptpush{display:flex;align-items:center;justify-content:space-between;gap:14px}.ptpush>div{display:flex;flex-direction:column;gap:3px}   /* push-v1 */
 .pseg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--track)}.pseg button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}.pseg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.18)}
@@ -1547,7 +1571,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'e931b59aff';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '3d4c027ba6';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -14867,7 +14891,7 @@ const HERO_ARMOUR = {"grey":["13120f","131211","1c1916","26221d","352f27","463f3
 // The hoodie is its own art ('hoodie_hood'); held items keep one extra state for it at the end of each soft stream (index HERO_ITEMS.arms.length).
 // Hair, eyes and hats use the tunic's state. The male's Road-Worn Tunic has no hoodie.
 const HOOD_ID = 'hoodie_hood';
-const heroHoodOn = () => !!(S && S.equip && S.equip.hood) && heroBuild() === 'soft' && !!HERO_ARMOUR.figs.soft[HOOD_ID];
+const heroHoodOn = () => !HERO.forceLook && !!(S && S.equip && S.equip.hood) && heroBuild() === 'soft' && !!HERO_ARMOUR.figs.soft[HOOD_ID];
 const heroArmJ = (arm, items) => arm === HOOD_ID ? (items ? HERO_ITEMS.arms.length : HERO_ITEMS.arms.indexOf('hoodie')) : HERO_ITEMS.arms.indexOf(arm || '');
 const heroArm = () => { const a = S && S.gear && looks().armor; if (a === 'hoodie' && heroHoodOn()) return HOOD_ID; return a && HERO_ARMOUR.figs.broad[a] ? a : ''; };
 const heroSt = lv => heroKit() ? 2 : heroStage(lv);   // the stage whose body (and head marks) is shown
@@ -14990,7 +15014,7 @@ const HERO_HAT = {"grey":["1c1813","483e2e","c1ab80","e8cf9e","f2cf91"],"mode":{
 // shoulder drape matches the left; the hat's corrections lose that right-half region
 const HERO_HAT_CUT = {phantommask: (x, y) => y >= 38 && x >= 64};
 const HERO_HAT_MIRROR = {phantommask: (x, y) => y >= 38 && x <= 63};
-const heroHat = () => { if (hfxMode('pyre')) return ''; let h = S && S.equip && looks().hat; if (h === 'wizard' && S.equip.hatacc === true && HERO_HAT.hat.broad.wizard_acc) h = 'wizard_acc'; return h && HERO_HAT.hat.broad[h] ? h : ''; };   /* hatacc-v1 */ // the Witchfire Hat's accent option
+const heroHat = () => { if (hfxMode('pyre')) return ''; let h = S && S.equip && looks().hat; if (h === 'wizard' && !HERO.forceLook && S.equip.hatacc === true && HERO_HAT.hat.broad.wizard_acc) h = 'wizard_acc'; return h && HERO_HAT.hat.broad[h] ? h : ''; };   /* hatacc-v1 */ // the Witchfire Hat's accent option
 const heroHairMode = hat => (hat && HERO_HAT.mode[hat]) || 'full';
 // asleep under a hat: the lids go only on the eyes (the chosen eye type's pixels on the level-12 head, where a hat puts the hero), never on a
 // hat's own pop details (gems, embers, runes) that sit in the head's box. No hat: every pop pixel in the box counts, as before.
@@ -15223,7 +15247,7 @@ function auraDrop(t, j){ const K = AURA_GLYPHS.curse.length, SP = AURA_LOOP / K,
 // and her curse sinks red; otherwise a status effect sinks red and a rune or skill boost rises in the Pop colour (heroChargeKind in d_ui)
 const CHARGE_N = 10;
 function heroCharge(g, o, ox, oy){
-  const kind = typeof heroChargeKind === 'function' ? heroChargeKind() : heroAuraK(); if (!kind) return;   // 'bless' / 'up' rise, 'curse' / 'down' sink
+  const kind = HERO.forceLook ? '' : typeof heroChargeKind === 'function' ? heroChargeKind() : heroAuraK(); if (!kind) return;   // mateview-v1: your own buffs and statuses never rise round a party-mate's hero   // 'bless' / 'up' rise, 'curse' / 'down' sink
   const up = kind === 'bless' || kind === 'boost' || kind === 'up', A = POP_RAMPS[kind === 'bless' || kind === 'boost' ? 'gold' : kind === 'up' ? popId() : 'curse'], t = o.motion ? HERO.tick : 0, cx = 64 + ox, cy = 113 + oy;
   g.save();
   for (let i = 0; i < CHARGE_N; i++){
@@ -15913,7 +15937,7 @@ function heroFxRun(id, build, k, fr, body){ const e = HERO_FX[id]; if (!e || !e.
 // draw the effects of what the hero holds onto g, the figure's top-left at (ox, oy); o as for heroFig. Off: Reduce Motion, asleep, paused.
 function heroFx(g, o, ox, oy){
   if (!o.motion || o.state === 'sleep' || o.state === 'paused') return;
-  const ids = [S && S.equip && S.equip.color === 'cosmic' ? 'cosmic' : '', heroArm(), heroHat(), heroItem('offhand'), heroFxW()].filter(id => id && HERO_FX[id]); if (!ids.length && !heroSwaps().some(id => HERO_FX[id])) return;   // openhands-v1   // legend-v1: the pet colour and the hat too
+  const ids = [!HERO.forceLook && S && S.equip && S.equip.color === 'cosmic' ? 'cosmic' : '', heroArm(), heroHat(), heroItem('offhand'), heroFxW()].filter(id => id && HERO_FX[id]); if (!ids.length && !heroSwaps().some(id => HERO_FX[id])) return;   // openhands-v1   // legend-v1: the pet colour and the hat too
   const b = heroBuild(), f = o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n, fr = heroFramesAll(b, heroSt(o.lv), heroArm())[f], pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK()), P0 = 1 + HERO_DATA.grey.length;
   const cv = heroCv('fx', 128, 128), cg = cv.getContext('2d'); if (!HERO.fxImg) HERO.fxImg = cg.createImageData(128, 128);
   const d = new Uint32Array(HERO.fxImg.data.buffer); d.fill(0);
@@ -17086,16 +17110,20 @@ function partySceneFrames(look){
     TRYON = {weapon: ok(gear.weapon), offhand: ok(gear.offhand), armor: ok(gear.armor), hat: ok(L.hat)};
     HERO.forceLook = {build: L.build === 'soft' ? 'soft' : 'broad', hair: typeof L.hair === 'string' ? L.hair : '', eyes: typeof L.eyes === 'string' ? L.eyes : ''};
     HERO.forceFx = L.fx && typeof L.fx === 'object' ? L.fx : {}; HERO.forceBg = typeof L.hbg === 'string' ? L.hbg : ''; popPreview = typeof L.pop === 'string' && POP_IDS.includes(L.pop) ? L.pop : null;
-    for (let k = 0; k < PSC_N; k++){ HERO.tick = k; HERO.figKey = ''; HERO.pxKey = ''; const c = document.createElement('canvas'); drawHeroScene(c, {lv: 8, motion: true, mood: L.mood === 'sleep' ? 'sleep' : L.mood || 'ok', f: k}); frames.push(c); }
+    for (let k = 0; k < PSC_N; k++){ HERO.tick = k; HERO.figKey = ''; HERO.pxKey = ''; const c = document.createElement('canvas'); drawHeroScene(c, {lv: 8, motion: true, mood: L.mood === 'sleep' ? 'sleep' : L.mood || 'ok', f: k}); frames.push(c.getContext('2d').getImageData(0, 0, 128, 128)); }   // matescene-v2: kept as pixels, not canvases
   } catch(e){}
   finally { TRYON = keep.T; HERO.forceFx = keep.fx; HERO.forceLook = keep.fl; popPreview = keep.pp; HERO.tick = keep.tick; HERO.forceBg = keep.fb; HERO.figKey = ''; HERO.pxKey = ''; }
   PARTY_SCENES.set(key, frames); return frames;
 }
+/* matescene-v2 (Sean, Dec 11: his friend's hero flashed blue with gold eyes every couple of seconds, with red streaks round the legs):
+   the streaks were Sean's own status rising round someone else's hero (heroCharge read the viewer's state), now off for a mate, with his
+   pet colour, hat accent and hood. The flashes were whole frames with red and blue swapped, at irregular times, which points at the phone's
+   browser replaying canvas-to-canvas copies late. The frames are now kept as plain pixels (ImageData) and put straight onto the card. */
 let partyScT = 0;
 function partySceneRun(look){
   clearInterval(partyScT); const cv = document.getElementById('pfScene'); if (!cv) return; const fr = partySceneFrames(look); if (!fr.length) return;
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; let k = 0;
-  const step = () => { if (!document.getElementById('pfScene')){ clearInterval(partyScT); return; } g.clearRect(0, 0, 128, 128); g.drawImage(fr[k % fr.length], 0, 0); k++; };
+  const step = () => { if (!document.getElementById('pfScene')){ clearInterval(partyScT); return; } g.putImageData(fr[k % fr.length], 0, 0); k++; };
   step(); if (motionOK) partyScT = setInterval(step, 100);
 }
 function partyCard(m){
@@ -17349,6 +17377,7 @@ function renderToday(){
     ${partyFacesHtml()}
   </section>
   ${vitals()}
+  ${waitHtml()}
   ${todayPopHook()}
   <div class="tdtabs" role="tablist" aria-label="Which tasks"><button role="tab" class="tdtab ${todayTab === 'day' ? 'on' : ''}" data-todaytab="day" aria-selected="${todayTab === 'day'}">Dailies</button><button role="tab" class="tdtab ${todayTab === 'week' ? 'on' : ''}" data-todaytab="week" aria-selected="${todayTab === 'week'}">Habits</button><button role="tab" class="tdtab ${todayTab === 'timer' ? 'on' : ''}" data-todaytab="timer" aria-selected="${todayTab === 'timer'}">Timers</button></div>
   ${todayTab === 'timer' ? `<div class="row between"><span class="muted small" style="white-space:nowrap">${timersLive().filter(t => !t.done || !t.finished).length} running</span><div class="seg gone" aria-hidden="true"><button tabindex="-1" data-vday="today" class="on">Today</button><button tabindex="-1" data-vday="yest">Yesterday</button></div></div>${timersView()}` : `<div class="row between"><span class="muted small" style="white-space:nowrap">${todayTab === 'day' ? `${doneD} of ${dueD.length} done` : `${weekLeft} left · ${wkRange}`}</span>
@@ -17746,6 +17775,77 @@ function slistInvitesHtml(){
     <div class="row gap"><button class="btn primary" data-slask="${esc(a.id)}|1">Take part</button><button class="btn" data-slask="${esc(a.id)}|0">No thanks</button></div></div>`).join('') + SLIST.invites.map(v => `<div class="card slinv"><p><b>${esc(v.from)}</b> invited you to the shared list <b>${esc(v.list)}</b>.</p>
     <div class="row gap"><button class="btn primary" data-slanswer="${esc(v.id)}|1">Join</button><button class="btn" data-slanswer="${esc(v.id)}|0">No thanks</button></div></div>`).join('');
 }
+/* waiting-v1 (Sean, Dec 11: like Robinhood's stacked cards, more compact): "Waiting on you" on Today. Every request that needs an answer
+   (shared list invites, take-part asks, party invites, hunts on the Party Board you can join) is a card in one stack, top card in front,
+   the next two peeking out below. The buttons answer it (the card slides off to the left and the next one rises). A sideways swipe moves
+   the top card to the back without answering. Cards stay until answered; once the last one is, "You're all caught up" shows for a moment,
+   then fades and folds away. A hunt has no server-side "no", so its No thanks is kept on this device. */
+const WB = {order: [], gone: {}, had: 0, doneAt: 0};
+const WB_DIS = 'oathkeeper-wbdis';
+const wbDis = () => { try { return JSON.parse(localStorage.getItem(WB_DIS) || '[]'); } catch(e){ return []; } };
+const PARTY_BODIES = new Map();
+function partyBody(look){   // the whole hero, cropped to the figure, for the request cards (no hat cut-offs, no half bodies)
+  const L = look && typeof look === 'object' ? look : null; if (!L) return '';
+  const ok = id => typeof id === 'string' && id.length < 40 ? id : null, gear = L.gear && typeof L.gear === 'object' ? L.gear : {};
+  const key = JSON.stringify([L.build, L.hair, L.eyes, L.pop, L.hat, gear.armor, gear.weapon, gear.offhand]); if (PARTY_BODIES.has(key)) return PARTY_BODIES.get(key);
+  const keep = {T: TRYON, fx: HERO.forceFx, fl: HERO.forceLook, pp: popPreview, tick: HERO.tick}; let url = '';
+  try {
+    TRYON = {weapon: ok(gear.weapon), offhand: ok(gear.offhand), armor: ok(gear.armor), hat: ok(L.hat)}; HERO.forceFx = {};
+    HERO.forceLook = {build: L.build === 'soft' ? 'soft' : 'broad', hair: typeof L.hair === 'string' ? L.hair : '', eyes: typeof L.eyes === 'string' ? L.eyes : ''};
+    popPreview = typeof L.pop === 'string' && POP_IDS.includes(L.pop) ? L.pop : null; HERO.figKey = ''; HERO.pxKey = ''; HERO.tick = 0;
+    const t = document.createElement('canvas'); t.width = t.height = 128; const g = t.getContext('2d'); g.drawImage(heroFig({lv: 8, motion: false, state: ''}), 0, 0);
+    const d = g.getImageData(0, 0, 128, 128).data; let x0 = 128, x1 = -1, y0 = 128, y1 = -1;
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (d[(y * 128 + x) * 4 + 3] > 40){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 >= x0){ const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(t, -x0, -y0); url = c.toDataURL(); }
+  } catch(e){}
+  finally { TRYON = keep.T; HERO.forceFx = keep.fx; HERO.forceLook = keep.fl; popPreview = keep.pp; HERO.tick = keep.tick; HERO.figKey = ''; HERO.pxKey = ''; }
+  PARTY_BODIES.set(key, url); return url;
+}
+function waitList(){
+  if (typeof partyOn !== 'function' || !partyOn()) return [];
+  const out = [], dis = wbDis(), now = Date.now();
+  if (SLIST){
+    for (const v of SLIST.invites || []) out.push({key: 'sli:' + v.id, bg: 'var(--accent)', look: v.look, k: 'Shared list', m: `<b>${esc(v.from)}</b> invited you to <b>${esc(v.list)}</b>`,
+      yes: `data-slanswer="${esc(v.id)}|1"`, yt: 'Join', no: `data-slanswer="${esc(v.id)}|0"`});
+    for (const a of SLIST.asks || []) out.push({key: 'sla:' + a.id, bg: 'var(--accent)', look: a.look, k: 'Shared list', m: `<b>${esc(a.from)}</b> asked you to take part in the ${a.kind === 'dailies' ? 'dailies' : 'to-dos'} on <b>${esc(a.list)}</b>`,
+      yes: `data-slask="${esc(a.id)}|1"`, yt: 'Take part', no: `data-slask="${esc(a.id)}|0"`});
+  }
+  if (!PARTY) for (const i of PARTY_INV || []) out.push({key: 'pi:' + i.id, bg: 'var(--pink)', look: i.look, ico: 'users', k: 'Party', m: `<b>${esc(i.from)}</b> invited you to the party <b>${esc(i.party)}</b>`,
+    yes: `data-invyes="${esc(i.id)}"${i.count >= PARTY_MAX ? ' disabled' : ''}`, yt: i.count >= PARTY_MAX ? 'Full' : 'Join', no: `data-invno="${esc(i.id)}"`});
+  if (PARTY && sbUser && !huntMine()) for (const h of HUNTS_LIST || []){
+    if (!['funding', 'open'].includes(h.status) || (h.shares || {})[sbUser.id] || !huntLvOk(h.kind)) continue;
+    const H = HUNTS.find(x => x.id === h.kind), key = 'hu:' + h.id; if (!H || dis.includes(key)) continue;
+    const by = (h.names || {})[h.proposer] || 'Your party', n = Object.keys(h.shares || {}).length;
+    out.push({key, bg: 'var(--gold)', tok: true, k: 'Hunt', m: `<b>${esc(by)}</b> posted <b>${esc(H.name)}</b>${n ? `. ${n} ${n === 1 ? 'hero is' : 'heroes are'} in` : ''}`,
+      yes: `data-hjoin="${esc(h.id)}"`, yt: 'Join hunt', no: `data-wbno="${key}"`});
+  }
+  return out.filter(c => !(WB.gone[c.key] > now));
+}
+function waitHtml(){
+  const list = waitList(), now = Date.now();
+  if (!list.length){
+    if (WB.had && WB.lastAnswer && now - WB.lastAnswer < 4000 && !WB.doneAt){ WB.doneAt = now; setTimeout(() => { const e = document.querySelector('.wbend'); if (e) e.remove(); }, 2450); }
+    WB.had = 0; if (!WB.doneAt || now - WB.doneAt > 2400){ WB.doneAt = 0; return ''; }
+    return `<div class="wbx wbend" style="animation-delay:-${now - WB.doneAt}ms"><div class="wbdone">${heroOn() ? `<img src="${partyBody(myLook())}" alt="">` : ''}<span>You’re all caught up</span></div></div>`;
+  }
+  WB.had = list.length; WB.doneAt = 0;
+  const keys = list.map(c => c.key); WB.order = WB.order.filter(k => keys.includes(k)); for (const k of keys) if (!WB.order.includes(k)) WB.order.push(k);
+  const byKey = Object.fromEntries(list.map(c => [c.key, c])), stack = WB.order.map(k => byKey[k]);
+  const tile = c => { const u = c.look ? partyBody(c.look) : ''; return `<span class="wbt" style="background:${c.bg}">${u ? `<img src="${u}" alt="">` : c.tok ? huntTokIco(30) : svg(c.ico || 'users', 24, 2.2)}</span>`; };
+  const card = (c, d) => `<div class="wbc${d ? ' back' : ''}" data-wbkey="${c.key}" style="--d:${Math.min(d, 2)};z-index:${10 - d}"${d ? ' aria-hidden="true"' : ''}>${tile(c)}
+    <div class="wbb"><div class="wbk">${esc(c.k)}<span>${keys.indexOf(c.key) + 1} of ${list.length}</span></div><div class="wbm">${c.m}</div>
+    <div class="wba"><button class="btn sm primary" ${c.yes}${d ? ' tabindex="-1"' : ''}>${c.yt}</button><button class="btn sm" ${c.no}${d ? ' tabindex="-1"' : ''}>No thanks</button></div></div></div>`;
+  return `<div class="wbx" id="wbx" data-n="${Math.min(3, list.length)}" role="region" aria-label="Waiting on you, ${list.length}">${stack.slice(0, 3).map((c, d) => card(c, d)).join('')}</div>`;
+}
+const myLook = () => { try { return {build: heroBuild(), hair: heroHair(), eyes: heroEyes(), pop: popId(), hat: looks().hat, gear: looksGear()}; } catch(e){ return null; } };
+function wbOut(dir, then){   // the top card leaves (dir -1 left, 1 right) and the next one rises into its place
+  const x = document.getElementById('wbx'), top = x && x.querySelector('.wbc:not(.back)'); if (!top){ then && then(); return; }
+  if (!motionOK){ then && then(); return; }
+  top.style.transition = 'transform .32s cubic-bezier(.4,0,.2,1), opacity .32s'; top.style.transform = `translateX(${dir * 115}%) rotate(${dir * 4}deg)`; top.style.opacity = '0';
+  x.querySelectorAll('.wbc.back').forEach(b => { b.style.setProperty('--d', Math.max(0, +getComputedStyle(b).getPropertyValue('--d') - 1)); });
+  setTimeout(() => { then && then(); }, 300);
+}
+function wbCycle(dir){ const k = WB.order.shift(); if (k) WB.order.push(k); wbOut(dir, () => render()); }
 function sharedListHtml(SL){
   /* shared-lists-v3 (Sean: same style and spacing as the other lists): the count bar, section pills with +, the same rows. List settings
      (members, invite, leave) open from the list's name like any list; an item's details and Delete open from its row. */
@@ -17812,7 +17912,7 @@ function slItemSheet(){
     <div class="qmsec"><span class="qminfo">${it.kind === 'daily' ? `Shared daily · ${STATS[it.stat] ? esc(STATS[it.stat].name) : ''}` : 'Shared to-do'} · added by ${esc(it.by === me ? 'you' : slWho(SL, it.by).name)}</span><p class="small slhow">${who}</p></div>
     <div class="qmsec"><button class="btn danger" data-sldel="${esc(it.id)}">${slDelArm === it.id ? `Tap again to delete for everyone` : 'Delete'}</button></div></div>`;
 }
-function renderTodo(){ if (partyOn() && !SLIST && !slistBusy) slistRefresh(true); return slistInvitesHtml() + renderTodoBody(); }   /* shared-lists-v1 */
+function renderTodo(){ if (partyOn() && !SLIST && !slistBusy) slistRefresh(true); return renderTodoBody(); }   // waiting-v1: list invites and asks moved to the stack on Today   /* shared-lists-v1 */
 function renderTodoBody(){
   const hide = S.settings.hideDone;
   const vis = S.todos.lists.filter(L => !L.hidden), L = curTodoList();
@@ -19057,7 +19157,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'a6afe915', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'b1705c19', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -21053,6 +21153,7 @@ function onClick(e){
   if ('fbopen' in el.dataset){ feedbackPop(); return; }
   if ('fbsend' in el.dataset){ const t = document.getElementById('fbIn'); if (!t || !t.value.trim()){ toast('Write something first.'); return; } el.disabled = true; feedbackSend(t.value).then(ok => { if (ok){ partyPopClose(); toast('Thanks! Sent to Sean.'); } else el.disabled = false; }); return; }
   if (el.dataset.ptinvite){ const u = el.dataset.ptinvite; el.disabled = true; partyRpc('invite_player', {p_user: u}).then(() => { const r = partyFind.rows.find(x => x.user_id === u); if (r) r.invited = true; const b = document.getElementById('ptFindRes'); if (b) b.innerHTML = partyFindRows(); toast('Invite sent.'); }).catch(e => { el.disabled = false; toast(partyErrText(e)); }); return; }   /* invites-v1 */
+  if (el.dataset.wbno){ const k = el.dataset.wbno; try { localStorage.setItem(WB_DIS, JSON.stringify([...wbDis(), k].slice(-60))); } catch(e){} render(); return; }   // waiting-v1: a hunt's No thanks
   if (el.dataset.invyes){ const id = el.dataset.invyes; partyPopClose(); partyRpc('answer_invite', {p_id: id, p_accept: true}).then(i => { PARTY_INV = PARTY_INV.filter(x => x.id !== id); partySet(i); toast(`You joined ${PARTY ? PARTY.party.name : 'the party'}.`); tab = 'party'; render(); }).catch(e => toast(partyErrText(e))); return; }
   if (el.dataset.invno){ const id = el.dataset.invno; partyRpc('answer_invite', {p_id: id, p_accept: false}).then(() => { PARTY_INV = PARTY_INV.filter(x => x.id !== id); render(); }).catch(e => toast(partyErrText(e))); return; }
   if ('findtog' in el.dataset){ S.settings.findable = S.settings.findable === false; save(); render(); profilePush(true); return; }
@@ -23504,6 +23605,20 @@ async function slistDailyUndo(task, it, k, el){
 /* shared-lists-v4: your own Shares dailies / Shares to-dos switches */
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.slsh) return; const [k, lid] = t.dataset.slsh.split('|');
   slistCall('slist_set_share', {p_list: lid, p_dailies: k === 'dailies' ? t.checked : null, p_todos: k === 'todos' ? t.checked : null}).then(() => { if (qmCtx && qmCtx.kind === 'slmem') renderQuick(); }); });
+
+/* waiting-v1: answering a request card slides it off and remembers it for a few seconds, so the stack doesn't flash it back while the
+   server catches up (if the answer fails, it comes back). A sideways swipe on the top card sends it to the back unanswered. */
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#wbx .wbc:not(.back) button'); if (!b || b.disabled) return;
+  const c = b.closest('.wbc'); WB.gone[c.dataset.wbkey] = Date.now() + 8000; WB.lastAnswer = Date.now(); wbOut(-1, () => render()); }, true);
+(() => { let x0 = null, y0 = 0, dx = 0, el = null, pid = null, lock = '';
+  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('#wbx .wbc:not(.back)'); if (!c || e.target.closest('button')) return; el = c; x0 = e.clientX; y0 = e.clientY; dx = 0; pid = e.pointerId; lock = ''; });
+  document.addEventListener('pointermove', e => { if (!el || e.pointerId !== pid) return; const ddx = e.clientX - x0, ddy = e.clientY - y0;
+    if (!lock){ if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return; lock = Math.abs(ddx) > Math.abs(ddy) ? 'x' : 'y'; if (lock === 'x') try { el.setPointerCapture(pid); } catch(_){} }
+    if (lock !== 'x') return; dx = ddx; el.style.transition = 'none'; el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; });
+  const up = e => { if (!el || e.pointerId !== pid) return; const c = el; el = null; if (lock !== 'x') return;
+    if (Math.abs(dx) > 70){ const box = document.getElementById('wbx'); if (box && +box.dataset.n > 1){ c.style.transition = ''; wbCycle(dx < 0 ? -1 : 1); return; } }
+    c.style.transition = 'transform .25s cubic-bezier(.2,.9,.25,1.1)'; c.style.transform = ''; };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); })();
 </script>
 </body>
 </html>
