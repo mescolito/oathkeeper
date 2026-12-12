@@ -452,6 +452,8 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .pfbf i{flex:none;width:8px;height:8px;border-radius:50%}
 .pfbf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfbf em{font-style:normal;color:var(--muted);font-size:12px}
+.qmsub{display:block;font-style:normal;font-size:12px;color:var(--muted);font-weight:500}
+.grpsubs{margin-top:2px}
 /* fxgroup-v1: the list of effects behind the chips */
 .fxlist{display:flex;flex-direction:column}
 .fxr{display:flex;align-items:center;gap:12px;padding:11px 22px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;width:100%}
@@ -1605,7 +1607,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '95a584cfa3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '3f506c664a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2702,9 +2704,11 @@ function sanitize(s, created){
     const keepL = lists.filter(L => L.hidden || (Array.isArray(L.items) && L.items.some(it => obj(it) && isDate(it.doneOn)))).concat(lists.filter(L => !L.hidden).slice(0, 1000));
     out.todos = {lists: lists.filter(L => keepL.includes(L)).map(L => { const raw = (Array.isArray(L.items) ? L.items : []).filter(it => obj(it) && typeof it.id === 'string' && typeof it.text === 'string');
       let open = 0; const items = raw.filter(it => isDate(it.doneOn) || open++ < 2000).map(cleanItem);
-      return {id: L.id.slice(0,40), name: str(L.name, 40, 'List').trim() || 'List', ...(L.hidden ? {hidden:true} : {}), ...(L.kind === 'plain' ? {kind:'plain'} : {}), ...(L.kind === 'plain' && cleanSecs(L.secs).length ? {secs: cleanSecs(L.secs)} : {}), ...(L.kind !== 'plain' && cleanPN(L.priNames) ? {priNames: cleanPN(L.priNames)} : {}), ...(L.ed ? {ed: num(L.ed, 0)} : {}), ...(L.ord ? {ord: num(L.ord, 0)} : {}), items}; })};
+      return {id: L.id.slice(0,40), name: str(L.name, 40, 'List').trim() || 'List', ...(L.hidden ? {hidden:true} : {}), ...(typeof L.grp === 'string' && /^g[a-z0-9]{1,19}$/.test(L.grp) ? {grp: L.grp} : {}), ...(L.kind === 'plain' ? {kind:'plain'} : {}), ...(L.kind === 'plain' && cleanSecs(L.secs).length ? {secs: cleanSecs(L.secs)} : {}), ...(L.kind !== 'plain' && cleanPN(L.priNames) ? {priNames: cleanPN(L.priNames)} : {}), ...(L.ed ? {ed: num(L.ed, 0)} : {}), ...(L.ord ? {ord: num(L.ord, 0)} : {}), items}; })};
     /* todosync-v1 */ // when the lists were last put in order, and what was deleted when (so a sync can't bring it back)
     if (s.todos.ord) out.todos.ord = num(s.todos.ord, 0);
+    /* listgroups-v1 (Sean, Dec 12): umbrella lists. A group is just a name; lists join one with L.grp. */
+    if (Array.isArray(s.todos.groups)){ const g = s.todos.groups.filter(x => obj(x) && typeof x.id === 'string' && /^g[a-z0-9]{1,19}$/.test(x.id)).map(x => ({id: x.id, name: str(x.name, 40, 'Group').trim() || 'Group', ...(x.ed ? {ed: num(x.ed, 0)} : {})})).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i).slice(0, 50); if (g.length) out.todos.groups = g; }
     if (obj(s.todos.del)){ const d = {}; for (const [k, v] of Object.entries(s.todos.del)) if (typeof k === 'string' && k.length <= 44 && !PROTO_KEYS.has(k) && num(v, 0) !== 0) d[k] = num(v, 0); if (Object.keys(d).length) out.todos.del = d; }
   }
   out.bag = (Array.isArray(s.bag) ? s.bag : []).filter(b => obj(b) && (POTION_BY[b.id] || RUNE_BY[b.id]) && isDate(b.date)).map(b => { const o = {id: b.id, ts: num(b.ts, 0), date: b.date, g: int(b.g, 0, 100000, 0)}; if (b.token) o.token = true; return o; });
@@ -4146,6 +4150,8 @@ function mergeTodos(nw, od){
   outLists.sort((a, b) => lorder.indexOf(a.id) - lorder.indexOf(b.id));
   if (orphans.length){ let A = outLists.find(L => L.id === 'l_archive'); if (!A){ A = {id: 'l_archive', name: 'Archive', hidden: true, items: []}; outLists.push(A); } A.hidden = true; const have = new Set(A.items.map(i => i.id)); for (const it of orphans) if (!have.has(it.id)) A.items.push(it); }
   const out = {lists: outLists}; const ord = Math.max(nw.ord || 0, od.ord || 0); if (ord) out.ord = ord;
+  { const gm = new Map(); for (const T of [od, nw]) for (const g of (T.groups || [])){ const a = gm.get(g.id); if (!a || (g.ed || 0) >= (a.ed || 0)) gm.set(g.id, g); }   /* listgroups-v1 */
+    const gs = [...gm.values()].filter(g => !(delAt('G:' + g.id) && delAt('G:' + g.id) >= (g.ed || 0))).map(clone); if (gs.length) out.groups = gs; }
   // tombstones older than 60 days are forgotten
   const cut = Date.now() - 60 * 864e5; for (const k of Object.keys(del)) if (Math.abs(del[k]) < cut) delete del[k]; if (Object.keys(del).length) out.del = del;   // pass19b: by its time either way (open deletions are negative)
   return out;
@@ -18036,17 +18042,26 @@ function slItemSheet(){
     <div class="qmsec"><span class="qminfo">${it.kind === 'daily' ? `Shared daily · ${STATS[it.stat] ? esc(STATS[it.stat].name) : ''}` : 'Shared to-do'} · added by ${esc(it.by === me ? 'you' : slWho(SL, it.by).name)}</span><p class="small slhow">${who}</p></div>
     <div class="qmsec"><button class="btn danger" data-sldel="${esc(it.id)}">${slDelArm === it.id ? `Tap again to delete for everyone` : 'Delete'}</button></div></div>`;
 }
+const grpSel = {};
+const grpOf = L => L && L.grp && !L.hidden ? (S.todos.groups || []).find(g => g.id === L.grp) || null : null;
+const grpMembers = g => S.todos.lists.filter(x => !x.hidden && x.grp === g.id);
 function renderTodo(){ if (partyOn() && !SLIST && !slistBusy) slistRefresh(true); return renderTodoBody(); }   // waiting-v1: list invites and asks moved to the stack on Today   /* shared-lists-v1 */
 function renderTodoBody(){
   const hide = S.settings.hideDone;
   const vis = S.todos.lists.filter(L => !L.hidden), L = curTodoList();
   const todoLeft = TODO_CAP - S.todos.lists.reduce((a,L2) => a + L2.items.filter(it => it.doneOn === D.today && D.todoPaid.has(it.id)).length, 0);
-  const tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(x => `<button role="tab" class="tdtab ${L && x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" aria-selected="${!!(L && x.id === L.id)}"${L && x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}</button>`).join('')}${SLIST && partyOn() ? SLIST.lists.map(x => `<button role="tab" class="tdtab sltab ${todoList === 'sl:' + x.id ? 'on' : ''}" data-todolist="sl:${esc(x.id)}" aria-selected="${todoList === 'sl:' + x.id}" aria-label="${esc(x.name)}, shared list"><span class="sltabin"><span class="sltabico" aria-hidden="true">${svg('users',15,2.4)}</span>${esc(x.name)}</span></button>`).join('') : ''}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
+  /* listgroups-v1 (Sean, Dec 12): lists in an umbrella share one tab (the group's name); inside it, their names are titles like a shared list's */
+  const G = grpOf(L), seenG = new Set(), tabFor = x => { const g = grpOf(x); if (!g) return `<button role="tab" class="tdtab ${L && x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" aria-selected="${!!(L && x.id === L.id)}"${L && x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}</button>`;
+    if (seenG.has(g.id)) return ''; seenG.add(g.id); const on = G && G.id === g.id, to = on ? L.id : (grpSel[g.id] && grpMembers(g).some(y => y.id === grpSel[g.id]) ? grpSel[g.id] : grpMembers(g)[0].id);
+    return `<button role="tab" class="tdtab grptab ${on ? 'on' : ''}" data-todolist="${esc(to)}" data-grptab="${esc(g.id)}" aria-selected="${on}"${on ? ' aria-haspopup="menu"' : ''}>${esc(g.name)}</button>`; };
+  let tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(tabFor).join('')}${SLIST && partyOn() ? SLIST.lists.map(x => `<button role="tab" class="tdtab sltab ${todoList === 'sl:' + x.id ? 'on' : ''}" data-todolist="sl:${esc(x.id)}" aria-selected="${todoList === 'sl:' + x.id}" aria-label="${esc(x.name)}, shared list"><span class="sltabin"><span class="sltabico" aria-hidden="true">${svg('users',15,2.4)}</span>${esc(x.name)}</span></button>`).join('') : ''}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
   const newList = todoAdd === '__list' ? `<form class="card addlist" data-addlist>
       <div class="seg wide" role="group" aria-label="List type"><button type="button" class="${newListKind !== 'plain' ? 'on' : ''}" data-newkind="pri" aria-pressed="${newListKind !== 'plain'}">To-do list</button><button type="button" class="${newListKind === 'plain' ? 'on' : ''}" data-newkind="plain" aria-pressed="${newListKind === 'plain'}">Simple list</button>${partyOn() ? `<button type="button" class="${newListKind === 'shared' ? 'on' : ''}" data-newkind="shared" aria-pressed="${newListKind === 'shared'}">Shared</button>` : ''}</div>
       <p class="how small">${newListKind === 'shared' ? 'To-dos and dailies you share with other players. Invite them once it’s made.' : newListKind === 'plain' ? 'No priorities or rewards, like groceries.' : 'Priorities, steps and a finish bonus.'}</p>
       <div class="addrow"><input type="text" id="newList" maxlength="40" placeholder="${newListKind === 'shared' ? 'Shared list name, like Our place' : newListKind === 'plain' ? 'Groceries' : 'New list name, like Casa Ferg'}" aria-label="New list name"><button class="btn primary" type="submit">Create</button></div></form>` : '';
   if (todoList && todoList.startsWith('sl:')){ const SL = slistFind(todoList.slice(3)); if (SL) return `${tabs}${newList}${sharedListHtml(SL)}`; }
+  if (G){ grpSel[G.id] = L.id; const ms = grpMembers(G);
+    tabs += `<div class="slsubs grpsubs" role="tablist" aria-label="Lists in ${esc(G.name)}">${ms.map(x => `<button role="tab" class="slsub ${x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" data-grpsub="1" aria-selected="${x.id === L.id}"${x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}${x.kind === 'plain' ? '' : ` <i>${x.items.filter(it => !it.doneOn).length}</i>`}</button>`).join('')}<button class="slsub add" data-grpnew="${esc(G.id)}" aria-label="New list in ${esc(G.name)}">${svg('plus',14,2.6)}</button></div>`; }
   if (L && L.kind === 'plain') return `${tabs}${newList}${plainList(L, vis)}`;
   if (!L) return `${tabs}${newList || `<p class="how">No lists yet. Tap + to make one.</p>`}`;
   const itemRow = it => { const isD = !!it.doneOn, canUndo = isD && it.doneOn === D.today, g = priOf(it);
@@ -20072,7 +20087,10 @@ function renderQuick(){
       + (!plain && qmCtx.pri ? `<div class="qmsec">${priEditHtml(L)}</div>` : '') + '</div>'
       + (plain ? '' : item('lpri', 'pencil', qmCtx.pri ? 'Done renaming sections' : 'Rename sections')) + (plain && nd ? item('lclear', 'trash', `Delete done items (${nd})`) : '')
       + `<div class="qmpair"><button class="qmitem" data-qmact="lleft" role="menuitem" ${i > 0 ? '' : 'disabled'}>${svg('back', 19, 2)}<span>Move left</span></button><button class="qmitem" data-qmact="lright" role="menuitem" ${i < vis.length - 1 ? '' : 'disabled'}><span>Move right</span>${svg('fwd', 19, 2)}</button></div>`   /* listmove-v1 (Sean): side by side, greyed out at either end */
+      + (L.grp && grpOf(L) ? item('lgout', 'back', `Move out of ${esc(grpOf(L).name)}`) : '') + item('lginto', 'list', L.grp && grpOf(L) ? 'Move into another list' : 'Move into another list…')
       + item('ldel', 'trash', qmCtx.del ? 'Tap again to delete this list' : 'Delete list', 'danger'); }
+  else if (qmCtx.kind === 'lmove'){ html = lmoveSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* listgroups-v1 */
+  else if (qmCtx.kind === 'grp'){ html = grpSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }
   else if (qmCtx.kind === 'sec'){ const L = S.todos.lists.find(x => x.id === qmCtx.lid), s = L && (L.secs || []).find(x => x.id === qmCtx.sid); if (!s){ qmCtx = null; qm.hidden = true; return; }   /* secs-v2 */
     html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
       + item('secdel', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete section', 'danger'); }
@@ -20152,25 +20170,30 @@ const pkOpt = (v, l, on, icon, more) => ({v: String(v), l, on: !!on, icon, ...(m
 let ldraft = null;
 const LKINDS = {pri: ['To-do list', 'list', 'Priorities, steps and a finish bonus.'], plain: ['Simple list', 'note', 'No priorities or rewards, like groceries.'], shared: ['Shared', 'users', 'To-dos you share with other players, with their own lists inside. Invite people once it’s made.']};
 const LKINDS_SUB = {pri: ['Priority', 'list', 'High, Medium and Low, and each to-do pays when it’s done.'], plain: ['Simple', 'note', 'Items just check off, no rewards. Good for groceries or packing.']};
-function openListEditor(o){ ldraft = {name: '', kind: 'pri', ...o}; slSubArm = null; renderListEditor(); showSheet(ldraft.sid ? 'Edit list' : 'New list'); sheetFull(true);
+function openListEditor(o){ ldraft = {name: '', kind: 'pri', ...o}; slSubArm = null; renderListEditor(); showSheet(ldraft.sid || ldraft.mode === 'group' ? 'Edit list' : 'New list'); sheetFull(true);
   setTimeout(() => { const n = document.getElementById('lName'); if (n && !ldraft.sid) n.focus(); }, 40); }
 function renderListEditor(){
-  const t = ldraft, sub = t.mode === 'sub', K = sub ? LKINDS_SUB : LKINDS, kd = K[t.kind] || K.pri, SL = sub ? slistFind(t.lid) : null;
+  const t = ldraft, sub = t.mode === 'sub', K = sub ? LKINDS_SUB : t.mode === 'gsub' ? {pri: LKINDS.pri, plain: LKINDS.plain} : LKINDS, kd = K[t.kind] || K.pri, SL = sub ? slistFind(t.lid) : null;
   const subs = SL ? slSubs(SL) : [], x = sub && t.sid ? subs.find(y => y.id === t.sid) : null, n = x ? SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id).length : 0;
   document.getElementById('sheetBody').innerHTML = `
-    <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${x ? 'Edit list' : 'New list'}</b><button class="edok" data-savelist aria-label="Save">${svg('check',20,2.8)}</button></div>
+    <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.mode === 'group' ? 'Name the umbrella list' : x ? 'Edit list' : 'New list'}</b><button class="edok" data-savelist aria-label="Save">${svg('check',20,2.8)}</button></div>
     <input class="edname" type="text" id="lName" maxlength="${sub ? 30 : 40}" value="${esc(t.name)}" placeholder="${sub ? 'Like Groceries or Chores' : t.kind === 'shared' ? 'Like Our place' : t.kind === 'plain' ? 'Like Groceries' : 'Like Casa Ferg'}" aria-label="List name">
     <div class="edcard">
-      ${x ? `<div class="edrow"><span>Kind</span><span class="edval plain">${svg(kd[1],15,2.2)} ${kd[0]}</span></div>` : edRow('l.kind', 'Kind', kd[0], kd[1])}
+      ${t.mode === 'group' ? `<div class="edrow"><span>Holds</span><span class="edval plain">${svg('list',15,2.2)} ${esc(grpMembers((S.todos.groups || []).find(g => g.id === t.gid) || {id: ''}).map(x => x.name).join(', '))}</span></div>` : x ? `<div class="edrow"><span>Kind</span><span class="edval plain">${svg(kd[1],15,2.2)} ${kd[0]}</span></div>` : edRow('l.kind', 'Kind', kd[0], kd[1])}
+      ${t.mode === 'gsub' ? `<div class="edrow"><span>In</span><span class="edval plain">${svg('list',15,2.2)} ${esc(((S.todos.groups || []).find(g => g.id === t.gid) || {}).name || '')}</span></div>` : ''}
       ${SL ? `<div class="edrow"><span>In</span><span class="edval plain">${svg('users',15,2.2)} ${esc(SL.name)}</span></div>` : ''}
     </div>
-    <p class="how small">${kd[2]}${SL ? ' Everyone on the list sees it.' : ''}</p>
+    <p class="how small">${t.mode === 'group' ? 'The umbrella over these lists. Tap its name on the To-dos page for this menu.' : kd[2]}${SL ? ' Everyone on the list sees it.' : ''}</p>
     <p class="how small" id="lErr" role="alert"></p>
-    <div class="edfoot">${x && subs.length > 1 ? `<button type="button" class="edtrashbtn ${slSubArm === x.id ? 'armed' : ''}" data-slsubdel="${esc(SL.id)}|${esc(x.id)}" aria-label="Delete list">${svg('trash',18,2.2)}${slSubArm === x.id ? `<span>Tap again: delete it${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''}</span>` : ''}</button>` : '<span></span>'}<button type="button" class="edpill primary" data-savelist>${x ? 'Save' : 'Make it'}</button></div>`;
+    <div class="edfoot">${x && subs.length > 1 ? `<button type="button" class="edtrashbtn ${slSubArm === x.id ? 'armed' : ''}" data-slsubdel="${esc(SL.id)}|${esc(x.id)}" aria-label="Delete list">${svg('trash',18,2.2)}${slSubArm === x.id ? `<span>Tap again: delete it${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''}</span>` : ''}</button>` : '<span></span>'}<button type="button" class="edpill primary" data-savelist>${x || t.mode === 'group' ? 'Save' : 'Make it'}</button></div>`;
 }
 function saveListDraft(){
   const t = ldraft, nm = ((document.getElementById('lName') || {}).value || '').trim(), err = document.getElementById('lErr');
   if (!nm){ if (err) err.textContent = 'Give it a name first.'; return; }
+  if (t.mode === 'group'){ const g = (S.todos.groups || []).find(x => x.id === t.gid); if (g){ g.name = nm.slice(0, 40); g.ed = Date.now(); save(); } closeEditor(); render(); return; }   /* listgroups-v1 */
+  if (t.mode === 'gsub'){ const g = (S.todos.groups || []).find(x => x.id === t.gid); if (!g) return closeEditor(); const id = 'l' + Date.now().toString(36);
+    const L = {id, name: nm.slice(0, 40), items: [], grp: g.id, ed: Date.now(), ...(t.kind === 'plain' ? {kind: 'plain'} : {})}; const ms = grpMembers(g), last = ms[ms.length - 1], at = last ? S.todos.lists.indexOf(last) + 1 : S.todos.lists.length;
+    S.todos.lists.splice(at, 0, L); S.todos.ord = Date.now(); todoList = id; save(); closeEditor(); render(); return; }
   if (t.mode === 'sub'){ const SL = slistFind(t.lid); if (!SL) return closeEditor(); const subs = slSubs(SL).map(x => ({...x})); let to = t.sid;
     if (t.sid){ const x = subs.find(y => y.id === t.sid); if (x) x.name = nm.slice(0, 30); }
     else { if (subs.length >= 12){ if (err) err.textContent = 'Up to 12 lists in a shared list.'; return; } to = 's' + Date.now().toString(36); subs.push({id: to, name: nm.slice(0, 30), kind: t.kind === 'plain' ? 'plain' : 'pri'}); }
@@ -20181,7 +20204,7 @@ function saveListDraft(){
 }
 function pickOpts(key){
   const [ns, k] = key.split('.');
-  if (ns === 'l' && ldraft && k === 'kind'){ const K = ldraft.mode === 'sub' ? LKINDS_SUB : LKINDS; return {title: 'Kind of list', opts: Object.entries(K).filter(([v]) => v !== 'shared' || partyOn()).map(([v, d]) => pkOpt(v, d[0], ldraft.kind === v, d[1], {sub: d[2]}))}; }
+  if (ns === 'l' && ldraft && k === 'kind'){ const K = ldraft.mode === 'sub' ? LKINDS_SUB : ldraft.mode === 'gsub' ? {pri: LKINDS.pri, plain: LKINDS.plain} : LKINDS; return {title: 'Kind of list', opts: Object.entries(K).filter(([v]) => v !== 'shared' || partyOn()).map(([v, d]) => pkOpt(v, d[0], ldraft.kind === v, d[1], {sub: d[2]}))}; }
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
   if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || [], i = qmCtx.slot || 0, cur = qmCtx.tgts || [qmCtx.tgt], other = cur.filter((x, j) => j !== i);   // relieflv-v1: each row its own daily
@@ -20362,6 +20385,8 @@ function quickAct(act){
     if (act === 'del'){ if (!c.del){ c.del = true; c.reset = false; renderQuick(); return; } closeQuick(); deleteTimer(tm); return; } }
   if (c.kind === 'list'){ const L = S.todos.lists.find(x => x.id === c.lid); if (!L) return closeQuick(); const fire = (k, v) => { const b = document.createElement('button'); b.dataset[k] = v; onClick({target: b}); };   /* listmenu-v1 */
     if (act === 'lpri'){ c.pri = !c.pri; renderQuick(); return; }
+    if (act === 'lginto'){ qmCtx = {kind: 'lmove', lid: L.id}; renderQuick(); return; }   /* listgroups-v1 */
+    if (act === 'lgout'){ closeQuick(); grpLeave(L); return; }
     if (act === 'lclear'){ fire('clearchecked', L.id); renderQuick(); return; }
     if (act === 'lleft' || act === 'lright'){ todoList = L.id; fire('todomove', act === 'lleft' ? '-1' : '1'); renderQuick(); return; }
     if (act === 'ldel'){ if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); todoDelArm = L.id; fire('dellist', L.id); return; } }
@@ -21579,6 +21604,8 @@ function onClick(e){
     slistClaim(it, [], el); return; }
   if (el.dataset.sldone){ const [id, how] = el.dataset.sldone.split('|'), it = slistItem(id); if (!it) return; const w = how === 'with' ? [...slPickWith] : []; slPick = null; slPickWith = new Set(); slistClaim(it, w, el); return; }
   if (el.dataset.todolist && tab === 'todo' && el.dataset.todolist.startsWith('sl:') && todoList === el.dataset.todolist){ slLeaveArm = null; slRenaming = false; slFindRes = null; qmCtx = {kind: 'slmenu', lid: el.dataset.todolist.slice(3)}; renderQuick(); return; }
+  if (el.dataset.grptab && tab === 'todo' && curTodoList() && curTodoList().grp === el.dataset.grptab){ qmCtx = {kind: 'grp', gid: el.dataset.grptab}; renderQuick(); return; }   /* listgroups-v1 */
+  if (el.dataset.grpnew){ openListEditor({mode: 'gsub', gid: el.dataset.grpnew, kind: 'pri'}); return; }
   if (el.dataset.todolist && tab === 'todo' && curTodoList() && el.dataset.todolist === curTodoList().id){ qmCtx = {kind: 'list', lid: el.dataset.todolist, del: false, pri: false}; renderQuick(); return; }   /* listmenu-v1 */
   if (el.dataset.todolist){ todoList = el.dataset.todolist; todoMenu = false; todoRename = false; todoAdd = null; todoDelArm = null; render(); return; }
   if (el.dataset.todoadd === '__list' && todoAdd !== '__list'){ openListEditor({mode: 'list', kind: 'pri'}); return; }   // listsheet-v1
@@ -23840,6 +23867,36 @@ document.addEventListener('click', e => { const b = e.target && e.target.closest
     c.style.transition = 'transform .25s cubic-bezier(.2,.9,.25,1.1)'; c.style.transform = ''; };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); })();
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'lName' && ldraft){ e.preventDefault(); saveListDraft(); } });   // listsheet-v1: Return makes the list
+
+/* listgroups-v1 (Sean, Dec 12): umbrella lists for your own lists. In a list's menu, Move into another list: picking a plain list makes a
+   new umbrella holding both (named "A & B", renamed straight away); picking an umbrella adds it. Move out of it takes a list back out, and
+   an umbrella left with one list goes away. The umbrella's tab opens its menu: rename it, or ungroup everything. */
+function lmoveSheet(){
+  const L = S.todos.lists.find(x => x.id === qmCtx.lid && !x.hidden); if (!L) return '';
+  const gs = (S.todos.groups || []).filter(g => g.id !== L.grp && grpMembers(g).length), solo = S.todos.lists.filter(x => !x.hidden && x.id !== L.id && !grpOf(x));
+  const row = (attr, name, sub) => `<button class="qmitem" ${attr} role="menuitem">${svg('list',19,2)}<span>${esc(name)}${sub ? `<em class="qmsub">${esc(sub)}</em>` : ''}</span></button>`;
+  return `<div class="qmhead">Move ${esc(L.name)} into…</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Pick a list to put them both under one umbrella list, which you can then name. Or pick an umbrella list to add it.</span></div></div>
+    ${gs.map(g => row(`data-lmvg="${esc(g.id)}"`, g.name, grpMembers(g).map(x => x.name).join(', '))).join('')}${solo.map(x => row(`data-lmvl="${esc(x.id)}"`, x.name, '')).join('')}${!gs.length && !solo.length ? '<div class="qmsec"><span class="qminfo">Make another list first.</span></div>' : ''}`;
+}
+function grpSheet(){
+  const g = (S.todos.groups || []).find(x => x.id === qmCtx.gid); if (!g) return '';
+  return `<div class="qmhead">${esc(g.name)}</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Umbrella list over ${esc(grpMembers(g).map(x => x.name).join(', '))}. Tap a list’s name inside it for that list’s menu.</span></div></div>
+    <button class="qmitem" data-grpren="${esc(g.id)}" role="menuitem">${svg('pencil',19,2)}<span>Rename</span></button>
+    <button class="qmitem" data-grpun="${esc(g.id)}" role="menuitem">${svg('list',19,2)}<span>${qmCtx.un ? 'Tap again: split it back into separate lists' : 'Split back into separate lists'}</span></button>`;
+}
+function grpLeave(L){ const g = grpOf(L); delete L.grp; L.ed = Date.now(); if (g){ const ms = grpMembers(g); if (ms.length < 2) grpDissolve(g); else { const last = ms[ms.length - 1]; S.todos.lists.splice(S.todos.lists.indexOf(L), 1); S.todos.lists.splice(S.todos.lists.indexOf(last) + 1, 0, L); S.todos.ord = Date.now(); } }
+  save(); render(); toast(`${L.name} is its own list again`); }
+function grpDissolve(g){ for (const x of S.todos.lists) if (x.grp === g.id){ delete x.grp; x.ed = Date.now(); } S.todos.groups = (S.todos.groups || []).filter(y => y.id !== g.id); S.todos.del = {...(S.todos.del || {}), ['G:' + g.id]: Date.now()}; }
+function grpJoin(L, g){ L.grp = g.id; L.ed = Date.now(); const ms = grpMembers(g).filter(x => x.id !== L.id), last = ms[ms.length - 1];   // sits next to the umbrella's other lists
+  if (last){ S.todos.lists.splice(S.todos.lists.indexOf(L), 1); S.todos.lists.splice(S.todos.lists.indexOf(last) + 1, 0, L); S.todos.ord = Date.now(); } }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lmvg],[data-lmvl],[data-grpren],[data-grpun]'); if (!b) return;
+  if (b.dataset.lmvg || b.dataset.lmvl){ const L = S.todos.lists.find(x => x.id === (qmCtx && qmCtx.lid)); if (!L) return closeQuick(); const old = grpOf(L);
+    if (b.dataset.lmvg){ const g = (S.todos.groups || []).find(x => x.id === b.dataset.lmvg); if (!g) return; grpJoin(L, g); if (old && grpMembers(old).length < 2) grpDissolve(old); todoList = L.id; save(); closeQuick(); render(); toast(`${L.name} is in ${g.name}`); return; }
+    const B = S.todos.lists.find(x => x.id === b.dataset.lmvl); if (!B) return; const g = {id: 'g' + Date.now().toString(36), name: `${B.name} & ${L.name}`.slice(0, 40), ed: Date.now()};
+    S.todos.groups = [...(S.todos.groups || []), g]; B.grp = g.id; B.ed = Date.now(); grpJoin(L, g); if (old && grpMembers(old).length < 2) grpDissolve(old); todoList = B.id; save(); closeQuick(); render();
+    openListEditor({mode: 'group', gid: g.id, name: g.name}); setTimeout(() => { const n = document.getElementById('lName'); if (n){ n.focus(); n.select(); } }, 60); return; }
+  if (b.dataset.grpren){ const g = (S.todos.groups || []).find(x => x.id === b.dataset.grpren); closeQuick(); if (g) openListEditor({mode: 'group', gid: g.id, name: g.name}); return; }
+  if (b.dataset.grpun){ if (!qmCtx.un){ qmCtx.un = true; renderQuick(); return; } const g = (S.todos.groups || []).find(x => x.id === b.dataset.grpun); closeQuick(); if (g){ const nm = g.name; grpDissolve(g); save(); render(); toast(`${nm} split back into separate lists`); } } });
 </script>
 </body>
 </html>
