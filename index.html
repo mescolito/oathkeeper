@@ -1391,6 +1391,9 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .tdbar .slmems{display:inline-flex;margin:0;gap:0}.tdbar .slmems .slface{margin-left:-6px;box-shadow:0 0 0 2px var(--bg)}.tdbar .slmems .slface:first-child{margin-left:0}
 .slmemlist{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:8px}.slmem,.slresrow,.slwith,.slfaces,.tdbar .slmems{align-items:center}.slmem>span,.slresrow>span,.slwith>span{line-height:1.2}.slhow{margin:0 0 6px}.qmsec .slres{margin-top:10px;width:100%;align-self:stretch}.slresrow{width:100%}.slmemsec{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}.slmemsec .slmemlist{margin:0}.slmemsec .qminfo{margin:0;line-height:24px}
 .slbtn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
+.slmembtn{background:none;border:0;padding:4px 6px 4px 0;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
+.slmemhead{display:flex;align-items:center;gap:10px}.slshlist{display:flex;flex-direction:column;width:100%}.slshrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;width:100%}.slshrow>span:first-child{flex:1;min-width:0}.slshrow .btn{white-space:nowrap}.slshrow .edsub{display:block}
+.slout>span{flex:1;min-width:0}.slout .btn{white-space:nowrap;flex:none}.slout{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:18px;padding:12px 12px 12px 16px;font-size:14px;color:var(--muted)}
 /* buffring-v1: a boosted mate's icon */
 .pqhd.bf,.pfsq.bf{box-sizing:border-box;padding:2px;background:var(--bfr);box-shadow:0 0 7px rgba(255,240,200,.28)}.pqhd.bf img{border-radius:11px;background-color:var(--pqc)}.pfsq.sm.bf>img{border-radius:12px;background-color:#24211f}
 .pq .pqbd{z-index:9}   /* the status badge sat under the icons (they're stacked from z 3 up), so it never showed */
@@ -1543,7 +1546,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '352151fb34';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0946c71f67';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4353,10 +4356,12 @@ function partyKick(force){ if (!partyOn()) return; slistRefresh(force); profileP
    - Live updates come over a realtime channel, plus a refresh on focus and every 15 s while the list is open. */
 let SLIST = null, slistAt = 0, slistBusy = false, slistAgain = false, slistChan = null, slistErr = '';
 const SL_REWARD = 'l_shared', slistFind = id => SLIST && SLIST.lists.find(x => x.id === id) || null;
+/* shared-lists-v4: what you take part in on a list ('daily' or 'todo'); each person chooses their own */
+const slTakes = (L, kind, uid) => { const m = L && L.members.find(x => x.user_id === (uid || (sbUser && sbUser.id))); return !!m && (kind === 'daily' ? m.dailies !== false : m.todos !== false); };
 async function slistRefresh(force){
   if (!partyOn()) return; if (slistBusy){ if (force) slistAgain = true; return; } if (!force && Date.now() - slistAt < 15000) return;
   slistBusy = true; try { const st = await partyRpc('slist_state'); slistErr = ''; const was = JSON.stringify(SLIST);
-    SLIST = st && Array.isArray(st.lists) ? {lists: st.lists, invites: Array.isArray(st.invites) ? st.invites : []} : {lists: [], invites: []};
+    SLIST = st && Array.isArray(st.lists) ? {lists: st.lists, invites: Array.isArray(st.invites) ? st.invites : [], asks: Array.isArray(st.asks) ? st.asks : [], asked: Array.isArray(st.asked) ? st.asked : []} : {lists: [], invites: [], asks: [], asked: []};
     slistMirror(); slistListen(); if (JSON.stringify(SLIST) !== was && typeof render === 'function') render(); }
   catch(e){ slistErr = 'Couldn’t reach your shared lists.'; } finally { slistAt = Date.now(); slistBusy = false; if (slistAgain){ slistAgain = false; slistRefresh(true); } }
 }
@@ -4367,7 +4372,8 @@ function slistListen(){
     .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_items'}, kick)
     .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_claims'}, kick)
     .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_members'}, kick)
-    .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_invites', filter: 'to_user=eq.' + sbUser.id}, kick).subscribe(); } catch(e){ slistChan = null; }
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_invites', filter: 'to_user=eq.' + sbUser.id}, kick)
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_asks', filter: 'to_user=eq.' + sbUser.id}, kick).subscribe(); } catch(e){ slistChan = null; }
 }
 // the to-do reward record: only the player who claimed a shared to-do gets one
 const slistMine = it => it.kind === 'todo' && it.done_d && sbUser && (it.done_by === sbUser.id || (it.done_with || []).includes(sbUser.id));
@@ -4380,7 +4386,7 @@ function slistRewardRec(it, d, ts){
 }
 function slistMirror(){
   if (!SLIST || !D) return; let ch = false; const live = new Map();
-  for (const L of SLIST.lists) for (const it of L.items) if (it.kind === 'daily') live.set('sl_' + it.id, {it, L});
+  for (const L of SLIST.lists) if (slTakes(L, 'daily')) for (const it of L.items) if (it.kind === 'daily') live.set('sl_' + it.id, {it, L});   // dailies you've switched off leave your Today
   for (const [id, {it, L}] of live){ const t = S.tasks.find(x => x.id === id), nm = String(it.name).slice(0, 40), st = STATS[it.stat] ? it.stat : 'MGT';
     if (!t){ if (S.tasks.filter(x => !x.archived).length >= 200) continue; S.tasks.push({id, name: nm, stats: [st], cad: 'day', created: D.today, shared: L.id}); ch = true; continue; }
     if (t.name !== nm){ t.name = nm; ch = true; } if (t.stats[0] !== st){ t.stats = [st]; ch = true; } if (t.archived){ delete t.archived; ch = true; } if (t.shared !== L.id){ t.shared = L.id; ch = true; } }
@@ -17154,7 +17160,7 @@ const infoI = key => `<button class="infoi" data-hinfo="${key}" aria-label="What
 const HUNT_ERR = {tokens: 'You don’t have enough hunt tokens.', busy: 'You’re already in a hunt. Finish or leave it first.', level: 'You’re not a high enough level for that hunt yet.', closed: 'That hunt isn’t taking anyone now.', nohunt: 'That hunt is gone.', needtwo: 'It needs at least one more hero first.', notfunding: 'It’s already paid for.', noparty: 'Make or join a party first.', nokind: 'That hunt isn’t available.', notproposer: 'Only whoever posted it can do that.', signedout: 'Sign in first.'};
 const huntErrTxt = e => { const k = Object.keys(HUNT_ERR).find(x => String(e || '').includes(x)); return k ? HUNT_ERR[k] : 'Something went wrong. Try again in a moment.'; };   // was missing: errors from the hunt calls, in plain words
 const HUNT_INFO = {
-  slist: ['Shared lists', ['<span class="qminfo">A list you share with other players. Everyone on it can add and delete items.</span>', 'A to-do is done for everyone once someone checks it off. Only the first check-off counts, so two people can’t both claim it.', 'When you check one off, pick Just me for the whole reward, or pick who helped to split it evenly.', 'Dailies come back every day and work the same way: the first check-off that day counts for the whole list, just you or together. Nobody on the list misses it once someone has done it. They show on Today with a people icon.', 'Leaving the list takes its dailies off your Today. What you already did stays in your history.']],   /* shared-lists-v1 */
+  slist: ['Shared lists', ['<span class="qminfo">A list you share with other players. Everyone on it can add and delete items.</span>', 'A to-do is done for everyone once someone checks it off. Only the first check-off counts, so two people can’t both claim it.', 'When you check one off, pick Just me for the whole reward, or pick who helped to split it evenly.', 'Dailies come back every day and work the same way: the first check-off that day counts for the whole list, just you or together. Nobody on the list misses it once someone has done it. They show on Today with a people icon.', 'Tap a person to see what they take part in. You choose your own: switch off a list’s dailies and they leave your Today, so you never miss them. You can ask others to take part, and they choose.', 'Leaving the list takes its dailies off your Today. What you already did stays in your history. Only the person who made the list can remove someone.']],   /* shared-lists-v1 */
   roles: ['Party roles', ['<span class="qminfo">Each class helps the whole party in its own way. Your class comes from your gear, with 2 or more pieces of one class.</span>',
     `<div class="kv2 qmkv">${kvr('Warrior', '+10% damage for everyone', ['War Cry adds 5% more for its 2 days.', 'Cleave hits the monster 25% harder.'])}
     ${kvr('Guardian', 'Hits 10% weaker for everyone', ['Bulwark lends party-mates its Defense.', 'Shield Bash taunts, so tonight’s special lands on the Guardian.', 'Vigor heals each party-mate 5%.'])}
@@ -17721,14 +17727,15 @@ const slCoverText = (t, k) => { const it = typeof slistItem === 'function' ? sli
   return c && SL ? `Done by ${slWho(SL, c.by).name}${(c.with || []).length ? ' and others' : ''} · covered` : 'Done by someone on the list · covered'; };
 function slPickSheet(){
   const p = slPickDay, t = p && p.id && S.tasks.find(x => x.id === p.id), it = p && p.todo ? slistItem(p.todo) : t && slistItem(t.id.slice(3)), SL = it && SLIST.lists.find(x => x.items.includes(it)); if (!SL) return '';
-  const me = slMe(), others = SL.members.filter(m => m.user_id !== me);
+  const me = slMe(), others = SL.members.filter(m => m.user_id !== me && slTakes(SL, it.kind, m.user_id));
   return `<div class="qmhead">${esc(it.name)}</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Who did it? Just you gets the whole reward. Together splits it evenly, and it’s done for everyone either way.</span></div>
     <div class="qmsec slpicks"><button class="btn primary" data-slddone="me">Just me</button>${others.map(m => `<button class="btn slwith ${slPickWith.has(m.user_id) ? 'on' : ''}" data-slwith="${esc(m.user_id)}" aria-pressed="${slPickWith.has(m.user_id)}">${slFace(m, 18)} ${esc(m.name)}</button>`).join('')}
     ${slPickWith.size ? `<button class="btn primary" data-slddone="with">Done together</button>` : ''}</div></div>`;
 }
 function slistInvitesHtml(){
-  if (!SLIST || !SLIST.invites.length || !partyOn()) return '';
-  return SLIST.invites.map(v => `<div class="card slinv"><p><b>${esc(v.from)}</b> invited you to the shared list <b>${esc(v.list)}</b>.</p>
+  if (!SLIST || !partyOn() || !(SLIST.invites.length || (SLIST.asks || []).length)) return '';
+  return (SLIST.asks || []).map(a => `<div class="card slinv"><p><b>${esc(a.from)}</b> asked you to take part in the ${a.kind === 'dailies' ? 'dailies' : 'to-dos'} on <b>${esc(a.list)}</b>.</p>
+    <div class="row gap"><button class="btn primary" data-slask="${esc(a.id)}|1">Take part</button><button class="btn" data-slask="${esc(a.id)}|0">No thanks</button></div></div>`).join('') + SLIST.invites.map(v => `<div class="card slinv"><p><b>${esc(v.from)}</b> invited you to the shared list <b>${esc(v.list)}</b>.</p>
     <div class="row gap"><button class="btn primary" data-slanswer="${esc(v.id)}|1">Join</button><button class="btn" data-slanswer="${esc(v.id)}|0">No thanks</button></div></div>`).join('');
 }
 function sharedListHtml(SL){
@@ -17746,10 +17753,13 @@ function sharedListHtml(SL){
     return row(it, !!c, c ? [c.by].concat(c.with || []) : [], (c && c.by !== me) || slPending.has(it.id) || (!c && !due), `data-slday="${esc(id)}"`); };
   const todoRow = it => { const isD = !!it.done_by;
     return row(it, isD, isD ? [it.done_by].concat(it.done_with || []) : [], (isD && !(it.done_by === me && it.done_d === D.today)) || slPending.has(it.id), `data-sltodo="${esc(it.id)}"`); };
-  const dOpen = days.filter(it => !claimOf(it)), dDone = days.filter(it => claimOf(it));
-  const tOpen = todos.filter(it => !it.done_by), tDone = todos.filter(it => it.done_by && (!hide || it.done_d === D.today));
+  const inD = slTakes(SL, 'daily'), inT = slTakes(SL, 'todo');   /* shared-lists-v4: what you've chosen to take part in */
+  const dOpen = inD ? days.filter(it => !claimOf(it)) : [], dDone = inD ? days.filter(it => claimOf(it)) : [];
+  const tOpen = inT ? todos.filter(it => !it.done_by) : [], tDone = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
+  const outRow = (k, n) => `<div class="slout"><span>You’re not taking part in this list’s ${k === 'daily' ? 'dailies' : 'to-dos'}${n ? ` (${n})` : ''}.</span><button class="btn sm" data-slshare="${k === 'daily' ? 'dailies' : 'todos'}|1|${esc(SL.id)}">Take part</button></div>`;
   const addForm = k => slAddOpen === k ? `<form class="addrow" data-sladd="${esc(SL.id)}" data-slk="${k}"><input type="text" id="slAdd" maxlength="${k === 'daily' ? 40 : 80}" placeholder="${k === 'daily' ? 'Add a daily, like Walk the dog' : 'Add a to-do, like Take out the trash'}" aria-label="New ${k === 'daily' ? 'daily' : 'to-do'}"><button class="btn primary" type="submit">Add</button></form>` : '';
   const group = (key, label, items, k) => { const col = todoCollapsed.has(key);
+    if (!(k === 'daily' ? inD : inT)) return `<div class="tdgroup"><div class="tdhead"><span class="tdpill pri-none bare">${label}</span></div>${outRow(k, (k === 'daily' ? days : todos).length)}</div>`;
     return `<div class="tdgroup ${items.length || slAddOpen === k ? '' : 'empty'}"><div class="tdhead"><button class="tdpill pri-none bare" data-todocol="${key}" aria-expanded="${!col}">${label} (${items.length})<span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-sladdopen="${k}" aria-label="Add a shared ${k === 'daily' ? 'daily' : 'to-do'}">${svg('plus',16,2.4)}</button></div>
       ${addForm(k)}<div class="tdlist">${col ? '' : items.map(k === 'daily' ? dayRow : todoRow).join('')}</div></div>`; };
   const doneAll = dDone.map(dayRow).concat(tDone.map(todoRow)), colD = todoCollapsed.has('sl:done');
@@ -17766,12 +17776,24 @@ function sharedListHtml(SL){
 function slMenuSheet(){
   const SL = slistFind(qmCtx && qmCtx.lid); if (!SL) return ''; const me = slMe();
   return `<div class="qmhead">${esc(SL.name)}</div><div class="qmsecs">
-    <div class="qmsec slmemsec"><span class="qminfo">Shared with</span><div class="slmemlist">${SL.members.map(m => `<span class="slmem">${slFace(m, 24)}<span>${m.user_id === me ? 'You' : esc(m.name)}</span></span>`).join('')}</div></div>
+    <div class="qmsec slmemsec"><span class="qminfo">Shared with</span><div class="slmemlist">${SL.members.map(m => `<button class="slmem slmembtn" data-slmem="${esc(SL.id)}|${esc(m.user_id)}" aria-label="${m.user_id === me ? 'You' : esc(m.name)}: what they share">${slFace(m, 24)}<span>${m.user_id === me ? 'You' : esc(m.name)}${m.user_id === SL.owner ? ' <span class="muted small">· made it</span>' : ''}</span></button>`).join('')}</div></div>
     <div class="qmsec"><form class="addrow" data-slfind="${esc(SL.id)}"><input type="text" id="slFindQ" maxlength="24" value="${esc(slFindQ)}" placeholder="Invite a player by name or tag" aria-label="Find a player"><button class="btn primary" type="submit">Find</button></form>
       ${slFindRes ? (slFindRes.length ? `<div class="slres">${slFindRes.map(p => `<div class="slresrow">${slFace(p, 24)}<span><b>${esc(p.name)}</b> <span class="muted small">#${esc(p.tag)} · Lv ${p.lv | 0}</span></span>${SL.members.some(m => m.user_id === p.user_id) ? '<span class="muted small">On the list</span>' : `<button class="btn sm primary" data-slinv="${esc(SL.id)}|${esc(p.user_id)}">Invite</button>`}</div>`).join('')}</div>` : '<p class="muted small">No players found.</p>') : ''}</div>
     <div class="qmsec">${HUNT_INFO.slist[1].slice(1).map(r => `<p class="small muted slhow">${r}</p>`).join('')}</div>
-    <div class="qmsec"><button class="btn danger" data-slleave="${esc(SL.id)}">${slLeaveArm === SL.id ? 'Tap again to leave this list' : 'Leave list'}</button></div></div>`;
+    <div class="qmsec"><button class="btn danger" data-slleave="${esc(SL.id)}">${slLeaveArm === SL.id ? 'Tap again to leave this list' : 'Leave list'}</button><p class="small muted slhow">The list goes away once everyone has left it.</p></div></div>`;
 }
+// a person on a shared list: what they take part in. You set your own switches; for someone else you can ask, and only the list's maker can remove them
+function slMemSheet(){
+  const SL = slistFind(qmCtx && qmCtx.lid), m = SL && SL.members.find(x => x.user_id === qmCtx.uid); if (!m) return ''; const me = slMe(), mine = m.user_id === me;
+  const asked = k => (SLIST.asked || []).some(a => a.list_id === SL.id && a.to === m.user_id && a.kind === k);
+  const line = (k, label) => { const on = k === 'dailies' ? m.dailies !== false : m.todos !== false;
+    if (mine) return `<label class="edrow slshrow" for="slSh_${k}"><span>${label}<span class="edsub">${k === 'dailies' ? 'They show on your Today, and you can check them off for the list.' : 'You see them and can check them off for the list.'}</span></span><input type="checkbox" class="tog" id="slSh_${k}" data-slsh="${k}|${esc(SL.id)}" ${on ? 'checked' : ''}></label>`;
+    return `<div class="edrow slshrow"><span>${label}<span class="edsub">${on ? 'Taking part' : 'Not taking part'}</span></span>${on ? '' : asked(k) ? '<span class="muted small">Asked</span>' : `<button class="btn sm" data-slaskto="${esc(SL.id)}|${esc(m.user_id)}|${k}">Ask</button>`}</div>`; };
+  return `<div class="qmhead slmemhead">${slFace(m, 32)}<span>${mine ? 'You' : esc(m.name)}</span></div><div class="qmsecs">
+    <div class="qmsec"><div class="slshlist">${line('dailies', 'Shares dailies')}${line('todos', 'Shares to-dos')}</div></div>
+    ${!mine && SL.owner === me ? `<div class="qmsec"><button class="btn danger" data-slkick="${esc(SL.id)}|${esc(m.user_id)}">${slKickArm === m.user_id ? `Tap again to remove ${esc(m.name)}` : 'Remove from list'}</button></div>` : ''}</div>`;
+}
+let slKickArm = null;
 // a shared item's sheet (tap its row): what it is, who did it, Delete
 function slItemSheet(){
   const it = slistItem(qmCtx && qmCtx.iid), SL = it && SLIST.lists.find(x => x.items.includes(it)); if (!SL) return ''; const me = slMe();
@@ -19769,7 +19791,7 @@ function renderQuick(){
   else if (String(qmCtx.kind).slice(0, 3) === 'sgl'){ html = sglQuickHtml(); if (!qmCtx){ qm.hidden = true; return; } }   /* seagull-v1 */
   else if (qmCtx.kind === 'hbuy') html = huntBuySheet(qmCtx.key);   /* hunts-v2 */
   else if (qmCtx.kind === 'hinfo') html = huntInfoSheet(qmCtx.key);
-  else if (qmCtx.kind === 'slmenu' || qmCtx.kind === 'slitem'){ html = qmCtx.kind === 'slmenu' ? slMenuSheet() : slItemSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }
+  else if (qmCtx.kind === 'slmenu' || qmCtx.kind === 'slitem' || qmCtx.kind === 'slmem'){ html = qmCtx.kind === 'slmenu' ? slMenuSheet() : qmCtx.kind === 'slmem' ? slMemSheet() : slItemSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }
   else if (qmCtx.kind === 'slpick'){ html = slPickSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* shared-lists-v2 */
   else if (qmCtx.kind === 'hchip'){ html = huntChipSheet(qmCtx.key); if (!html){ qmCtx = null; qm.hidden = true; return; } }
   else if (qmCtx.kind === 'hcard'){ html = huntCardSheet(qmCtx.key); if (!html){ qmCtx = null; qm.hidden = true; return; } }
@@ -21215,6 +21237,11 @@ function onClick(e){
     S.pomo.cfg[k] = Math.max(lim[0], Math.min(lim[1], S.pomo.cfg[k] + (+dv))); save(); render(); return; }
   if ('testgold' in el.dataset && PREVIEW){ S.testGold.push({ts: Date.now(), g: 2000}); save(); render(); toast('Added 2000 test gold'); return; }
   /* shared-lists-v1 */
+  if (el.dataset.slmem){ const [lid, uid] = el.dataset.slmem.split('|'); slKickArm = null; qmCtx = {kind: 'slmem', lid, uid}; renderQuick(); return; }   /* shared-lists-v4 */
+  if (el.dataset.slask){ const [id, yes] = el.dataset.slask.split('|'); slistCall('slist_answer_ask', {p_id: id, p_accept: yes === '1'}, yes === '1' ? 'You’re taking part.' : null); return; }
+  if (el.dataset.slaskto){ const [lid, uid, k] = el.dataset.slaskto.split('|'); slistCall('slist_ask', {p_list: lid, p_user: uid, p_kind: k}, 'Asked.').then(() => { if (qmCtx && qmCtx.kind === 'slmem') renderQuick(); }); return; }
+  if (el.dataset.slshare){ const [k, on, lid] = el.dataset.slshare.split('|'); slistCall('slist_set_share', {p_list: lid, p_dailies: k === 'dailies' ? on === '1' : null, p_todos: k === 'todos' ? on === '1' : null}); return; }
+  if (el.dataset.slkick){ const [lid, uid] = el.dataset.slkick.split('|'); if (slKickArm !== uid){ slKickArm = uid; renderQuick(); return; } slKickArm = null; closeQuick(); slistCall('slist_remove_member', {p_list: lid, p_user: uid}, 'Removed from the list.'); return; }
   if (el.dataset.slanswer){ const [id, yes] = el.dataset.slanswer.split('|'); slistCall('slist_answer', {p_id: id, p_accept: yes === '1'}, yes === '1' ? 'You joined the list.' : null); return; }
   if (el.dataset.sladdopen){ slAddOpen = slAddOpen === el.dataset.sladdopen ? null : el.dataset.sladdopen; todoCollapsed.delete('sl:' + slAddOpen); render(); const inp = document.getElementById('slAdd'); if (inp) inp.focus(); return; }
   if (el.dataset.slitem && !el.closest('.check')){ slDelArm = null; qmCtx = {kind: 'slitem', iid: el.dataset.slitem}; renderQuick(); return; }
@@ -23444,6 +23471,9 @@ async function slistDailyUndo(task, it, k, el){
   catch(e){ toast('Couldn’t reach the shared list. Check your connection.'); }
   delete slClaimAt[task.id]; slPending.delete(it.id); render(); slistRefresh(true);
 }
+/* shared-lists-v4: your own Shares dailies / Shares to-dos switches */
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.slsh) return; const [k, lid] = t.dataset.slsh.split('|');
+  slistCall('slist_set_share', {p_list: lid, p_dailies: k === 'dailies' ? t.checked : null, p_todos: k === 'todos' ? t.checked : null}).then(() => { if (qmCtx && qmCtx.kind === 'slmem') renderQuick(); }); });
 </script>
 </body>
 </html>
