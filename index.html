@@ -1546,7 +1546,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '12cedb501c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'c5bdab5cf7';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17789,10 +17789,10 @@ function slMemSheet(){
   const SL = slistFind(qmCtx && qmCtx.lid), m = SL && SL.members.find(x => x.user_id === qmCtx.uid); if (!m) return ''; const me = slMe(), mine = m.user_id === me;
   const asked = k => (SLIST.asked || []).some(a => a.list_id === SL.id && a.to === m.user_id && a.kind === k);
   const line = (k, label) => { const on = k === 'dailies' ? m.dailies !== false : m.todos !== false;
-    if (mine) return `<label class="edrow slshrow" for="slSh_${k}"><span>${label}<span class="edsub">${k === 'dailies' ? 'They show on your Today, and you can check them off for the list.' : 'You see them and can check them off for the list.'}</span></span><input type="checkbox" class="tog" id="slSh_${k}" data-slsh="${k}|${esc(SL.id)}" ${on ? 'checked' : ''}></label>`;
+    if (mine) return `<label class="edrow slshrow" for="slSh_${k}"><span>${label}<span class="edsub">${k === 'dailies' ? 'This list’s dailies show on your Today, and you can check them off for everyone. Your other dailies aren’t shared.' : 'You see this list’s to-dos and can check them off for everyone.'}</span></span><input type="checkbox" class="tog" id="slSh_${k}" data-slsh="${k}|${esc(SL.id)}" ${on ? 'checked' : ''}></label>`;
     return `<div class="edrow slshrow"><span>${label}<span class="edsub">${on ? 'Taking part' : 'Not taking part'}</span></span>${on ? '' : asked(k) ? '<span class="muted small">Asked</span>' : `<button class="btn sm" data-slaskto="${esc(SL.id)}|${esc(m.user_id)}|${k}">Ask</button>`}</div>`; };
   return `<div class="qmhead slmemhead">${slFace(m, 32)}<span>${mine ? 'You' : esc(m.name)}</span></div><div class="qmsecs">
-    <div class="qmsec"><div class="slshlist">${line('dailies', 'Shares dailies')}${line('todos', 'Shares to-dos')}</div></div>
+    <div class="qmsec"><div class="slshlist">${line('dailies', `Shares dailies on ${esc(SL.name)}`)}${line('todos', `Shares to-dos on ${esc(SL.name)}`)}</div></div>
     ${!mine && SL.owner === me ? `<div class="qmsec"><button class="btn danger" data-slkick="${esc(SL.id)}|${esc(m.user_id)}">${slKickArm === m.user_id ? `Tap again to remove ${esc(m.name)}` : 'Remove from list'}</button></div>` : ''}</div>`;
 }
 let slKickArm = null, slRenaming = false;
