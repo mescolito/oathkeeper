@@ -430,12 +430,14 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast:empty{padding:0;box-shadow:none}
 .toast.show{pointer-events:auto}   /* swipenote-v1: a showing toast can be swiped up */
 /* shared-lists-v5: sub-list chips, the dailies note, the Shared with picker */
-.slsubs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:2px 0 12px;padding:2px 0}
+.slsubs{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:0 2px;align-items:baseline}
 .slsubs::-webkit-scrollbar{display:none}
-.slsub{flex:none;border:0;border-radius:999px;padding:7px 14px;font:600 13px var(--sans);background:var(--card);color:var(--muted);box-shadow:0 0 0 1px var(--line);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.slsub.on{background:var(--ink);color:var(--bg)}
-.slsub i{font-style:normal;font-weight:700;font-size:11px;opacity:.7}
-.slsub.add{padding:7px 10px}
+/* shared-lists-v6 (Sean, Dec 12): sub-list names read as titles (smaller than the list's name), so they don't look like the priority pills */
+.slsub{flex:none;border:0;background:none;padding:4px 0;min-height:36px;font-family:'Fraunces',Georgia,serif;font-size:20px;font-weight:500;letter-spacing:-.01em;color:var(--muted);opacity:.55;cursor:pointer;display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+.slsub.on{color:var(--ink);opacity:1}
+.slsub i{font-family:var(--sans,inherit);font-style:normal;font-weight:700;font-size:11px;opacity:.75}
+.slsub.add{align-self:center;opacity:.6;padding:4px 2px;font-family:inherit}
+.slsubmems{margin-left:auto;align-self:center;flex:none;display:inline-flex}
 .sldaynote{margin:14px 2px 0}
 .tditem .tbody.slbtn>.tmeta.slmeta{display:block}
 .edsel{width:auto!important;text-align:right;color:var(--muted)!important;font-weight:600}
@@ -558,6 +560,8 @@ html[data-mode="dark"] .awardin .btn.primary{color:var(--inv)}
 .tdpill.tod-morning{background:#f2d982;box-shadow:none;color:#171614}
 .tdpill.tod-afternoon{background:#f4bf92;box-shadow:none;color:#171614}
 .tdpill.tod-evening{background:#c9c4ec;box-shadow:none;color:#171614}
+/* shared-lists-v6 (Sean): priority pills in to-do lists are smaller, about the size the sub-list chips were */
+.tdpill[class*="pri-"]{padding:6px 13px;min-height:32px;font-size:12px;letter-spacing:.1em;gap:8px}
 .tdpill.hab-try{background:#bccbd6;box-shadow:none;color:#171614}
 .tdpill.hab-reg{background:#a9b97c;box-shadow:none;color:#171614}
 .tdpill.hab-mast{background:#eeb7d8;box-shadow:none;color:#171614}
@@ -1581,7 +1585,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '1ba67f3861';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'be006c4786';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17913,7 +17917,7 @@ function sharedListHtml(SL){
       <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${sp.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
       <button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button></div>`; };
   const inT = slTakes(SL, 'todo'), open = inT ? todos.filter(it => !it.done_by) : [], done = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
-  const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)}${x.kind === 'plain' ? '' : ` <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i>`}</button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}</div>`;
+  const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)}${x.kind === 'plain' ? '' : ` <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i>`}</button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}<span class="slmems slsubmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>`;
   const dayNote = slTakes(SL, 'daily') ? `<p class="small muted sldaynote">${nDay ? `${nDay} shared ${nDay === 1 ? 'daily is' : 'dailies are'} in Dailies on Today.` : 'Shared dailies live in Dailies on Today.'} To add one, make a daily and pick <b>Shared with</b>.</p>` : '';
   const out = `<div class="slout"><span>You’re not taking part in this list’s to-dos${todos.length ? ` (${todos.length})` : ''}.</span><button class="btn sm" data-slshare="todos|1|${esc(SL.id)}">Take part</button></div>`;
   const qa = g => `sltodo|${SL.id}~${cur.id}|${g}`;
@@ -17924,8 +17928,7 @@ function sharedListHtml(SL){
         return `<div class="tdgroup"><div class="tdhead"><button class="tdpill pri-${g}" data-todocol="${key}" aria-expanded="${!col}">${mark ? `<b>${mark}</b>` : ''}${label.toUpperCase()} (${items.length})<span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-qadd="${qa(g)}" aria-label="Add a ${label.toLowerCase()} priority item">${svg('plus',16,2.4)}</button></div>
           <div class="tdlist">${col ? '' : items.map(row).join('')}</div></div>`; }).join('');
   const colD = todoCollapsed.has('sl:done:' + cur.id);
-  return `<div class="row between tdbar"><span class="count">${open.length} left</span><span class="slmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>
-  ${chips}${slistErr ? `<p class="small muted">${esc(slistErr)}</p>` : ''}
+  return `${chips}${slistErr ? `<p class="small muted">${esc(slistErr)}</p>` : ''}
   <div class="tdgroups">${groups}
     ${done.length ? `<div class="tdgroup"><div class="tdhead"><button class="tdpill tod-rest bare" data-todocol="sl:done:${esc(cur.id)}" aria-expanded="${!colD}">DONE (${done.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
       <div class="tdlist">${colD ? '' : done.map(row).join('')}</div></div>` : ''}
