@@ -429,6 +429,16 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .toast.show{opacity:1;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1.12),opacity .3s ease}
 .toast:empty{padding:0;box-shadow:none}
 .toast.show{pointer-events:auto}   /* swipenote-v1: a showing toast can be swiped up */
+/* shared-lists-v5: sub-list chips, the dailies note, the Shared with picker */
+.slsubs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:2px 0 12px;padding:2px 0}
+.slsubs::-webkit-scrollbar{display:none}
+.slsub{flex:none;border:0;border-radius:999px;padding:7px 14px;font:600 13px var(--sans);background:var(--card);color:var(--muted);box-shadow:0 0 0 1px var(--line);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.slsub.on{background:var(--ink);color:var(--bg)}
+.slsub i{font-style:normal;font-weight:700;font-size:11px;opacity:.7}
+.slsub.add{padding:7px 10px}
+.sldaynote{margin:14px 2px 0}
+.tditem .tbody.slbtn>.tmeta.slmeta{display:block}
+.edsel{width:auto!important;text-align:right;color:var(--muted)!important;font-weight:600}
 /* waiting-v1: the "Waiting on you" stack on Today */
 .wbx{display:grid;margin:2px 0 22px;position:relative;touch-action:pan-y}
 .wbx>.wbc{grid-area:1/1}
@@ -1571,7 +1581,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'e36ea23b54';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1ba67f3861';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2581,6 +2591,7 @@ function sanitize(s, created){
     const dl = dayList(t.days); if (dl && dl.length && dl.length < 7) o.days = dl;
     if (t.archived) o.archived = true;
     if (typeof t.shared === 'string' && /^[0-9a-f-]{36}$/.test(t.shared)) o.shared = t.shared;   /* shared-lists-v1: a daily mirrored from a shared list */
+    if (o.shared && typeof t.slSpec === 'string' && t.slSpec.length < 7000) o.slSpec = t.slSpec;   /* shared-lists-v5: the settings last applied from the list */
     { const rp = o.cad === 'day' ? cleanRep(t.rep) : null; if (rp) o.rep = rp; }
     if (Array.isArray(t.pool)){ const pool = t.pool.filter(obj).map(p => ({name: str(p.name, 40).trim(), stats: statList(p.stats), ...(typeof p.timer === 'string' && STW_ID.test(p.timer) ? {timer: p.timer} : {}), ...(linkUrl(p.url) ? {url: linkUrl(p.url)} : {})})).filter(p => p.name).slice(0, 12);   /* rlink-v1 */ if (pool.length >= 2){ o.pool = pool; o.stats = pool[0].stats.slice(); } }
     if (Array.isArray(t.sched)) o.sched = t.sched.filter(e => obj(e) && isDate(e.from)).map(e => { const dl2 = dayList(e.days); const en = {from: e.from, cad: e.cad === 'week' ? 'week' : 'day', days: dl2 && dl2.length && dl2.length < 7 ? dl2 : null}; const rp = en.cad === 'day' ? cleanRep(e.rep, true) : null; if (rp){ if (!rp.start) rp.start = e.from; en.rep = rp; } return en; });
@@ -4407,14 +4418,51 @@ const slistSplit = it => 1 + (it.done_with || []).length;
 function slistRewardRec(it, d, ts){
   let A = S.todos.lists.find(x => x.id === SL_REWARD); if (!A){ A = {id: SL_REWARD, name: 'Shared', hidden: true, items: []}; S.todos.lists.push(A); }
   const id = 'sl_' + it.id; if (A.items.some(x => x.id === id)) return false;
+  if (slSubOf(it).kind === 'plain') return false;   // shared-lists-v5: a simple sub-list just checks, like your own simple lists
   const made = it.at ? dkey(new Date(it.at)) : d;
-  const sp = slistSplit(it); A.items.push({id, text: String(it.name).slice(0, 80), createdOn: made <= d ? made : d, doneOn: d, doneTs: ts || (it.done_at ? Date.parse(it.done_at) : Date.now()), ...(sp > 1 ? {sp: Math.min(8, sp)} : {})}); return true;
+  const sp = slistSplit(it); A.items.push({id, text: String(it.name).slice(0, 80), createdOn: made <= d ? made : d, doneOn: d, doneTs: ts || (it.done_at ? Date.parse(it.done_at) : Date.now()), ...(sp > 1 ? {sp: Math.min(8, sp)} : {}), ...(['high', 'med', 'low'].includes(it.pri) ? {pri: it.pri} : {})}); return true;
+}
+/* shared-lists-v5 (Sean, Dec 12): sub-lists, and shared items carry their full settings.
+   A shared list holds sub-lists (Priority or Simple, like your own lists); its dailies live on Today only. A shared daily's settings
+   (stats, repeat, days, start, steps, icon, timer, note, link) travel as its spec and are applied to everyone's copy when they change.
+   Time of day is each person's own: the spec's is only the starting value for a new copy. */
+const SL_SUB0 = {id: 'main', name: 'To-dos', kind: 'pri'};
+const slSubs = L => Array.isArray(L && L.subs) && L.subs.length ? L.subs : [SL_SUB0];
+const slListOf = it => SLIST && SLIST.lists.find(L => L.items.includes(it)) || null;
+const slSubOf = it => { const L = slListOf(it), id = (it && it.sub) || 'main'; return slSubs(L).find(x => x.id === id) || {id, name: 'To-dos', kind: 'pri'}; };
+function slSpecOf(t){   // the parts of a daily everyone shares
+  const o = {stats: (t.stats || []).filter(k => STATS[k]).slice(0, 2)};
+  if (t.rep) o.rep = {unit: t.rep.unit, every: t.rep.every, ...(t.rep.dom ? {dom: t.rep.dom} : {}), ...(t.rep.first ? {first: t.rep.first} : {})};
+  if (t.days && t.days.length && t.days.length < 7) o.days = t.days.slice();
+  if (t.checklist && t.checklist.length) o.checklist = t.checklist.map(c => ({id: String(c.id).slice(0, 20), text: String(c.text).slice(0, 60)}));
+  for (const k of ['icon', 'timer', 'note', 'url']) if (t[k]) o[k] = typeof t[k] === 'string' ? t[k].slice(0, 500) : t[k];
+  if (t.tod) o.tod = t.tod; if (t.created && t.created > D.today) o.start = t.created;
+  return o;
+}
+const slSpecKey = sp => { if (!sp) return ''; const {tod, ...rest} = sp; return JSON.stringify(rest); };
+function slApplySpec(t, sp, isNew){   // returns true if the task changed
+  if (!sp || typeof sp !== 'object') return false; const key = slSpecKey(sp); if (!isNew && t.slSpec === key) return false;
+  const st = (Array.isArray(sp.stats) ? sp.stats : []).filter(k => STATS[k]).slice(0, 2); if (st.length) t.stats = st;
+  const rp = sp.rep ? cleanRep(sp.rep) : null, days = !rp || rp.unit === 'week' ? (Array.isArray(sp.days) ? sp.days.filter(d => d >= 0 && d <= 6).sort() : []) : [];
+  if (rp) t.rep = rp; else delete t.rep; if (days.length && days.length < 7) t.days = days; else delete t.days;
+  if (rp && typeof sp.rep.first === 'string' && sp.rep.first > D.today) t.rep.first = sp.rep.first;
+  const cl = Array.isArray(sp.checklist) ? sp.checklist.filter(c => c && c.text).map(c => ({id: String(c.id || Math.random().toString(36).slice(2, 8)).slice(0, 20), text: String(c.text).slice(0, 60)})).slice(0, CHECK_MAX) : [];
+  if (cl.length) t.checklist = cl; else delete t.checklist;
+  for (const k of ['icon', 'timer', 'note', 'url']) if (sp[k]) t[k] = sp[k]; else delete t[k];
+  if (isNew && TOD_KEYS.includes(sp.tod)) t.tod = sp.tod;
+  const from = D.today, entry = {from, cad: 'day', days: t.days || null};
+  if (t.rep){ const first = t.rep.first && t.rep.first > from ? t.rep.first : from; entry.rep = {...t.rep, start: repStart(t.rep, first, t.days), first}; }
+  if (isNew){ if (typeof sp.start === 'string' && sp.start > D.today) t.created = sp.start; t.sched = [entry]; }
+  else { t.sched = (t.sched || []).filter(e => e.from <= from); const last = t.sched[t.sched.length - 1];
+    if (!last || JSON.stringify([last.days || null, last.rep || null]) !== JSON.stringify([entry.days, entry.rep || null])){ if (last && last.from === from) t.sched[t.sched.length - 1] = entry; else t.sched.push(entry); } }
+  t.slSpec = key; return true;
 }
 function slistMirror(){
   if (!SLIST || !D) return; let ch = false; const live = new Map();
   for (const L of SLIST.lists) if (slTakes(L, 'daily')) for (const it of L.items) if (it.kind === 'daily') live.set('sl_' + it.id, {it, L});   // dailies you've switched off leave your Today
   for (const [id, {it, L}] of live){ const t = S.tasks.find(x => x.id === id), nm = String(it.name).slice(0, 40), st = STATS[it.stat] ? it.stat : 'MGT';
-    if (!t){ if (S.tasks.filter(x => !x.archived).length >= 200) continue; S.tasks.push({id, name: nm, stats: [st], cad: 'day', created: D.today, shared: L.id}); ch = true; continue; }
+    if (!t){ if (S.tasks.filter(x => !x.archived).length >= 200) continue; const nt = {id, name: nm, stats: [st], cad: 'day', created: D.today, shared: L.id}; slApplySpec(nt, it.spec, true); S.tasks.push(nt); ch = true; continue; }
+    if (it.spec && slApplySpec(t, it.spec, false)) ch = true;
     if (t.name !== nm){ t.name = nm; ch = true; } if (t.stats[0] !== st){ t.stats = [st]; ch = true; } if (t.archived){ delete t.archived; ch = true; } if (t.shared !== L.id){ t.shared = L.id; ch = true; } }
   for (const t of S.tasks) if (t.shared && !live.has(t.id) && !t.archived){ t.archived = true; ch = true; }   // deleted, or you left the list: it retires, its history stays
   // a to-do you claimed on another device, or someone did with you: record your share here
@@ -17851,37 +17899,49 @@ function wbOut(dir, then){   // the top card leaves (dir -1 left, 1 right) and t
 }
 function wbCycle(dir){ const k = WB.order.shift(); if (k) WB.order.push(k); wbOut(dir, () => render()); }
 function sharedListHtml(SL){
-  /* shared-lists-v3 (Sean: same style and spacing as the other lists): the count bar, section pills with +, the same rows. List settings
-     (members, invite, leave) open from the list's name like any list; an item's details and Delete open from its row. */
-  const me = slMe(), hide = S.settings.hideDone;
-  const days = SL.items.filter(it => it.kind === 'daily'), todos = SL.items.filter(it => it.kind === 'todo');
-  const claimOf = it => (it.claims || []).find(x => x.d === D.today);
+  /* shared-lists-v5 (Sean, Dec 12): a shared list holds sub-lists (Priority or Simple, chips across the top), laid out like your own
+     lists. Its dailies aren't here: they live in Dailies on Today, made from the daily editor's "Shared with" row. Adding opens the same
+     quick-add bar as your own lists (··· for the full editor), and tapping an item opens its editor. */
+  const me = slMe(), hide = S.settings.hideDone, subs = slSubs(SL), cur = subs.find(x => x.id === slSubSel[SL.id]) || subs[0], plain = cur.kind === 'plain';
+  const todos = SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === cur.id), nDay = SL.items.filter(it => it.kind === 'daily').length;
   const faces = uids => `<span class="slfaces">${uids.slice(0, 3).map(u => slFace(slWho(SL, u), 18)).join('')}</span>`;
-  const row = (it, isD, uids, dis, data) => `<div class="tditem plain ${isD ? 'done' : ''}">
-      <span class="tdgrip pri-none" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="menu" aria-label="${esc(it.name)}, details"><span class="tname">${esc(it.name)}</span></button>${faces(uids)}
-      <button class="check round" ${data} aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button></div>`;
-  const dayRow = it => { const id = 'sl_' + it.id, t = S.tasks.find(x => x.id === id), c = claimOf(it), due = t && !t.archived && dailyOn(t, D.today);
-    return row(it, !!c, c ? [c.by].concat(c.with || []) : [], (c && c.by !== me) || slPending.has(it.id) || (!c && !due), `data-slday="${esc(id)}"`); };
-  const todoRow = it => { const isD = !!it.done_by;
-    return row(it, isD, isD ? [it.done_by].concat(it.done_with || []) : [], (isD && !(it.done_by === me && it.done_d === D.today)) || slPending.has(it.id), `data-sltodo="${esc(it.id)}"`); };
-  const inD = slTakes(SL, 'daily'), inT = slTakes(SL, 'todo');   /* shared-lists-v4: what you've chosen to take part in */
-  const dOpen = inD ? days.filter(it => !claimOf(it)) : [], dDone = inD ? days.filter(it => claimOf(it)) : [];
-  const tOpen = inT ? todos.filter(it => !it.done_by) : [], tDone = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
-  const outRow = (k, n) => `<div class="slout"><span>You’re not taking part in this list’s ${k === 'daily' ? 'dailies' : 'to-dos'}${n ? ` (${n})` : ''}.</span><button class="btn sm" data-slshare="${k === 'daily' ? 'dailies' : 'todos'}|1|${esc(SL.id)}">Take part</button></div>`;
-  const addForm = k => slAddOpen === k ? `<form class="addrow" data-sladd="${esc(SL.id)}" data-slk="${k}"><input type="text" id="slAdd" maxlength="${k === 'daily' ? 40 : 80}" placeholder="${k === 'daily' ? 'Add a daily, like Walk the dog' : 'Add a to-do, like Take out the trash'}" aria-label="New ${k === 'daily' ? 'daily' : 'to-do'}"><button class="btn primary" type="submit">Add</button></form>` : '';
-  const group = (key, label, items, k) => { const col = todoCollapsed.has(key);
-    if (!(k === 'daily' ? inD : inT)) return `<div class="tdgroup"><div class="tdhead"><span class="tdpill pri-none bare">${label}</span></div>${outRow(k, (k === 'daily' ? days : todos).length)}</div>`;
-    return `<div class="tdgroup ${items.length || slAddOpen === k ? '' : 'empty'}"><div class="tdhead"><button class="tdpill pri-none bare" data-todocol="${key}" aria-expanded="${!col}">${label} (${items.length})<span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-sladdopen="${k}" aria-label="Add a shared ${k === 'daily' ? 'daily' : 'to-do'}">${svg('plus',16,2.4)}</button></div>
-      ${addForm(k)}<div class="tdlist">${col ? '' : items.map(k === 'daily' ? dayRow : todoRow).join('')}</div></div>`; };
-  const doneAll = dDone.map(dayRow).concat(tDone.map(todoRow)), colD = todoCollapsed.has('sl:done');
-  return `<div class="row between tdbar"><span class="count">${dOpen.length + tOpen.length} left</span><span class="slmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>
-  ${slistErr ? `<p class="small muted">${esc(slistErr)}</p>` : ''}
-  <div class="tdgroups">
-    ${group('sl:daily', 'DAILIES', dOpen, 'daily')}
-    ${group('sl:todo', 'TO-DOS', tOpen, 'todo')}
-    ${doneAll.length ? `<div class="tdgroup"><div class="tdhead"><button class="tdpill tod-rest bare" data-todocol="sl:done" aria-expanded="${!colD}">DONE (${doneAll.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
-      <div class="tdlist">${colD ? '' : doneAll.join('')}</div></div>` : ''}
+  const row = it => { const isD = !!it.done_by, g = plain ? 'none' : (['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none'), uids = isD ? [it.done_by].concat(it.done_with || []) : [];
+    const dis = (isD && !(it.done_by === me && it.done_d === D.today)) || slPending.has(it.id), sp = it.spec || {}, st = Array.isArray(sp.steps) ? sp.steps : [];
+    const meta = isD ? `Done ${it.done_d === D.today ? 'today' : fmt(it.done_d)}` : st.length ? `${st.filter(x => x.done).length}/${st.length} steps` : '';
+    return `<div class="tditem ${plain ? 'plain' : 'pri-' + g} ${isD ? 'done' : ''}">
+      <span class="tdgrip pri-${g}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${sp.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
+      <button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button></div>`; };
+  const inT = slTakes(SL, 'todo'), open = inT ? todos.filter(it => !it.done_by) : [], done = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
+  const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)}${x.kind === 'plain' ? '' : ` <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i>`}</button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}</div>`;
+  const dayNote = slTakes(SL, 'daily') ? `<p class="small muted sldaynote">${nDay ? `${nDay} shared ${nDay === 1 ? 'daily is' : 'dailies are'} in Dailies on Today.` : 'Shared dailies live in Dailies on Today.'} To add one, make a daily and pick <b>Shared with</b>.</p>` : '';
+  const out = `<div class="slout"><span>You’re not taking part in this list’s to-dos${todos.length ? ` (${todos.length})` : ''}.</span><button class="btn sm" data-slshare="todos|1|${esc(SL.id)}">Take part</button></div>`;
+  const qa = g => `sltodo|${SL.id}~${cur.id}|${g}`;
+  const groups = !inT ? out : plain
+    ? `<div class="tdgroup"><div class="tdhead"><span class="tdpill pri-none bare">${esc(cur.name.toUpperCase())} (${open.length})</span><button class="tdplus" data-qadd="${qa('none')}" aria-label="Add to ${esc(cur.name)}">${svg('plus',16,2.4)}</button></div><div class="tdlist">${open.map(row).join('')}</div></div>`
+    : PRI.map(([g, l0, mark]) => { const items = open.filter(it => (['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none') === g), label = priLabel(null, g), key = 'sl:' + cur.id + ':' + g, col = todoCollapsed.has(key);
+        if (!items.length && g !== 'none') return `<div class="tdgroup empty"><div class="tdhead"><span class="tdpill pri-${g}">${mark ? `<b>${mark}</b>` : ''}${label.toUpperCase()} (0)</span><button class="tdplus" data-qadd="${qa(g)}" aria-label="Add a ${label.toLowerCase()} priority item">${svg('plus',16,2.4)}</button></div></div>`;
+        return `<div class="tdgroup"><div class="tdhead"><button class="tdpill pri-${g}" data-todocol="${key}" aria-expanded="${!col}">${mark ? `<b>${mark}</b>` : ''}${label.toUpperCase()} (${items.length})<span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-qadd="${qa(g)}" aria-label="Add a ${label.toLowerCase()} priority item">${svg('plus',16,2.4)}</button></div>
+          <div class="tdlist">${col ? '' : items.map(row).join('')}</div></div>`; }).join('');
+  const colD = todoCollapsed.has('sl:done:' + cur.id);
+  return `<div class="row between tdbar"><span class="count">${open.length} left</span><span class="slmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>
+  ${chips}${slistErr ? `<p class="small muted">${esc(slistErr)}</p>` : ''}
+  <div class="tdgroups">${groups}
+    ${done.length ? `<div class="tdgroup"><div class="tdhead"><button class="tdpill tod-rest bare" data-todocol="sl:done:${esc(cur.id)}" aria-expanded="${!colD}">DONE (${done.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
+      <div class="tdlist">${colD ? '' : done.map(row).join('')}</div></div>` : ''}
+  </div>${dayNote}`;
+}
+let slSubSel = {}, slSubArm = null;
+// a sub-list's sheet: name it, pick Priority or Simple (new only), delete it (tap twice; its to-dos go with it)
+function slSubSheet(){
+  const SL = slistFind(qmCtx && qmCtx.lid); if (!SL) return ''; const subs = slSubs(SL), x = qmCtx.sid ? subs.find(y => y.id === qmCtx.sid) : null, kind = x ? x.kind : (qmCtx.kind2 || 'pri');
+  const n = x ? SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id).length : 0;
+  return `<div class="qmhead">${x ? esc(x.name) : 'New list'}<span class="small muted" style="display:block;font-weight:500">in ${esc(SL.name)}, shared with everyone on it</span></div><div class="qmsecs">
+    <div class="qmsec"><form class="addrow" data-slsubsave="${esc(SL.id)}|${x ? esc(x.id) : ''}"><input type="text" id="slSubName" maxlength="30" value="${x ? esc(x.name) : ''}" placeholder="${x ? 'List name' : 'Like Groceries or Chores'}" aria-label="List name"><button class="btn primary" type="submit">${x ? 'Save' : 'Make it'}</button></form></div>
+    ${x ? `<div class="qmsec"><span class="qminfo">${kind === 'plain' ? 'Simple list: items just check off, no rewards.' : 'Priority list: High, Medium and Low, and each to-do pays when it’s done.'}</span></div>`
+      : `<div class="qmsec"><div class="seg" role="radiogroup" aria-label="Kind of list"><button role="radio" class="${kind === 'pri' ? 'on' : ''}" aria-checked="${kind === 'pri'}" data-slsubkind="pri">Priority</button><button role="radio" class="${kind === 'plain' ? 'on' : ''}" aria-checked="${kind === 'plain'}" data-slsubkind="plain">Simple</button></div>
+        <span class="qminfo" style="margin-top:8px">${kind === 'plain' ? 'Items just check off, no rewards. Good for groceries or packing.' : 'High, Medium and Low, and each to-do pays when it’s done.'}</span></div>`}
+    ${x && subs.length > 1 ? `<div class="qmsec"><button class="btn danger" data-slsubdel="${esc(SL.id)}|${esc(x.id)}">${slSubArm === x.id ? `Tap again: delete it${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''} for everyone` : 'Delete list'}</button></div>` : ''}
   </div>`;
 }
 // the shared list's menu (tap its name): who's on it, invite, leave, and how it works
@@ -19803,7 +19863,6 @@ function renderSheet(){
   sheetFull(sheetMode !== 'stats' && sheetMode !== 'inv');
 }
 function openEditor(t, roulette, fromPlus){
-  if (t && t.shared && !t.archived){ qmCtx = {kind: 't', id: t.id}; renderQuick(); return; }   /* shared-lists-v3: the list owns a shared daily */
   if (!fromPlus) sheetMode = null;
   draft = t ? clone(t) : {id:'t'+Date.now().toString(36), name:'', stats:[leastStat()], cad:'day', target:3, created:D.today, isNew:true};
   if (!t && roulette) draft.pool = [{name:'', stats:['MGT']}, {name:'', stats:['MOB']}];
@@ -19865,7 +19924,8 @@ function renderEditor(){
         : ''}
       ${(() => { const sd = t.rep ? t.rep.first : t.start; return edRow('t.start', 'Starts on', sd && sd > D.today ? fmtDow(sd) : 'Today', 'calendar'); })()}
       ${showDays ? edRow('t.days', t.rep ? 'Day of the week' : 'Days', daysLabel(t.days), 'calendar') : ''}
-      <label class="edrow" for="tRandom"><span>Roulette<span class="edsub">Pick one routine at random each time</span></span><input type="checkbox" class="tog" id="tRandom" ${t.pool?'checked':''}></label>
+      ${t.shared ? '' : `<label class="edrow" for="tRandom"><span>Roulette<span class="edsub">Pick one routine at random each time</span></span><input type="checkbox" class="tog" id="tRandom" ${t.pool?'checked':''}></label>`}
+      ${edShareRow(t)}
     </div>
     <div class="edcard"><div class="edhd">Steps</div>
       <div class="edsteps" data-sdlist="editor">${(t.checklist || []).map((c,i) => `<div class="edstep" data-sid="${esc(c.id)}"><span class="edstepdot"></span><input type="text" id="clText${i}" maxlength="60" value="${esc(c.text)}" placeholder="Step" aria-label="Step ${i+1}">${edGrip}<button type="button" class="edtrash" data-cldel="${i}" aria-label="Remove step ${i+1}">${svg('trash',18,2)}</button></div>`).join('')}</div>
@@ -19875,8 +19935,17 @@ function renderEditor(){
     <p class="how small" id="edErr" role="alert"></p>
     <div class="edfoot">${t.isNew ? '<span></span>' : `<button type="button" class="edtrashbtn ${archArm ? 'armed' : ''}" data-archive aria-label="Delete task">${svg('trash',18,2.2)}${archArm ? '<span>Tap again to delete</span>' : ''}</button>`}<span class="row" style="gap:8px">${t.isNew ? '' : `<button type="button" class="edpill" data-copytask>${svg('copy',15,2.2)} Copy</button>`}<button type="button" class="edpill primary" data-savetask>Save</button></span></div>`;
 }
+/* shared-lists-v5 (Sean, Dec 12): a new daily can be shared with a shared list from its editor; a shared daily's editor names its list.
+   Everything but time of day is the same for everyone on the list. */
+function edShareRow(t){
+  if (t.shared){ const L = slistFind(t.shared); return `<div class="edrow"><span>Shared with<span class="edsub">Changes reach everyone on it. Time of day is yours.</span></span><span class="edval plain">${svg('users',15,2.2)} ${esc(L ? L.name : 'A shared list')}</span></div>`; }
+  if (!t.isNew || t.pool || t.cad === 'week' || typeof partyOn !== 'function' || !partyOn() || !SLIST) return '';
+  const ls = SLIST.lists.filter(L => slTakes(L, 'daily')); if (!ls.length) return '';
+  return `<label class="edrow" for="tShare"><span>Shared with<span class="edsub">Everyone on the list gets it on Today</span></span><select id="tShare" class="edsel" aria-label="Shared with"><option value="">Just me</option>${ls.map(L => `<option value="${esc(L.id)}" ${draft && draft.shareTo === L.id ? 'selected' : ''}>${esc(L.name)}</option>`).join('')}</select></label>`;
+}
 function readEditorFields(){
   if (document.getElementById('sheet').hidden) return;   // nothing on screen to read (e.g. saving straight from quick add)
+  const sh = document.getElementById('tShare'); if (sh) draft.shareTo = sh.value || '';
   const n = document.getElementById('tName'); if (n) draft.name = n.value;
   const no = document.getElementById('tNote'); if (no) draft.note = no.value;
   const lu = document.getElementById('tUrl'); if (lu) draft.url = lu.value;   /* tasklink-v1 */
@@ -19922,7 +19991,7 @@ function renderQuick(){
   else if (String(qmCtx.kind).slice(0, 3) === 'sgl'){ html = sglQuickHtml(); if (!qmCtx){ qm.hidden = true; return; } }   /* seagull-v1 */
   else if (qmCtx.kind === 'hbuy') html = huntBuySheet(qmCtx.key);   /* hunts-v2 */
   else if (qmCtx.kind === 'hinfo') html = huntInfoSheet(qmCtx.key);
-  else if (qmCtx.kind === 'slmenu' || qmCtx.kind === 'slitem' || qmCtx.kind === 'slmem'){ html = qmCtx.kind === 'slmenu' ? slMenuSheet() : qmCtx.kind === 'slmem' ? slMemSheet() : slItemSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }
+  else if (qmCtx.kind === 'slmenu' || qmCtx.kind === 'slitem' || qmCtx.kind === 'slmem' || qmCtx.kind === 'slsub'){ html = qmCtx.kind === 'slmenu' ? slMenuSheet() : qmCtx.kind === 'slmem' ? slMemSheet() : qmCtx.kind === 'slsub' ? slSubSheet() : slItemSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }
   else if (qmCtx.kind === 'slpick'){ html = slPickSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* shared-lists-v2 */
   else if (qmCtx.kind === 'hchip'){ html = huntChipSheet(qmCtx.key); if (!html){ qmCtx = null; qm.hidden = true; return; } }
   else if (qmCtx.kind === 'hcard'){ html = huntCardSheet(qmCtx.key); if (!html){ qmCtx = null; qm.hidden = true; return; } }
@@ -19960,7 +20029,7 @@ function renderQuick(){
   else if (qmCtx.kind === 't'){ const t = S.tasks.find(x => x.id === qmCtx.id), pk = vday === 'today' && !recoveryMode, k = D.today;
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
-    else if (t.shared){ const SL = slistFind(t.shared); html = qmTop(t.name, '', `Shared daily on ${SL ? SL.name : 'a shared list'}`, qmCtx.meta) + `${SL ? item('slopen', 'users', 'Open the list') : ''}${item('del', 'trash', qmCtx.del ? 'Tap again to delete for everyone' : 'Delete for everyone', 'danger')}`; }   /* shared-lists-v3 */
+    else if (t.shared){ const SL = slistFind(t.shared); html = qmTop(t.name, '', `Shared daily on ${SL ? SL.name : 'a shared list'}`, qmCtx.meta) + `${item('edit', 'pencil', 'Edit')}${SL ? item('slopen', 'users', 'Open the list') : ''}${item('del', 'trash', qmCtx.del ? 'Tap again to delete for everyone' : 'Delete for everyone', 'danger')}`; }   /* shared-lists-v3 */
     else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', pushChain(k, t.id).n ? 'Reschedule again' : 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${taskUrl(t, k) ? item('link', 'extlink', 'Open link') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
   else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = timerResetHp(Date.now());
     html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${rhp} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? timerDelTxt(tm) : 'Delete timer', 'danger'); }
@@ -21040,14 +21109,14 @@ function readTodoFields(){
   tdraft.steps.forEach((x, i) => { const el = document.getElementById('tdStep' + i); if (el) x.text = el.value; });
 }
 function renderTodoEditor(){
-  const t = tdraft, to = S.todos.lists.find(x => x.id === t.toLid) || S.todos.lists.find(x => x.id === t.lid), from = S.todos.lists.find(x => x.id === t.lid);
+  const t = tdraft, to = t.sl ? slVirt(t.sl, t.sub) : S.todos.lists.find(x => x.id === t.toLid) || S.todos.lists.find(x => x.id === t.lid), from = t.sl ? to : S.todos.lists.find(x => x.id === t.lid);
   const plain = to.kind === 'plain', p = PRI.find(x => x[0] === t.pri) || PRI[3];
-  const canDel = !t.isNew && (!t.done || from.kind === 'plain');
+  const canDel = !t.isNew && (t.sl || !t.done || from.kind === 'plain');
   document.getElementById('sheetBody').innerHTML = `
     <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? (plain ? 'New item' : 'New to-do') : (plain ? 'Edit item' : 'Edit to-do')}</b><button class="edok" data-savetodo aria-label="Save">${svg('check',20,2.8)}</button></div>
     <input class="edname" type="text" id="tdName" maxlength="80" value="${esc(t.text)}" placeholder="${plain ? 'Item' : 'What needs doing?'}" aria-label="Name">
     <div class="edcard">
-      ${edRow('d.list', 'List', esc(to.name), plain ? 'note' : 'list')}
+      ${t.sl ? `<div class="edrow"><span>List</span><span class="edval plain">${svg('users',15,2.2)} ${esc(to.group)} · ${esc(to.name)}</span></div>` : edRow('d.list', 'List', esc(to.name), plain ? 'note' : 'list')}
       ${plain ? '' : edRow('d.pri', 'Priority', `${p[2] ? p[2] + ' ' : ''}${p[0] === 'none' ? 'None' : priLabel(to, p[0])}`)}
       ${plain && (to.secs || []).length ? edRow('d.sec', 'Section', esc(secName(to, t.sec) || 'None')) : ''}<!-- secs-v1 -->
       ${edRow('d.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1 -->
@@ -21058,12 +21127,19 @@ function renderTodoEditor(){
     <textarea class="ednote" id="tdNote" maxlength="500" rows="4" placeholder="Write your notes here…" aria-label="Notes">${esc(t.note)}</textarea>
     <input type="url" inputmode="url" class="edurl" id="tdUrl" maxlength="500" value="${esc(t.url || '')}" placeholder="Link (optional): a video or page" aria-label="Link" autocomplete="off" autocapitalize="off" spellcheck="false">
     <p class="how small" id="tdErr" role="alert"></p>
-    <div class="edfoot">${canDel ? `<button type="button" class="edtrashbtn ${tdDelArm ? 'armed' : ''}" data-tddel aria-label="Delete">${svg('trash',18,2.2)}${tdDelArm ? '<span>Tap again to delete</span>' : ''}</button>` : '<span></span>'}<span class="row" style="gap:8px">${t.isNew ? '' : `<button type="button" class="edpill" data-tdcopy>${svg('copy',15,2.2)} Copy</button>`}<button type="button" class="edpill primary" data-savetodo>Save</button></span></div>`;
+    <div class="edfoot">${canDel ? `<button type="button" class="edtrashbtn ${tdDelArm ? 'armed' : ''}" data-tddel aria-label="Delete">${svg('trash',18,2.2)}${tdDelArm ? '<span>Tap again to delete</span>' : ''}</button>` : '<span></span>'}<span class="row" style="gap:8px">${t.isNew || t.sl ? '' : `<button type="button" class="edpill" data-tdcopy>${svg('copy',15,2.2)} Copy</button>`}<button type="button" class="edpill primary" data-savetodo>Save</button></span></div>`;
 }
 function saveTodoDraft(){
   readTodoFields(); const t = tdraft, text = t.text.trim().slice(0, 80);
   if (!text){ document.getElementById('tdErr').textContent = 'Give it a name first.'; return; }
   if ((t.url || '').trim() && !linkUrl(t.url)){ document.getElementById('tdErr').textContent = "That link doesn't look right."; return; }   /* tasklink-v1 */
+  if (t.sl){   /* shared-lists-v5: a shared to-do's settings go to the server for everyone */
+    const steps = t.steps.map(x => ({id: x.id, text: x.text.trim().slice(0, 60), ...(x.done ? {done: true} : {})})).filter(x => x.text).slice(0, CHECK_MAX);
+    const spec = {...(steps.length ? {steps} : {}), ...(t.note.trim() ? {note: t.note.slice(0, 500)} : {}), ...(linkUrl(t.url) ? {url: linkUrl(t.url)} : {}), ...(linkTimer(t.timer) ? {timer: t.timer} : {})};
+    const pri = slSubKind(t.sl, t.sub) === 'plain' ? null : t.pri; closeEditor();
+    if (t.isNew) slistCall('slist_item_add2', {p_list: t.sl, p_kind: 'todo', p_name: text, p_stat: leastStat(), p_spec: spec, p_sub: t.sub, p_pri: pri});
+    else slistCall('slist_item_edit2', {p_id: t.iid, p_name: text, p_stat: null, p_spec: spec, p_pri: pri || 'none', p_sub: null});
+    return; }
   const to = S.todos.lists.find(x => x.id === t.toLid); if (!to) return;
   const steps = t.steps.map(x => ({id: x.id, text: x.text.trim().slice(0, 60), ...(x.done ? {done: true} : {})})).filter(x => x.text).slice(0, CHECK_MAX);
   let it;
@@ -21097,6 +21173,7 @@ const leastStat = () => { const n = Object.fromEntries(SK.map(k => [k, 0])); for
   const lo = Math.min(...Object.values(n)), ks = SK.filter(k => n[k] === lo); return ks[Math.floor(Math.random() * ks.length)]; };
 function openQuickAdd(spec){
   const [kind, a, b] = spec.split('|');
+  if (kind === 'sltodo'){ const [lid, sub] = a.split('~'); qaCtx = {kind: 'todo', sl: lid, sub: sub || 'main', pri: PRI.some(p => p[0] === b) ? b : 'none'}; renderQuickAdd(''); const i = document.getElementById('qaText'); if (i) i.focus({preventScroll: true}); return; }   /* shared-lists-v5 */
   qaCtx = kind === 'todo' ? {kind, lid: a, pri: PRI.some(p => p[0] === b) ? b : 'none', sec: b && b.startsWith('sec:') ? b.slice(4) : ''} :   /* secs-v1 */
     {kind, cad: a === 'week' ? 'week' : 'day', tod: TOD_KEYS.includes(b) ? b : 'any', rep: 'day', target: 3, stat: leastStat()};
   renderQuickAdd(''); const i = document.getElementById('qaText'); if (i) i.focus({preventScroll: true});   // focus inside the tap so the keyboard comes up
@@ -21105,7 +21182,7 @@ function renderQuickAdd(text){
   const qa = document.getElementById('qa'); if (!qaCtx){ qa.hidden = true; return; }
   const c = qaCtx, chip = (k, icon, label) => `<button type="button" class="qachip" data-pk="qa.${k}">${icon ? svg(icon, 16, 2.2) : ''}<span>${label}</span></button>`;
   let chips = '', ph = '';
-  if (c.kind === 'todo'){ const L = S.todos.lists.find(x => x.id === c.lid), p = PRI.find(x => x[0] === c.pri);
+  if (c.kind === 'todo'){ const L = c.sl ? slVirt(c.sl, c.sub) : S.todos.lists.find(x => x.id === c.lid), p = PRI.find(x => x[0] === c.pri);
     ph = `Add to ${L ? L.name : 'list'}`; chips = L && L.kind === 'plain' ? ((L.secs || []).length ? chip('sec', null, esc((secName(L, c.sec) || 'No section').toUpperCase())) : '') : chip('pri', null, `${p[2] ? p[2] + ' ' : ''}${esc(priLabel(L, p[0]).toUpperCase())}`); }   /* secs-v1 */
   else { const g = TODS.find(x => x.k === c.tod);
     ph = c.cad === 'week' ? 'A habit to build' : "What's next?";
@@ -21183,6 +21260,7 @@ function onClick(e){
   if (el.dataset.pk){ if (pkCtx && pkCtx.key === el.dataset.pk){ closePick(); return; } openPick(el.dataset.pk, el); return; }
   if (el.dataset.calnav && pkCtx && pkCtx.ym){ const [y, m] = pkCtx.ym.split('-').map(Number), d = new Date(y, m - 1 + (+el.dataset.calnav), 1); pkCtx.ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; renderPick(); return; }
   if ('qamore' in el.dataset){ const txt = ((document.getElementById('qaText') || {}).value || '').trim(), c = qaCtx; closeQuickAdd();
+    if (c.kind === 'todo' && c.sl){ slOpenTodoEditor(null, {sl: c.sl, sub: c.sub, text: txt, pri: c.pri}); return; }
     if (c.kind === 'todo'){ openTodoEditor(c.lid, null, false, {text: txt, pri: c.pri}); return; }
     openEditor(null); draft = qaToDraft(txt, c); renderEditor(); setTimeout(() => { const n = document.getElementById('tName'); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 40); return; }
   if (el.dataset.qadd){ openQuickAdd(el.dataset.qadd); return; }
@@ -21221,6 +21299,7 @@ function onClick(e){
   if ('tdstepadd' in el.dataset && tdraft){ readTodoFields(); tdraft.steps.push({id: 's' + Date.now().toString(36), text: ''}); renderTodoEditor(); const inp = document.getElementById('tdStep' + (tdraft.steps.length - 1)); if (inp) inp.focus(); return; }
   if (el.dataset.tdedel && tdraft){ readTodoFields(); tdraft.steps.splice(parseInt(el.dataset.tdedel), 1); renderTodoEditor(); return; }
   if ('tdcopy' in el.dataset){ readTodoFields(); const t = tdraft, n = Date.now().toString(36); tdraft = {...t, iid: null, isNew: true, done: false, text: (t.text.trim() + ' copy').slice(0, 80), steps: t.steps.map((x, i) => ({id: 's' + n + i, text: x.text}))}; renderTodoEditor(); toast('Copied. Edit it and save to add it.'); return; }
+  if ('tddel' in el.dataset && tdraft && tdraft.sl){ if (!tdDelArm){ tdDelArm = true; readTodoFields(); renderTodoEditor(); return; } const id = tdraft.iid; closeEditor(); slistCall('slist_item_delete', {p_id: id}, 'Deleted for everyone.'); return; }   /* shared-lists-v5 */
   if ('tddel' in el.dataset){ const {L, it} = todoFind(tdraft.lid, tdraft.iid); if (!todoDeletable(L, it)) return; if (!tdDelArm){ tdDelArm = true; readTodoFields(); renderTodoEditor(); return; } L.items = L.items.filter(x => x.id !== it.id); save(); closeEditor(); render(); toast('Deleted'); return; }
   if ('weather' in el.dataset){ const sm = D.smog; if (!sm || !sm.pts || D.balance < sm.clear) return;
     if (!weatherArm){ weatherArm = true; render(); return; }
@@ -21377,7 +21456,13 @@ function onClick(e){
   if (el.dataset.slkick){ const [lid, uid] = el.dataset.slkick.split('|'); if (slKickArm !== uid){ slKickArm = uid; renderQuick(); return; } slKickArm = null; closeQuick(); slistCall('slist_remove_member', {p_list: lid, p_user: uid}, 'Removed from the list.'); return; }
   if (el.dataset.slanswer){ const [id, yes] = el.dataset.slanswer.split('|'); slistCall('slist_answer', {p_id: id, p_accept: yes === '1'}, yes === '1' ? 'You joined the list.' : null); return; }
   if (el.dataset.sladdopen){ slAddOpen = slAddOpen === el.dataset.sladdopen ? null : el.dataset.sladdopen; todoCollapsed.delete('sl:' + slAddOpen); render(); const inp = document.getElementById('slAdd'); if (inp) inp.focus(); return; }
-  if (el.dataset.slitem && !el.closest('.check')){ slDelArm = null; qmCtx = {kind: 'slitem', iid: el.dataset.slitem}; renderQuick(); return; }
+  if (el.dataset.slitem && !el.closest('.check')){ const it = slistItem(el.dataset.slitem); if (it && it.kind === 'todo'){ slOpenTodoEditor(it); return; } slDelArm = null; qmCtx = {kind: 'slitem', iid: el.dataset.slitem}; renderQuick(); return; }
+  /* shared-lists-v5: sub-lists */
+  if (el.dataset.slsub){ const [lid, sid] = el.dataset.slsub.split('|'); if (slSubSel[lid] === sid || (!slSubSel[lid] && slSubs(slistFind(lid))[0].id === sid)){ slSubArm = null; qmCtx = {kind: 'slsub', lid, sid}; renderQuick(); return; } slSubSel[lid] = sid; render(); return; }
+  if (el.dataset.slsubnew){ slSubArm = null; qmCtx = {kind: 'slsub', lid: el.dataset.slsubnew, sid: null, kind2: 'pri'}; renderQuick(); setTimeout(() => { const n = document.getElementById('slSubName'); if (n) n.focus(); }, 40); return; }
+  if (el.dataset.slsubkind && qmCtx && qmCtx.kind === 'slsub'){ const v = (document.getElementById('slSubName') || {}).value || ''; qmCtx.kind2 = el.dataset.slsubkind === 'plain' ? 'plain' : 'pri'; renderQuick(); const n = document.getElementById('slSubName'); if (n) n.value = v; return; }
+  if (el.dataset.slsubdel){ const [lid, sid] = el.dataset.slsubdel.split('|'), SL = slistFind(lid); if (!SL) return; if (slSubArm !== sid){ slSubArm = sid; renderQuick(); return; }
+    slSubArm = null; closeQuick(); const subs = slSubs(SL).filter(x => x.id !== sid); if (slSubSel[lid] === sid) delete slSubSel[lid]; slistCall('slist_subs_set', {p_list: lid, p_subs: subs}, 'List deleted.'); return; }
   if (el.dataset.slkind){ slAddKind = el.dataset.slkind === 'daily' ? 'daily' : 'todo'; const v = (document.getElementById('slAdd') || {}).value || ''; render(); const inp = document.getElementById('slAdd'); if (inp){ inp.value = v; inp.focus(); } return; }
   if (el.dataset.slinvite){ slInvite = slInvite === el.dataset.slinvite ? null : el.dataset.slinvite; slFindRes = null; render(); const q = document.getElementById('slFindQ'); if (q) q.focus(); return; }
   if (el.dataset.slinv){ const [lid, uid] = el.dataset.slinv.split('|'); slistCall('slist_invite', {p_list: lid, p_user: uid}, 'Invite sent.').then(ok => { if (ok){ slFindRes = null; slFindQ = ''; if (qmCtx && qmCtx.kind === 'slmenu') renderQuick(); } }); return; }
@@ -21389,7 +21474,7 @@ function onClick(e){
   if (el.dataset.sltodo){ const id = el.dataset.sltodo, it = slistItem(id); if (!it || slPending.has(id)) return;
     if (it.done_by){ if (it.done_by === sbUser.id && it.done_d === D.today) slistUndo(it, el); return; }
     const SL = SLIST.lists.find(L => L.items.includes(it));
-    if (SL && SL.members.length > 1){ slPickDay = {todo: id}; slPickWith = new Set(); qmCtx = {kind: 'slpick'}; renderQuick(); return; }
+    if (SL && SL.members.length > 1 && slSubOf(it).kind !== 'plain'){ slPickDay = {todo: id}; slPickWith = new Set(); qmCtx = {kind: 'slpick'}; renderQuick(); return; }   // a simple list just checks
     slistClaim(it, [], el); return; }
   if (el.dataset.sldone){ const [id, how] = el.dataset.sldone.split('|'), it = slistItem(id); if (!it) return; const w = how === 'with' ? [...slPickWith] : []; slPick = null; slPickWith = new Set(); slistClaim(it, w, el); return; }
   if (el.dataset.todolist && tab === 'todo' && el.dataset.todolist.startsWith('sl:') && todoList === el.dataset.todolist){ slLeaveArm = null; slRenaming = false; slFindRes = null; qmCtx = {kind: 'slmenu', lid: el.dataset.todolist.slice(3)}; renderQuick(); return; }
@@ -21569,8 +21654,9 @@ function onClick(e){
     if (i >= 0){ if (draft.stats.length > 1) draft.stats.splice(i,1); } else { draft.stats.push(k); if (draft.stats.length > 2) draft.stats.shift(); }
     renderEditor(); return; }
   if (el.dataset.day !== undefined && draft){ readEditorFields(); const d = +el.dataset.day, i = draft.days.indexOf(d); if (i >= 0){ if (draft.days.length > 1) draft.days.splice(i,1); } else draft.days.push(d); renderEditor(); return; }
-  if ('archive' in el.dataset && !el.dataset.confirmed && !archArm){ archArm = true; el.innerHTML = `${svg('trash',16,2.2)} Tap again to delete`; return; }
+  if ('archive' in el.dataset && !el.dataset.confirmed && !archArm){ archArm = true; el.innerHTML = `${svg('trash',16,2.2)} Tap again to delete${draft && draft.shared ? ' for everyone' : ''}`; return; }
   // deleting takes the task off today's list right away; one already finished today keeps today's credit
+  if ('archive' in el.dataset && draft && draft.shared){ const t = S.tasks.find(x => x.id === draft.id); closeEditor(); if (t) slistCall('slist_item_delete', {p_id: t.id.slice(3)}, `Deleted ${t.name} for everyone.`); return; }   /* shared-lists-v5: the list's mirror retires it */
   if ('archive' in el.dataset){ const t = S.tasks.find(t => t.id === draft.id); if (t){ t.archived = true; (t.off || (t.off = [])).push([done(D.today, t.id) ? addDays(D.today,1) : D.today, null]); save(); } closeEditor(); render(); return; }
   // a copy starts as a brand-new task with the same settings and steps; nothing is saved until you press Save
   if ('copytask' in el.dataset){
@@ -21613,6 +21699,10 @@ function onClick(e){
     if (linkTimer(draft.timer) && !out.pool) out.timer = draft.timer;   /* tasktimer-v1 (a roulette keeps its timers on its routines) */
     if (draft.note && draft.note.trim()) out.note = draft.note.slice(0, 500);
     if (linkUrl(draft.url)) out.url = linkUrl(draft.url);   /* tasklink-v1 */
+    let slNew = null;   /* shared-lists-v5 */
+    if (draft.shared || draft.shareTo){ if (draft.pool || draft.cad === 'week'){ document.getElementById('edErr').textContent = 'Only dailies can be shared, not habits or roulettes.'; return; }
+      const sid = draft.shared || draft.shareTo; if (!slistFind(sid)){ document.getElementById('edErr').textContent = 'That shared list isn’t available right now.'; return; }
+      out.shared = sid; if (!draft.shared){ slNew = crypto.randomUUID(); out.id = 'sl_' + slNew; } }
     const i = S.tasks.findIndex(t => t.id === out.id), old = i >= 0 ? S.tasks[i] : null;
     let relock = [];
     // new tasks and schedule edits take effect today (honor system); earlier days keep the schedule they had
@@ -21651,6 +21741,9 @@ function onClick(e){
     } else out.sched = [entry];
     if (i >= 0) S.tasks[i] = out; else S.tasks.push(out);
     if (out.pool) for (const dk of relock){ if (S.picks[dk]) delete S.picks[dk][out.id]; const p = pickFor(out, dk); (S.picks[dk] || (S.picks[dk] = {}))[out.id] = {n:p.name, s:p.stats.slice()}; }
+    if (out.shared){ const sp = slSpecOf(out); out.slSpec = slSpecKey(sp);
+      if (slNew) slistCall('slist_item_add2', {p_list: out.shared, p_kind: 'daily', p_name: out.name, p_stat: out.stats[0], p_spec: sp, p_sub: null, p_pri: null, p_id: slNew}, `Shared with ${slistFind(out.shared).name}.`).then(ok => { if (!ok){ const t2 = S.tasks.find(x => x.id === out.id); if (t2){ t2.archived = true; save(); render(); } } });
+      else slistCall('slist_item_edit2', {p_id: out.id.slice(3), p_name: out.name, p_stat: out.stats[0], p_spec: sp, p_pri: null, p_sub: null}); }
     const nowCad = schedAt(out, D.today).cad, nextCad = schedAt(out, addDays(D.today,1)).cad;
     save(); closeEditor(); render();
     if (old && nowCad !== nextCad) toast(nextCad === 'week' ? 'Saved. It moves to Habits tomorrow.' : 'Saved. It moves to Dailies tomorrow.');
@@ -21833,6 +21926,8 @@ document.addEventListener('submit', e => {
   const f = e.target;
   try {
     if ('qasubmit' in f.dataset){ const inp = document.getElementById('qaText'); const text = (inp.value || '').trim(); if (!text || !qaCtx) return; const c = qaCtx;
+      if (c.kind === 'todo' && c.sl){ inp.value = ''; renderQuickAdd(''); const n0 = document.getElementById('qaText'); if (n0) n0.focus();   /* shared-lists-v5 */
+        slistCall('slist_item_add2', {p_list: c.sl, p_kind: 'todo', p_name: text.slice(0, 80), p_stat: leastStat(), p_spec: null, p_sub: c.sub, p_pri: slSubKind(c.sl, c.sub) === 'plain' ? null : c.pri}); return; }
       if (c.kind === 'todo'){ const L = S.todos.lists.find(x => x.id === c.lid); if (!L) return closeQuickAdd(); if (L.items.filter(x => !x.doneOn).length >= TODO_OPEN){ toast(`${L.name} is full`); return; }
         const it = {id: 'i' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), text: text.slice(0, 80), createdOn: D.today}; if (['high','med','low'].includes(c.pri) && !L.kind) it.pri = c.pri; if (secOk(L, c.sec)) it.sec = c.sec;   /* secs-v1 */
         insertTodo(L, it); save(); render(); renderQuickAdd(''); const n = document.getElementById('qaText'); if (n) n.focus(); return; }   // stays open for the next item
@@ -21840,6 +21935,10 @@ document.addEventListener('submit', e => {
     /* shared-lists-v1 */
     if (f.dataset.sladd){ const inp = document.getElementById('slAdd'), name = (inp && inp.value || '').trim(); if (!name) return; const kind = f.dataset.slk === 'daily' ? 'daily' : 'todo';
       slistCall('slist_item_add', {p_list: f.dataset.sladd, p_kind: kind, p_name: name.slice(0, kind === 'daily' ? 40 : 80), p_stat: leastStat()}).then(ok => { if (ok){ const i2 = document.getElementById('slAdd'); if (i2){ i2.value = ''; i2.focus(); } } }); inp.value = ''; return; }
+    if (f.dataset.slsubsave){ const [lid, sid] = f.dataset.slsubsave.split('|'), SL = slistFind(lid), nm = ((document.getElementById('slSubName') || {}).value || '').trim().slice(0, 30); if (!SL || !nm) return;
+      const subs = slSubs(SL).map(x => ({...x})); let to = sid;
+      if (sid){ const x = subs.find(y => y.id === sid); if (x) x.name = nm; } else { if (subs.length >= 12){ toast('Up to 12 lists in a shared list'); return; } to = 's' + Date.now().toString(36); subs.push({id: to, name: nm, kind: qmCtx && qmCtx.kind2 === 'plain' ? 'plain' : 'pri'}); }
+      closeQuick(); slistCall('slist_subs_set', {p_list: lid, p_subs: subs}, sid ? 'Renamed.' : null).then(ok => { if (ok){ slSubSel[lid] = to; render(); } }); return; }
     if (f.dataset.slrename){ const nm = ((document.getElementById('slRename') || {}).value || '').trim().slice(0, 40); if (!nm) return; slRenaming = false;
       slistCall('slist_rename', {p_list: f.dataset.slrename, p_name: nm}, 'Renamed.').then(() => { if (qmCtx && qmCtx.kind === 'slmenu') renderQuick(); }); return; }
     if (f.dataset.slfind){ const q = (document.getElementById('slFindQ') || {}).value || ''; slFindQ = q.trim(); if (slFindQ.length < 2){ toast('Type at least 2 letters'); return; }
@@ -23545,6 +23644,18 @@ function sbVerifyFrom(){ const i = document.getElementById('sbCode'), code = ((i
   sbVerify(code); }
 
 /* shared-lists-v1: server calls for shared lists */
+// shared-lists-v5: a shared sub-list as a list-shaped object, so the quick-add bar and the to-do editor can show it like your own lists
+const slSubKind = (lid, sid) => { const SL = slistFind(lid); return ((SL ? slSubs(SL) : []).find(x => x.id === sid) || {}).kind || 'pri'; };
+function slVirt(lid, sid){ const SL = slistFind(lid), x = (SL ? slSubs(SL) : [SL_SUB0]).find(y => y.id === sid) || SL_SUB0;
+  return {id: 'sl:' + lid + ':' + x.id, name: x.name, group: SL ? SL.name : 'Shared', items: [], secs: [], ...(x.kind === 'plain' ? {kind: 'plain'} : {})}; }
+function slOpenTodoEditor(it, preset){
+  const sp = (it && it.spec) || {};
+  tdraft = it ? {sl: (slListOf(it) || {}).id, sub: it.sub || 'main', iid: it.id, text: it.name, pri: ['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none', note: sp.note || '', url: sp.url || '', timer: sp.timer || '',
+      steps: (Array.isArray(sp.steps) ? sp.steps : []).map(x => ({id: String(x.id), text: String(x.text), ...(x.done ? {done: true} : {})})), isNew: false, done: !!it.done_by}
+    : {sl: preset.sl, sub: preset.sub || 'main', iid: null, text: preset.text || '', pri: preset.pri || 'none', note: '', url: '', timer: '', steps: [], isNew: true, done: false};
+  if (!tdraft.sl) return; tdDelArm = false; renderTodoEditor(); showSheet(tdraft.isNew ? 'New to-do' : 'Edit to-do'); sheetFull(true);
+  setTimeout(() => { const n = document.getElementById('tdName'); if (n && tdraft.isNew) n.focus(); }, 30);
+}
 const slistItem = id => { if (!SLIST) return null; for (const L of SLIST.lists){ const it = L.items.find(x => x.id === id); if (it) return it; } return null; };
 const SL_ERR = {full: 'That list is full.', toomany: 'You can be on up to 10 shared lists.', member: 'They’re already on the list.', nouser: 'That player can’t be found.', noinvite: 'That invite has expired.', nolist: 'You’re not on that list any more.'};
 async function slistCall(fn, args, ok){
