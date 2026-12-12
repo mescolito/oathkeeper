@@ -1585,7 +1585,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '658801ba40';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0846f1ec9a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -21872,13 +21872,15 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 // tapping the dimmed backdrop closes the quick menu or the quick-add bar
 document.getElementById('qm').addEventListener('click', e => { if (e.target.id === 'qm') closeQuick(); });
 /* qmswipe-v1 */ // pull the half menu down (from its top) to close it
-{ const card = document.getElementById('qmcard'); let y0 = null, dy = 0, on = false, t0 = 0;
+{ const card = document.getElementById('qmcard'); let y0 = null, dy = 0, on = false, t0 = 0, tgt = null;
+  // qmswipe-v2 (Sean, Dec 12): the menu's sections scroll on their own, so pulling down only closes it when nothing under the finger is scrolled down
+  const scrolled = t => { for (let n = t; n && n !== card.parentElement; n = n.parentElement) if (n.scrollTop > 2) return true; return false; };
   const reset = () => { card.classList.remove('qmsnap'); card.style.transform = ''; };
   card.addEventListener('touchstart', e => { const t = e.target; y0 = null; on = false; dy = 0;
     if (e.touches.length !== 1 || sdrag || (t.closest && (t.closest('textarea, select, [data-sdrag]') || (t === document.activeElement && t.matches('input'))))) return;
-    if (card.scrollTop > 2) return; y0 = e.touches[0].clientY; t0 = Date.now(); card.classList.remove('qmsnap'); }, {passive: true});
+    tgt = t; if (scrolled(t)) return; y0 = e.touches[0].clientY; t0 = Date.now(); card.classList.remove('qmsnap'); }, {passive: true});
   card.addEventListener('touchmove', e => { if (y0 == null) return; const d = e.touches[0].clientY - y0;
-    if (!on){ if (d < -4 || card.scrollTop > 2){ y0 = null; return; } if (d < 8) return; on = true; }
+    if (!on){ if (d < -4 || scrolled(tgt)){ y0 = null; return; } if (d < 8) return; on = true; }
     dy = Math.max(0, d - 8); card.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }, {passive: false});
   const end = () => { if (y0 == null) return; y0 = null; if (!on) return; on = false;
     const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.5;
