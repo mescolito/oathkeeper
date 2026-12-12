@@ -1585,7 +1585,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'aa6481ae6d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '658801ba40';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -22148,7 +22148,7 @@ document.addEventListener('pointercancel', e => { if (sdrag && e.pointerId === s
     return {g, inner, pin: !!pin, pinBox, pinGone: !!(pin && pin.querySelector('.seg.gone')), pinTxt: pin && pin.querySelector('.muted') ? pin.querySelector('.muted').textContent : null};
   }
   const isPin = n => !!(n && n.matches && n.matches('.row.between') && n.querySelector('[data-vday]'));
-  const names = () => { const s = strip(); return s ? [...s.querySelectorAll('.tdtab')] : []; };
+  const names = () => { const s = strip(); return s ? [...s.querySelectorAll('.tdtab:not(.add)')] : []; };   // tabplus-v1 (Sean, Dec 12): the + after the names isn't a page, so tapping it never slides to a blank page first
   const setX = (st, x, ms) => { const tr = ms ? `transform ${ms}ms ${EASE}` : 'none', d = x < 0 ? 1 : -1;
     const act = st.panes[st.keep || d], f = Math.min(1, Math.abs(x) / W()), tr2 = ms ? `${tr}, opacity ${ms}ms linear` : 'none';
     st.cur.forEach(n => { n.style.transition = tr2; if (n === st.pinEl){ n.style.transform = ''; n.style.opacity = act && !act.pin ? String(1 - f) : '';
@@ -22201,7 +22201,7 @@ document.addEventListener('pointercancel', e => { if (sdrag && e.pointerId === s
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-tab], [data-back], [data-plus]')) document.getElementById('view').style.minHeight = ''; }, true);
   // a tap on a name slides too
   document.addEventListener('click', e => {
-    const to = e.target.closest && e.target.closest('#view .tdtab'); if (!to || noSlide || !motionOK || to.classList.contains('on')) return;
+    const to = e.target.closest && e.target.closest('#view .tdtab:not(.add)'); if (!to || noSlide || !motionOK || to.classList.contains('on')) return;
     if (busy || tab !== 'today' && tab !== 'todo' && tab !== 'battle'){ if (busy){ e.stopPropagation(); e.preventDefault(); } return; }
     const all = names(), dir = all.indexOf(to) > all.findIndex(b => b.classList.contains('on')) ? 1 : -1;
     e.stopPropagation(); e.preventDefault();
