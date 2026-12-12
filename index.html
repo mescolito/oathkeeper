@@ -1585,7 +1585,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'be006c4786';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b9f13b332d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -19927,7 +19927,7 @@ function renderEditor(){
         : ''}
       ${(() => { const sd = t.rep ? t.rep.first : t.start; return edRow('t.start', 'Starts on', sd && sd > D.today ? fmtDow(sd) : 'Today', 'calendar'); })()}
       ${showDays ? edRow('t.days', t.rep ? 'Day of the week' : 'Days', daysLabel(t.days), 'calendar') : ''}
-      ${t.shared ? '' : `<label class="edrow" for="tRandom"><span>Roulette<span class="edsub">Pick one routine at random each time</span></span><input type="checkbox" class="tog" id="tRandom" ${t.pool?'checked':''}></label>`}
+      ${t.shared || t.shareTo ? '' : `<label class="edrow" for="tRandom"><span>Roulette<span class="edsub">Pick one routine at random each time</span></span><input type="checkbox" class="tog" id="tRandom" ${t.pool?'checked':''}></label>`}
       ${edShareRow(t)}
     </div>
     <div class="edcard"><div class="edhd">Steps</div>
@@ -19944,11 +19944,11 @@ function edShareRow(t){
   if (t.shared){ const L = slistFind(t.shared); return `<div class="edrow"><span>Shared with<span class="edsub">Changes reach everyone on it. Time of day is yours.</span></span><span class="edval plain">${svg('users',15,2.2)} ${esc(L ? L.name : 'A shared list')}</span></div>`; }
   if (!t.isNew || t.pool || t.cad === 'week' || typeof partyOn !== 'function' || !partyOn() || !SLIST) return '';
   const ls = SLIST.lists.filter(L => slTakes(L, 'daily')); if (!ls.length) return '';
-  return `<label class="edrow" for="tShare"><span>Shared with<span class="edsub">Everyone on the list gets it on Today</span></span><select id="tShare" class="edsel" aria-label="Shared with"><option value="">Just me</option>${ls.map(L => `<option value="${esc(L.id)}" ${draft && draft.shareTo === L.id ? 'selected' : ''}>${esc(L.name)}</option>`).join('')}</select></label>`;
+  const cur = ls.find(L => L.id === (draft && draft.shareTo));
+  return edRow('t.share', 'Shared with', cur ? esc(cur.name) : 'Just me', 'users');   // shared-lists-v6 (Sean): a picker row like the others, not a select box
 }
 function readEditorFields(){
   if (document.getElementById('sheet').hidden) return;   // nothing on screen to read (e.g. saving straight from quick add)
-  const sh = document.getElementById('tShare'); if (sh) draft.shareTo = sh.value || '';
   const n = document.getElementById('tName'); if (n) draft.name = n.value;
   const no = document.getElementById('tNote'); if (no) draft.note = no.value;
   const lu = document.getElementById('tUrl'); if (lu) draft.url = lu.value;   /* tasklink-v1 */
@@ -20125,7 +20125,8 @@ function pickOpts(key){
       return {title: 'Every', opts: ns2.filter(n => n <= mx).map(n => pkOpt(n, `${n} ${u}${n === 1 ? '' : 's'}`, t.rep.every === n))}; }
     if (k === 'dom' && t.rep) return {title: 'On the', opts: [...[...Array(31)].map((_, i) => pkOpt(i + 1, ordinal(i + 1), t.rep.dom === i + 1)), pkOpt('last', 'Last day', t.rep.dom === 'last')]};
     if (k === 'start') return {title: 'Starts on', cal: {sel: (t.rep ? t.rep.first : t.start) > D.today ? (t.rep ? t.rep.first : t.start) : D.today, min: D.today}};
-    if (k === 'icon') return {title: 'Icon', grid: true}; }
+    if (k === 'icon') return {title: 'Icon', grid: true};
+    if (k === 'share'){ const ls = SLIST ? SLIST.lists.filter(L => slTakes(L, 'daily')) : []; return {title: 'Shared with', opts: [pkOpt('-', 'Just me', !t.shareTo, null), ...ls.map(L => pkOpt(L.id, L.name, t.shareTo === L.id, 'users', {sub: L.members.map(m => m.name).join(', ')}))]}; } }
   if (ns === 'riff' && riffWaiting()) return {title: 'Riff', opts: [pkOpt('visit', 'Visit Riff', false, 'music'), pkOpt('dismiss', 'Dismiss Riff', false, 'x')]};   /* talkriff-v1 */
   if (ns === 'sl'){ const c = sleepCfg();
     if (k === 'snd') return {title: 'Sound', opts: Object.entries(SLEEP_SOUNDS).map(([v, sn]) => pkOpt(v, sn.label, c.snd === v, null, {sub: sn.note}))};
@@ -20212,6 +20213,7 @@ function applyPick(key, v){
     if (k === 'stat'){ runAction({stat: v}); renderPick(); return; }   // pick up to two, so it stays open
     if (k === 'days'){ const pr = DAY_PRESETS.find(p => p[0] === v); if (pr){ readEditorFields(); draft.days = pr[2].slice(); renderEditor(); } else runAction({day: v}); renderPick(); return; }
     if (k === 'icon'){ runAction({ticon: v}); closePick(); return; }
+    if (k === 'share'){ readEditorFields(); draft.shareTo = v === '-' ? '' : v; closePick(); renderEditor(); return; }
     if (k === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ readEditorFields(); if (draft.rep) draft.rep.first = v; else draft.start = v; closePick(); renderEditor(); return; }
     if (k === 'tod'){ closePick(); runAction({ttod: v}); return; }
     if (k === 'timer'){ readEditorFields(); draft.timer = linkTimer(v) ? v : undefined; closePick(); renderEditor(); return; }   /* tasktimer-v1 */
