@@ -1607,7 +1607,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '3f506c664a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '23f50e90e9';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17980,7 +17980,7 @@ function sharedListHtml(SL){
       <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${sp.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
       <button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button></div>`; };
   const inT = slTakes(SL, 'todo'), open = inT ? todos.filter(it => !it.done_by) : [], done = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
-  const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)}${x.kind === 'plain' ? '' : ` <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i>`}</button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}<span class="slmems slsubmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>`;
+  const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)} <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i></button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}<span class="slmems slsubmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>`;
   const dayNote = slTakes(SL, 'daily') ? `<p class="small muted sldaynote">${nDay ? `${nDay} shared ${nDay === 1 ? 'daily is' : 'dailies are'} in Dailies on Today.` : 'Shared dailies live in Dailies on Today.'} To add one, make a daily and pick <b>Shared with</b>.</p>` : '';
   const out = `<div class="slout"><span>You’re not taking part in this list’s to-dos${todos.length ? ` (${todos.length})` : ''}.</span><button class="btn sm" data-slshare="todos|1|${esc(SL.id)}">Take part</button></div>`;
   const qa = g => `sltodo|${SL.id}~${cur.id}|${g}`;
@@ -18061,7 +18061,7 @@ function renderTodoBody(){
       <div class="addrow"><input type="text" id="newList" maxlength="40" placeholder="${newListKind === 'shared' ? 'Shared list name, like Our place' : newListKind === 'plain' ? 'Groceries' : 'New list name, like Casa Ferg'}" aria-label="New list name"><button class="btn primary" type="submit">Create</button></div></form>` : '';
   if (todoList && todoList.startsWith('sl:')){ const SL = slistFind(todoList.slice(3)); if (SL) return `${tabs}${newList}${sharedListHtml(SL)}`; }
   if (G){ grpSel[G.id] = L.id; const ms = grpMembers(G);
-    tabs += `<div class="slsubs grpsubs" role="tablist" aria-label="Lists in ${esc(G.name)}">${ms.map(x => `<button role="tab" class="slsub ${x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" data-grpsub="1" aria-selected="${x.id === L.id}"${x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}${x.kind === 'plain' ? '' : ` <i>${x.items.filter(it => !it.doneOn).length}</i>`}</button>`).join('')}<button class="slsub add" data-grpnew="${esc(G.id)}" aria-label="New list in ${esc(G.name)}">${svg('plus',14,2.6)}</button></div>`; }
+    tabs += `<div class="slsubs grpsubs" role="tablist" aria-label="Lists in ${esc(G.name)}">${ms.map(x => `<button role="tab" class="slsub ${x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" data-grpsub="1" aria-selected="${x.id === L.id}"${x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)} <i>${x.items.filter(it => !it.doneOn).length}</i></button>`).join('')}<button class="slsub add" data-grpnew="${esc(G.id)}" aria-label="New list in ${esc(G.name)}">${svg('plus',14,2.6)}</button></div>`; }
   if (L && L.kind === 'plain') return `${tabs}${newList}${plainList(L, vis)}`;
   if (!L) return `${tabs}${newList || `<p class="how">No lists yet. Tap + to make one.</p>`}`;
   const itemRow = it => { const isD = !!it.doneOn, canUndo = isD && it.doneOn === D.today, g = priOf(it);
@@ -18091,7 +18091,7 @@ function renderTodoBody(){
       <button class="btn danger" data-dellist="${esc(L.id)}">${todoDelArm === L.id ? 'Tap again to delete this list' : 'Delete list'}</button>
     </div>` : '';
   return `${tabs}${newList}
-  <div class="row between tdbar"><span class="row" style="gap:8px"><span class="count">${left} left</span>${todoEdit ? '<button class="btn primary sm" data-todoedit>Done editing</button>' : ''}</span><span class="row" style="gap:8px"><!-- listmenu-v1 --></span></div>
+  ${grpOf(L) && !todoEdit ? '' : `<div class="row between tdbar"><span class="row" style="gap:8px">${grpOf(L) ? '' : `<span class="count">${left} left</span>`}${todoEdit ? '<button class="btn primary sm" data-todoedit>Done editing</button>' : ''}</span><span class="row" style="gap:8px"><!-- listmenu-v1 --></span></div>`}
   ${menu}
   <div class="tdgroups">${groups}</div>
   `;
@@ -18119,7 +18119,7 @@ function plainList(L, vis){
   const secGroups = secs.map(s => { const k = 's:' + s.id, its = open.filter(it => it.sec === s.id), col = todoCollapsed.has(k), nm = esc(s.name.toUpperCase());   /* secs-v1 */
     return `<div class="tdgroup ${its.length ? '' : 'empty'}" data-group="sec:${esc(s.id)}" data-sid="${esc(s.id)}"><div class="tdhead"><span class="sechd"><button class="tdpill pri-none bare" data-secmenu="${esc(L.id)}|${esc(s.id)}" aria-haspopup="menu" aria-label="${esc(s.name)}, ${its.length} items. Tap for options, press and hold to move">${nm} (${its.length})</button>${its.length ? `<button class="tdfold" data-todocol="${esc(k)}" aria-expanded="${!col}" aria-label="${col ? 'Open' : 'Fold'} ${esc(s.name)}"><span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button>` : ''}</span><button class="tdplus" data-qadd="todo|${esc(L.id)}|sec:${esc(s.id)}" aria-label="Add to ${esc(s.name)}">${svg('plus',16,2.4)}</button></div>
       <div class="tdlist" data-group="sec:${esc(s.id)}">${col ? '' : its.map(row).join('')}</div></div>`; }).join('');
-  return `<div class="row between tdbar"><span class="count">${open.length} left</span><!-- listmenu-v1 --></div>
+  return `${grpOf(L) ? '' : `<div class="row between tdbar"><span class="count">${open.length} left</span><!-- listmenu-v1 --></div>`}
   ${menu}
   <div class="tdgroups">
     ${secs.length && !uns.length ? '' : `<div class="tdgroup" data-group="none"><div class="tdhead"><button class="tdpill pri-none bare" data-todocol="p:list" aria-expanded="${!colL}">LIST (${uns.length})<span class="chev ${colL ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-qadd="todo|${esc(L.id)}|none" aria-label="Add an item">${svg('plus',16,2.4)}</button></div>
