@@ -1374,9 +1374,12 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .pqhd img{width:100%;height:100%;image-rendering:pixelated;display:block;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.10),rgba(255,255,255,0) 70%)}
 .pqhd.dead img{filter:grayscale(1);opacity:.55}
 /* shared-lists-v1 */
-.sltab svg{vertical-align:-2px;opacity:.8}.slmark{opacity:.55;display:inline-flex;vertical-align:-1px}
+/* the shared mark sits on the title: a small round badge, centred on the letters and tucked right against them */
+.sltabin{display:inline-flex;align-items:center;gap:6px}
+.sltabico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,currentColor 14%,transparent);color:color-mix(in srgb,currentColor 62%,var(--bg));transform:translateY(1px);flex:none}
+.sltabico svg{display:block}.slmark{opacity:.55;display:inline-flex;vertical-align:-1px}
 .slhead .slmems{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}.slmem{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
-.slface{border-radius:8px;background:#24211f;image-rendering:pixelated;flex:none}.slhead .row{align-items:center}.slhead .infoi{margin-left:auto}
+.slface{border-radius:8px;background:#24211f;image-rendering:pixelated;flex:none;display:block;object-fit:contain}.slhead .row{align-items:center}.slhead .infoi{margin-left:auto}
 .slfind{margin-top:10px}.slres{display:flex;flex-direction:column;gap:8px;margin-top:8px}.slresrow{display:flex;align-items:center;gap:8px}.slresrow>span{flex:1;min-width:0}
 .slh{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
 .slrow{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:18px;padding:10px 10px 10px 14px;box-shadow:0 1px 0 var(--line);margin-top:8px}.slrow.done{opacity:.55;background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}.slrow.done .slname{text-decoration:line-through}.slbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.slname{font-weight:600}.slmeta{font-size:12px;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:4px}.slrow .check.round{flex:none}.slrow.done .check{background:var(--ink);color:#fff}html[data-mode="dark"] .slrow.done .check{color:var(--inv)}.slstat{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--text)}
@@ -1386,7 +1389,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .sldone{margin-top:6px;opacity:.75}.slpicks{display:flex;flex-wrap:wrap;gap:8px}.slinv p{margin:0 0 10px}
 .slfaces{display:inline-flex;align-items:center}.slfaces .slface{border-radius:6px;margin-left:-4px;box-shadow:0 0 0 1.5px var(--card)}.slfaces .slface:first-child{margin-left:0}
 .tdbar .slmems{display:inline-flex;margin:0;gap:0}.tdbar .slmems .slface{margin-left:-6px;box-shadow:0 0 0 2px var(--bg)}.tdbar .slmems .slface:first-child{margin-left:0}
-.slmemlist{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:8px}.slhow{margin:0 0 6px}.qmsec .slres{margin-top:10px}
+.slmemlist{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:8px}.slmem,.slresrow,.slwith,.slfaces,.tdbar .slmems{align-items:center}.slmem>span,.slresrow>span,.slwith>span{line-height:1.2}.slhow{margin:0 0 6px}.qmsec .slres{margin-top:10px;width:100%;align-self:stretch}.slresrow{width:100%}.slmemsec{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}.slmemsec .slmemlist{margin:0}.slmemsec .qminfo{margin:0;line-height:24px}
 .slbtn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
 /* buffring-v1: a boosted mate's icon */
 .pqhd.bf,.pfsq.bf{box-sizing:border-box;padding:2px;background:var(--bfr);box-shadow:0 0 7px rgba(255,240,200,.28)}.pqhd.bf img{border-radius:11px;background-color:var(--pqc)}.pfsq.sm.bf>img{border-radius:12px;background-color:#24211f}
@@ -1540,7 +1543,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '5530eb7018';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '352151fb34';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17763,7 +17766,7 @@ function sharedListHtml(SL){
 function slMenuSheet(){
   const SL = slistFind(qmCtx && qmCtx.lid); if (!SL) return ''; const me = slMe();
   return `<div class="qmhead">${esc(SL.name)}</div><div class="qmsecs">
-    <div class="qmsec"><span class="qminfo">Shared with</span><div class="slmemlist">${SL.members.map(m => `<span class="slmem">${slFace(m, 24)}<span>${m.user_id === me ? 'You' : esc(m.name)}</span></span>`).join('')}</div></div>
+    <div class="qmsec slmemsec"><span class="qminfo">Shared with</span><div class="slmemlist">${SL.members.map(m => `<span class="slmem">${slFace(m, 24)}<span>${m.user_id === me ? 'You' : esc(m.name)}</span></span>`).join('')}</div></div>
     <div class="qmsec"><form class="addrow" data-slfind="${esc(SL.id)}"><input type="text" id="slFindQ" maxlength="24" value="${esc(slFindQ)}" placeholder="Invite a player by name or tag" aria-label="Find a player"><button class="btn primary" type="submit">Find</button></form>
       ${slFindRes ? (slFindRes.length ? `<div class="slres">${slFindRes.map(p => `<div class="slresrow">${slFace(p, 24)}<span><b>${esc(p.name)}</b> <span class="muted small">#${esc(p.tag)} · Lv ${p.lv | 0}</span></span>${SL.members.some(m => m.user_id === p.user_id) ? '<span class="muted small">On the list</span>' : `<button class="btn sm primary" data-slinv="${esc(SL.id)}|${esc(p.user_id)}">Invite</button>`}</div>`).join('')}</div>` : '<p class="muted small">No players found.</p>') : ''}</div>
     <div class="qmsec">${HUNT_INFO.slist[1].slice(1).map(r => `<p class="small muted slhow">${r}</p>`).join('')}</div>
@@ -17783,7 +17786,7 @@ function renderTodoBody(){
   const hide = S.settings.hideDone;
   const vis = S.todos.lists.filter(L => !L.hidden), L = curTodoList();
   const todoLeft = TODO_CAP - S.todos.lists.reduce((a,L2) => a + L2.items.filter(it => it.doneOn === D.today && D.todoPaid.has(it.id)).length, 0);
-  const tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(x => `<button role="tab" class="tdtab ${L && x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" aria-selected="${!!(L && x.id === L.id)}"${L && x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}</button>`).join('')}${SLIST && partyOn() ? SLIST.lists.map(x => `<button role="tab" class="tdtab sltab ${todoList === 'sl:' + x.id ? 'on' : ''}" data-todolist="sl:${esc(x.id)}" aria-selected="${todoList === 'sl:' + x.id}">${svg('users',13,2.2)} ${esc(x.name)}</button>`).join('') : ''}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
+  const tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(x => `<button role="tab" class="tdtab ${L && x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" aria-selected="${!!(L && x.id === L.id)}"${L && x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}</button>`).join('')}${SLIST && partyOn() ? SLIST.lists.map(x => `<button role="tab" class="tdtab sltab ${todoList === 'sl:' + x.id ? 'on' : ''}" data-todolist="sl:${esc(x.id)}" aria-selected="${todoList === 'sl:' + x.id}" aria-label="${esc(x.name)}, shared list"><span class="sltabin"><span class="sltabico" aria-hidden="true">${svg('users',15,2.4)}</span>${esc(x.name)}</span></button>`).join('') : ''}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
   const newList = todoAdd === '__list' ? `<form class="card addlist" data-addlist>
       <div class="seg wide" role="group" aria-label="List type"><button type="button" class="${newListKind !== 'plain' ? 'on' : ''}" data-newkind="pri" aria-pressed="${newListKind !== 'plain'}">To-do list</button><button type="button" class="${newListKind === 'plain' ? 'on' : ''}" data-newkind="plain" aria-pressed="${newListKind === 'plain'}">Simple list</button>${partyOn() ? `<button type="button" class="${newListKind === 'shared' ? 'on' : ''}" data-newkind="shared" aria-pressed="${newListKind === 'shared'}">Shared</button>` : ''}</div>
       <p class="how small">${newListKind === 'shared' ? 'To-dos and dailies you share with other players. Invite them once it’s made.' : newListKind === 'plain' ? 'No priorities or rewards, like groceries.' : 'Priorities, steps and a finish bonus.'}</p>
