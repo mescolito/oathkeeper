@@ -1547,7 +1547,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '6214bbb51e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e931b59aff';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17018,6 +17018,9 @@ function partySeen(iso){
 }
 let partyMin = (() => { try { return localStorage.getItem('oathkeeper-partymin') === '1'; } catch(e){ return false; } })(), partyT = partyMin ? 0 : 1, partyRaf = 0;
 const PQ = {sq: 44, gap: 10, tog: 28, hb: 7, row: 55, pill: 32};
+/* pqleft-v1 (Sean, Dec 11): the party panel sits on the left above the dialogue box and the Bag pill on the right. The panel is laid out
+   as before and mirrored: every piece's x becomes W - x - width, so it opens toward the right and folds back to the left. */
+const PQ_LEFT = true;
 /* buffring-v1 (Sean picked B, with a smaller chip): a party-mate with a stat boost running (War Cry, Bulwark, Quickstep, Vigor) gets a ring
    round their icon in that stat's colour (two boosts split it) and a small up-arrow chip in the bottom-left corner. */
 const mateBf = m => (m && m.look && Array.isArray(m.look.bf) ? m.look.bf : []).filter(k => SK.includes(k)).slice(0, 4);
@@ -17026,9 +17029,9 @@ const bfAttr = m => { const bf = mateBf(m); return bf.length ? ` style="--bfr:${
 const bfChip = (m, i) => { const bf = mateBf(m); return bf.length ? `<span class="pqbf"${i != null ? ` data-i="${i}"` : ''} style="background:${STATS[bf[0]].c}"><svg viewBox="0 0 6 5" width="5" height="4"><path d="M3 0L6 5H0z" fill="#24211f"/></svg></span>` : ''; };
 function partyFacesHtml(){
   const ms = partyMates(); if (!ms.length || !heroOn()) return '';
-  return `<div class="pq" id="pq" aria-label="Your party"><div class="pqbg"></div><button class="pqpill" data-pqopen aria-label="Show your party"><b>‹</b><span>Party</span></button>`
+  return `<div class="pq" id="pq" aria-label="Your party"><div class="pqbg"></div><button class="pqpill" data-pqopen aria-label="Show your party"><b>${PQ_LEFT ? '›' : '‹'}</b><span>Party</span></button>`
     + ms.map((m, i) => `<span class="pqhb" data-i="${i}"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span>${bfChip(m, i)}<button class="pqhd ${m.status === 'dead' ? 'dead' : ''}${mateBf(m).length ? ' bf' : ''}" data-i="${i}" data-pqface="${esc(m.user_id)}" aria-label="${esc(m.name)}${mateBf(m).length ? `, boosted: ${mateBf(m).map(k => STATS[k].name).join(', ')}` : ''}"${bfAttr(m)}><img src="${partyHead(m.look)}" alt=""></button>${m.status && PARTY_ST[m.status] ? `<span class="pqbd" data-i="${i}"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}`).join('')
-    + `<button class="pqtog" data-pqclose aria-label="Hide your party">›</button></div>`;
+    + `<button class="pqtog" data-pqclose aria-label="Hide your party">${PQ_LEFT ? '‹' : '›'}</button></div>`;
 }
 /* bagpill-v1 (Sean, Dec 8): a Bag pill on the left above the dialogue box, mirroring the party pill on the right (same height and
    look, and the same width as the folded party pill when you have one). Tap: Inventory; Back returns to Today. Inventory stays in the menu. */
@@ -17038,30 +17041,33 @@ function bagPillHtml(){
 }
 function bagPlace(){
   const b = document.getElementById('pqbag'); if (!b) return; const g = b.parentElement, pl = g && (g.querySelector('.pf') || g.querySelector('.dlg')); if (!pl) return;
-  b.style.left = (pl.offsetLeft + 4) + 'px'; b.style.top = (pl.offsetTop - 10 - PQ.pill) + 'px';
+  b.style.top = (pl.offsetTop - 10 - PQ.pill) + 'px';
+  const pp0 = document.querySelector('#pq .pqpill'), bw = Math.max(b.offsetWidth, pp0 && pp0.offsetWidth || 0);
+  b.style.left = (PQ_LEFT ? pl.offsetLeft + pl.offsetWidth - 4 - bw : pl.offsetLeft + 4) + 'px';
   const pp = document.querySelector('#pq .pqpill'); b.style.minWidth = pp && pp.offsetWidth ? pp.offsetWidth + 'px' : '';
 }
 function partyPlace(){
   const q = document.getElementById('pq'); if (!q) return; const g = q.parentElement, pl = g && (g.querySelector('.pf') || g.querySelector('.dlg')); if (!pl) return;
   const n = q.querySelectorAll('.pqhd').length, W = n * PQ.sq + n * PQ.gap + PQ.tog; q.style.width = W + 'px'; q.style.height = PQ.row + 'px';
-  q.style.top = (pl.offsetTop - 10 - PQ.row) + 'px'; q.style.right = (g.clientWidth - (pl.offsetLeft + pl.offsetWidth) + 4) + 'px';
+  q.style.top = (pl.offsetTop - 10 - PQ.row) + 'px'; if (PQ_LEFT){ q.style.right = ''; q.style.left = (pl.offsetLeft + 4) + 'px'; } else { q.style.left = ''; q.style.right = (g.clientWidth - (pl.offsetLeft + pl.offsetWidth) + 4) + 'px'; }
   partySetT(partyT);
 }
 function partySetT(T){
   const q = document.getElementById('pq'); if (!q) return; partyT = T;
   const n = q.querySelectorAll('.pqhd').length, W = n * PQ.sq + n * PQ.gap + PQ.tog, H = PQ.row, L = (a, b, t) => a + (b - a) * t, cl = t => Math.max(0, Math.min(1, t));
   const ease = t => 1 - Math.pow(1 - t, 4), back = t => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, t = ease(T);
-  const lbl = q.querySelector('.pqpill span'), lw = lbl ? lbl.offsetWidth : 38, PW = 26 + 22 + 15 * (n - 1) + 12 + lw + 12, pL = W - PW;
-  const bg = q.querySelector('.pqbg'); Object.assign(bg.style, {left: (W - L(PW, PQ.tog, t)) + 'px', width: L(PW, PQ.tog, t) + 'px', top: (H - PQ.pill) + 'px', height: PQ.pill + 'px', opacity: 1 - cl(T * 2.2)});
-  const pill = q.querySelector('.pqpill'); Object.assign(pill.style, {left: pL + 'px', top: (H - PQ.pill) + 'px', width: PW + 'px', height: PQ.pill + 'px', opacity: 1 - cl(T * 4)}); pill.style.pointerEvents = T < .5 ? 'auto' : 'none';
-  if (lbl) lbl.style.left = (26 + 22 + 15 * (n - 1) + 12) + 'px';
+  const lbl = q.querySelector('.pqpill span'), lw = lbl ? lbl.offsetWidth : 38, PW = 26 + 22 + 15 * (n - 1) + 12 + lw + 12, pL = W - PW, M = (x, w) => PQ_LEFT ? W - x - w : x;
+  const bg = q.querySelector('.pqbg'); Object.assign(bg.style, {left: M(W - L(PW, PQ.tog, t), L(PW, PQ.tog, t)) + 'px', width: L(PW, PQ.tog, t) + 'px', top: (H - PQ.pill) + 'px', height: PQ.pill + 'px', opacity: 1 - cl(T * 2.2)});
+  const pill = q.querySelector('.pqpill'); Object.assign(pill.style, {left: M(pL, PW) + 'px', top: (H - PQ.pill) + 'px', width: PW + 'px', height: PQ.pill + 'px', opacity: 1 - cl(T * 4)}); pill.style.pointerEvents = T < .5 ? 'auto' : 'none';
+  if (lbl) lbl.style.left = (PQ_LEFT ? PW - (26 + 22 + 15 * (n - 1) + 12) - lw : 26 + 22 + 15 * (n - 1) + 12) + 'px';
+  const chev = q.querySelector('.pqpill b'); if (chev) chev.style.left = (PQ_LEFT ? PW - 10 - chev.offsetWidth : 10) + 'px';
   q.querySelectorAll('.pqhd').forEach(hd => { const i = +hd.dataset.i, ti = cl((T - (n - 1 - i) * 0.07) / (1 - (n - 1) * 0.07 || 1)), e = back(ti), e2 = ease(ti);
     const x0 = pL + 26 + i * 15, y0 = H - PQ.pill + 5, x1 = i * (PQ.sq + PQ.gap), y1 = 0, sz = L(22, PQ.sq, e2), x = L(x0, x1, e), y = L(y0, y1, e);
-    Object.assign(hd.style, {left: x + 'px', top: y + 'px', width: sz + 'px', height: sz + 'px', borderRadius: L(11, 14, e2) + 'px', zIndex: 3 + n - i}); hd.style.pointerEvents = T < .5 ? 'none' : 'auto';
-    const bd = q.querySelector(`.pqbd[data-i="${i}"]`), bt = cl((ti - .6) / .4); if (bd) Object.assign(bd.style, {left: (x + sz - 19) + 'px', top: (y + 3) + 'px', opacity: bt, transform: `scale(${L(.4, 1, bt)})`});
-    const bc = q.querySelector(`.pqbf[data-i="${i}"]`); if (bc) Object.assign(bc.style, {left: (x + 3) + 'px', top: (y + sz - 13) + 'px', opacity: bt, transform: `scale(${L(.4, 1, bt)})`});
-    const hb = q.querySelector(`.pqhb[data-i="${i}"]`), ht = cl((ti - .55) / .45); if (hb) Object.assign(hb.style, {left: (x1 + 4) + 'px', top: (PQ.sq + PQ.hb) + 'px', width: L(0, PQ.sq - 8, ease(ht)) + 'px', opacity: cl((ti - .55) / .3)}); });
-  const tg = q.querySelector('.pqtog'), tt = cl((T - .45) / .55); Object.assign(tg.style, {left: (W - PQ.tog + L(10, 0, ease(tt))) + 'px', top: '0px', opacity: tt}); tg.style.pointerEvents = T > .5 ? 'auto' : 'none';
+    Object.assign(hd.style, {left: M(x, sz) + 'px', top: y + 'px', width: sz + 'px', height: sz + 'px', borderRadius: L(11, 14, e2) + 'px', zIndex: 3 + n - i}); hd.style.pointerEvents = T < .5 ? 'none' : 'auto';
+    const bd = q.querySelector(`.pqbd[data-i="${i}"]`), bt = cl((ti - .6) / .4); if (bd) Object.assign(bd.style, {left: M(x + sz - 19, 16) + 'px', top: (y + 3) + 'px', opacity: bt, transform: `scale(${L(.4, 1, bt)})`});
+    const bc = q.querySelector(`.pqbf[data-i="${i}"]`); if (bc) Object.assign(bc.style, {left: M(x + 3, 10) + 'px', top: (y + sz - 13) + 'px', opacity: bt, transform: `scale(${L(.4, 1, bt)})`});
+    const hb = q.querySelector(`.pqhb[data-i="${i}"]`), ht = cl((ti - .55) / .45); if (hb) Object.assign(hb.style, {left: M(x1 + 4, PQ.sq - 8) + 'px', top: (PQ.sq + PQ.hb) + 'px', width: L(0, PQ.sq - 8, ease(ht)) + 'px', opacity: cl((ti - .55) / .3)}); });
+  const tg = q.querySelector('.pqtog'), tt = cl((T - .45) / .55); Object.assign(tg.style, {left: M(W - PQ.tog + L(10, 0, ease(tt)), PQ.tog) + 'px', top: '0px', opacity: tt}); tg.style.pointerEvents = T > .5 ? 'auto' : 'none';
 }
 function partyAnim(open){
   partyMin = !open; try { localStorage.setItem('oathkeeper-partymin', partyMin ? '1' : '0'); } catch(e){}
