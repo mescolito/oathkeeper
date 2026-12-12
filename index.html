@@ -1585,7 +1585,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'b9f13b332d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'aa6481ae6d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -19965,7 +19965,7 @@ function readEditorFields(){
   if (draft.checklist) draft.checklist.forEach((c,i) => { const el = document.getElementById('clText'+i); if (el) c.text = el.value; });
 }
 function readStatFields(){ if (!statDraft) return; const n = document.getElementById('stName'), b = document.getElementById('stBlurb'); if (n) statDraft.name = n.value; if (b) statDraft.blurb = b.value; }
-function closeEditor(){ document.getElementById('sheet').hidden = true; sheetFull(false); tdraft = null; mdraft = null; stwDraft = null; sglDraft = null; archArm = false; draft = null; sheetMode = null; statEdit = null; statDraft = null; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); showAward(); }
+function closeEditor(){ document.getElementById('sheet').hidden = true; sheetFull(false); tdraft = null; ldraft = null; mdraft = null; stwDraft = null; sglDraft = null; archArm = false; draft = null; sheetMode = null; statEdit = null; statDraft = null; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); showAward(); }
 
 
 /* ---------- quick menu, to-do editor and quick add ---------- */
@@ -20087,8 +20087,41 @@ let pkCtx = null;
 function openPick(key, el){ pkCtx = {key, el, align: el.classList.contains('qachip') ? 'left' : 'right'}; renderPick(); }
 function closePick(){ pkCtx = null; document.getElementById('pk').hidden = true; }
 const pkOpt = (v, l, on, icon, more) => ({v: String(v), l, on: !!on, icon, ...(more || {})});
+/* listsheet-v1 (Sean, Dec 12: the drop-down was clunky): a new list, and a shared list's sub-list, open in the same sheet as a new task:
+   the name on top, Kind as a picker row with what it means under it, Save. An existing sub-list's sheet renames or deletes it. */
+let ldraft = null;
+const LKINDS = {pri: ['To-do list', 'list', 'Priorities, steps and a finish bonus.'], plain: ['Simple list', 'note', 'No priorities or rewards, like groceries.'], shared: ['Shared', 'users', 'To-dos you share with other players, with their own lists inside. Invite people once it’s made.']};
+const LKINDS_SUB = {pri: ['Priority', 'list', 'High, Medium and Low, and each to-do pays when it’s done.'], plain: ['Simple', 'note', 'Items just check off, no rewards. Good for groceries or packing.']};
+function openListEditor(o){ ldraft = {name: '', kind: 'pri', ...o}; slSubArm = null; renderListEditor(); showSheet(ldraft.sid ? 'Edit list' : 'New list'); sheetFull(true);
+  setTimeout(() => { const n = document.getElementById('lName'); if (n && !ldraft.sid) n.focus(); }, 40); }
+function renderListEditor(){
+  const t = ldraft, sub = t.mode === 'sub', K = sub ? LKINDS_SUB : LKINDS, kd = K[t.kind] || K.pri, SL = sub ? slistFind(t.lid) : null;
+  const subs = SL ? slSubs(SL) : [], x = sub && t.sid ? subs.find(y => y.id === t.sid) : null, n = x ? SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id).length : 0;
+  document.getElementById('sheetBody').innerHTML = `
+    <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${x ? 'Edit list' : 'New list'}</b><button class="edok" data-savelist aria-label="Save">${svg('check',20,2.8)}</button></div>
+    <input class="edname" type="text" id="lName" maxlength="${sub ? 30 : 40}" value="${esc(t.name)}" placeholder="${sub ? 'Like Groceries or Chores' : t.kind === 'shared' ? 'Like Our place' : t.kind === 'plain' ? 'Like Groceries' : 'Like Casa Ferg'}" aria-label="List name">
+    <div class="edcard">
+      ${x ? `<div class="edrow"><span>Kind</span><span class="edval plain">${svg(kd[1],15,2.2)} ${kd[0]}</span></div>` : edRow('l.kind', 'Kind', kd[0], kd[1])}
+      ${SL ? `<div class="edrow"><span>In</span><span class="edval plain">${svg('users',15,2.2)} ${esc(SL.name)}</span></div>` : ''}
+    </div>
+    <p class="how small">${kd[2]}${SL ? ' Everyone on the list sees it.' : ''}</p>
+    <p class="how small" id="lErr" role="alert"></p>
+    <div class="edfoot">${x && subs.length > 1 ? `<button type="button" class="edtrashbtn ${slSubArm === x.id ? 'armed' : ''}" data-slsubdel="${esc(SL.id)}|${esc(x.id)}" aria-label="Delete list">${svg('trash',18,2.2)}${slSubArm === x.id ? `<span>Tap again: delete it${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''}</span>` : ''}</button>` : '<span></span>'}<button type="button" class="edpill primary" data-savelist>${x ? 'Save' : 'Make it'}</button></div>`;
+}
+function saveListDraft(){
+  const t = ldraft, nm = ((document.getElementById('lName') || {}).value || '').trim(), err = document.getElementById('lErr');
+  if (!nm){ if (err) err.textContent = 'Give it a name first.'; return; }
+  if (t.mode === 'sub'){ const SL = slistFind(t.lid); if (!SL) return closeEditor(); const subs = slSubs(SL).map(x => ({...x})); let to = t.sid;
+    if (t.sid){ const x = subs.find(y => y.id === t.sid); if (x) x.name = nm.slice(0, 30); }
+    else { if (subs.length >= 12){ if (err) err.textContent = 'Up to 12 lists in a shared list.'; return; } to = 's' + Date.now().toString(36); subs.push({id: to, name: nm.slice(0, 30), kind: t.kind === 'plain' ? 'plain' : 'pri'}); }
+    closeEditor(); slistCall('slist_subs_set', {p_list: t.lid, p_subs: subs}, t.sid ? 'Renamed.' : null).then(ok => { if (ok){ slSubSel[t.lid] = to; render(); } }); return; }
+  // a list of your own (or a new shared list): the old form's code does the work
+  newListKind = t.kind; todoAdd = '__list'; closeEditor(); render(); const inp = document.getElementById('newList'), f = document.querySelector('form[data-addlist]');
+  if (!inp || !f){ todoAdd = null; return; } inp.value = nm; f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+}
 function pickOpts(key){
   const [ns, k] = key.split('.');
+  if (ns === 'l' && ldraft && k === 'kind'){ const K = ldraft.mode === 'sub' ? LKINDS_SUB : LKINDS; return {title: 'Kind of list', opts: Object.entries(K).filter(([v]) => v !== 'shared' || partyOn()).map(([v, d]) => pkOpt(v, d[0], ldraft.kind === v, d[1], {sub: d[2]}))}; }
   if (ns === 'stw') return stwPickOpts(k);   /* stopwatch-v1 */
   if (ns === 'sgl') return sglPickOpts(k);   /* seagull-v1 */
   if (ns === 'sk' && qmCtx && qmCtx.kind === 'sk'){ const tg = skillTargets(qmCtx.id) || [], i = qmCtx.slot || 0, cur = qmCtx.tgts || [qmCtx.tgt], other = cur.filter((x, j) => j !== i);   // relieflv-v1: each row its own daily
@@ -20209,6 +20242,7 @@ function applyPick(key, v){
     if (k === 'color'){ if (STAT_COLORS.includes(v)) mdraft.color = v; renderTimerEditor(); renderPick(); return; }
     if (k === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ const o = new Date(mdraft.start), [yy, mm, dd] = v.split('-').map(Number); mdraft.start = Math.min(Date.now(), new Date(yy, mm - 1, dd, o.getHours(), o.getMinutes()).getTime()); renderTimerEditor(); renderPick(); return; }
     closePick(); renderTimerEditor(); return; }
+  if (ns === 'l' && ldraft && k === 'kind'){ ldraft.name = ((document.getElementById('lName') || {}).value || ''); ldraft.kind = v; closePick(); renderListEditor(); return; }
   if (ns === 't' && draft){
     if (k === 'stat'){ runAction({stat: v}); renderPick(); return; }   // pick up to two, so it stays open
     if (k === 'days'){ const pr = DAY_PRESETS.find(p => p[0] === v); if (pr){ readEditorFields(); draft.days = pr[2].slice(); renderEditor(); } else runAction({day: v}); renderPick(); return; }
@@ -21463,11 +21497,11 @@ function onClick(e){
   if (el.dataset.sladdopen){ slAddOpen = slAddOpen === el.dataset.sladdopen ? null : el.dataset.sladdopen; todoCollapsed.delete('sl:' + slAddOpen); render(); const inp = document.getElementById('slAdd'); if (inp) inp.focus(); return; }
   if (el.dataset.slitem && !el.closest('.check')){ const it = slistItem(el.dataset.slitem); if (it && it.kind === 'todo'){ slOpenTodoEditor(it); return; } slDelArm = null; qmCtx = {kind: 'slitem', iid: el.dataset.slitem}; renderQuick(); return; }
   /* shared-lists-v5: sub-lists */
-  if (el.dataset.slsub){ const [lid, sid] = el.dataset.slsub.split('|'); if (slSubSel[lid] === sid || (!slSubSel[lid] && slSubs(slistFind(lid))[0].id === sid)){ slSubArm = null; qmCtx = {kind: 'slsub', lid, sid}; renderQuick(); return; } slSubSel[lid] = sid; render(); return; }
-  if (el.dataset.slsubnew){ slSubArm = null; qmCtx = {kind: 'slsub', lid: el.dataset.slsubnew, sid: null, kind2: 'pri'}; renderQuick(); setTimeout(() => { const n = document.getElementById('slSubName'); if (n) n.focus(); }, 40); return; }
+  if (el.dataset.slsub){ const [lid, sid] = el.dataset.slsub.split('|'), SL = slistFind(lid); if (slSubSel[lid] === sid || (!slSubSel[lid] && slSubs(SL)[0].id === sid)){ const x = slSubs(SL).find(y => y.id === sid) || SL_SUB0; openListEditor({mode: 'sub', lid, sid, name: x.name, kind: x.kind}); return; } slSubSel[lid] = sid; render(); return; }
+  if (el.dataset.slsubnew){ openListEditor({mode: 'sub', lid: el.dataset.slsubnew, sid: null, kind: 'pri'}); return; }
   if (el.dataset.slsubkind && qmCtx && qmCtx.kind === 'slsub'){ const v = (document.getElementById('slSubName') || {}).value || ''; qmCtx.kind2 = el.dataset.slsubkind === 'plain' ? 'plain' : 'pri'; renderQuick(); const n = document.getElementById('slSubName'); if (n) n.value = v; return; }
-  if (el.dataset.slsubdel){ const [lid, sid] = el.dataset.slsubdel.split('|'), SL = slistFind(lid); if (!SL) return; if (slSubArm !== sid){ slSubArm = sid; renderQuick(); return; }
-    slSubArm = null; closeQuick(); const subs = slSubs(SL).filter(x => x.id !== sid); if (slSubSel[lid] === sid) delete slSubSel[lid]; slistCall('slist_subs_set', {p_list: lid, p_subs: subs}, 'List deleted.'); return; }
+  if (el.dataset.slsubdel){ const [lid, sid] = el.dataset.slsubdel.split('|'), SL = slistFind(lid); if (!SL) return; if (slSubArm !== sid){ slSubArm = sid; if (ldraft){ ldraft.name = ((document.getElementById('lName') || {}).value || ''); renderListEditor(); } else renderQuick(); return; }
+    slSubArm = null; if (ldraft) closeEditor(); else closeQuick(); const subs = slSubs(SL).filter(x => x.id !== sid); if (slSubSel[lid] === sid) delete slSubSel[lid]; slistCall('slist_subs_set', {p_list: lid, p_subs: subs}, 'List deleted.'); return; }
   if (el.dataset.slkind){ slAddKind = el.dataset.slkind === 'daily' ? 'daily' : 'todo'; const v = (document.getElementById('slAdd') || {}).value || ''; render(); const inp = document.getElementById('slAdd'); if (inp){ inp.value = v; inp.focus(); } return; }
   if (el.dataset.slinvite){ slInvite = slInvite === el.dataset.slinvite ? null : el.dataset.slinvite; slFindRes = null; render(); const q = document.getElementById('slFindQ'); if (q) q.focus(); return; }
   if (el.dataset.slinv){ const [lid, uid] = el.dataset.slinv.split('|'); slistCall('slist_invite', {p_list: lid, p_user: uid}, 'Invite sent.').then(ok => { if (ok){ slFindRes = null; slFindQ = ''; if (qmCtx && qmCtx.kind === 'slmenu') renderQuick(); } }); return; }
@@ -21485,6 +21519,7 @@ function onClick(e){
   if (el.dataset.todolist && tab === 'todo' && el.dataset.todolist.startsWith('sl:') && todoList === el.dataset.todolist){ slLeaveArm = null; slRenaming = false; slFindRes = null; qmCtx = {kind: 'slmenu', lid: el.dataset.todolist.slice(3)}; renderQuick(); return; }
   if (el.dataset.todolist && tab === 'todo' && curTodoList() && el.dataset.todolist === curTodoList().id){ qmCtx = {kind: 'list', lid: el.dataset.todolist, del: false, pri: false}; renderQuick(); return; }   /* listmenu-v1 */
   if (el.dataset.todolist){ todoList = el.dataset.todolist; todoMenu = false; todoRename = false; todoAdd = null; todoDelArm = null; render(); return; }
+  if (el.dataset.todoadd === '__list' && todoAdd !== '__list'){ openListEditor({mode: 'list', kind: 'pri'}); return; }   // listsheet-v1
   if (el.dataset.todoadd){ todoAdd = todoAdd === el.dataset.todoadd ? null : el.dataset.todoadd; if (todoAdd && todoAdd !== '__list') todoCollapsed.delete(todoAdd); render(); const inp = todoAdd === '__list' ? document.getElementById('newList') : document.querySelector('.tdgroup form input'); if (inp) inp.focus(); return; }
   if (el.dataset.todocol){ const g = el.dataset.todocol; if (todoCollapsed.has(g)) todoCollapsed.delete(g); else todoCollapsed.add(g); render(); return; }
   if ('todomenu' in el.dataset){ todoMenu = !todoMenu; todoRename = false; todoDelArm = null; render(); return; }
@@ -21655,6 +21690,7 @@ function onClick(e){
   if (el.dataset.edit){ openEditor(S.tasks.find(t => t.id === el.dataset.edit)); return; }
   if (el.dataset.restore){ const t = S.tasks.find(t => t.id === el.dataset.restore); if (t){ delete t.archived; if (t.off && t.off.length && !t.off[t.off.length-1][1]) t.off[t.off.length-1][1] = D.today; save(); render(); } return; }
   if ('close' in el.dataset){ closeEditor(); return; }
+  if ('savelist' in el.dataset && ldraft){ saveListDraft(); return; }
   if (el.dataset.stat){ readEditorFields(); const k = el.dataset.stat, i = draft.stats.indexOf(k);
     if (i >= 0){ if (draft.stats.length > 1) draft.stats.splice(i,1); } else { draft.stats.push(k); if (draft.stats.length > 2) draft.stats.shift(); }
     renderEditor(); return; }
@@ -23739,6 +23775,7 @@ document.addEventListener('click', e => { const b = e.target && e.target.closest
     if (Math.abs(dx) > 70){ const box = document.getElementById('wbx'); if (box && +box.dataset.n > 1){ c.style.transition = ''; wbCycle(dx < 0 ? -1 : 1); return; } }
     c.style.transition = 'transform .25s cubic-bezier(.2,.9,.25,1.1)'; c.style.transform = ''; };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); })();
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'lName' && ldraft){ e.preventDefault(); saveListDraft(); } });   // listsheet-v1: Return makes the list
 </script>
 </body>
 </html>
