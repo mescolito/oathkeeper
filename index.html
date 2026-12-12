@@ -1571,7 +1571,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'c97f296ce9';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e36ea23b54';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17818,10 +17818,10 @@ function waitList(){
     yes: `data-invyes="${esc(i.id)}"${i.count >= PARTY_MAX ? ' disabled' : ''}`, yt: i.count >= PARTY_MAX ? 'Full' : 'Join', no: `data-invno="${esc(i.id)}"`});
   if (PARTY && sbUser && !huntMine()) for (const h of HUNTS_LIST || []){
     if (!['funding', 'open'].includes(h.status) || (h.shares || {})[sbUser.id] || !huntLvOk(h.kind)) continue;
-    const H = HUNTS.find(x => x.id === h.kind), key = 'hu:' + h.id; if (!H || dis.includes(key)) continue;
+    const H = HUNTS.find(x => x.id === h.kind), key = 'hu:' + h.id, dk = key + '@' + D.today; if (!H || dis.includes(dk)) continue;   // Sean: a dismissed hunt comes back the next day as a reminder, until joined or gone
     const by = (h.names || {})[h.proposer] || 'Your party', n = Object.keys(h.shares || {}).length;
     out.push({key, bg: 'var(--gold)', tok: true, k: 'Hunt', m: `<b>${esc(by)}</b> posted <b>${esc(H.name)}</b>${n ? `. ${n} ${n === 1 ? 'hero is' : 'heroes are'} in` : ''}`,
-      yes: `data-hjoin="${esc(h.id)}"`, yt: 'Join hunt', no: `data-wbno="${key}"`, nt: 'Dismiss'});   // Sean: no server decline, so it says Dismiss
+      yes: `data-hjoin="${esc(h.id)}"`, yt: 'Join hunt', no: `data-wbno="${dk}"`, nt: 'Dismiss'});   // Sean: no server decline, so it says Dismiss
   }
   return out.filter(c => !(WB.gone[c.key] > now));
 }
