@@ -463,6 +463,12 @@ button.fxr{cursor:pointer}
 .fxr em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;max-width:38%;overflow:hidden;text-overflow:ellipsis}
 .fxr svg{color:var(--muted);flex:none}
 .fxr .b .fxwhen{color:var(--ink);opacity:.7;margin-top:2px}
+/* friends-v1: quick add faces and pending people on a shared list's menu */
+.slquick{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:8px 0 2px}
+.slquick::-webkit-scrollbar{display:none}
+.slqk{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--ink);font:600 11.5px var(--sans,inherit);width:60px;cursor:pointer}
+.slqk span{max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slpend{opacity:.75}
 /* waiting-v1: the "Waiting on you" stack on Today */
 .wbx{display:grid;margin:2px 0 22px;position:relative;touch-action:pan-y}
 .wbx>.wbc{grid-area:1/1}
@@ -1607,7 +1613,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '23f50e90e9';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '04faa3fa3b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4416,7 +4422,7 @@ async function profilePush(force){
   const k = JSON.stringify({...row, seen_at: 0}); if (!force && k === profKey && Date.now() - profAt < 600000) return;
   profKey = k; profAt = Date.now(); try { await sbLoad(); await sbClient.from('profiles').upsert(row); } catch(e){ profKey = ''; }
 }
-function partyKick(force){ if (!partyOn()) return; slistRefresh(force); profilePush(force).then(() => partyRefresh(force)).then(() => { if (PARTY){ chatLoad(force); partyNews(); pfightTick(force); huntRefresh(force); } else if (CHAT.party) chatStop(); }); }
+function partyKick(force){ if (!partyOn()) return; slistRefresh(force); friendsRefresh(force); profilePush(force).then(() => partyRefresh(force)).then(() => { if (PARTY){ chatLoad(force); partyNews(); pfightTick(force); huntRefresh(force); } else if (CHAT.party) chatStop(); }); }
 /* shared-lists-v1 (Sean, Dec 11): lists shared with other players by invite (Pages only, signed in). The server is the source of truth.
    - A shared daily is mirrored into S.tasks as 'sl_<item id>' (t.shared = the list's id), so it shows on Today and pays and misses like any daily;
      each player checks off their own copy, and slist_checks tells the others who's done.
@@ -4433,6 +4439,22 @@ async function slistRefresh(force){
     SLIST = st && Array.isArray(st.lists) ? {lists: st.lists, invites: Array.isArray(st.invites) ? st.invites : [], asks: Array.isArray(st.asks) ? st.asks : [], asked: Array.isArray(st.asked) ? st.asked : []} : {lists: [], invites: [], asks: [], asked: []};
     slistMirror(); slistListen(); if (JSON.stringify(SLIST) !== was && typeof render === 'function') render(); }
   catch(e){ slistErr = 'Couldn’t reach your shared lists.'; } finally { slistAt = Date.now(); slistBusy = false; if (slistAgain){ slistAgain = false; slistRefresh(true); } }
+}
+/* friends-v1 (Sean, Dec 12): a friends list. Ask someone to be friends (from search), they accept or decline (Waiting on you and the
+   Friends page). Friends are just a face and a name, with Invite to party and Remove; stats stay party-only. Friends and party-mates are
+   quick-add faces when inviting people to a shared list. */
+let FRIENDS = null, friendsBusy = false, friendsAt = 0, friendsChan = null;
+async function friendsRefresh(force){
+  if (!partyOn() || friendsBusy) return; if (!force && Date.now() - friendsAt < 15000) return; friendsBusy = true;
+  try { const r = await partyRpc('friend_state', {}); if (r && typeof r === 'object'){ FRIENDS = {friends: r.friends || [], incoming: r.incoming || [], outgoing: r.outgoing || []}; friendsAt = Date.now(); friendsListen(); if (tab === 'friends' || tab === 'today' || (qmCtx && qmCtx.kind === 'slmenu')){ if (qmCtx && qmCtx.kind === 'slmenu') renderQuick(); else render(); } } }
+  catch(e){} finally { friendsBusy = false; }
+}
+function friendsListen(){
+  if (friendsChan || !sbClient || !sbUser) return; const kick = () => friendsRefresh(true);
+  try { friendsChan = sbClient.channel('friends-' + sbUser.id)
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'friend_requests', filter: 'to_user=eq.' + sbUser.id}, kick)
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'friend_requests', filter: 'from_user=eq.' + sbUser.id}, kick)
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'friends', filter: 'user_id=eq.' + sbUser.id}, kick).subscribe(); } catch(e){}
 }
 function slistListen(){
   if (slistChan || !sbClient || !sbUser) return;
@@ -16524,7 +16546,7 @@ function daysText(days){
   const run = idx.every((v,i) => i===0 || v === idx[i-1]+1);
   return run && s.length > 2 ? `${DOW[s[0]]}–${DOW[s[s.length-1]]}` : s.map(d => DOW[d]).join(', ');
 }
-const TITLES = {today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s Stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Collection', party:'Party'};
+const TITLES = {friends:'Friends', today:'Today', battle:'Battle', todo:'To-dos', shop:'Shop', settings:'Settings', focus:'Focus', sleep:'Sleep', breathe:'Breath', stopwatch:'Stopwatch', seagull:'Seagull', riff:'Riff’s Stall', stats:'Stats', skills:'Skill tree', inv:'Inventory', beasts:'Collection', party:'Party'};
 const PAGE_TABS = ['settings', 'focus', 'sleep', 'breathe', 'stopwatch', 'seagull', 'stats', 'skills', 'shop', 'riff', 'beasts', 'party'];   // navbag-v1: Inventory is in the bottom bar now, Shop opens from the menu   // full pages opened from the side menu, with a back button
 function renderHeader(){
   const d = parseKey(D.today).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
@@ -16557,7 +16579,7 @@ function renderHeader(){
       <span class="goldpill" aria-label="${D.balance} gold"><i></i>${D.balance} G</span>`;
     return;
   }
-  if (tab === 'settings' || tab === 'stats' || tab === 'skills' || tab === 'riff' || tab === 'beasts' || tab === 'party'){
+  if (tab === 'settings' || tab === 'stats' || tab === 'skills' || tab === 'riff' || tab === 'beasts' || tab === 'party' || tab === 'friends'){
     document.getElementById('top').innerHTML = `<div class="row" style="gap:10px;align-items:center"><button class="iconbtn sm" data-back aria-label="Back to ${TITLES[prevTab] || 'Today'}">${svg('back',22,2.4)}</button><h1>${TITLES[tab]}</h1></div>
       <button class="btn ghost" data-back>Done</button>`;
     return;
@@ -16579,6 +16601,7 @@ const DRAWER_ITEMS = [
     {tab: 'party', label: 'Party', icon: 'users', status: () => { const tk = D && D.huntTokens ? D.huntTokens.have : 0, tok = tk ? `<span class="drtok">${huntTokIco(14)}<b>${tk}</b></span>` : '';   // hunts-v3: your hunt tokens
       const st = chatUnread() ? `${chatUnread()} new` : PARTY_INV.length && !PARTY ? `${PARTY_INV.length} invite${PARTY_INV.length === 1 ? '' : 's'}` : '';   // Dec 10 (Sean): no member count; only what's new
       return st && tok ? `${tok}<span class="drsep">·</span>${st}` : st || tok; }},   /* party-v1 */
+    {tab: 'friends', label: 'Friends', icon: 'users', status: () => FRIENDS && FRIENDS.incoming.length ? `${FRIENDS.incoming.length} request${FRIENDS.incoming.length === 1 ? '' : 's'}` : ''},   /* friends-v1 */
     {tab: 'shop', label: 'Shop', icon: 'shopbag'},   /* navbag-v1: Shop takes Inventory's old place; Inventory is the Bag in the bottom bar */
     {tab: 'beasts', label: 'Collection', icon: 'book', status: () => { const s = beastStats(), c = collLooks(); return `${beastAll().filter(x => s[x.key]).length + c.have}/${beastAll().length + c.all}`; }},   /* collection-v1 */
     {tab: 'stats', label: 'Stats', icon: 'bars'},
@@ -17420,6 +17443,34 @@ function feedbackPop(){
   setTimeout(() => { const t = document.getElementById('fbIn'); if (t) t.focus(); }, 60);
 }
 let partyArm = '';
+let frFind = {q: '', rows: [], busy: false, t: 0}, frRmArm = null;
+function friendsFindGo(q){
+  frFind.q = q; clearTimeout(frFind.t); const box = () => { const b = document.getElementById('frFindRes'); if (b) b.innerHTML = friendsFindRows(); };
+  if (q.trim().length < 2){ frFind.rows = []; box(); return; } frFind.busy = true; box();
+  frFind.t = setTimeout(async () => { try { const r = await partyRpc('search_players', {p_q: q}); if (frFind.q === q) frFind.rows = Array.isArray(r) ? r : []; } catch(e){ frFind.rows = []; } frFind.busy = false; box(); }, 300);
+}
+function friendsFindRows(){
+  const f = frFind; if (f.q.trim().length < 2) return '';
+  if (f.busy && !f.rows.length) return '<p class="small muted ptfh">Searching…</p>';
+  if (!f.rows.length) return '<p class="small muted ptfh">No one by that name. They may have turned off being found in Settings.</p>';
+  const out = FRIENDS ? new Set(FRIENDS.outgoing.map(x => x.user_id)) : new Set(), fr = FRIENDS ? new Set(FRIENDS.friends.map(x => x.user_id)) : new Set();
+  return f.rows.map(r => `<div class="ptfr">${frFace(r)}<span class="ptmb"><span class="ptmn">${esc(r.name)} <span class="muted small">#${esc(r.tag)}</span></span><span class="small muted">Lv ${r.lv | 0}</span></span>
+    ${fr.has(r.user_id) ? '<span class="small muted">Friends</span>' : out.has(r.user_id) ? '<span class="small muted">Asked</span>' : `<button class="btn sm primary" data-fradd="${esc(r.user_id)}">Add friend</button>`}</div>`).join('');
+}
+const frFace = p => `<span class="pfsq xs"><img src="${partyHead(p.look)}" alt=""></span>`;
+function renderFriends(){
+  const wrap = x => `<div class="pagewrap partypage">${x}</div>`;
+  if (!PAGES || !sbUser) return wrap(`<div class="card"><h3 class="pth">Friends</h3><p class="muted">${PAGES ? 'Sign in to add friends.' : 'Friends need an account. Open the live app at mescolito.github.io/oathkeeper.'}</p></div>`);
+  if (!FRIENDS){ friendsRefresh(true); return wrap(`<div class="card"><p class="muted">Loading your friends…</p></div>`); }
+  const F = FRIENDS, full = PARTY && PARTY.members.length >= PARTY_MAX;
+  const inv = f => !PARTY ? '' : f.mine ? '<span class="small muted">In your party</span>' : f.invited ? '<span class="small muted">Invited</span>' : `<button class="btn sm" data-frparty="${esc(f.user_id)}" ${full ? 'disabled' : ''}>${full ? 'Party full' : 'Invite to party'}</button>`;
+  return wrap(`${F.incoming.length ? `<div class="sec-h"><h2>Requests</h2></div><div class="card ptlist">${F.incoming.map(r => `<div class="ptfr">${frFace(r)}<span class="ptmb"><span class="ptmn">${esc(r.name)}</span><span class="small muted">Wants to be friends</span></span><span class="row" style="gap:6px"><button class="btn sm" data-frans="${esc(r.id)}|0">No thanks</button><button class="btn sm primary" data-frans="${esc(r.id)}|1">Accept</button></span></div>`).join('')}</div>` : ''}
+    <div class="sec-h"><h2>Friends${F.friends.length ? ` <span class="muted small">${F.friends.length}</span>` : ''}</h2></div>
+    <div class="card ptlist">${F.friends.length ? F.friends.map(f => `<div class="ptfr">${frFace(f)}<span class="ptmb"><span class="ptmn">${esc(f.name)} <span class="muted small">#${esc(f.tag || '')}</span></span><span class="small muted">Lv ${f.lv | 0}</span></span>
+      <span class="row" style="gap:6px">${inv(f)}<button class="btn sm ${frRmArm === f.user_id ? 'danger' : 'ghost'}" data-frrm="${esc(f.user_id)}" aria-label="Remove ${esc(f.name)}">${frRmArm === f.user_id ? 'Remove?' : svg('x',14,2.6)}</button></span></div>`).join('') : '<p class="small muted">No friends yet. Find someone below and ask. Once they accept, they’re one tap away when you share a list or invite people to your party.</p>'}</div>
+    ${F.outgoing.length ? `<div class="sec-h"><h2>Asked</h2></div><div class="card ptlist">${F.outgoing.map(r => `<div class="ptfr">${frFace(r)}<span class="ptmb"><span class="ptmn">${esc(r.name)}</span><span class="small muted">Waiting for them to accept</span></span><button class="btn sm ghost" data-frcancel="${esc(r.user_id)}">Cancel</button></div>`).join('')}</div>` : ''}
+    <div class="sec-h"><h2>Add a friend</h2></div><div class="card ptfind"><input id="frFind" class="ptin" maxlength="24" placeholder="Hero name or tag" autocomplete="off" value="${esc(frFind.q)}"><div id="frFindRes">${friendsFindRows()}</div></div>`);
+}
 function renderParty(){
   const wrap = x => `<div class="pagewrap partypage">${x}</div>`;
   if (!PAGES) return wrap(`<div class="card"><h3 class="pth">Play with friends</h3><p class="muted">Parties need an account. Open the live app at mescolito.github.io/oathkeeper to make or join one.</p></div>`);
@@ -17923,6 +17974,7 @@ function waitList(){
   if (D && D.points && skillNote()){ const key = 'sp:' + D.lv.level; if (!dis.includes(key)) out.push({key, bg: 'var(--accent)', ico: 'bolt', k: 'Level up',
     m: `<b>Level ${D.lv.level}.</b> You have ${D.points} skill point${D.points === 1 ? '' : 's'} to spend.`, yes: 'data-tab="skills"', yt: 'Spend points', no: `data-wbno="${key}"`, nt: 'Dismiss'}); }
   if (typeof partyOn !== 'function' || !partyOn()) return out.filter(c => !(WB.gone[c.key] > now));
+  if (FRIENDS) for (const r of FRIENDS.incoming) out.push({key: 'fr:' + r.id, bg: 'var(--blue)', look: r.look, k: 'Friend request', m: `<b>${esc(r.name)}</b> wants to be friends`, yes: `data-frans="${esc(r.id)}|1"`, yt: 'Accept', no: `data-frans="${esc(r.id)}|0"`});   /* friends-v1 */
   if (SLIST){
     for (const v of SLIST.invites || []) out.push({key: 'sli:' + v.id, bg: 'var(--accent)', look: v.look, k: 'Shared list', m: `<b>${esc(v.from)}</b> invited you to <b>${esc(v.list)}</b>`,
       yes: `data-slanswer="${esc(v.id)}|1"`, yt: 'Join', no: `data-slanswer="${esc(v.id)}|0"`});
@@ -18011,11 +18063,19 @@ function slSubSheet(){
   </div>`;
 }
 // the shared list's menu (tap its name): who's on it, invite, leave, and how it works
+// friends-v1 (Sean): who's been invited but hasn't answered shows under Shared with as Pending; friends and party-mates are one-tap invites
+function slQuickHtml(SL){
+  const taken = new Set([...SL.members.map(m => m.user_id), ...(SL.pending || []).map(p => p.user_id)]), seen = new Set(), ppl = [];
+  for (const p of [...(FRIENDS ? FRIENDS.friends : []), ...(PARTY ? PARTY.members.filter(m => !m.me) : [])]) if (p && p.user_id && !taken.has(p.user_id) && !seen.has(p.user_id)){ seen.add(p.user_id); ppl.push(p); }
+  if (!ppl.length) return '';
+  return `<div class="qmsec"><span class="qminfo">Quick add</span><div class="slquick">${ppl.slice(0, 12).map(p => `<button class="slqk" data-slinv="${esc(SL.id)}|${esc(p.user_id)}" aria-label="Invite ${esc(p.name)}">${slFace(p, 34)}<span>${esc(p.name)}</span></button>`).join('')}</div></div>`;
+}
 function slMenuSheet(){
   const SL = slistFind(qmCtx && qmCtx.lid); if (!SL) return ''; const me = slMe();
   return `<div class="qmhead">${esc(SL.name)}</div><div class="qmsecs">
     <div class="qmsec">${slRenaming ? `<form class="addrow" data-slrename="${esc(SL.id)}"><input type="text" id="slRename" maxlength="40" value="${esc(SL.name)}" aria-label="List name"><button class="btn primary" type="submit">Save</button></form>` : `<button class="btn" data-slrenameopen>Rename list</button>`}</div>
-    <div class="qmsec slmemsec"><span class="qminfo">Shared with</span><div class="slmemlist">${SL.members.map(m => `<button class="slmem slmembtn" data-slmem="${esc(SL.id)}|${esc(m.user_id)}" aria-label="${m.user_id === me ? 'You' : esc(m.name)}: what they share">${slFace(m, 24)}<span>${m.user_id === me ? 'You' : esc(m.name)}${m.user_id === SL.owner ? ' <span class="muted small">· made it</span>' : ''}</span></button>`).join('')}</div></div>
+    <div class="qmsec slmemsec"><span class="qminfo">Shared with</span><div class="slmemlist">${SL.members.map(m => `<button class="slmem slmembtn" data-slmem="${esc(SL.id)}|${esc(m.user_id)}" aria-label="${m.user_id === me ? 'You' : esc(m.name)}: what they share">${slFace(m, 24)}<span>${m.user_id === me ? 'You' : esc(m.name)}${m.user_id === SL.owner ? ' <span class="muted small">· made it</span>' : ''}</span></button>`).join('')}${(SL.pending || []).map(p => `<span class="slmem slpend">${slFace(p, 24)}<span>${esc(p.name)} <span class="muted small">· pending</span></span></span>`).join('')}</div></div>
+    ${slQuickHtml(SL)}
     <div class="qmsec"><form class="addrow" data-slfind="${esc(SL.id)}"><input type="text" id="slFindQ" maxlength="24" value="${esc(slFindQ)}" placeholder="Invite a player by name or tag" aria-label="Find a player"><button class="btn primary" type="submit">Find</button></form>
       ${slFindRes ? (slFindRes.length ? `<div class="slres">${slFindRes.map(p => `<div class="slresrow">${slFace(p, 24)}<span><b>${esc(p.name)}</b> <span class="muted small">#${esc(p.tag)} · Lv ${p.lv | 0}</span></span>${SL.members.some(m => m.user_id === p.user_id) ? '<span class="muted small">On the list</span>' : `<button class="btn sm primary" data-slinv="${esc(SL.id)}|${esc(p.user_id)}">Invite</button>`}</div>`).join('')}</div>` : '<p class="muted small">No players found.</p>') : ''}</div>
     <div class="qmsec">${HUNT_INFO.slist[1].slice(1).map(r => `<p class="small muted slhow">${r}</p>`).join('')}</div>
@@ -19252,7 +19312,7 @@ function renderInner(){
   renderHeader();
   const v = document.getElementById('view');
   if (tab === 'stats' || tab === 'skills'){ sheetMode = 'stats'; statsSec = tab; } else if (tab === 'inv') sheetMode = 'inv'; else if (sheetMode === 'stats' || sheetMode === 'inv') sheetMode = null;
-  v.innerHTML = tab === 'today' ? renderToday() : tab === 'battle' ? renderBattle() : tab === 'todo' ? renderTodo() : tab === 'shop' ? renderShop() : tab === 'focus' ? renderFocus() : tab === 'sleep' ? renderSleep() : tab === 'breathe' ? renderBreath() : tab === 'stopwatch' ? renderStopwatch() : tab === 'seagull' ? renderSeagull() : tab === 'stats' || tab === 'skills' ? `<div class="pagewrap">${renderStatsPanel(tab)}</div>` : tab === 'inv' ? `<div class="pagewrap">${renderInventory()}</div>` : tab === 'riff' ? `<div class="pagewrap">${renderRiff()}</div>` : tab === 'beasts' ? `<div class="pagewrap">${renderBeasts()}</div>` : tab === 'party' ? renderParty() : renderSettings();
+  v.innerHTML = tab === 'friends' ? renderFriends() : tab === 'today' ? renderToday() : tab === 'battle' ? renderBattle() : tab === 'todo' ? renderTodo() : tab === 'shop' ? renderShop() : tab === 'focus' ? renderFocus() : tab === 'sleep' ? renderSleep() : tab === 'breathe' ? renderBreath() : tab === 'stopwatch' ? renderStopwatch() : tab === 'seagull' ? renderSeagull() : tab === 'stats' || tab === 'skills' ? `<div class="pagewrap">${renderStatsPanel(tab)}</div>` : tab === 'inv' ? `<div class="pagewrap">${renderInventory()}</div>` : tab === 'riff' ? `<div class="pagewrap">${renderRiff()}</div>` : tab === 'beasts' ? `<div class="pagewrap">${renderBeasts()}</div>` : tab === 'party' ? renderParty() : renderSettings();
   try { partyPlace(); } catch(e){}   /* party-v1 */
   try { if (tab === 'party' && PARTY && partyTabNow() === 'chat') chatScroll(); } catch(e){}   /* chat-v1 */
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
@@ -21357,6 +21417,12 @@ function onClick(e){
   if (el.dataset.chdel){ chatSel = 0; chatDelete(+el.dataset.chdel); return; }
   if ('fbopen' in el.dataset){ feedbackPop(); return; }
   if ('fbsend' in el.dataset){ const t = document.getElementById('fbIn'); if (!t || !t.value.trim()){ toast('Write something first.'); return; } el.disabled = true; feedbackSend(t.value).then(ok => { if (ok){ partyPopClose(); toast('Thanks! Sent to Sean.'); } else el.disabled = false; }); return; }
+  /* friends-v1 */
+  if (el.dataset.fradd){ const u = el.dataset.fradd; el.disabled = true; partyRpc('friend_request', {p_user: u}).then(r => { toast(r && r.friends ? 'You’re friends now' : 'Friend request sent'); frFind.rows = frFind.rows.map(x => x.user_id === u ? {...x, freq: !(r && r.friends), friend: !!(r && r.friends)} : x); friendsRefresh(true); render(); }).catch(() => { el.disabled = false; toast('Couldn’t send that. Try again.'); }); return; }
+  if (el.dataset.frans){ const [id, yes] = el.dataset.frans.split('|'); partyRpc('friend_answer', {p_id: id, p_accept: yes === '1'}).then(() => { if (yes === '1') toast('You’re friends now'); friendsRefresh(true); }).catch(() => toast('Couldn’t answer that. Try again.')); if (FRIENDS) FRIENDS.incoming = FRIENDS.incoming.filter(x => x.id !== id); render(); return; }
+  if (el.dataset.frcancel){ const u = el.dataset.frcancel; partyRpc('friend_cancel', {p_user: u}).then(() => friendsRefresh(true)); if (FRIENDS) FRIENDS.outgoing = FRIENDS.outgoing.filter(x => x.user_id !== u); render(); return; }
+  if (el.dataset.frrm){ const u = el.dataset.frrm; if (frRmArm !== u){ frRmArm = u; render(); return; } frRmArm = null; const f = FRIENDS && FRIENDS.friends.find(x => x.user_id === u); partyRpc('friend_remove', {p_user: u}).then(() => { toast(`${f ? f.name : 'They'} ${f ? 'is' : 'are'} off your friends list`); friendsRefresh(true); }); if (FRIENDS) FRIENDS.friends = FRIENDS.friends.filter(x => x.user_id !== u); render(); return; }
+  if (el.dataset.frparty){ const u = el.dataset.frparty; el.disabled = true; partyRpc('invite_player', {p_user: u}).then(() => { toast('Party invite sent'); const f = FRIENDS && FRIENDS.friends.find(x => x.user_id === u); if (f) f.invited = true; render(); }).catch(e => { el.disabled = false; toast(/full/.test(String(e && e.message)) ? 'Your party is full' : 'Couldn’t invite them. Try again.'); }); return; }
   if (el.dataset.ptinvite){ const u = el.dataset.ptinvite; el.disabled = true; partyRpc('invite_player', {p_user: u}).then(() => { const r = partyFind.rows.find(x => x.user_id === u); if (r) r.invited = true; const b = document.getElementById('ptFindRes'); if (b) b.innerHTML = partyFindRows(); toast('Invite sent.'); }).catch(e => { el.disabled = false; toast(partyErrText(e)); }); return; }   /* invites-v1 */
   if (el.dataset.wbno){ const k = el.dataset.wbno; try { localStorage.setItem(WB_DIS, JSON.stringify([...wbDis(), k].slice(-60))); } catch(e){} render(); return; }   // waiting-v1: a hunt's No thanks
   if (el.dataset.invyes){ const id = el.dataset.invyes; partyPopClose(); partyRpc('answer_invite', {p_id: id, p_accept: true}).then(i => { PARTY_INV = PARTY_INV.filter(x => x.id !== id); partySet(i); toast(`You joined ${PARTY ? PARTY.party.name : 'the party'}.`); tab = 'party'; render(); }).catch(e => toast(partyErrText(e))); return; }
@@ -23446,7 +23512,7 @@ document.addEventListener('click', e => { if (!breathRun || breathRun.pauseAt ||
 document.addEventListener('focusin', e => { if (breathRun && tab === 'breathe' && !breathChrome && e.target.closest && e.target.closest('#brStage button, #top button')) breathShow(true); });
 document.getElementById('qm').addEventListener('input', e => { if (e.target.id !== 'brVol') return; const v = int(e.target.value, 0, 100, 60); breathSet('vol', v); const o = document.getElementById('brVolOut'); if (o) o.textContent = v + '%'; breathLevel(0.08); });
 document.getElementById('qm').addEventListener('change', e => { if (e.target.id === 'brVol' && (!breathRun || breathRun.pauseAt)) breathSample(); });
-document.addEventListener('input', e => { if (e.target && e.target.id === 'ptFind') partyFindGo(e.target.value); if (e.target && e.target.id === 'chIn'){ e.target.style.height = 'auto'; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px'; } });   /* invites-v1, chat-v1 */
+document.addEventListener('input', e => { if (e.target && e.target.id === 'frFind') friendsFindGo(e.target.value); if (e.target && e.target.id === 'ptFind') partyFindGo(e.target.value); if (e.target && e.target.id === 'chIn'){ e.target.style.height = 'auto'; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px'; } });   /* invites-v1, chat-v1 */
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'chIn'){ e.preventDefault(); const b = document.querySelector('[data-chsend]'); if (b) b.click(); } });
 document.addEventListener('input', e => { if (!e.target || e.target.id !== 'sfxVol') return; const v = int(e.target.value, 0, 100, 100);
   S.settings.sfxLvl = v; const o = document.getElementById('sfxVolOut'); if (o) o.textContent = v + '%';
