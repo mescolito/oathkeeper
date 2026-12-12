@@ -1571,7 +1571,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '7275f71ae8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'c97f296ce9';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16904,7 +16904,7 @@ function todayPopList(){
     else if (sl.emptyRun >= SLUMP_DAYS - 1 && !sl.todayActive) add('popslump', today, {icon: 'moon', kicker: 'Careful', title: `${sl.emptyRun} days with nothing finished`, sub: 'Finish one thing today or a Slump attaches tonight.', go: 'battle'}); }
   if (D.tide.max > 1 && D.tide.openedOn && dayIdx(today) - dayIdx(D.tide.openedOn) <= 14) add('poptide', D.tide.openedOn, {icon: 'wave', kicker: 'The final boss is down', title: `Tide ${pfNum(D.tide.max)} is open`, sub: 'Raise the tide in Battle, under Info: stronger bosses, more gold.', go: 'battle'});   // tides-v1
   const sm = D.smog; if (sm && sm.pts && !D.inn) add('popsmog', today, {icon: 'wave', kicker: 'Toxic air', title: `The air is at ${sm.pts}`, sub: 'Each finished daily or to-do clears 1. The Weather Machine clears it all.', go: 'shop'});
-  if (skillNote()) add('popskill', today, {icon: 'bolt', kicker: 'Skills', title: `${D.points} skill point${D.points === 1 ? '' : 's'} to spend`, sub: 'Learn a new skill or level one up.', go: 'skills'});
+  if (false && skillNote()) add('popskill', today, {icon: 'bolt', kicker: 'Skills', title: `${D.points} skill point${D.points === 1 ? '' : 's'} to spend`, sub: 'Learn a new skill or level one up.', go: 'skills'});
   const tm = timersLive().find(x => x.done && !x.finished); if (tm) add('poptimer', today, {icon: 'timer', kicker: 'Timer goal', title: `${popCut(tm.name, 28)} hit ${tm.goal} days`, sub: 'Keep it going, set a new goal or finish it.', go: 'timer'});
   const last = D.minis[D.minis.length - 1];
   if (last && last.on && last.on >= D.yest){ if (last.status === 'won') add('mini-' + last.from, today, {icon: 'star', kicker: 'Victory', title: `You beat the ${last.m.name}!`, sub: `+${last.g} G, +${last.xp} XP and ${miniPrizeTxt(last)}.`, go: 'battle'});
@@ -17802,8 +17802,12 @@ function partyBody(look){   // the whole hero, cropped to the figure, for the re
   PARTY_BODIES.set(key, url); return url;
 }
 function waitList(){
-  if (typeof partyOn !== 'function' || !partyOn()) return [];
   const out = [], dis = wbDis(), now = Date.now();
+  /* waiting-v1 skill points (Sean, Dec 11): a level-up with points to spend waits here until they're spent or it's dismissed. Dismissing
+     lasts until the next level (the key carries the level). Replaces the one-time "skill points to spend" pop-up. */
+  if (D && D.points && skillNote()){ const key = 'sp:' + D.lv.level; if (!dis.includes(key)) out.push({key, bg: 'var(--accent)', ico: 'bolt', k: 'Level up',
+    m: `<b>Level ${D.lv.level}.</b> You have ${D.points} skill point${D.points === 1 ? '' : 's'} to spend.`, yes: 'data-tab="skills"', yt: 'Spend points', no: `data-wbno="${key}"`, nt: 'Dismiss'}); }
+  if (typeof partyOn !== 'function' || !partyOn()) return out.filter(c => !(WB.gone[c.key] > now));
   if (SLIST){
     for (const v of SLIST.invites || []) out.push({key: 'sli:' + v.id, bg: 'var(--accent)', look: v.look, k: 'Shared list', m: `<b>${esc(v.from)}</b> invited you to <b>${esc(v.list)}</b>`,
       yes: `data-slanswer="${esc(v.id)}|1"`, yt: 'Join', no: `data-slanswer="${esc(v.id)}|0"`});
@@ -23608,7 +23612,7 @@ document.addEventListener('change', e => { const t = e.target; if (!t || !t.data
 
 /* waiting-v1: answering a request card slides it off and remembers it for a few seconds, so the stack doesn't flash it back while the
    server catches up (if the answer fails, it comes back). A sideways swipe on the top card sends it to the back unanswered. */
-document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#wbx .wbc:not(.back) button'); if (!b || b.disabled) return;
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#wbx .wbc:not(.back) button'); if (!b || b.disabled || b.dataset.tab) return;   // Spend points only opens Skills: the card stays until the points are spent
   const c = b.closest('.wbc'); WB.gone[c.dataset.wbkey] = Date.now() + 8000; WB.lastAnswer = Date.now(); wbOut(-1, () => render()); }, true);
 (() => { let x0 = null, y0 = 0, dx = 0, el = null, pid = null, lock = '';
   document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('#wbx .wbc:not(.back)'); if (!c || e.target.closest('button')) return; el = c; x0 = e.clientX; y0 = e.clientY; dx = 0; pid = e.pointerId; lock = ''; });
