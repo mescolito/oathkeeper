@@ -1383,7 +1383,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .slwho{display:inline-flex;align-items:center;gap:3px;margin-left:4px}.slwho .slface{border-radius:5px}
 .sldel{opacity:.5}.sldel.armed{opacity:1;color:var(--bad,#e06b6b);font-size:12px;font-weight:700}
 .slpick{display:flex;flex-direction:column;gap:6px;margin-top:8px}.slpick .wrap{flex-wrap:wrap}.slwith{display:inline-flex;align-items:center;gap:5px}.slwith.on{outline:2px solid var(--accent)}
-.sldone{margin-top:6px;opacity:.75}.slinv p{margin:0 0 10px}
+.sldone{margin-top:6px;opacity:.75}.slpicks{display:flex;flex-wrap:wrap;gap:8px}.slinv p{margin:0 0 10px}
 /* buffring-v1: a boosted mate's icon */
 .pqhd.bf,.pfsq.bf{box-sizing:border-box;padding:2px;background:var(--bfr);box-shadow:0 0 7px rgba(255,240,200,.28)}.pqhd.bf img{border-radius:11px;background-color:var(--pqc)}.pfsq.sm.bf>img{border-radius:12px;background-color:#24211f}
 .pq .pqbd{z-index:9}   /* the status badge sat under the icons (they're stacked from z 3 up), so it never showed */
@@ -1536,7 +1536,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '13a1633db0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1a89e8c8d3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2324,7 +2324,7 @@ function defaults(){
     tasks: [...DEFAULT_TASKS, ...ROULETTES].map(t => ({...clone(t), created})),
     log:{}, pickLog:{}, rerolls:{}, owned:['dawn','axo'], equip:{hat:null, bg:'dawn', color:'axo'},
     gear:{weapon:null, offhand:null, armor:null}, outfit:{weapon:null, offhand:null, armor:null, hat:null}, gearLog:[], bag:[], seenDrops:[],
-    skills:{}, skillUnlock:{}, skillLog:[], waives:{}, lightens:{}, buys:[], snap:{}, firstTs:{}, picks:{}, results:{}, statMeta:{}, wkTg:{}, wkBn:{},
+    skills:{}, skillUnlock:{}, skillLog:[], waives:{}, slCover:{}, lightens:{}, buys:[], snap:{}, firstTs:{}, picks:{}, results:{}, statMeta:{}, wkTg:{}, wkBn:{},
     todos:{lists:[{id:'l_home', name:'My list', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'phase', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxLvl:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
 }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -2564,9 +2564,10 @@ function sanitize(s, created){
   const pick = x => obj(x) && typeof x.n === 'string' ? {n: x.n.slice(0,40), s: statList(x.s)} : undefined;
   out.pickLog = byDate(s.pickLog, v => byId(v, pick));
   out.picks = byDate(s.picks, v => byId(v, pick));
-  out.snap = byDate(s.snap, v => byId(v, x => obj(x) ? {xp: int(x.xp,0,1000,0), g: int(x.g,0,1000,0), s: statList(x.s), w: x.w ? 1 : 0, tg: int(x.tg,1,7,1), bn: int(x.bn,0,7,0), at: num(x.at, 0)} : undefined));
+  out.snap = byDate(s.snap, v => byId(v, x => obj(x) ? {xp: int(x.xp,0,1000,0), g: int(x.g,0,1000,0), s: statList(x.s), w: x.w ? 1 : 0, tg: int(x.tg,1,7,1), bn: int(x.bn,0,7,0), at: num(x.at, 0), ...(x.sp ? {sp: int(x.sp, 2, 8, 2)} : {})} : undefined));
   out.rerolls = byDate(s.rerolls, v => byId(v, x => int(x, 0, 50, 0)));
   out.waives = byDate(s.waives, v => byId(v, x => x ? true : undefined));
+  out.slCover = byDate(s.slCover, v => byId(v, x => x ? true : undefined));   /* shared-lists-v2: a shared daily someone else on the list did that day */
   out.lightens = byDate(s.lightens, v => byId(v, x => int(x, 0, 7, 0)));
   out.wkTg = byDate(s.wkTg, v => byId(v, x => int(x, 1, 7, 1)));
   out.wkBn = byDate(s.wkBn, v => byId(v, x => int(x, 0, 7, 0)));
@@ -2794,7 +2795,7 @@ function normalize(s){
   for (const sl of Object.keys(d.gear)){ const v = out.gear[sl]; if (v != null && !gearSlotOk(v, sl)) out.gear[sl] = null; }
   for (const k of Object.keys(out.gear)) if (!(k in d.gear)) delete out.gear[k];
   out.gearLog = Array.isArray(s.gearLog) ? s.gearLog : [];
-  for (const k of ['skills','skillUnlock','waives','lightens']) out[k] = (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) ? s[k] : {};
+  for (const k of ['skills','skillUnlock','waives','slCover','lightens']) out[k] = (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) ? s[k] : {};
   out.skillLog = Array.isArray(s.skillLog) ? s.skillLog : [];
   out.buys = Array.isArray(s.buys) ? s.buys : [];
   for (const k of ['snap','firstTs','picks','results']) out[k] = (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) ? s[k] : {};
@@ -2896,7 +2897,8 @@ const testSet = patch => { TESTING = {...TESTING, ...patch}; try { localStorage.
 // what Today's name plate shows: the real mastery rank, or the Testing menu's preview (tides aren't built yet, so a tide only ever comes from the preview)
 const plateState = () => { const pv = testerOK() ? TESTING : {mast: 0, tide: 0}; return {m: pv.mast || (typeof D !== 'undefined' && D && D.lv && D.lv.mastery) || 0, tide: pv.tide || (typeof D !== 'undefined' && D && D.tide ? D.tide.now : 1), preview: !!(pv.mast || pv.tide)}; };   // everyone is on Tide 1 until tides are built; it shows from the start so players can tell the game comes round again (Sean, Dec 6)
 function rewardOf(t, cad){ cad = cad || t.cad; return (cad === 'week' || (t.pool && t.pool.length)) ? {xp:15, gold:12} : {xp:10, gold:8}; }
-function snapOf(t, stats, k){ const cad = (k && typeof schedAt === 'function') ? schedAt(t,k).cad : t.cad; const r = rewardOf(t, cad); return {xp:r.xp, g:r.gold, s:stats.slice(0,2), w: cad === 'week' ? 1 : 0, tg: t.target || 1, bn: t.bonus || 0, at: Date.now()}; }
+let slSplitNext = 0;   /* shared-lists-v2: set just before a shared daily's check-off that's split */
+function snapOf(t, stats, k){ const cad = (k && typeof schedAt === 'function') ? schedAt(t,k).cad : t.cad; const r = rewardOf(t, cad); return {xp:r.xp, g:r.gold, s:stats.slice(0,2), w: cad === 'week' ? 1 : 0, tg: t.target || 1, bn: t.bonus || 0, at: Date.now(), ...(t.shared && slSplitNext > 1 ? {sp: Math.min(8, slSplitNext)} : {})}; }
 function hash(str){ let h = 2166136261; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function prevDue(t, k){ let d = addDays(k,-1); for (let i=0;i<14;i++){ if (isDue(t,d) && !offOn(t,d)) return d; d = addDays(d,-1); } return null; }
 function pickFor(t, k, depth = 0){
@@ -3115,7 +3117,8 @@ const startOf = (t, k) => { if (t.archived) return null; const c = t.created || 
   const sc = schedAt(t, k); return sc.rep && sc.rep.first && sc.rep.first > k ? sc.rep.first : null; };
 const dailyOn = (t, k) => schedAt(t,k).cad === 'day' && (t.created || S.created) <= k && !offOn(t,k) && isDue(t,k);
 const done = (k, id) => !!(S.log[k] && S.log[k][id]);
-const waived = (k, id) => !!(S.waives[k] && (S.waives[k][id] || S.waives[k]['*'])) || !!pushFrom(k, id);
+const waived = (k, id) => !!(S.waives[k] && (S.waives[k][id] || S.waives[k]['*'])) || !!(S.slCover && S.slCover[k] && S.slCover[k][id]) || !!pushFrom(k, id);
+const slCovered = (k, id) => !!(S.slCover && S.slCover[k] && S.slCover[k][id]);   /* shared-lists-v2 */
 const covered = (k, id) => done(k,id) || waived(k,id);
 /* Reschedule ("push", push-v1): a daily due today that won't come up again tomorrow can be pushed to a later day, up to the
    day before it next comes up on its own (PUSH_MAX_DAYS at most). It costs pushCost(level) gold up front, logged in S.buys as
@@ -3529,7 +3532,8 @@ function derive(){
         const sbX = sBoost && d >= sBoost.from && d <= sBoost.to && e.ts >= sBoost.ts ? STREAK_BOOST_MUL : 1;   /* streakboost-v1 */
         const bzOn = berserk && d >= berserk.from && d <= berserk.to && e.ts >= berserk.ts;   /* berserk-v1 */ // overrides the Siren's blessing and a Streak Boost
         const sirX = bzOn ? BERSERK_MUL : (sirenBlessed(e.tid, d, e.ts) ? SIREN_MUL : 1) * sbX, hv = pushHalf(t, d);   // hv: a pushed daily is worth half on its new day
-        if (!lull){ xp += Math.round(r.xp * (1 + fx.xp) * boost * sirX * hv); gold += Math.round(r.gold * (1 + fx.gold) * boost * sirX * hv); }
+        const spX = sn && sn.sp > 1 ? 1 / sn.sp : 1;   /* shared-lists-v2: a shared daily done together pays its share */
+        if (!lull){ xp += Math.round(r.xp * (1 + fx.xp) * boost * sirX * hv * spX); gold += Math.round(r.gold * (1 + fx.gold) * boost * sirX * hv * spX); }
         const sl = statLvNow(); C = combatOf(sl, lvlNow(), fx);
         const foe = bossAlive() ? F.boss : miniLive(e.ts) ? mini.m : null;
         if (foe && !innAtD(d, e.ts)){
@@ -3951,7 +3955,7 @@ function mergeSaves(a, b){
   const [nw, od] = (a.updated || 0) >= (b.updated || 0) ? [a, b] : [b, a];
   const out = clone(nw), o = clone(od);
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-  for (const k of ['log','pickLog','snap','firstTs','picks','waives','rerolls','lightens','wkTg','wkBn','checks','stepLog']){
+  for (const k of ['log','pickLog','snap','firstTs','picks','waives','slCover','rerolls','lightens','wkTg','wkBn','checks','stepLog']){
     if (!isObj(o[k])) continue; if (!isObj(out[k])) out[k] = {};
     for (const [d, m] of Object.entries(o[k])){ if (!isObj(m)) continue; if (!isObj(out[k][d])) out[k][d] = {}; for (const [id, v] of Object.entries(m)) if (!(id in out[k][d])) out[k][d][id] = v; }
   }
@@ -4290,7 +4294,7 @@ function starterFix(){
   S.starterFix = 1;
   if (gone.size){
     S.tasks = S.tasks.filter(t => !gone.has(t.id));
-    for (const k of ['log','pickLog','snap','firstTs','picks','waives','rerolls','lightens','wkTg','wkBn','checks','stepLog']){ const m = S[k]; if (!m || typeof m !== 'object') continue; for (const d of Object.values(m)) if (d && typeof d === 'object' && !Array.isArray(d)) for (const id of gone) delete d[id]; }
+    for (const k of ['log','pickLog','snap','firstTs','picks','waives','slCover','rerolls','lightens','wkTg','wkBn','checks','stepLog']){ const m = S[k]; if (!m || typeof m !== 'object') continue; for (const d of Object.values(m)) if (d && typeof d === 'object' && !Array.isArray(d)) for (const id of gone) delete d[id]; }
     if (Array.isArray(S.pushes)) S.pushes = S.pushes.filter(x => !(x && gone.has(x.id)));
   }
   const L = S.todos && Array.isArray(S.todos.lists) ? S.todos.lists.find(l => l.id === 'l_home') : null;
@@ -4346,7 +4350,7 @@ async function slistRefresh(force){
   if (!partyOn()) return; if (slistBusy){ if (force) slistAgain = true; return; } if (!force && Date.now() - slistAt < 15000) return;
   slistBusy = true; try { const st = await partyRpc('slist_state'); slistErr = ''; const was = JSON.stringify(SLIST);
     SLIST = st && Array.isArray(st.lists) ? {lists: st.lists, invites: Array.isArray(st.invites) ? st.invites : []} : {lists: [], invites: []};
-    slistMirror(); slistListen(); slistPushChecks(); if (JSON.stringify(SLIST) !== was && typeof render === 'function') render(); }
+    slistMirror(); slistListen(); if (JSON.stringify(SLIST) !== was && typeof render === 'function') render(); }
   catch(e){ slistErr = 'Couldn’t reach your shared lists.'; } finally { slistAt = Date.now(); slistBusy = false; if (slistAgain){ slistAgain = false; slistRefresh(true); } }
 }
 function slistListen(){
@@ -4354,7 +4358,7 @@ function slistListen(){
   const kick = () => slistRefresh(true);
   try { slistChan = sbClient.channel('slists-' + sbUser.id)
     .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_items'}, kick)
-    .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_checks'}, kick)
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_claims'}, kick)
     .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_members'}, kick)
     .on('postgres_changes', {event: '*', schema: 'public', table: 'slist_invites', filter: 'to_user=eq.' + sbUser.id}, kick).subscribe(); } catch(e){ slistChan = null; }
 }
@@ -4380,16 +4384,27 @@ function slistMirror(){
   // undone today by whoever claimed it: today's record goes (a deleted item keeps it; earlier days never change)
   const A = S.todos.lists.find(x => x.id === SL_REWARD);
   if (A){ const keep = A.items.filter(x => { const it = byId.get(x.id); return x.doneOn !== D.today || !it || slistMine(it); }); if (keep.length !== A.items.length){ A.items = keep; ch = true; } }
+  if (slistClaimsMirror()) ch = true;
   if (ch) save();
 }
-let slistPushing = false;
-async function slistPushChecks(){
-  if (!partyOn() || !SLIST || !D || slistPushing) return; slistPushing = true; const me = sbUser.id;
-  try { for (const L of SLIST.lists) for (const it of L.items) if (it.kind === 'daily') for (const d of [D.yest, D.today]){
-    const mine = done(d, 'sl_' + it.id), srv = (it.checks || []).some(c => c.u === me && c.d === d); if (mine === srv) continue;
-    try { await partyRpc('slist_daily_check', {p_id: it.id, p_d: d, p_on: mine}); it.checks = (it.checks || []).filter(c => !(c.u === me && c.d === d)).concat(mine ? [{u: me, d}] : []); } catch(e){} } }
-  finally { slistPushing = false; }
+/* shared-lists-v2: a shared daily is claimed once a day for the whole list. Mirror each claim from the last two days into this save:
+   yours (or one you were part of) is a check-off with its share of the reward, anyone else's covers the daily so you don't miss it. */
+function slistClaimsMirror(){
+  if (!SLIST || !D || !sbUser) return false; const me = sbUser.id; let ch = false;
+  for (const L of SLIST.lists) for (const it of L.items) if (it.kind === 'daily'){ const id = 'sl_' + it.id, t = S.tasks.find(x => x.id === id); if (!t || t.archived) continue;
+    for (const d of [D.yest, D.today]){ const c = (it.claims || []).find(x => x.d === d), inC = c && (c.by === me || (c.with || []).includes(me)), sp = c ? 1 + (c.with || []).length : 1;
+      if (inC){ if (c.by === me) delete slClaimAt[id]; if (slCovered(d, id)){ delete S.slCover[d][id]; ch = true; }
+        if (!done(d, id)){ const ts = Math.min(Date.now(), c.at ? Date.parse(c.at) : Date.now()); (S.firstTs[d] || (S.firstTs[d] = {}))[id] = ts; (S.log[d] || (S.log[d] = {}))[id] = ts;
+          slSplitNext = sp; try { (S.snap[d] || (S.snap[d] = {}))[id] = snapOf(t, t.stats, d); } finally { slSplitNext = 0; } ch = true; }
+        else { const sn = (S.snap[d] || {})[id]; if (sn && (sn.sp || 1) !== sp){ if (sp > 1) sn.sp = Math.min(8, sp); else delete sn.sp; ch = true; } } }
+      else if (c){ if (!slCovered(d, id)){ (S.slCover[d] || (S.slCover[d] = {}))[id] = true; ch = true; }
+        if (done(d, id) && d === D.today){ delete S.log[d][id]; if (S.snap[d]) delete S.snap[d][id]; ch = true; } }   // someone else's claim stands
+      else { if (slCovered(d, id)){ delete S.slCover[d][id]; ch = true; }
+        if (done(d, id) && d === D.today && !slClaimAt[id]){ delete S.log[d][id]; if (S.snap[d]) delete S.snap[d][id]; ch = true; } } } }   // undone by whoever claimed it
+  return ch;
 }
+const slClaimAt = {};   // a claim this device just made, until the server's state includes it
+function slistPushChecks(){ if (slistClaimsMirror()){ save(); if (typeof render === 'function') render(); } }
 // invite links: ?join=CODE is kept through sign-in, then asked about once you're in
 (function(){ try { const q = new URLSearchParams(location.search), c = q.get('join'); if (PAGES && c && /^[A-Za-z0-9]{6}$/.test(c)){ localStorage.setItem(PARTY_JOIN, c.toUpperCase()); q.delete('join'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch(e){} })();
 let partyAsk = null;
@@ -16540,6 +16555,7 @@ function taskRow(t, k){
   const r0 = rewardOf(t, cad), r = pt ? {xp: Math.round(r0.xp * PUSH_MUL), gold: Math.round(r0.gold * PUSH_MUL)} : r0, rested = cad === 'day' && !isD && !pf && waived(k, t.id);
   let meta = '', disabled = false, wk = '', thru = '';
   if (cad === 'day' && pf){ disabled = true; meta = thru = `Pushed to ${pushLabel(pf.to, k)}`; }
+  else if (cad === 'day' && rested && t.shared && slCovered(k, t.id)){ disabled = true; meta = slCoverText(t, k); }   /* shared-lists-v2 */
   else if (cad === 'day' && rested){ disabled = true; meta = 'Rested with a skill · streak holds'; }
   else if (cad === 'day'){
     if (!isDue(t,k)){ disabled = !isD; meta = 'Rest day'; }
@@ -17131,7 +17147,7 @@ const infoI = key => `<button class="infoi" data-hinfo="${key}" aria-label="What
 const HUNT_ERR = {tokens: 'You don’t have enough hunt tokens.', busy: 'You’re already in a hunt. Finish or leave it first.', level: 'You’re not a high enough level for that hunt yet.', closed: 'That hunt isn’t taking anyone now.', nohunt: 'That hunt is gone.', needtwo: 'It needs at least one more hero first.', notfunding: 'It’s already paid for.', noparty: 'Make or join a party first.', nokind: 'That hunt isn’t available.', notproposer: 'Only whoever posted it can do that.', signedout: 'Sign in first.'};
 const huntErrTxt = e => { const k = Object.keys(HUNT_ERR).find(x => String(e || '').includes(x)); return k ? HUNT_ERR[k] : 'Something went wrong. Try again in a moment.'; };   // was missing: errors from the hunt calls, in plain words
 const HUNT_INFO = {
-  slist: ['Shared lists', ['<span class="qminfo">A list you share with other players. Everyone on it can add and delete items.</span>', 'A to-do is done for everyone once someone checks it off. Only the first check-off counts, so two people can’t both claim it.', 'When you check one off, pick Just me for the whole reward, or pick who helped to split it evenly.', 'Dailies are your own copy each. They show on Today and pay and count as missed like your other dailies. The list shows who’s done them today.', 'Leaving the list takes its dailies off your Today. What you already did stays in your history.']],   /* shared-lists-v1 */
+  slist: ['Shared lists', ['<span class="qminfo">A list you share with other players. Everyone on it can add and delete items.</span>', 'A to-do is done for everyone once someone checks it off. Only the first check-off counts, so two people can’t both claim it.', 'When you check one off, pick Just me for the whole reward, or pick who helped to split it evenly.', 'Dailies come back every day and work the same way: the first check-off that day counts for the whole list, just you or together. Nobody on the list misses it once someone has done it. They show on Today with a people icon.', 'Leaving the list takes its dailies off your Today. What you already did stays in your history.']],   /* shared-lists-v1 */
   roles: ['Party roles', ['<span class="qminfo">Each class helps the whole party in its own way. Your class comes from your gear, with 2 or more pieces of one class.</span>',
     `<div class="kv2 qmkv">${kvr('Warrior', '+10% damage for everyone', ['War Cry adds 5% more for its 2 days.', 'Cleave hits the monster 25% harder.'])}
     ${kvr('Guardian', 'Hits 10% weaker for everyone', ['Bulwark lends party-mates its Defense.', 'Shield Bash taunts, so tonight’s special lands on the Guardian.', 'Vigor heals each party-mate 5%.'])}
@@ -17694,6 +17710,15 @@ const slStat = k => `<span class="slstat" style="--c:${STATS[k] ? STATS[k].c : '
 const slFace = (m, sz) => `<img class="slface" src="${partyHead(m && m.look)}" alt="" width="${sz}" height="${sz}">`;
 const slWho = (SL, uid) => SL.members.find(m => m.user_id === uid) || {name: 'Someone', look: null};
 const slMe = () => sbUser ? sbUser.id : '';
+const slCoverText = (t, k) => { const it = typeof slistItem === 'function' ? slistItem(t.id.slice(3)) : null, SL = it && SLIST.lists.find(x => x.items.includes(it)), c = it && (it.claims || []).find(x => x.d === k);
+  return c && SL ? `Done by ${slWho(SL, c.by).name}${(c.with || []).length ? ' and others' : ''} · covered` : 'Done by someone on the list · covered'; };
+function slPickSheet(){
+  const p = slPickDay, t = p && S.tasks.find(x => x.id === p.id), it = t && slistItem(t.id.slice(3)), SL = it && SLIST.lists.find(x => x.items.includes(it)); if (!SL) return '';
+  const me = slMe(), others = SL.members.filter(m => m.user_id !== me);
+  return `<div class="qmhead">${esc(it.name)}</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Who did it? Just you gets the whole reward. Together splits it evenly, and it’s done for everyone either way.</span></div>
+    <div class="qmsec slpicks"><button class="btn primary" data-slddone="me">Just me</button>${others.map(m => `<button class="btn slwith ${slPickWith.has(m.user_id) ? 'on' : ''}" data-slwith="${esc(m.user_id)}" aria-pressed="${slPickWith.has(m.user_id)}">${slFace(m, 18)} ${esc(m.name)}</button>`).join('')}
+    ${slPickWith.size ? `<button class="btn primary" data-slddone="with">Done together</button>` : ''}</div></div>`;
+}
 function slistInvitesHtml(){
   if (!SLIST || !SLIST.invites.length || !partyOn()) return '';
   return SLIST.invites.map(v => `<div class="card slinv"><p><b>${esc(v.from)}</b> invited you to the shared list <b>${esc(v.list)}</b>.</p>
@@ -17710,10 +17735,13 @@ function sharedListHtml(SL){
     <div class="addrow"><input type="text" id="slAdd" maxlength="${slAddKind === 'daily' ? 40 : 80}" placeholder="${slAddKind === 'daily' ? 'Daily, like Walk the dog' : 'To-do, like Take out the trash'}" aria-label="New item"><button class="btn primary" type="submit">Add</button></div></form>`;
   const days = SL.items.filter(it => it.kind === 'daily'), todos = SL.items.filter(it => it.kind === 'todo');
   const delBtn = it => `<button class="iconbtn sldel ${slDelArm === it.id ? 'armed' : ''}" data-sldel="${esc(it.id)}" aria-label="${slDelArm === it.id ? 'Tap again to delete' : 'Delete'} ${esc(it.name)}">${slDelArm === it.id ? 'Delete?' : svg('trash',15,2)}</button>`;
-  const dayRow = it => { const id = 'sl_' + it.id, t = S.tasks.find(x => x.id === id), mine = done(D.today, id), due = t && !t.archived && dailyOn(t, D.today);
-    const who = SL.members.filter(m => m.user_id === me ? mine : (it.checks || []).some(c => c.u === m.user_id && c.d === D.today));
-    return `<div class="slrow ${mine ? 'done' : ''}"><span class="slbody"><span class="slname">${esc(it.name)}</span><span class="slmeta">${slStat(it.stat)} ${who.length ? `<span class="slwho">${who.map(m => slFace(m, 16)).join('')} done today</span>` : 'Nobody yet today'}</span></span>
-      ${delBtn(it)}<button class="check round" data-slday="${esc(id)}" aria-pressed="${mine}" aria-label="${mine ? 'Undo' : 'Complete'} ${esc(it.name)}" ${due ? '' : 'disabled'}>${svg('check',18,2.8)}</button></div>`; };
+  const dayRow = it => { const id = 'sl_' + it.id, t = S.tasks.find(x => x.id === id), c = (it.claims || []).find(x => x.d === D.today), pend = slPending.has(it.id);
+    const due = t && !t.archived && dailyOn(t, D.today), w = c ? (c.with || []) : [], mineC = c && c.by === me;
+    const names = c ? [c.by].concat(w).map(u => slWho(SL, u)) : [];
+    const meta = c ? `<span class="slwho">${names.map(m => slFace(m, 16)).join('')}</span> Done by ${c.by === me ? 'you' : esc(slWho(SL, c.by).name)}${w.length ? ` with ${esc(w.map(u => u === me ? 'you' : slWho(SL, u).name).join(' and '))} · split ${w.length + 1} ways` : ''} today`
+      : `${slStat(it.stat)} ${due ? 'Not done yet today' : 'Not due today'}`;
+    return `<div class="slrow ${c ? 'done' : ''}"><span class="slbody"><span class="slname">${esc(it.name)}</span><span class="slmeta">${meta}</span></span>
+      ${c ? '' : delBtn(it)}<button class="check round" data-slday="${esc(id)}" aria-pressed="${!!c}" aria-label="${c ? 'Undo' : 'Complete'} ${esc(it.name)}" ${(c && !mineC) || pend || (!c && !due) ? 'disabled' : ''}>${svg('check',18,2.8)}</button></div>`; };
   const todoRow = it => { const isD = !!it.done_by, mineD = isD && it.done_by === me && it.done_d === D.today, pend = slPending.has(it.id);
     const by = isD ? slWho(SL, it.done_by) : null, w = (it.done_with || []).map(u => slWho(SL, u).name === 'Someone' ? null : (u === me ? 'you' : slWho(SL, u).name)).filter(Boolean);
     const meta = isD ? `Done by ${it.done_by === me ? 'you' : esc(by.name)}${w.length ? ` with ${esc(w.join(' and '))}` : ''} ${it.done_d === D.today ? 'today' : fmt(it.done_d)}${w.length ? ` · reward split ${w.length + 1} ways` : ''}` : (it.at && dkey(new Date(it.at)) === D.today ? 'Bonus starts tomorrow' : '+8 XP, +6 G, or split if done together');
@@ -17724,7 +17752,7 @@ function sharedListHtml(SL){
       ${isD ? '' : delBtn(it)}<button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${(isD && !mineD) || pend ? 'disabled' : ''}>${svg('check',18,2.8)}</button></div>`; };
   const open = todos.filter(it => !it.done_by), fin = todos.filter(it => it.done_by && (!S.settings.hideDone || it.done_d === D.today));
   return `${head}${add}
-    <div class="card"><h3 class="slh">Dailies</h3>${days.length ? days.map(dayRow).join('') : '<p class="muted small">No shared dailies yet. Each of you checks off your own.</p>'}</div>
+    <div class="card"><h3 class="slh">Dailies</h3>${days.length ? days.map(dayRow).join('') : '<p class="muted small">No shared dailies yet. One check-off a day covers everyone, alone or together.</p>'}</div>
     <div class="card"><h3 class="slh">To-dos</h3>${open.length ? open.map(todoRow).join('') : '<p class="muted small">Nothing to do.</p>'}${fin.length ? `<div class="sldone">${fin.map(todoRow).join('')}</div>` : ''}</div>`;
 }
 function renderTodo(){ if (partyOn() && !SLIST && !slistBusy) slistRefresh(true); return slistInvitesHtml() + renderTodoBody(); }   /* shared-lists-v1 */
@@ -19433,6 +19461,7 @@ function toggle(id, el){
   const k = vday === 'today' ? D.today : D.yest;
   const before = D;
   const task = S.tasks.find(x => x.id === id);
+  if (task && task.shared && !slBypass && PAGES){ slistDailyTap(task, k, el); return; }   /* shared-lists-v2: the list decides who did it */
   let completing = false;
   if (done(k,id)){
     const saved = JSON.stringify({log:S.log[k], pl:S.pickLog[k], sn:S.snap[k], pk:S.picks[k]});
@@ -19461,7 +19490,7 @@ function toggle(id, el){
     if (task && task.pool && task.pool.length){ const p = pickFor(task, k); stats = p.stats; (S.pickLog[k] || (S.pickLog[k] = {}))[id] = {n:p.name, s:p.stats.slice()}; }
     if (task) (S.snap[k] || (S.snap[k] = {}))[id] = snapOf(task, stats, k);
   }
-  save(); if (task && task.shared && typeof slistPushChecks === 'function') setTimeout(slistPushChecks, 0);   /* shared-lists-v1: tell the list */
+  save();
   const after = derive();
   const dx = after.xp - before.xp, dg = after.balance - before.balance, mWas = before.mini && after.minis.find(x => x.from === before.mini.from), dd = after.cur.dmg - before.cur.dmg + (mWas ? mWas.dmg - before.mini.dmg : 0), mWon = miniBeaten(before, after);
   const r = el.getBoundingClientRect();
@@ -19713,6 +19742,7 @@ function renderQuick(){
   else if (String(qmCtx.kind).slice(0, 3) === 'sgl'){ html = sglQuickHtml(); if (!qmCtx){ qm.hidden = true; return; } }   /* seagull-v1 */
   else if (qmCtx.kind === 'hbuy') html = huntBuySheet(qmCtx.key);   /* hunts-v2 */
   else if (qmCtx.kind === 'hinfo') html = huntInfoSheet(qmCtx.key);
+  else if (qmCtx.kind === 'slpick'){ html = slPickSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* shared-lists-v2 */
   else if (qmCtx.kind === 'hchip'){ html = huntChipSheet(qmCtx.key); if (!html){ qmCtx = null; qm.hidden = true; return; } }
   else if (qmCtx.kind === 'hcard'){ html = huntCardSheet(qmCtx.key); if (!html){ qmCtx = null; qm.hidden = true; return; } }
   else if (qmCtx.kind === 'hask') html = huntAskSheet(qmCtx.key);
@@ -21160,8 +21190,9 @@ function onClick(e){
   if (el.dataset.slinv){ const [lid, uid] = el.dataset.slinv.split('|'); slistCall('slist_invite', {p_list: lid, p_user: uid}, 'Invite sent.').then(ok => { if (ok){ slInvite = null; slFindRes = null; render(); } }); return; }
   if (el.dataset.slleave){ const lid = el.dataset.slleave; if (slLeaveArm !== lid){ slLeaveArm = lid; render(); return; } slLeaveArm = null; slistCall('slist_leave', {p_list: lid}, 'You left the list.').then(ok => { if (ok){ todoList = null; render(); } }); return; }
   if (el.dataset.sldel){ const id = el.dataset.sldel; if (slDelArm !== id){ slDelArm = id; render(); return; } slDelArm = null; slistCall('slist_item_delete', {p_id: id}); return; }
-  if (el.dataset.slday){ const id = el.dataset.slday; if (!S.tasks.some(t => t.id === id)) return; const v = vday; vday = 'today'; try { toggle(id, el); } finally { vday = v; } slistPushChecks(); return; }
-  if (el.dataset.slwith){ const u = el.dataset.slwith; if (slPickWith.has(u)) slPickWith.delete(u); else slPickWith.add(u); render(); return; }
+  if (el.dataset.slday){ const t = S.tasks.find(x => x.id === el.dataset.slday); if (t) slistDailyTap(t, D.today, el); return; }
+  if (el.dataset.slddone){ const p = slPickDay; closeQuick(); if (!p) return; const t = S.tasks.find(x => x.id === p.id), it = t && slistItem(t.id.slice(3)); if (t && it) slistDailyClaim(t, it, p.k, el.dataset.slddone === 'with' ? [...slPickWith] : [], null); slPickDay = null; slPickWith = new Set(); return; }
+  if (el.dataset.slwith){ const u = el.dataset.slwith; if (slPickWith.has(u)) slPickWith.delete(u); else slPickWith.add(u); if (qmCtx && qmCtx.kind === 'slpick') renderQuick(); else render(); return; }
   if (el.dataset.sltodo){ const id = el.dataset.sltodo, it = slistItem(id); if (!it || slPending.has(id)) return;
     if (it.done_by){ if (it.done_by === sbUser.id && it.done_d === D.today) slistUndo(it, el); return; }
     const SL = SLIST.lists.find(L => L.items.includes(it));
@@ -23343,6 +23374,41 @@ async function slistUndo(it, el){
   try { const res = await partyRpc('slist_todo_undo', {p_id: it.id}); if (res && res.ok){ if (A) A.items = A.items.filter(x => x.id !== 'sl_' + it.id); it.done_by = null; it.done_with = []; it.done_d = null; save(); gs('unCheck'); } }
   catch(e){ toast('Couldn’t reach the shared list. Check your connection.'); }
   slPending.delete(it.id); render(); slistRefresh(true);
+}
+/* shared-lists-v2: shared dailies are claimed on the server once a day, alone or together */
+let slBypass = false, slPickDay = null;
+const slName = (L, uid) => uid === (sbUser && sbUser.id) ? 'You' : ((L && L.members.find(m => m.user_id === uid)) || {name: 'Someone'}).name;
+function slistDailyTap(task, k, el){
+  if (!partyOn()){ toast('Sign in to use shared lists.'); return; }
+  const it = slistItem(task.id.slice(3)), L = it && SLIST.lists.find(x => x.items.includes(it));
+  if (!it){ toast('Couldn’t reach the shared list. Check your connection.'); slistRefresh(true); return; }
+  if (slPending.has(it.id)) return;
+  const c = (it.claims || []).find(x => x.d === k);
+  if (c){ if (c.by === sbUser.id) slistDailyUndo(task, it, k, el); else toast(`${slName(L, c.by)} checked this off. Only they can undo it.`); return; }
+  if (!isDue(task, k) || offOn(task, k)) return;
+  if (L.members.length > 1){ slPickDay = {id: task.id, k}; slPickWith = new Set(); qmCtx = {kind: 'slpick'}; renderQuick(); return; }
+  slistDailyClaim(task, it, k, [], el);
+}
+async function slistDailyClaim(task, it, k, withIds, el){
+  slPending.add(it.id); render(); let res;
+  try { res = await partyRpc('slist_daily_done', {p_id: it.id, p_d: k, p_with: withIds}); }
+  catch(e){ slPending.delete(it.id); render(); toast('Couldn’t reach the shared list. Check your connection.'); return; }
+  slPending.delete(it.id);
+  if (!res || !res.ok){ toast(`${res && res.by === sbUser.id ? 'You' : (res && res.name) || 'Someone'} already checked that off today.`); slistRefresh(true); return; }
+  const w = Array.isArray(res.with) ? res.with : []; it.claims = (it.claims || []).filter(x => x.d !== k).concat([{d: k, by: sbUser.id, with: w, at: new Date().toISOString()}]); slClaimAt[task.id] = Date.now();
+  const btn = el || document.querySelector(`[data-slday="${task.id}"]`) || document.querySelector(`.check[data-toggle="${task.id}"]`) || document.body;
+  const v = vday; vday = k === D.today ? 'today' : 'yest'; slBypass = true; slSplitNext = 1 + w.length;
+  try { if (!done(k, task.id)) toggle(task.id, btn); } finally { slBypass = false; slSplitNext = 0; vday = v; }
+  slistRefresh(true);
+}
+async function slistDailyUndo(task, it, k, el){
+  const v = vday; vday = k === D.today ? 'today' : 'yest'; slBypass = true;
+  try { if (done(k, task.id)) toggle(task.id, el || document.body); } finally { slBypass = false; vday = v; }
+  if (done(k, task.id)) return;   // the undo was locked (for example the reward was already spent)
+  slPending.add(it.id); render();
+  try { const res = await partyRpc('slist_daily_undo', {p_id: it.id, p_d: k}); if (res && res.ok) it.claims = (it.claims || []).filter(x => x.d !== k); }
+  catch(e){ toast('Couldn’t reach the shared list. Check your connection.'); }
+  delete slClaimAt[task.id]; slPending.delete(it.id); render(); slistRefresh(true);
 }
 </script>
 </body>
