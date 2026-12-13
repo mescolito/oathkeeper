@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '1aa424018f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd0e9d01122';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15611,7 +15611,10 @@ function hfx2Layers(o){
 function drawHeroFxPreview(cv, eff){
   const N = 128; if (cv.width !== N){ cv.width = N; cv.height = N; } const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N); g.drawImage(heroPanel(), 0, 0);
   const f0 = HERO.forceFx, o = {lv: D.lv.level, motion: false, state: ''}; HERO.forceFx = {[eff]: 'fire'};
-  try { heroCape(g, o, 0, 0); g.drawImage(heroFig(o), 0, 0); } finally { HERO.forceFx = f0; }
+  /* fxthumb-v2 (Sean, Dec 13: on his iPhone each effect tile showed the next tile's effect): heroFig hands back one shared canvas that the next
+     tile redraws, and Safari can draw a canvas into another later than asked, so it picked up the next figure. The figure's pixels are now
+     copied out at once, so each tile keeps its own. (Same cause as the mate-card colour swap fixed in matescene-v2.) */
+  try { heroCape(g, o, 0, 0); const fig = heroFig(o), px = fig.getContext('2d').getImageData(0, 0, N, N), t = document.createElement('canvas'); t.width = N; t.height = N; t.getContext('2d').putImageData(px, 0, 0); g.drawImage(t, 0, 0); } finally { HERO.forceFx = f0; }
 }
 function heroFig(o){
   { const fxs = hfxSig(); if (HERO.fxSig !== fxs){ HERO.fxSig = fxs; HERO.figKey = ''; HERO.pxKey = ''; } }   // riff-fx-v1: an effect going on or off changes the body and the head
@@ -19384,7 +19387,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '53cb7273', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'd6734034', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
