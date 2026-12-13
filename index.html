@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '3dd610d5dd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'fcdc83adf3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2183,7 +2183,8 @@ const riteFor = (lvl, won, c) => (c != null && cycleStart(c) < RITES_FROM) ? nul
 const riteForL = (lvl, won) => RITES.find(r => lvl >= r.levels[0] && !won.has(r.id)) || null;
 const SEASON_FROM = '2026-11-30';
 const COMBAT_FROM = '2026-11-18';   // boss attacks, HP, mood and check-in bonuses apply from this day on, never retroactively   // holiday bosses take over cycles that start on or after this date
-const LOOK_STYLE_PRICE = 60;   // looks-v1: what Riff asks for a hair or eye style
+const LOOK_STYLE_PRICE = 60;   // looks-v1: what Riff asks for an eye style
+const LOOK_HAIR_PRICE = 100;   // hairfree-v2 (Sean, Dec 13): hair styles cost 100 G at Riff's (was 60 G, like eyes)
 const ITEMS = [
   {id:'ballcap', tier:'novice', kind:'hat', name:'Ball Cap', price:40, style:'novice', fx:{st:{HRT:1}}},
   {id:'cap', tier:'early', lvl:5, kind:'hat', name:'Surf Cap',     price:80, style:'rogue', fx:{st:{MOB:1}}},
@@ -2271,7 +2272,7 @@ const ITEMS = [
   {id:'gilded', lvl:10,  kind:'color',name:'Shimmer',      price:500},
   /* looks-v1 (Sean, Dec 7): five hair styles are free (bald, textured crop, long wavy, shoulder-length, bob) and so are the plain two eyes; every other hair and
      eye style is bought from Riff. `look` is the style's id in HERO_HAIR_IDS / HERO_EYE_IDS; owning the item is what unlocks it in Settings > Character. */
-  ...[['spiky', 'Spiky'], ['afro', 'Afro'], ['shaggy', 'Shaggy'], ['ponytail', 'Ponytail'], ['bun', 'Top bun'], ['pigtails', 'Pigtails'], ['braid', 'Side braid'], ['quiff', 'Quiff'], ['mohawk', 'Mohawk'], ['spacebuns', 'Space buns'], ['puffs', 'Afro puffs'], ['bantu', 'Bantu knots'], ['boxbraids', 'Box braids'], ['hime', 'Hime cut'], ['pixie', 'Pixie crop'], ['sidetail', 'Side ponytail'], ['swoopbob', 'Swoop bob'], ['drills', 'Drill twintails'], ['undercut', 'Undercut'], ['curlymop', 'Curly mop'], ['herospikes', 'Hero spikes'], ['swept', 'Swept spikes'], ['crest', 'Flame crest'], ['shonen', 'Shonen fringe'], ['rogue', 'Rogue']].map(([v, n]) => ({id: 'hair_' + v, kind: 'hair', look: v, name: n, price: LOOK_STYLE_PRICE})),
+  ...[['spiky', 'Spiky'], ['afro', 'Afro'], ['shaggy', 'Shaggy'], ['ponytail', 'Ponytail'], ['bun', 'Top bun'], ['pigtails', 'Pigtails'], ['braid', 'Side braid'], ['quiff', 'Quiff'], ['mohawk', 'Mohawk'], ['spacebuns', 'Space buns'], ['puffs', 'Afro puffs'], ['bantu', 'Bantu knots'], ['boxbraids', 'Box braids'], ['hime', 'Hime cut'], ['pixie', 'Pixie crop'], ['sidetail', 'Side ponytail'], ['swoopbob', 'Swoop bob'], ['drills', 'Drill twintails'], ['undercut', 'Undercut'], ['curlymop', 'Curly mop'], ['herospikes', 'Hero spikes'], ['swept', 'Swept spikes'], ['crest', 'Flame crest'], ['shonen', 'Shonen fringe'], ['rogue', 'Rogue']].map(([v, n]) => ({id: 'hair_' + v, kind: 'hair', look: v, name: n, price: LOOK_HAIR_PRICE})),
   ...[['three_tri', 'Three, triangle'], ['three_row', 'Three, row'], ['three_side', 'Three, offset'], ['one', 'One, centred'], ['one_side', 'One, side'], ['stack', 'Two, stacked']].map(([v, n]) => ({id: 'eyes_' + v, kind: 'eyes', look: v, name: n, price: LOOK_STYLE_PRICE}))
 ];
 const ITEM = Object.assign(Object.create(null), Object.fromEntries(ITEMS.map(i=>[i.id,i])));
@@ -21548,7 +21549,7 @@ function onClick(e){
   if (el.dataset.tfilter){ taskFilter = el.dataset.tfilter; render(); return; }
   if (el.dataset.pop){ if (POP_IDS.includes(el.dataset.pop)){ S.settings.pop = el.dataset.pop; save(); render(); } return; }
   if (el.dataset.herobuild){ if (el.dataset.herobuild === 'soft') S.settings.heroBuild = 'soft'; else delete S.settings.heroBuild; save(); render(); return; }
-  if (el.dataset.herohair){ const v = el.dataset.herohair; if (HERO_HAIR_IDS.includes(v) && !styleOwned('hair', v)){ if (claimFreeHair(v)) toast(`${HERO_HAIR_NAME[v]} is yours, free. Other styles are at Riff's stall.`); else { toast(`Riff sells ${HERO_HAIR_NAME[v]} · ${LOOK_STYLE_PRICE} G`); return; } }   // looks-v1; hair2-v1: the first pick is free
+  if (el.dataset.herohair){ const v = el.dataset.herohair; if (HERO_HAIR_IDS.includes(v) && !styleOwned('hair', v)){ if (claimFreeHair(v)) toast(`${HERO_HAIR_NAME[v]} is yours, free. Other styles are at Riff's stall.`); else { toast(`Riff sells ${HERO_HAIR_NAME[v]} · ${LOOK_HAIR_PRICE} G`); return; } }   // looks-v1; hair2-v1: the first pick is free
     if (HERO_HAIR_IDS.includes(v)) S.settings.heroHair = v; else delete S.settings.heroHair; save(); render(); return; }
   if (el.dataset.heroeyes){ const v = el.dataset.heroeyes; if (HERO_EYE_IDS.includes(v) && !styleOwned('eyes', v)){ toast(`Riff sells ${HERO_EYE_NAME[v]} · ${LOOK_STYLE_PRICE} G`); return; }   // looks-v1
     if (HERO_EYE_IDS.includes(v)) S.settings.heroEyes = v; else delete S.settings.heroEyes; save(); render(); return; }
