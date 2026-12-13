@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '07d167b1de';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e78896cef0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18306,11 +18306,11 @@ function renderRiff(){
       detail: {title: it.name, secs: [`${st.owned ? `<span class="tagtier">${st.eq ? 'Equipped' : 'Owned'}</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${LOOK_TXT[kind] || ''}</span>`], btn}}; });
     return tileGrid(cards); };
   // looks-v1: every paid hair and eye style, each visit (no rotation), at a flat price; the tile shows it on your own head
-  const styles = kind => tileGrid(ITEMS.filter(i => i.kind === kind).map(it => { const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, free = false, pr = it.price, aff = D.balance >= pr;   /* hair2-v1 made the first hair free; hairfree-v2 (Sean, Dec 13): that's for the start only, so Riff always charges full price */
+  const styles = kind => tileGrid(riffPick(ITEMS.filter(i => i.kind === kind && !S.owned.includes(i.id)), kind, kind === 'hair' ? 6 : 3).map(it => {   /* riffstock-v1 (Sean, Dec 13): a few each visit, like backgrounds: 6 hair, 3 eyes, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, free = false, pr = it.price, aff = D.balance >= pr;   /* hair2-v1 made the first hair free; hairfree-v2 (Sean, Dec 13): that's for the start only, so Riff always charges full price */
     return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : free ? 'Free' : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Wear it from the Bag, under Style.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>${free ? 'Take it · Free' : `Buy · ${it.price} G`}</button>`}}; }));
   // riff-fx-v1: the three effects, every visit, at their own price; the tile shows the hero wearing it
-  const effects = () => tileGrid(ITEMS.filter(i => i.kind === 'hfx').map(it => { const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
+  const effects = () => tileGrid(riffPick(ITEMS.filter(i => i.kind === 'hfx' && !S.owned.includes(i.id)), 'hfx').map(it => {   /* riffstock-v1: 3 each visit, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. Fire colours or your accent: pick in your Bag, under Looks.</span>`], btn: `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + (own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`)}}; }));
   return `${hero}
@@ -18318,9 +18318,7 @@ function renderRiff(){
     ${heroOn() ? '' : `<h3 class="riffh">Patterns</h3>${looks('color')}
     <h3 class="riffh">Scenes</h3>${looks('bg')}`}${heroOn() ? `
     <h3 class="riffh">Backgrounds</h3>${looks('hbg')}
-    <h3 class="riffh">Effects</h3>${effects()}
-    <h3 class="riffh">Hair</h3>${styles('hair')}
-    <h3 class="riffh">Eyes</h3>${styles('eyes')}` : ''}
+    ${[['Effects', effects()], ['Hair', styles('hair')], ['Eyes', styles('eyes')]].filter(([, h]) => h.includes('class="tile')).map(([t, h]) => `<h3 class="riffh">${t}</h3>${h}`).join('')}` : ''}
     <div class="bdiv riffdiv"></div><p class="riffleft">${svg('timer', 15, 2.2)} Riff packs up in <b id="riffLeft">${riffLeftTxt()}</b></p>`;   /* backgrounds-v1 */
 }
 function renderShop(){
