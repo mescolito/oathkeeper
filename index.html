@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'ffee6c43ca';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1aa424018f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17025,7 +17025,7 @@ function todayPopList(){
     add('ppstart', f.start, {creature: 'boss', kicker: 'A party fight begins', title: f.boss.name, sub: `You and ${names.join(', ') || 'your party'} · ${f.hp} HP. Tap for how it works.`, go: 'pinfo:ppstart'}); }
   else if (f.status === 'now' && !D.inn){ const st = cycleStart(f.c); if (dayIdx(today) - dayIdx(st) < CYCLE) add('popboss', st, {creature: 'boss', kicker: f.boss.titan ? 'A titan arrives' : f.boss.seasonal ? 'A holiday boss arrives' : 'A new boss arrives', title: f.boss.name, sub: popCut(f.boss.flavor), go: 'battle'}); }
   if (sirenWaiting()) add('popsiren', weekKey(today), {creature: 'siren', kicker: 'A visitor', title: 'The Siren', sub: 'She holds out a card: a blessing or a curse.', go: 'battle'});
-  if (riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: heroOn() ? 'In town today with songs and backgrounds.' : 'In town today with songs, patterns and scenes.', go: 'battle'});
+  if (false && riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: heroOn() ? 'In town today with songs and backgrounds.' : 'In town today with songs, patterns and scenes.', go: 'battle'});
   // partyboss-v1: last night as a party, and the win
   { const a0 = D.lastAttack; if (f.party && a0 && a0.party){ PINFO.ppnight = pfNightInfo(a0, f); add('ppnight', D.yest, {icon: 'sword', kicker: 'Last night, as a party', title: a0.party.pool ? `The party missed ${a0.party.pool} ${a0.party.pool === 1 ? 'daily' : 'dailies'}` : 'Nobody missed a daily', sub: `${a0.party.pool ? `You took ${a0.dmg} HP${a0.sp ? ', with the special' : ''}. ` : ''}Tap for who missed what.`, go: 'pinfo:ppnight'}); } }
   { const tl = f.hunt && f.boss.mech && (f.mlog || {})[D.yest]; if (tl && tl.length){ const T = HUNT_MECH[f.boss.mech]; PINFO.pptwist = {head: `${f.boss.name}: ${T.name}`, secs: [tl.map(x => `<p>${esc(x)}.</p>`).join(''), `<p class="muted">${T.text}</p>`, `<p><b>Now:</b> ${esc(huntMechNow(f))}</p>`]};   // hunts-v3
@@ -17998,6 +17998,9 @@ function waitList(){
      lasts until the next level (the key carries the level). Replaces the one-time "skill points to spend" pop-up. */
   if (D && D.points && skillNote()){ const key = 'sp:' + D.lv.level; if (!dis.includes(key)) out.push({key, bg: 'var(--accent)', ico: 'bolt', k: 'Level up',
     m: `<b>Level ${D.lv.level}.</b> You have ${D.points} skill point${D.points === 1 ? '' : 's'} to spend.`, yes: 'data-tab="skills"', yt: 'Spend points', no: `data-wbno="${key}"`, nt: 'Dismiss'}); }
+  /* riffcard-v1 (Sean, Dec 13): Riff waits here all day while he's in town, until he's dismissed. Visit opens his stall and keeps the card. */
+  if (typeof riffWaiting === 'function' && riffWaiting()) out.push({key: 'riff:' + D.today, bg: 'var(--blue)', ico: 'music', k: 'A visitor', m: `<b>Riff</b> is in town today with ${heroOn() ? 'songs, backgrounds and styles' : 'songs, patterns and scenes'}`,
+    yes: 'data-tab="riff"', yt: 'Visit', no: 'data-dismiss="riff"', nt: 'Dismiss'});
   if (typeof partyOn !== 'function' || !partyOn()) return out.filter(c => !(WB.gone[c.key] > now));
   if (FRIENDS) for (const r of FRIENDS.incoming) out.push({key: 'fr:' + r.id, bg: 'var(--blue)', look: r.look, k: 'Friend request', m: `<b>${esc(r.name)}</b> wants to be friends`, yes: `data-frans="${esc(r.id)}|1"`, yt: 'Accept', no: `data-frans="${esc(r.id)}|0"`});   /* friends-v1 */
   if (SLIST){
