@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'ae50b1d813';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1acb89863d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -22848,15 +22848,33 @@ function lofiStop(fade = 1.2){
   clearInterval(L.timer);
   try { const t = actx.currentTime; L.master.gain.cancelScheduledValues(t); L.master.gain.setValueAtTime(Math.max(0.0001, L.master.gain.value), t); if (fade > 3){ const v0 = Math.max(0.0001, L.master.gain.value), c = new Float32Array(64); for (let i = 0; i < 64; i++) c[i] = Math.max(0.0001, v0 * Math.cos(i / 63 * Math.PI / 2)); L.master.gain.cancelScheduledValues(t); L.master.gain.setValueCurveAtTime(c, t + 0.01, fade); }
     else L.master.gain.exponentialRampToValueAtTime(0.0001, t + fade);
-    setTimeout(() => { try { L.srcs.forEach(x => x.stop()); L.master.disconnect(); } catch(e){} }, fade * 1000 + 300); } catch(e){}
+    setTimeout(() => { try { L.srcs.forEach(x => x.stop()); L.master.disconnect(); } catch(e){} try { lofiBinSweep(L, true); } catch(e){} }, fade * 1000 + 300); } catch(e){}
 }
 // schedules ~1.5s ahead so a backgrounded tab (timers slowed to once a second) doesn't leave gaps
+/* musicfix-v2 (Sean, Dec 12: Velvet chops too): a finished note's own parts (its filters, gains, panners) stayed wired into the mix, so the
+   sound engine kept working through every note ever played until the browser happened to tidy up. In Chrome the load on Velvet climbed from
+   8% to over 60% in two minutes; Safari may never tidy them. Every part made while the song is being written is now kept in a bin with its
+   notes, and once the last note in the bin has finished (plus 1.5 s for tails) the whole bin is unwired. */
+let LOFI_BIN = null;
+const LOFI_BIN_M = ['createGain', 'createOscillator', 'createBiquadFilter', 'createBufferSource', 'createStereoPanner', 'createWaveShaper', 'createDelay', 'createConvolver', 'createDynamicsCompressor', 'createConstantSource', 'createIIRFilter'];
+function lofiBinWrap(ctx){ if (ctx.__binw) return; ctx.__binw = true;
+  for (const m of LOFI_BIN_M){ if (typeof ctx[m] !== 'function') continue; const f = ctx[m];
+    ctx[m] = function(){ const n = f.apply(ctx, arguments), B = LOFI_BIN; if (B){ B.n.push(n);
+      if (typeof n.stop === 'function'){ B.src++; const s0 = n.stop; n.stop = function(w){ if (!n.__stopped){ n.__stopped = 1; B.done++; } B.end = Math.max(B.end, w || ctx.currentTime); return s0.apply(n, arguments); }; } }
+      return n; }; } }
+function lofiBinSweep(L, all){ if (!L.bins) return; const now = actx.currentTime;
+  L.bins = L.bins.filter(b => { if (!all && (b.done < b.src || now < b.end + 1.5)) return true; b.n.forEach(n => { try { n.disconnect(); } catch(e){} }); return false; }); }
 function lofiSchedule(){
   const L = lofi; if (!L || !actx) return;
+  lofiBinWrap(actx); lofiBinSweep(L); L.bins = L.bins || [];
+  try { lofiScheduleRun(L); } finally { LOFI_BIN = null; }
+}
+function lofiScheduleRun(L){
   const sty = LOFI_STYLES[L.style];
   if (L.next < actx.currentTime - 0.25) L.next = actx.currentTime + 0.05;   // after time away, pick up from now instead of firing a backlog
   const ahead = document.hidden ? 5 : 1.5;
   while (L.next < actx.currentTime + ahead){
+    LOFI_BIN = {n: [], src: 0, done: 0, end: 0}; L.bins.push(LOFI_BIN);   // musicfix-v2
     const part = sty[L.mode];
     L.bpm += Math.max(-0.5, Math.min(0.5, part.bpm - L.bpm));   // tempo drifts, it doesn't jump
     const eighth = 60 / L.bpm / 2, st = L.step % 8, t = L.next + (st % 2 ? eighth * part.swing : 0);
@@ -23241,7 +23259,7 @@ function skAt(ev, st, fn){ for (const x of ev) if (Math.floor(x[0]) === st) fn(x
 
 // one legato low voice for Prowl: notes = [[step, MIDI note], ...] slide into each other, and the pitch sways once a beat (v327)
 function lofiWob(L, t, e, notes, steps, vol, hz, fc = [620, 900]){
-  if (!L.wobBus){ L.wobBus = actx.createGain(); L.wobBus.connect(L.keys); }
+  if (!L.wobBus){ const B = LOFI_BIN; LOFI_BIN = null; L.wobBus = actx.createGain(); LOFI_BIN = B; L.wobBus.connect(L.keys); }   // musicfix-v2: shared, so kept out of the note bins
   const lp = actx.createBiquadFilter(), hp = actx.createBiquadFilter(), g = actx.createGain(), ar = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain(), end = t + steps * e;
   const joined = L.wobEnd != null && Math.abs(t - L.wobEnd) < 0.05, from = joined ? L.wobLast : notes[0][1];   // joined = the last phrase ran right up to this one, so this one picks up on its last note
   lp.type = 'lowpass'; lp.Q.value = 2.5; lp.frequency.setValueAtTime(fc[0], t); lp.frequency.linearRampToValueAtTime(fc[1], t + steps * e / 2); lp.frequency.linearRampToValueAtTime(fc[2] || fc[0], end); hp.type = 'highpass'; hp.frequency.value = 80; g.gain.value = 0;   // the tone opens and closes once a phrase (v329); the bottom is left to the 808
