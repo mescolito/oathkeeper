@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'd216cfc975';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'b7484f963f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18303,13 +18303,13 @@ function renderRiff(){
   const here = riffHere();
   const hero = `<div class="riffhero"><canvas id="riffCv" width="128" height="128" role="img" aria-label="Riff the hound playing a lute"></canvas><div><b>Riff</b><span>${here ? `Plays every other Sunday when ${heroOn() ? 'you’re' : 'your pet’s'} in a good mood.` : `Riff has moved on. Next visit ${fmtShort(riffNext(addDays(D.today, 1)))}.`}</span></div></div>`;
   if (!here) return hero;
-  const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([, st]) => st.price), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
+  const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([k, st]) => st.price && !songOwned(k)), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
     const pr = riffSongPrice(), btn = `<button class="btn" data-listen="${k}" data-listenbuy="1">Listen</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>`);
     return {key: 'm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? 'owned' : (D.balance < pr ? 'locked' : ''),
       foot: prev ? 'Playing' : own ? 'Owned' : `${pr} G`, detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn}}; }));
   // rifftiles-v1: the shop's tiles; tap for details, Try on (backgrounds) and Buy
   const LOOK_TXT = {color: 'Pet pattern', bg: 'Scene (changes with day and night)', hbg: 'A living background behind your hero'};
-  const looks = kind => { const cards = riffPick(ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today)), kind).map(it => { const st = itemState(it), pr = riffLookPrice(), aff = D.balance >= pr, lockd = !st.owned && (!st.ok || !aff);
+  const looks = kind => { const cards = riffPick(ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today) && !S.owned.includes(i.id)), kind).map(it => { const st = itemState(it), pr = riffLookPrice(), aff = D.balance >= pr, lockd = !st.owned && (!st.ok || !aff);
     let btn = st.owned ? '' : !st.ok ? `<button class="btn" disabled>Needs ${reqText(it)}</button>` : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${pr} G</button>`;
     if (kind === 'hbg' && heroOn()) btn = `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + btn;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}`, foot: st.owned ? (st.eq ? 'Equipped' : 'Owned') : `${pr} G`,
@@ -18323,12 +18323,10 @@ function renderRiff(){
   const effects = () => tileGrid(riffPick(ITEMS.filter(i => i.kind === 'hfx' && !S.owned.includes(i.id)), 'hfx').map(it => {   /* riffstock-v1: 3 each visit, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. Fire colours or your accent: pick in your Bag, under Looks.</span>`], btn: `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + (own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`)}}; }));
+  /* riffstock-v2 (Sean, Dec 13): nothing you already own comes back; a section with nothing left is left out, and if he has nothing for you at all, he says so */
+  const secs = [['Songs', songs], ...(heroOn() ? [['Backgrounds', looks('hbg')], ['Effects', effects()], ['Hair', styles('hair')], ['Eyes', styles('eyes')]] : [['Patterns', looks('color')], ['Scenes', looks('bg')]])].filter(([, h]) => h.includes('<button class="tile '));
   return `${hero}
-    <h3 class="riffh">Songs</h3>${songs}
-    ${heroOn() ? '' : `<h3 class="riffh">Patterns</h3>${looks('color')}
-    <h3 class="riffh">Scenes</h3>${looks('bg')}`}${heroOn() ? `
-    <h3 class="riffh">Backgrounds</h3>${looks('hbg')}
-    ${[['Effects', effects()], ['Hair', styles('hair')], ['Eyes', styles('eyes')]].filter(([, h]) => h.includes('class="tile')).map(([t, h]) => `<h3 class="riffh">${t}</h3>${h}`).join('')}` : ''}
+    ${secs.length ? secs.map(([t, h]) => `<h3 class="riffh">${t}</h3>${h}`).join('') : `<p class="muted" style="margin:18px 4px">You own everything Riff has. He’ll bring new things another time.</p>`}
     <div class="bdiv riffdiv"></div><p class="riffleft">${svg('timer', 15, 2.2)} Riff packs up in <b id="riffLeft">${riffLeftTxt()}</b></p>`;   /* backgrounds-v1 */
 }
 function renderShop(){
