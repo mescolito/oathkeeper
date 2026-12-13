@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '1acb89863d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '3dd610d5dd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15288,7 +15288,7 @@ function heroStyleCard(){
   const sw = `<div class="small muted" style="font-weight:600;margin:14px 0 6px">Accent</div><div class="swatches" role="group" aria-label="Accent colour">${POP_IDS.map(k => `<button class="swatch${popId() === k ? ' on' : ''}" data-pop="${k}" style="background:${POP_RAMPS[k][2]}" aria-label="${k[0].toUpperCase() + k.slice(1)}" aria-pressed="${popId() === k}"></button>`).join('')}</div>`;
   const more = HERO_HAIR_IDS.some(v => !styleOwned('hair', v)) || HERO_EYE_IDS.some(v => !styleOwned('eyes', v));
   return (heroOn() ? grid('Hair', 'hair', hair, heroHair(), HERO_HAIR_NAME) + `<div style="height:10px"></div>` + grid('Eyes', 'eyes', eyes, heroEyes(), HERO_EYE_NAME) : '') + sw
-    + (heroOn() && more ? `<p class="how small" style="margin:12px 0 0">More hair and eyes at Riff's stall${freeHairLeft() ? '; your first hair style there is free' : ''}.</p>` : '');
+    + (heroOn() && more ? `<p class="how small" style="margin:12px 0 0">More hair and eyes at Riff's stall.</p>` : '');
 }
 // draw the tiles that are on the page and not drawn yet: the bare level-12 head, frame 0, current pop colour; a hair tile wears the
 // chosen eyes and an eye tile the chosen hair, so each tile previews the hero as it would look
@@ -18282,7 +18282,7 @@ function renderRiff(){
       detail: {title: it.name, secs: [`${st.owned ? `<span class="tagtier">${st.eq ? 'Equipped' : 'Owned'}</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${LOOK_TXT[kind] || ''}</span>`], btn}}; });
     return tileGrid(cards); };
   // looks-v1: every paid hair and eye style, each visit (no rotation), at a flat price; the tile shows it on your own head
-  const styles = kind => tileGrid(ITEMS.filter(i => i.kind === kind).map(it => { const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, free = kind === 'hair' && freeHairLeft(), pr = free ? 0 : it.price, aff = D.balance >= pr;   /* hair2-v1: the first hair style is free */
+  const styles = kind => tileGrid(ITEMS.filter(i => i.kind === kind).map(it => { const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, free = false, pr = it.price, aff = D.balance >= pr;   /* hair2-v1 made the first hair free; hairfree-v2 (Sean, Dec 13): that's for the start only, so Riff always charges full price */
     return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : free ? 'Free' : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Wear it from the Bag, under Style.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>${free ? 'Take it · Free' : `Buy · ${it.price} G`}</button>`}}; }));
   // riff-fx-v1: the three effects, every visit, at their own price; the tile shows the hero wearing it
@@ -19380,7 +19380,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'b1705c19', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'b2af9fae', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -21759,7 +21759,7 @@ function onClick(e){
     sfxInit(); musicSync(); render(); return; }
   if ('tryoff' in el.dataset && (el.dataset.buy || el.dataset.buygear)) closeTryOn();   // rifftiles-v1: Buy in Try on closes it, then buys
   if (el.dataset.buy && ITEM[el.dataset.buy] && ['color', 'bg', 'hbg', 'hair', 'eyes', 'hfx'].includes(ITEM[el.dataset.buy].kind) && !riffHere()) return;   // looks come from Riff only
-  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes' || it.kind === 'hfx'), freeH = !!(it && it.kind === 'hair' && freeHairLeft()), pr = it ? (look ? riffLookPrice() : freeH ? 0 : it.price) : 0;   /* hair2-v1 */   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
+  if (el.dataset.buy){ const it = ITEM[el.dataset.buy], look = it && ['color', 'bg', 'hbg'].includes(it.kind), style = it && (it.kind === 'hair' || it.kind === 'eyes' || it.kind === 'hfx'), freeH = false, pr = it ? (look ? riffLookPrice() : freeH ? 0 : it.price) : 0;   /* hair2-v1 */   // looks-v1: hair and eye styles at their flat price, worn at once   // riffprice-v1: Riff's looks at his level price, logged with what was paid
     if (it && !it.boss && it.price > 0 && inSeason(it, D.today) && D.balance >= pr && !S.owned.includes(it.id) && meetsReq(it, D.statLv)){ if (look || style) S.buys.push({kind: 'look', id: it.id, ts: Date.now(), g: pr, date: D.today}); S.owned.push(it.id); if (freeH) S.freeHair = 1; if (it.kind === 'hat') setHat(it.id); else if (it.kind === 'hfx') S.equip.fx = {...(S.equip.fx || {}), [it.eff]: el.dataset.fxm === 'pop' ? 'pop' : 'fire'}; else if (style) S.settings[it.kind === 'hair' ? 'heroHair' : 'heroEyes'] = it.look; else if (it.kind !== 'hbg') S.equip[it.kind] = it.id; save(); render(); gs('buy'); toast(style ? `Bought ${it.name}. You're wearing it.` : `Bought ${it.name}. It's in your inventory.`); } return; }
   if (el.dataset.tryfx){ const [id, m] = el.dataset.tryfx.split(':'); if (ITEM[id] && ITEM[id].kind === 'hfx') openTryFx(id, m); return; }   /* riff-fx-v1 */ // Try on: Fire or Accent
   if ('hatacc' in el.dataset){ if (S.equip.hatacc) delete S.equip.hatacc; else S.equip.hatacc = true; save(); render(); return; }   /* hatacc-v1 */ // the Witchfire Hat in the accent colour
