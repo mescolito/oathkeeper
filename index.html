@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'b7484f963f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '923559b5de';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16354,7 +16354,7 @@ function heroBgCanvas(id, k){
 const heroBg = () => { if (HERO.forceBg !== undefined) return HERO.forceBg && HERO_BG.gen[HERO.forceBg] ? HERO.forceBg : '';   /* partyscene-v1: a party-mate's background */
   const id = S && S.equip && S.equip.hbg; return id && HERO_BG.gen[id] && typeof owns === 'function' && owns(id) ? id : ''; };
 // which frame: the idle's clock; Reduce Motion = frame 0; asleep or paused = held where it was
-function heroBgK(o){ if (!o.motion) return 0; if (o.state === 'sleep' || o.state === 'paused') return HERO.bgK || 0; HERO.bgK = HERO.tick; return HERO.tick; }
+function heroBgK(o){ if (!o.motion) return 0; if (o.state === 'paused') return HERO.bgK || 0; HERO.bgK = HERO.tick; return HERO.tick; }   // bgsleep-v1 (Sean, Dec 13): backgrounds keep moving while the hero sleeps, like the Inn's; paused still holds
 // the hero on a background, frame 0, for shop and bag tiles (id '' = the plain panel)
 function drawHeroBgPreview(cv, id){
   const N = 128; if (cv.width !== N){ cv.width = N; cv.height = N; }
@@ -19410,7 +19410,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '31907f0b', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = 'd1717c59', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
