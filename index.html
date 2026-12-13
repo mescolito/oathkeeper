@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '923559b5de';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ec56b4b04d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18287,6 +18287,10 @@ const riffLeaveTs = () => { const d = new Date(Date.now() - rolloverMs()); retur
 const riffLeftTxt = () => { const s = Math.max(0, Math.floor((riffLeaveTs() - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 visInterval(() => { if (document.hidden) return; const el = document.getElementById('riffLeft'); if (el) el.textContent = riffLeftTxt(); }, 1000);
 // collection-v1: what Riff brings on a visit: 3 of each kind, shuffled by the visit's date (the same on every device, all day)
+/* riffstock-v3 (Sean, Dec 13): what you owned before today's visit never comes back; what you buy today stays on the stall, greyed as owned,
+   so the picks don't reshuffle under you */
+function riffHad(kind, id){ const today = (S.buys || []).some(b => b.kind === kind && b.id === id && b.date === D.today && b.g > 0);   // a paid buy today (not a free keep)
+  if (today) return false; return kind === 'song' ? songOwned(id) : S.owned.includes(id); }
 function riffPick(list, tag, n = 3){
   let h = 2166136261; for (const ch of D.today + '|' + tag){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   const rnd = () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -18303,24 +18307,24 @@ function renderRiff(){
   const here = riffHere();
   const hero = `<div class="riffhero"><canvas id="riffCv" width="128" height="128" role="img" aria-label="Riff the hound playing a lute"></canvas><div><b>Riff</b><span>${here ? `Plays every other Sunday when ${heroOn() ? 'you’re' : 'your pet’s'} in a good mood.` : `Riff has moved on. Next visit ${fmtShort(riffNext(addDays(D.today, 1)))}.`}</span></div></div>`;
   if (!here) return hero;
-  const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([k, st]) => st.price && !songOwned(k)), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
+  const songs = tileGrid(riffPick(Object.entries(LOFI_STYLES).filter(([k, st]) => st.price && !riffHad('song', k)), 'songs').map(([k, st]) => { const own = songOwned(k), prev = lofiPrev && lofiPrev.style === k;   // songtiles-v1
     const pr = riffSongPrice(), btn = `<button class="btn" data-listen="${k}" data-listenbuy="1">Listen</button>` + (own ? '' : `<button class="btn gold" data-songbuy="${k}" ${D.balance >= pr ? '' : 'disabled'}>Buy · ${pr} G</button>`);
     return {key: 'm:' + k, art: `<canvas class="icon" width="64" height="64" data-icon="song:${k}" aria-hidden="true"></canvas>`, name: esc(st.label), cls: own ? 'owned' : (D.balance < pr ? 'locked' : ''),
       foot: prev ? 'Playing' : own ? 'Owned' : `${pr} G`, detail: {title: st.label, secs: [own ? '<span class="tagtier">Owned</span>' : '', `<span class="qmnotetxt">${esc(st.note)}</span>`], btn}}; }));
   // rifftiles-v1: the shop's tiles; tap for details, Try on (backgrounds) and Buy
   const LOOK_TXT = {color: 'Pet pattern', bg: 'Scene (changes with day and night)', hbg: 'A living background behind your hero'};
-  const looks = kind => { const cards = riffPick(ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today) && !S.owned.includes(i.id)), kind).map(it => { const st = itemState(it), pr = riffLookPrice(), aff = D.balance >= pr, lockd = !st.owned && (!st.ok || !aff);
+  const looks = kind => { const cards = riffPick(ITEMS.filter(i => i.kind === kind && !i.boss && !i.legendary && i.price > 0 && inSeason(i, D.today) && !riffHad('look', i.id)), kind).map(it => { const st = itemState(it), pr = riffLookPrice(), aff = D.balance >= pr, lockd = !st.owned && (!st.ok || !aff);
     let btn = st.owned ? '' : !st.ok ? `<button class="btn" disabled>Needs ${reqText(it)}</button>` : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${pr} G</button>`;
     if (kind === 'hbg' && heroOn()) btn = `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + btn;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${st.eq ? 'eq' : ''} ${st.owned ? 'owned' : ''} ${lockd ? 'locked' : ''}`, foot: st.owned ? (st.eq ? 'Equipped' : 'Owned') : `${pr} G`,
       detail: {title: it.name, secs: [`${st.owned ? `<span class="tagtier">${st.eq ? 'Equipped' : 'Owned'}</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${LOOK_TXT[kind] || ''}</span>`], btn}}; });
     return tileGrid(cards); };
   // looks-v1: every paid hair and eye style, each visit (no rotation), at a flat price; the tile shows it on your own head
-  const styles = kind => tileGrid(riffPick(ITEMS.filter(i => i.kind === kind && !S.owned.includes(i.id)), kind, kind === 'hair' ? 6 : 3).map(it => {   /* riffstock-v1 (Sean, Dec 13): a few each visit, like backgrounds: 6 hair, 3 eyes, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, free = false, pr = it.price, aff = D.balance >= pr;   /* hair2-v1 made the first hair free; hairfree-v2 (Sean, Dec 13): that's for the start only, so Riff always charges full price */
+  const styles = kind => tileGrid(riffPick(ITEMS.filter(i => i.kind === kind && !riffHad('look', i.id)), kind, kind === 'hair' ? 6 : 3).map(it => {   /* riffstock-v1 (Sean, Dec 13): a few each visit, like backgrounds: 6 hair, 3 eyes, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && (kind === 'hair' ? heroHair() : heroEyes()) === it.look, free = false, pr = it.price, aff = D.balance >= pr;   /* hair2-v1 made the first hair free; hairfree-v2 (Sean, Dec 13): that's for the start only, so Riff always charges full price */
     return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : free ? 'Free' : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Wear it from the Bag, under Style.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>${free ? 'Take it · Free' : `Buy · ${it.price} G`}</button>`}}; }));
   // riff-fx-v1: the three effects, every visit, at their own price; the tile shows the hero wearing it
-  const effects = () => tileGrid(riffPick(ITEMS.filter(i => i.kind === 'hfx' && !S.owned.includes(i.id)), 'hfx').map(it => {   /* riffstock-v1: 3 each visit, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
+  const effects = () => tileGrid(riffPick(ITEMS.filter(i => i.kind === 'hfx' && !riffHad('look', i.id)), 'hfx').map(it => {   /* riffstock-v1: 3 each visit, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. Fire colours or your accent: pick in your Bag, under Looks.</span>`], btn: `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + (own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`)}}; }));
   /* riffstock-v2 (Sean, Dec 13): nothing you already own comes back; a section with nothing left is left out, and if he has nothing for you at all, he says so */
