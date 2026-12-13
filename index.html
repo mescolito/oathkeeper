@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'e78896cef0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd216cfc975';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2184,6 +2184,7 @@ const riteForL = (lvl, won) => RITES.find(r => lvl >= r.levels[0] && !won.has(r.
 const SEASON_FROM = '2026-11-30';
 const COMBAT_FROM = '2026-11-18';   // boss attacks, HP, mood and check-in bonuses apply from this day on, never retroactively   // holiday bosses take over cycles that start on or after this date
 const LOOK_STYLE_PRICE = 60;   // looks-v1: what Riff asks for an eye style
+const SONGS_TO_RIFF = ['phase', 'drift', 'prowl', 'undertow', 'halo', 'velvet', 'bloom', 'pulse'], SONGS_DATE = '2026-12-13', SONGS_TS = Date.parse('2026-12-13T08:45:00Z');   // songshop-v1
 const LOOK_HAIR_PRICE = 100;   // hairfree-v2 (Sean, Dec 13): hair styles cost 100 G at Riff's (was 60 G, like eyes)
 const ITEMS = [
   {id:'ballcap', tier:'novice', kind:'hat', name:'Ball Cap', price:40, style:'novice', fx:{st:{HRT:1}}},
@@ -2412,7 +2413,7 @@ function defaults(){
     log:{}, pickLog:{}, rerolls:{}, owned:['dawn','axo'], equip:{hat:null, bg:'dawn', color:'axo'},
     gear:{weapon:null, offhand:null, armor:null}, outfit:{weapon:null, offhand:null, armor:null, hat:null}, gearLog:[], bag:[], seenDrops:[],
     skills:{}, skillUnlock:{}, skillLog:[], waives:{}, slCover:{}, lightens:{}, buys:[], snap:{}, firstTs:{}, picks:{}, results:{}, statMeta:{}, wkTg:{}, wkBn:{},
-    todos:{lists:[{id:'l_home', name:'My list', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'phase', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxLvl:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
+    todos:{lists:[{id:'l_home', name:'My list', items:[]}]}, timers:[], timerLog:[], siren:[], potions:[], runeBuys:[], faintLog:{}, legends:{}, fchests:{}, altarUsed:{}, lrunes:{}, checks:{}, stepLog:{}, schema:SCHEMA, inn:[], pomo:{cfg:{focus:25, short:5, long:15, every:4, sound:true, music:true, lofi:'chill', haptic:true}, run:null}, pomoLog:[], settings:{theme:'light', sfx:true, sfxLvl:100, pop:'blush', rollover:0, hideDone:false, hideRest:false, collapse:{vitals:false, boss:false}, dismissed:{}}, sells:[], mig:7, updated:0};
 }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = v => typeof v === 'string' && DATE_RE.test(v);
@@ -2735,7 +2736,7 @@ function sanitize(s, created){
   out.inn = (Array.isArray(s.inn) ? s.inn : []).filter(st => obj(st) && isDate(st.from) && (st.to == null || isDate(st.to))).map(st => ({from: st.from, to: st.to || null, ts: num(st.ts, 0), paid: isDate(st.paid) ? st.paid : null})).filter(st => !st.to || st.to >= st.from).sort((a,b) => a.from < b.from ? -1 : 1);
   { let open = false; out.inn = out.inn.filter(st => { if (st.to) return true; if (open) return false; open = true; return true; }); }
   if (obj(s.pomo)){ const c = obj(s.pomo.cfg) ? s.pomo.cfg : {}; const r = s.pomo.run;
-    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'phase', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60, breakSnd: ['off', 'music', 'noise'].includes(c.breakSnd) ? c.breakSnd : 'off', notify: c.notify === true},   /* brksnd-v1, pomonote-v1 */
+    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'chill', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60, breakSnd: ['off', 'music', 'noise'].includes(c.breakSnd) ? c.breakSnd : 'off', notify: c.notify === true},   /* brksnd-v1, pomonote-v1 */
       run: obj(r) && ['focus','short','long'].includes(r.phase) ? {phase: r.phase, startTs: num(r.startTs, 0), pausedMs: num(r.pausedMs, 0), pauseAt: r.pauseAt ? num(r.pauseAt, 0) : null, n: int(r.n, 0, 999, 0), idle: !!r.idle, ...(r.mins ? {mins: int(r.mins, 5, 90, 25)} : {}), ...(r.extra ? {extra: int(r.extra, 0, 3600000, 0)} : {})} : null}; }
   if ('seagull' in s) out.seagull = cleanSeagull(obj(s.seagull) ? s.seagull : {});   /* seagull-v1 */ // the Seagull trainer (absent until used)
   if ('stopwatch' in s) out.stopwatch = cleanStopwatch(obj(s.stopwatch) ? s.stopwatch : {});   /* stopwatch-v1 */ // saved multi-step timers (absent until one is saved)
@@ -2826,6 +2827,10 @@ function sanitize(s, created){
   if (!s.looksGate) for (const [k, v] of [['hair', out.settings.heroHair], ['eyes', out.settings.heroEyes]]){ const it = styleItem(k, v);
     if (it && !out.owned.includes(it.id)){ out.owned.push(it.id); if (!out.buys.some(b => b.kind === 'look' && b.id === it.id)) out.buys.push({kind: 'look', id: it.id, ts: LOOKS_TS, g: 0, date: LOOKS_DATE}); } }
   out.looksGate = 1;
+  /* songshop-v1 (Sean, Dec 13): only Chill, Upbeat, Dreamy and Afro stay free; the other eight songs went to Riff's stall. The first load after
+     that keeps the song that's your Focus music (nothing in use is taken away). */
+  if (!s.songGate){ const k = out.pomo && out.pomo.cfg && out.pomo.cfg.lofi; if (SONGS_TO_RIFF.includes(k) && !out.buys.some(b => b.kind === 'song' && b.id === k)) out.buys.push({kind: 'song', id: k, ts: SONGS_TS, g: 0, date: SONGS_DATE}); }
+  out.songGate = 1;
   if (s.freeHair === 1) out.freeHair = 1;
   if (s.starterFix === 1) out.starterFix = 1;
   if (s.walk === 1) out.walk = 1;   /* walk-v1: the first-run walkthrough was seen */   /* hair2-v1 (Sean, Dec 8): the first Riff hair style you pick, in the builder or Settings > Character, is free; this marks it used */
@@ -15511,9 +15516,14 @@ function capeFigMask(o){
   const fig = heroFig(o), id = HERO.pxKey; let M = CAPE_MASKS.get(id); if (M) return M;
   const N = 128, a = fig.getContext('2d').getImageData(0, 0, N, N).data, top = new Int16Array(N).fill(999), L = new Int16Array(N).fill(999), R = new Int16Array(N).fill(-1);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (a[(y * N + x) * 4 + 3] > 0){ if (top[x] === 999 && y < 64) top[x] = y; const run = x > 0 && a[(y * N + x - 1) * 4 + 3] > 0, run2 = x < N - 1 && a[(y * N + x + 1) * 4 + 3] > 0; if (!run && !run2) continue;   /* lone specks (sparks, glints) don't widen the figure */ if (x < L[y]) L[y] = x; if (x > R[y]) R[y] = x; }
-  for (let x = 1; x < N; x++) if (top[x] === 999 && top[x - 1] < 999) top[x] = top[x - 1] + 1;   // past the right shoulder the line falls away a pixel a column (the cape's flare starts lower than that, so it isn't cut)
-  for (let x = N - 2; x >= 0; x--) if (top[x] === 999 && top[x + 1] < 999) top[x] = top[x + 1] + 1;
-  M = {id: CAPE_MASKS.size + 1, top, L, R}; if (CAPE_MASKS.size > 120) CAPE_MASKS.clear(); CAPE_MASKS.set(id, M); return M;
+  // capefit-v2 (Sean: the fitted cape looked cut off at an angle; it should round with the shoulder): past each shoulder's edge (the
+  // shoulders' width, rows 40-50) the line rounds over it like cloth, flat at first and curving down (a quarter-ellipse 8 pixels out and
+  // 10 down), then the cape hangs free; it never rises above the shoulder
+  let sL = 999, sR = -1; for (let y = 40; y <= 50; y++){ if (L[y] < sL) sL = L[y]; if (R[y] > sR) sR = R[y]; } if (sR < 0){ sL = 47; sR = 79; }   // the shoulders' width
+  { const ro = dx => dx >= 8 ? -50 : Math.round(10 * (1 - Math.sqrt(1 - (dx / 8) ** 2))), tR = top[sR] < 999 ? top[sR] : 44, tL = top[sL] < 999 ? top[sL] : 44;
+    for (let x = sR + 1; x < N; x++){ const r = ro(x - sR); top[x] = r < 0 ? -50 : Math.min(top[x], tR + r); }
+    for (let x = sL - 1; x >= 0; x--){ const r = ro(sL - x); top[x] = r < 0 ? -50 : Math.min(top[x], tL + r); } }
+  M = {id: CAPE_MASKS.size + 1, top, L, R, sL, sR}; if (CAPE_MASKS.size > 120) CAPE_MASKS.clear(); CAPE_MASKS.set(id, M); return M;
 }
 function heroCape(g, o, ox, oy){
   { const L2 = hfx2Layers(o); if (L2) g.drawImage(L2.cv, ox, oy); }   /* riff-fx2-v1 */ // the scroll's back and the far blades, behind everything (the cape included)
@@ -15523,7 +15533,7 @@ function heroCape(g, o, ox, oy){
      the figure (between an arm and the body, between the legs) it is drawn in its darkest shade, as the cape's shadowed inside. */
   const FM = CAPE_FIT ? capeFigMask(o) : null, key = m + '|' + (m === 'pop' ? popId() : '') + '|' + b + '|' + k + '|' + (FM ? FM.id : '');
   if (HFX_CAPE.key !== key){ const cv = HFX_CAPE.cv || (HFX_CAPE.cv = document.createElement('canvas')); cv.width = cv.height = 128;
-    const cg = cv.getContext('2d'), im = cg.createImageData(128, 128), d = new Uint32Array(im.data.buffer), P = hfxRamp(m), AMP = 0.55, ph = 2 * Math.PI * k / 20, y0 = 41, y1 = 110, XL = b === 'soft' ? 52 : 47, XR = b === 'soft' ? 77 : 81;
+    const cg = cv.getContext('2d'), im = cg.createImageData(128, 128), d = new Uint32Array(im.data.buffer), P = hfxRamp(m), AMP = 0.55, ph = 2 * Math.PI * k / 20, y0 = 41, y1 = 110, XL = FM ? FM.sL - 1 : b === 'soft' ? 52 : 47, XR = FM ? FM.sR + 2 : b === 'soft' ? 77 : 81;   // capefit-v2: hung from the shoulders' own width
     const T = (m === 'pop' ? [hfxMix(P[0], '#000000', 0.35), P[0], hfxMix(P[0], P[1], 0.6), P[1], P[3], P[2], hfxMix(P[0], '#000000', 0.6)] : ['#5a2412', '#8f4416', '#b8601c', '#e08a24', '#ffc76c', '#e08a24', '#2e1309']).map(hfxABGR);   // crease, shade, base, ridge, rim, hem, inside (capefit-v1)
     for (let y = y0; y <= y1; y++){ const s = (y - y0) / (y1 - y0), xl = XL + 5 * s + 2.5 * AMP * s * Math.sin(ph - s * 5 + 1), xr = XR + 26 * s ** 0.85 + 6 * AMP * s * Math.sin(ph - s * 6) + 2 * AMP * s * Math.sin(2 * ph - s * 9);
       for (let x = Math.trunc(xl); x <= Math.trunc(xr); x++){ if (x < 0 || x > 127) continue; const u = (x - xl) / Math.max(1, xr - xl), hem = y1 - 5 + 4 * AMP * Math.sin(ph - u * 7) + 2 * AMP * Math.sin(2 * ph + u * 11); if (y > hem) continue;
@@ -18269,7 +18279,7 @@ let shopTier = 'all', shopMyLv = false;
 let shopStyle = 'all', sellArm = null;
 const riffHere = () => riffDay(D.today) && (D.moodKey === 'great' || D.moodKey === 'good');
 // riffprice-v1: Riff's prices grow with your level, one price per type; a look's paid price comes from its 'look' record (else the catalogue's)
-const riffLookPrice = () => 150 + 10 * D.lv.level, riffSongPrice = () => 150;   // songprice-v2 (Sean, Dec 13): songs were 250 + 15 a level (430 G at level 12); now a flat 150 G
+const riffLookPrice = () => 150 + 10 * D.lv.level, riffSongPrice = () => 80;   // songprice-v2 (Sean, Dec 13): songs were 250 + 15 a level (430 G at level 12); then 150 G; now 80 G
 const lookPaid = id => { const b = (S.buys || []).filter(x => (x.kind === 'look' || x.kind === 'gear') && x.id === id).pop(); return b ? b.g : null; };   // katar2h-v1: and logged gear
 const paidFor = it => lookPaid(it.id) ?? (it.priceOld || it.price || 0);
 // riffwords-v1: time until Riff leaves: the next day rollover   /* riffwords-v1 */
@@ -18865,7 +18875,7 @@ function musicBtn(){
 var musicMenu = false;
 function musicMenuHtml(){
   if (!musicMenu) return '';
-  const c = S.pomo.cfg, cur = c.music ? (c.lofi || 'phase') : 'off';
+  const c = S.pomo.cfg, cur = c.music ? (c.lofi || 'chill') : 'off';
   const opt = (k, label, note) => `<button class="lofiopt ${cur === k ? 'on' : ''}" data-lofi="${k}" aria-pressed="${cur === k}"><b>${label}</b><span>${note}</span></button>`;
   return `<div class="lofimenu" role="group" aria-label="Lo-fi music">${Object.entries(LOFI_STYLES).filter(([k]) => songOwned(k)).map(([k, st]) => opt(k, st.label, st.note)).join('')}${opt('off', 'Off', 'No music')}${cur === 'off' ? `<div class="lofibrk"><span>On breaks</span><div class="pseg">${[['off', 'Off'], ['music', 'Song'], ['noise', 'Noise']].map(([k, l]) => `<button class="${(c.breakSnd || 'off') === k ? 'on' : ''}" data-pbrk="${k}" aria-pressed="${(c.breakSnd || 'off') === k}">${l}</button>`).join('')}</div></div>` : ''}</div>`;   // brksnd-v1
 }
@@ -19402,7 +19412,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '7dd7cdc7', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '31907f0b', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -22647,25 +22657,25 @@ const LOFI_STYLES = {
   // built on Woods et al. 2024 (Brain.fm, Communications Biology): at 120 BPM a 32nd note is exactly 16 Hz, so the instruments'
   // 200 Hz–1 kHz band pulses at 16 Hz locked to the beat, during focus only, easing in over the first 20 s. Steady and low-novelty:
   // one chord every two bars, a soft arpeggio on the eighths, a kick on every beat, light offbeat hats, no melody, no vocals
-  phase: {label: 'Phase', note: '120 BPM with a 16 Hz pulse for focus', key: 0, gain: 0.95, vinyl: 0, wow: 0, bassv: 0.3, am: 0.3, amRamp: 30,
+  phase: {price: 80, label: 'Phase', note: '120 BPM with a 16 Hz pulse for focus', key: 0, gain: 0.95, vinyl: 0, wow: 0, bassv: 0.3, am: 0.3, amRamp: 30,
     progs: {focus: [[[45,52,55,59,60,64],[41,53,57,60,64,67],[48,52,55,59,62,64],[43,55,59,62,64,67]]],
             break: [[[41,57,60,64,67],[43,55,59,62,69],[40,55,59,62,64],[45,57,60,64,71]]]},
     focus: {bpm: 120, swing: 0, am: true, amSkip: ['softpluck', 'bell'], seq: seqPhase, drums: 1, amb: 0.0001, warm: 7000},   /* v326: Phase is arranged (seqPhase): same band (vox pad, pluck arpeggio, pulse bass, soft drums), now with sections and a tune */
     break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
   // Phase's method with a contrasting band (Sean: Phase's tones sounded like Afro and Chill): a silky detuned-synth pad carries the 16 Hz pulse,
   // a glassy filtered pluck drifts over it with gaps, a round sub bass holds long notes, and a half-time beat (felt kick, a soft brush on 3, a low hand drum)
-  drift: {label: 'Drift', note: 'Silky synth pad, glassy plucks, 16 Hz pulse', key: 1, gain: 0.72, vinyl: 0, wow: 2, bassv: 0.3, am: 0.3, amRamp: 30,
+  drift: {price: 80, label: 'Drift', note: 'Silky synth pad, glassy plucks, 16 Hz pulse', key: 1, gain: 0.72, vinyl: 0, wow: 2, bassv: 0.3, am: 0.3, amRamp: 30,
     progs: {focus: [[[41,52,55,57,60,64],[40,50,55,59,62,64],[38,53,57,60,62,65],[36,52,55,59,62,64]]],
             break: [[[41,57,60,64,67],[36,55,59,62,64],[38,53,57,60,64],[43,55,59,62,65]]]},
     focus: {bpm: 120, swing: 0, am: true, amSkip: ['glass'], chord: 'held', padSnd: 'silk', padv: 0.05, padFlat: true, hold: 2, arp: true, lead: 'glass', oct: 12, lead_p: 0.55, leadv: 0.035, bass: 'twofeel', bassSnd: 'round', beat: 'drift', drums: 1, amb: 0.0001, warm: 6000},
     break: {bpm: 80, swing: 0.08, chord: 'rhodes', lead: 'glass', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.03, mix: 1.2}, amb: 'waves'},
-  prowl: {label: 'Prowl', note: 'Dark and minimal: deep 808, swaying synth', key: 0, gain: 0.75, vinyl: 0, wow: 0, bassv: 1, am: 0.3, amRamp: 20, amHz: 131 / 60 * 8, verb: 0.4,
+  prowl: {price: 80, label: 'Prowl', note: 'Dark and minimal: deep 808, swaying synth', key: 0, gain: 0.75, vinyl: 0, wow: 0, bassv: 1, am: 0.3, amRamp: 20, amHz: 131 / 60 * 8, verb: 0.4,
     focus: {bpm: 131, swing: 0, am: true, amSkip: ['bell'], seq: seqProwl, drums: 1, amb: 0.0001, warm: 6000}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
-  undertow: {label: 'Undertow', note: 'Warm keys, picked bass, slow groove', key: 5, gain: 1.0, vinyl: 0.1, wow: 3, bassv: 0.6, am: 0.3, amRamp: 20, amHz: 110 / 60 * 8, verb: 0.38,
+  undertow: {price: 80, label: 'Undertow', note: 'Warm keys, picked bass, slow groove', key: 5, gain: 1.0, vinyl: 0.1, wow: 3, bassv: 0.6, am: 0.3, amRamp: 20, amHz: 110 / 60 * 8, verb: 0.38,
     focus: {bpm: 110, swing: 0, am: true, amSkip: ['bell'], seq: seqUndertow, drums: 1, amb: 0.0001, warm: 3400}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
-  halo: {label: 'Halo', note: 'Dreamy, airy pads, sliding bass', key: 1, gain: 0.6, vinyl: 0, wow: 2, bassv: 1, am: 0.4, amRamp: 20, amHz: 146 / 60 * 8, verb: 0.5,
+  halo: {price: 80, label: 'Halo', note: 'Dreamy, airy pads, sliding bass', key: 1, gain: 0.6, vinyl: 0, wow: 2, bassv: 1, am: 0.4, amRamp: 20, amHz: 146 / 60 * 8, verb: 0.5,
     focus: {bpm: 146, swing: 0, am: true, amSkip: ['glide', 'glass'], seq: seqHalo, drums: 1, amb: 0.0001, warm: 9000}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
-  velvet: {label: 'Velvet', note: 'Lo-fi jazzy house', key: -3, gain: 0.85, vinyl: 0.16, wow: 4, bassv: 0.5, am: 0.3, amRamp: 20, verb: 0.3,
+  velvet: {price: 80, label: 'Velvet', note: 'Lo-fi jazzy house', key: -3, gain: 0.85, vinyl: 0.16, wow: 4, bassv: 0.5, am: 0.3, amRamp: 20, verb: 0.3,
     focus: {bpm: 120, swing: 0, am: true, amSkip: ['stab', 'vibes'], seq: seqVelvet, drums: 1, amb: 0.0001, warm: 7000}, break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'bell', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.035, mix: 1.2}, amb: 'waves'},
   chill: {label: 'Chill', note: 'Dusty Rhodes and boom-bap', key: 0, gain: 0.4,
     focus: {bpm: 72, swing: 0.18, chord: 'rhodes', lead: 'rhodes', bass: 'round', beat: 'dusty', lead_p: 0.22, drums: 1, amb: 0.0001, warm: 4200},
@@ -22686,14 +22696,14 @@ const LOFI_STYLES = {
     break: {bpm: 80, swing: 0.08, chord: 'rhodes', lead: 'flute', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.045, mix: 1.3}, amb: 'waves'},
   // modeled on the Headspace example: a wide held pad in B major (chords change every two bars over an 8-bar loop), a plucked bass line
   // over a B pedal, a half-time beat (soft kick on 1, a roomy snare on 3), and the odd bell note up high
-  bloom: {label: 'Bloom', note: 'A wide warm pad, half-time beat, bell notes', key: 0, gain: 1.1, vinyl: 0.03, wow: 0, bassv: 0.45, drumVerb: 0.35,
+  bloom: {price: 80, label: 'Bloom', note: 'A wide warm pad, half-time beat, bell notes', key: 0, gain: 1.1, vinyl: 0.03, wow: 0, bassv: 0.45, drumVerb: 0.35,
     progs: {focus: [[[35,47,54,59,63,66,70,75],[34,47,53,59,63,65,70,73],[28,40,47,56,59,63,66,75],[37,49,56,59,61,66,70]]],
             break: [[[40,47,56,59,63,66,71],[35,47,54,59,63,66,70],[40,47,56,59,64,68,71],[33,45,52,57,61,64,69]]]},
     focus: {bpm: 96, swing: 0, chord: 'held', padSnd: 'glow', padv: 0.03, hold: 2, pad3: 'bloompad', pad3v: 0.01, lead: 'bell', oct: 12, leadFrom: 63, lead_p: 0.1, leadv: 0.05, loose: true, bass: 'hsbass', bassSnd: 'round', beat: 'halftime', drums: 1, amb: 0.0001, warm: 12000},
     break: {bpm: 80, swing: 0.08, chord: 'vibes', lead: 'marimba', oct: 12, bass: 'pluck', beat: 'bossa', lead_p: 0.18, drums: 0.7, amb: 0.14, warm: 3600, leadv: 0.05, mix: 1.1}, amb: 'waves'},
   // modeled on the Endel example: 117.5 BPM, a soft kick on every beat, a warm C bass that ducks under each kick and swells back,
   // a steady C major 9 pad whose top notes shift colour every couple of bars, and almost nothing above 2 kHz
-  pulse: {label: 'Pulse', note: 'Deep, steady and dark', key: 0, gain: 0.7, vinyl: 0, wow: 0, bassv: 0.6,
+  pulse: {price: 80, label: 'Pulse', note: 'Deep, steady and dark', key: 0, gain: 0.7, vinyl: 0, wow: 0, bassv: 0.6,
     progs: {focus: [[[36,55,60,64,67,71,74],[36,55,60,64,67,70,74],[36,55,60,64,67,69,74],[36,55,60,64,67,71,74]], [[36,55,60,64,67,71,74],[36,55,60,62,67,71,76],[36,55,60,66,67,71,74],[36,55,60,64,67,71,74]]],
             break: [[[36,55,60,64,67,71,74],[36,55,60,62,67,69,74],[36,55,60,66,67,71,74],[36,55,60,64,67,70,74]]]},
     focus: {bpm: 117.5, swing: 0, chord: 'held', padSnd: 'glow', padv: 0.042, padFlat: true, hold: 2, lead: 'softpluck', oct: 0, leadFrom: 67, lead_p: 0.04, leadv: 0.03, bass: 'pulse', bassSnd: 'pulsebass', beat: 'pulse', drums: 1, amb: 0.0001, warm: 4200},
@@ -22730,7 +22740,7 @@ const LOFI_BASS_PAT = {
 };
 const songOwned = k => !!LOFI_STYLES[k] && (!LOFI_STYLES[k].price || (S.buys || []).some(b => b.kind === 'song' && b.id === k));
 var songPrevT = 0, lofiPrev = null, lofiIdleUntil = 0;   // a short preview from Riff's stall: {style, until}
-const lofiKey = () => lofiPrev ? lofiPrev.style : (LOFI_STYLES[S.pomo.cfg.lofi] && songOwned(S.pomo.cfg.lofi) ? S.pomo.cfg.lofi : 'phase');
+const lofiKey = () => lofiPrev ? lofiPrev.style : (LOFI_STYLES[S.pomo.cfg.lofi] && songOwned(S.pomo.cfg.lofi) ? S.pomo.cfg.lofi : 'chill');   // songshop-v1: Chill is the free fallback
 const lofiStyle = () => LOFI_STYLES[lofiKey()];
 let lofi = null;
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
