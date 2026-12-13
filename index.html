@@ -1585,6 +1585,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .htokpill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
 .htokpill b{font-size:13px}
 .htokpill span{color:var(--muted)}
+.fxprow{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px}.fxprow canvas{width:40px;height:40px;border-radius:10px;background:#141312;image-rendering:pixelated}
 </style>
 </head>
 <body>
@@ -1618,7 +1619,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'ec56b4b04d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'f575caa464';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -15637,7 +15638,7 @@ function hfx2Layers(o){
 // a still of the hero wearing one effect in fire colours, for Riff's tiles and the Bag
 function drawHeroFxPreview(cv, eff){
   const N = 128; if (cv.width !== N){ cv.width = N; cv.height = N; } const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N); g.drawImage(heroPanel(), 0, 0);
-  const f0 = HERO.forceFx, o = {lv: D.lv.level, motion: false, state: ''}; HERO.forceFx = {[eff]: 'fire'};
+  const f0 = HERO.forceFx, o = {lv: D.lv.level, motion: false, state: ''}; HERO.forceFx = eff === '*' ? Object.fromEntries(HFX_IDS.map(k => [k, hfxMode(k)]).filter(x => x[1])) : {[eff]: 'fire'};   // fxslot-v1: '*' = every effect you have on, in its own colours
   /* fxthumb-v2 (Sean, Dec 13: on his iPhone each effect tile showed the next tile's effect): heroFig hands back one shared canvas that the next
      tile redraws, and Safari can draw a canvas into another later than asked, so it picked up the next figure. The figure's pixels are now
      copied out at once, so each tile keeps its own. (Same cause as the mate-card colour swap fixed in matescene-v2.) */
@@ -17502,6 +17503,12 @@ function friendsFindRows(){
     ${fr.has(r.user_id) ? '<span class="small muted">Friends</span>' : out.has(r.user_id) ? '<span class="small muted">Asked</span>' : `<button class="btn sm primary" data-fradd="${esc(r.user_id)}">Add friend</button>`}</div>`).join('');
 }
 const frFace = p => `<span class="pfsq xs"><img src="${partyHead(p.look)}" alt=""></span>`;
+/* fxslot-v1: the Effects half menu: each effect you own with Fire, Accent or Off; several can be on at once */
+function fxPickSheet(){
+  const own = ITEMS.filter(i => i.kind === 'hfx' && owns(i.id)); if (!own.length) return '';
+  const seg = it => { const cur = hfxMode(it.eff); return `<div class="pseg" role="group" aria-label="${esc(it.name)}">${[['fire', 'Fire'], ['pop', 'Accent'], ['', 'Off']].map(([m, l]) => `<button class="${cur === m ? 'on' : ''}" data-fxuse="${it.eff}:${m}" aria-pressed="${cur === m}">${l}</button>`).join('')}</div>`; };
+  return `<div class="qmhead">Effects</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Looks only. Wear as many as you like, in fire colours or your accent.</span></div>${own.map(it => `<div class="qmsec fxprow"><canvas class="icon sm" width="128" height="128" data-icon="hfx:${it.eff}" aria-hidden="true"></canvas><b>${esc(it.name)}</b>${seg(it)}</div>`).join('')}</div>`;
+}
 function frMenuSheet(){
   const F = FRIENDS, [k, id] = String(qmCtx.key || '').split('|'); if (!F) return '';
   const it = (attr, icon, label, cls) => `<button class="qmitem ${cls || ''}" ${attr} role="menuitem">${svg(icon, 19, 2)}<span>${label}</span></button>`;
@@ -18426,7 +18433,8 @@ function renderInventory(){
   const oslot = (label, k, sym) => { const it = oit(k, oset(k)); return `<button class="slot ${it ? 'full' : ''}" data-ofpick="${k}" aria-label="${esc(label)}: ${it ? esc(it.name) : 'none'}, tap to choose"><span class="slotart">${it ? itemArt(it, true) : `<span class="slotempty">${sym}</span>`}</span><span class="slotl">${esc(label)}</span><span class="slotn">${it ? esc(it.name) : 'None'}</span></button>`; };
   const ofTog = `<label class="oftog" for="ofTog"><span>Wear outfit</span><input type="checkbox" class="tog" id="ofTog" ${ofOn ? 'checked' : ''}></label>`;   /* outfit2-v1 */
   const outHtml = `${ofTog}<div class="slotgrid ${ofOn ? '' : 'ofoff'}">${oslot('Main hand', 'weapon', '⚔')}${(GEAR_BY[ow] || {}).hands === 2 ? `<button class="slot locked2h" disabled aria-label="Off hand: used by the two-handed weapon"><span class="slotart">${itemArt(oit('weapon', ow), true)}</span><span class="slotl">Off hand</span><span class="slotn">Two-handed</span></button>` : oslot('Off hand', 'offhand', '⛨')}${oslot('Armor', 'armor', '▣')}${oslot('Helmet', 'hat', '◠')}</div>${heroOn() ? (() => { const own = ITEMS.some(i => i.kind === 'hbg' && owns(i.id)), cur = S.equip.hbg && owns(S.equip.hbg) ? ITEM[S.equip.hbg] : null, it = cur || {id: 'none', kind: 'hbg', name: 'None'};   /* backgrounds-v1 */ // the Background slot (looks only)
-    return `<div class="slotgrid four" style="margin-top:12px"><button class="slot full" ${own ? 'data-bgpick="1"' : 'disabled'} aria-label="Background: ${esc(it.name)}${own ? ', tap to choose' : ''}"><span class="slotart">${itemArt(it, true)}</span><span class="slotl">Background</span><span class="slotn">${esc(it.name)}</span></button></div>`; })() : ''}`;
+    const fxOwn = ITEMS.some(i => i.kind === 'hfx' && owns(i.id)), fxOn = HFX_IDS.filter(k => hfxMode(k)).length;   /* fxslot-v1 (Sean, Dec 13): an Effects slot beside Background; it shows the hero with every effect on, stacked, and opens a half menu */
+    return `<div class="slotgrid four" style="margin-top:12px"><button class="slot full" ${own ? 'data-bgpick="1"' : 'disabled'} aria-label="Background: ${esc(it.name)}${own ? ', tap to choose' : ''}"><span class="slotart">${itemArt(it, true)}</span><span class="slotl">Background</span><span class="slotn">${esc(it.name)}</span></button><button class="slot ${fxOn ? 'full' : ''}" ${fxOwn ? 'data-fxpick="1"' : 'disabled'} aria-label="Effects: ${fxOn ? fxOn + ' on' : 'none'}${fxOwn ? ', tap to choose' : ''}"><span class="slotart">${fxOn ? '<canvas class="icon sm" width="128" height="128" data-icon="hfx:*" aria-hidden="true"></canvas>' : '<span class="slotempty">✦</span>'}</span><span class="slotl">Effects</span><span class="slotn">${fxOn ? fxOn + ' on' : 'None'}</span></button></div>`; })() : ''}`;
   const eqHead = `<div class="eqtabs" role="tablist" aria-label="Equipped or outfit">${[['gear','Equipped'],['outfit','Outfit'],['style','Style']].map(([v, l]) => `<button class="eqtab ${eqPane === v ? 'on' : ''}" role="tab" aria-selected="${eqPane === v}" data-eqpane="${v}">${l}</button>`).join('')}</div>`;
   const OUT = eqPane === 'outfit', oW = ow; ofShown = eqPane;   /* outfit2-v1 */ // the bag checks the off hand against the outfit's own weapon
   let list = '', pre = '';
@@ -19414,7 +19422,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = 'd1717c59', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '8a343fc5', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
@@ -20217,6 +20225,7 @@ function renderQuick(){
     html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
       + item('secdel', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete section', 'danger'); }
   else if (qmCtx.kind === 'sk' || qmCtx.kind === 'skslot'){ html = skillQuickHtml(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* skmenu-v1 */
+  else if (qmCtx.kind === 'fxpick'){ html = fxPickSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* fxslot-v1 */
   else if (qmCtx.kind === 'frmenu'){ html = frMenuSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* friends-v2 */
   else if (qmCtx.kind === 'fxlist'){ const l = myFx(); if (!l.length){ qmCtx = null; qm.hidden = true; return; } html = fxListSheet(l, 'Your streak, curses and boosts', true); }   /* fxgroup-v1 */
   else if (qmCtx.kind === 'mfx'){ const m = PARTY && PARTY.members.find(x => x.user_id === qmCtx.uid), l = (m && m.look && Array.isArray(m.look.pl) ? m.look.pl : []).filter(x => x && typeof x.t === 'string' && ['streak', 'status', 'rune'].includes(x.c)).slice(0, 12);
@@ -20241,6 +20250,7 @@ function renderQuick(){
     html = qmTop(it.text, it.note, '', qmCtx.meta) + `${it.url ? item('link', 'extlink', 'Open link') : ''}${item('copy', 'copy', 'Make a copy')}${moveTargets(L, it).length ? item('move', 'move', 'Move to list') : ''}${plain && (L.secs || []).length && !it.doneOn ? item('sec', 'list', 'Section') : ''}${item('edit', 'pencil', plain ? 'Edit item' : 'Edit to-do')}`
       + (todoDeletable(L, it) ? item('del', 'trash', qmCtx.del ? 'Tap again to delete' : (plain ? 'Delete item' : 'Delete to-do'), 'danger') : ''); }
   card.innerHTML = `<div class="qmgrab" aria-hidden="true"></div>${html}`;
+  if (qmCtx.kind === 'fxpick') try { drawIcons(card); } catch(e){}
   clearTimeout(qmHideT); qm.classList.remove('closing'); qm.hidden = false;
   qmStage(qmCtx && qmCtx.kind === 'i' && tileInfo[qmCtx.key] && tileInfo[qmCtx.key].detail ? tileInfo[qmCtx.key].detail.stage : null);
 }
@@ -21798,7 +21808,8 @@ function onClick(e){
   if (el.dataset.tryfx){ const [id, m] = el.dataset.tryfx.split(':'); if (ITEM[id] && ITEM[id].kind === 'hfx') openTryFx(id, m); return; }   /* riff-fx-v1 */ // Try on: Fire or Accent
   if ('hatacc' in el.dataset){ if (S.equip.hatacc) delete S.equip.hatacc; else S.equip.hatacc = true; save(); render(); return; }   /* hatacc-v1 */ // the Witchfire Hat in the accent colour
   if ('hood' in el.dataset){ if (S.equip.hood) delete S.equip.hood; else S.equip.hood = true; save(); render(); return; }   /* hood-v1 */ // Road-Worn Tunic's Hoodie toggle
-  if ('fxuse' in el.dataset){ const [k, m] = el.dataset.fxuse.split(':'); if (!HFX_IDS.includes(k) || !S.owned.includes('fx_' + k)) return; const f = {...(S.equip.fx || {})}; if (m === 'fire' || m === 'pop') f[k] = m; else delete f[k]; if (Object.keys(f).length) S.equip.fx = f; else delete S.equip.fx; save(); render(); return; }   /* riff-fx-v1 */ // an effect: fire colours, the accent, or off
+  if ('fxuse' in el.dataset){ const [k, m] = el.dataset.fxuse.split(':'); if (!HFX_IDS.includes(k) || !S.owned.includes('fx_' + k)) return; const f = {...(S.equip.fx || {})}; if (m === 'fire' || m === 'pop') f[k] = m; else delete f[k]; if (Object.keys(f).length) S.equip.fx = f; else delete S.equip.fx; save(); render(); if (qmCtx && qmCtx.kind === 'fxpick') renderQuick(); return; }   /* riff-fx-v1 */ // an effect: fire colours, the accent, or off
+  if (el.dataset.fxpick){ qmCtx = {kind: 'fxpick'}; renderQuick(); return; }   /* fxslot-v1 */
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
   if ('bgpickoff' in el.dataset){ closeBgPick(); render(); return; }
   if (el.dataset.hbguse){ const id = el.dataset.hbguse; if (id === 'none') delete S.equip.hbg; else if (ITEM[id] && ITEM[id].kind === 'hbg' && owns(id)) S.equip.hbg = id; else return; closeBgPick(); save(); render(); return; }   /* backgrounds-v1 */
