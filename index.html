@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'b367de5ec5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '571fd8bf17';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17261,7 +17261,7 @@ let partyScT = 0;
 function partySceneRun(look){
   clearInterval(partyScT); const cv = document.getElementById('pfScene'); if (!cv) return; const fr = partySceneFrames(look); if (!fr.length) return;
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; let k = 0;
-  const step = () => { if (!document.getElementById('pfScene')){ clearInterval(partyScT); return; } g.putImageData(fr[k % fr.length], 0, 0); k++; };
+  const step = () => { if (!document.getElementById('pfScene')){ clearInterval(partyScT); return; } if (document.hidden && k) return; g.putImageData(fr[k % fr.length], 0, 0); k++; };
   step(); if (motionOK) partyScT = setInterval(step, 100);
 }
 function partyCard(m){
@@ -19560,17 +19560,21 @@ function pfPrismTick(){
   ws.forEach(w => { const d = w.querySelector('.dlg'), di = w.querySelector('.dlg-in'); if (d) d.style.borderImage = grad; if (di) di.style.borderImage = grad; w.querySelectorAll('.pftab').forEach(e => { e.style.borderColor = mid; }); });
   try { plateFrameDraw(); } catch(e){}
 }
-if (motionOK) setInterval(pfPrismTick, 100);
+if (motionOK) visInterval(pfPrismTick, 100);   // battery-v2: stops while the app is in the background
 if (motionOK) setInterval(() => { if (document.hidden || !document.querySelector('.pf .pfc')) return; pfShineT0 = performance.now(); requestAnimationFrame(plateShineFrame); }, PF_SHINE_EVERY);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { PF_GEN++; try { plateFrameDraw(); } catch(e){} });   // a font that arrives late changes the plaques' width
 window.addEventListener('resize', () => { PF_GEN++; });
 // the hero's name plate: name, level and title, the mood line; framed by Mastery rank (or the Testing menu's preview)
 const plateDlg = (name, right, line) => `<div class="dlg"><div class="dlg-in"><div class="dlg-h"><span>${name}</span><span>${right}</span></div><p>${line}</p></div></div>`;
+function sceneOnScreen(el){ const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; }
 function draw(heroOnly){   // heroOnly: just the canvases the new hero is on (its own 10 fps step)
   if (document.querySelector('.pf')) plateFrameDraw();   // cheap: it only redraws when the plate's size, tier, colour or labels change
   const now = Date.now();
-  const sc = document.getElementById('scene');
+  /* battery-v2 (Dec 12): the Today picture was drawn twice over, by this 7 fps loop and by the hero's own 10 fps step, and kept drawing while
+     scrolled out of sight. Now the hero's step draws it alone (this loop only when motion is off), and neither draws it off screen. */
+  const sc0 = document.getElementById('scene'), sc = sc0 && (heroOnly === true || !heroOn() || !motionOK || !sc0.dataset.p) && (!sc0.dataset.p || sceneOnScreen(sc0)) ? sc0 : null;   // a fresh canvas is always painted at once, so it never shows blank
+  if (sc) sc.dataset.p = '1';
   if (sc){ const so = {smog: D.inn || !D.smog.pts ? 0 : D.smog.pts >= 9 ? 3 : D.smog.pts >= 4 ? 2 : 1, slump: D.slump && D.slump.on, slumpStage: slumpStage(), bg: D.inn ? 'inn' : S.equip.bg, color:S.equip.color, hat:looks().hat, gear:looksGear(), stage:stage(D.lv.level), cls: petCls(), mood: D.inn ? 'sleep' : now < jumpUntil ? 'happy' : D.mood, f:frame, motion:motionOK, jump: !D.inn && now < jumpUntil && (Math.floor(now/120)%2===0)};   // resting at the Inn: asleep all day, no hop
     if (heroOn()) drawHeroScene(sc, Object.assign(so, {lv: D.lv.level, cheer: !D.inn && now < jumpUntil})); else drawScene(sc, so); }
   if (heroOnly === true){ const hs = document.getElementById('spaceCv'), hn = document.getElementById('nightCv'); if (hs) drawSpace(hs); if (hn) drawNight(hn); const hw = document.getElementById('stwCv'); if (hw) stwDrawCv(hw); const hg = document.getElementById('sglCv'); if (hg) sglDrawCv(hg); return; }
@@ -20592,7 +20596,7 @@ function stwPaint(){ const r = stwRun; if (!r || tab !== 'stopwatch') return;
 function stwUpEl(){ return stwUp ? stwUp.base + (stwUp.anchor ? Date.now() - stwUp.anchor : 0) : 0; }
 const stwCs = ms => { const t = Math.floor(ms / 100), m = Math.floor(t / 600), s = Math.floor(t / 10) % 60; return `${m}:${String(s).padStart(2, '0')}.${t % 10}`; };
 function stwPaintUp(){ const u = document.getElementById('stwUp'); if (u) u.textContent = stwCs(stwUpEl()); }
-setInterval(() => { if (recoveryMode || !D || (document.hidden && !stwBusy())) return; try { stwTick(); } catch(e){ console.error(e); } }, 200);   // battery-v1
+setInterval(() => { if (recoveryMode || !D || (document.hidden && !stwBusy()) || (!stwBusy() && tab !== 'stopwatch')) return; try { stwTick(); } catch(e){ console.error(e); } }, 200);   // battery-v1
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stwRun){ stwTick(); if (stwRun && stwRun.anchor) stwAwake(true); } });
 // the page
 function renderStopwatch(){
@@ -22213,7 +22217,13 @@ function dragMove(y){
   if (before) tgt.insertBefore(d.ph, before); else tgt.appendChild(d.ph);
 }
 document.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.pid) return; e.preventDefault(); dragMove(e.clientY); }, {passive:false});
-setInterval(() => { if (!drag) return; const m = 70; if (drag.y < m) { window.scrollBy(0, -12); dragMove(drag.y); } else if (drag.y > innerHeight - m - 90){ window.scrollBy(0, 12); dragMove(drag.y); } }, 30);
+/* battery-v2 (Dec 12): the two drag auto-scrolls woke the phone 66 times a second all day. Now they run only while a finger is down
+   (a drag can only start from one) or a drag is still going, and stop on their own after. */
+let dragAsT = 0, dragAsDown = false;
+function dragAsKick(){ dragAsDown = true; if (dragAsT) return; dragAsT = setInterval(() => { if (!dragAsDown && !drag && !(sdrag && sdrag.float)){ clearInterval(dragAsT); dragAsT = 0; return; } dragAsStep(); sdragAsStep(); }, 30); }
+['touchstart', 'mousedown', 'pointerdown'].forEach(e => document.addEventListener(e, dragAsKick, {capture: true, passive: true}));
+['touchend', 'touchcancel', 'mouseup', 'pointerup', 'pointercancel'].forEach(e => document.addEventListener(e, () => { dragAsDown = false; }, {capture: true, passive: true}));
+function dragAsStep(){ if (!drag) return; const m = 70; if (drag.y < m) { window.scrollBy(0, -12); dragMove(drag.y); } else if (drag.y > innerHeight - m - 90){ window.scrollBy(0, 12); dragMove(drag.y); } }
 function dragEnd(cancel){
   const d = drag; if (!d) return; drag = null; document.body.classList.remove('dragmode');
   const g = d.ph.parentNode && d.ph.parentNode.dataset.group;
@@ -22265,7 +22275,7 @@ function sdragFloatMove(y){ const d = sdrag; d.y = y; d.row.style.top = (y - d.d
   const before = rows.find(x => { const b = x.getBoundingClientRect(); return y < b.top + b.height / 2; });
   if (before){ if (d.ph.nextElementSibling !== before) d.list.insertBefore(d.ph, before); }
   else { const last = rows[rows.length - 1]; if (last && last.nextElementSibling !== d.ph) last.after(d.ph); } }
-setInterval(() => { const d = sdrag; if (!d || !d.float) return; const m = 70; if (d.y < m){ window.scrollBy(0, -12); sdragFloatMove(d.y); } else if (d.y > innerHeight - m - 90){ window.scrollBy(0, 12); sdragFloatMove(d.y); } }, 30);
+function sdragAsStep(){ const d = sdrag; if (!d || !d.float) return; const m = 70; if (d.y < m){ window.scrollBy(0, -12); sdragFloatMove(d.y); } else if (d.y > innerHeight - m - 90){ window.scrollBy(0, 12); sdragFloatMove(d.y); } }
 document.addEventListener('pointermove', e => {
   if (!sdrag || e.pointerId !== sdrag.pid) return; e.preventDefault();
   if (sdrag.float){ sdragFloatMove(e.clientY); return; }
