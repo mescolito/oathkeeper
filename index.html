@@ -1618,7 +1618,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '60a5e71ec4';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7c0c169962';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1954,6 +1954,10 @@ const STEP_CAP = 12;
 const DISMISS_KEY = /^(?:[a-z]{2,12}|mini(?:esc|ran)?-\d{4}-\d{2}-\d{2})$/;
 /* load-v1 */ // from Dec 3 a task gives 6 MP (was 10) and a to-do 3 (was 5): skills were doubling damage (Sean)
 const MP_FROM = '2026-12-03', MP_TASK_NEW = 6, MP_TODO_OLD = 5, MP_TODO_NEW = 3;
+/* todocap-v2 (Sean, Dec 12: he finished to-dos that sat for weeks and got nothing because of the 5-a-day limit; "cap up to 10 new
+   tasks created today ... but it shouldn't cap everything"): from Dec 12, a to-do added on an earlier day always pays, with no limit.
+   One added the same day it's done pays too, for up to 10 a day, so adding and ticking off a pile can't be farmed. */
+const TODOCAP2_FROM = '2026-12-12', TODO_NEW_CAP = 10;
 const MP_PER_TASK = 10, SKILL_MAX = 5, TODO_CAP = 5, TODO_LISTS = 50, TODO_OPEN = 300;
 // skills you can use in battle: up to SKILL_SLOTS equipped at once; equipping one costs SKILL_EQ_FEE gold (taking one off is free)
 const SKILL_SLOTS = 4, SKILL_EQ_FEE = 50;
@@ -3656,8 +3660,8 @@ function derive(){
         // only to-dos added on an earlier day pay out, and at most TODO_CAP a day
         if (smog && smogOn(d) && e.it.createdOn && e.it.createdOn < d) smog--;
         if (lullAt(F, e.ts) && !miniLive(e.ts)){ giveKey(d, 'td|' + e.it.id, e.ts); checkIn(fx, e.ts); continue; }
-        if ((e.it.createdOn && e.it.createdOn >= d) || rewardedTodos >= TODO_CAP) continue;
-        rewardedTodos++; todoPaid.add(e.it.id); if (F.hunt && F.boss.mech) huntMechTodo(F, d);   // hunts-v3
+        if (d >= TODOCAP2_FROM){ if (e.it.createdOn && e.it.createdOn >= d){ if (rewardedTodos >= TODO_NEW_CAP) continue; rewardedTodos++; } }   // todocap-v2: only same-day to-dos count, 10 a day
+        else { if ((e.it.createdOn && e.it.createdOn >= d) || rewardedTodos >= TODO_CAP) continue; rewardedTodos++; } todoPaid.add(e.it.id); if (F.hunt && F.boss.mech) huntMechTodo(F, d);   // hunts-v3
         { const sp = e.it.sp > 1 ? 1 / e.it.sp : 1;   /* shared-lists-v1: done together, split evenly */
         xp += Math.round(8 * (1 + fx.xp) * boost * sp); gold += Math.round(6 * (1 + fx.gold) * boost * sp); }
         C = combatOf(statLvNow(), lvlNow(), fx); mp = Math.min(C.maxMP, mp + (d >= MP_FROM ? MP_TODO_NEW : MP_TODO_OLD));
@@ -18125,7 +18129,7 @@ function renderTodo(){ if (partyOn() && !SLIST && !slistBusy) slistRefresh(true)
 function renderTodoBody(){
   const hide = S.settings.hideDone;
   const vis = S.todos.lists.filter(L => !L.hidden), L = curTodoList();
-  const todoLeft = TODO_CAP - S.todos.lists.reduce((a,L2) => a + L2.items.filter(it => it.doneOn === D.today && D.todoPaid.has(it.id)).length, 0);
+  const todoLeft = TODO_NEW_CAP - S.todos.lists.reduce((a,L2) => a + L2.items.filter(it => it.doneOn === D.today && D.todoPaid.has(it.id) && it.createdOn === D.today).length, 0);   // todocap-v2: new-today to-dos left that pay
   /* listgroups-v1 (Sean, Dec 12): lists in an umbrella share one tab (the group's name); inside it, their names are titles like a shared list's */
   const G = grpOf(L), seenG = new Set(), tabFor = x => { const g = grpOf(x); if (!g) return `<button role="tab" class="tdtab ${L && x.id === L.id ? 'on' : ''}" data-todolist="${esc(x.id)}" aria-selected="${!!(L && x.id === L.id)}"${L && x.id === L.id ? ' aria-haspopup="menu"' : ''}>${esc(x.name)}</button>`;
     if (seenG.has(g.id)) return ''; seenG.add(g.id); const on = G && G.id === g.id, to = on ? L.id : (grpSel[g.id] && grpMembers(g).some(y => y.id === grpSel[g.id]) ? grpSel[g.id] : grpMembers(g)[0].id);
@@ -18141,7 +18145,7 @@ function renderTodoBody(){
   if (L && L.kind === 'plain') return `${tabs}${newList}${plainList(L, vis)}`;
   if (!L) return `${tabs}${newList || `<p class="how">No lists yet. Tap + to make one.</p>`}`;
   const itemRow = it => { const isD = !!it.doneOn, canUndo = isD && it.doneOn === D.today, g = priOf(it);
-    const meta = isD ? `Done ${it.doneOn === D.today ? 'today' : fmt(it.doneOn)}${D.todoPaid.has(it.id) ? '' : ' · no bonus'}` : it.createdOn === D.today ? 'Bonus starts tomorrow' : todoLeft > 0 ? '+8 XP, +6 G' : 'Daily to-do bonus used up';
+    const meta = isD ? `Done ${it.doneOn === D.today ? 'today' : fmt(it.doneOn)}${D.todoPaid.has(it.id) ? '' : ' · no bonus'}` : it.createdOn === D.today && todoLeft <= 0 ? 'Today’s 10 bonuses for new to-dos are used; it pays from tomorrow' : '+8 XP, +6 G';
     return `<div class="tditem pri-${g} ${isD ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${sirenTag('d', L.id, it.id)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span><span class="tmeta">${meta}${todoEdit && !isD && !(it.steps && it.steps.length) && !clOpen.has('td:' + it.id) ? `<button class="addsteps" data-clopen="td:${esc(it.id)}">+ Steps</button>` : ''}</span></span>
