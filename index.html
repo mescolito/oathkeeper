@@ -1619,7 +1619,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'e512174f0b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '6e4a4eecb1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18127,7 +18127,7 @@ function sharedListHtml(SL){
   const out = `<div class="slout"><span>You’re not taking part in this list’s to-dos${todos.length ? ` (${todos.length})` : ''}.</span><button class="btn sm" data-slshare="todos|1|${esc(SL.id)}">Take part</button></div>`;
   const qa = g => `sltodo|${SL.id}~${cur.id}|${g}`;
   const groups = !inT ? out : plain
-    ? `<div class="tdgroup"><div class="tdhead"><span class="tdpill pri-none bare">${esc(cur.name.toUpperCase())} (${open.length})</span><button class="tdplus" data-qadd="${qa('none')}" aria-label="Add to ${esc(cur.name)}">${svg('plus',16,2.4)}</button></div><div class="tdlist">${open.map(row).join('')}</div></div>`
+    ? slSecGroups(SL, cur, open, row, qa)
     : PRI.map(([g, l0, mark]) => { const items = open.filter(it => (['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none') === g), label = priLabel(null, g), key = 'sl:' + cur.id + ':' + g, col = todoCollapsed.has(key);
         if (!items.length && g !== 'none') return `<div class="tdgroup empty"><div class="tdhead"><span class="tdpill pri-${g}">${mark ? `<b>${mark}</b>` : ''}${label.toUpperCase()} (0)</span><button class="tdplus" data-qadd="${qa(g)}" aria-label="Add a ${label.toLowerCase()} priority item">${svg('plus',16,2.4)}</button></div></div>`;
         return `<div class="tdgroup"><div class="tdhead"><button class="tdpill pri-${g}" data-todocol="${key}" aria-expanded="${!col}">${mark ? `<b>${mark}</b>` : ''}${label.toUpperCase()} (${items.length})<span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button><button class="tdplus" data-qadd="${qa(g)}" aria-label="Add a ${label.toLowerCase()} priority item">${svg('plus',16,2.4)}</button></div>
@@ -18138,6 +18138,25 @@ function sharedListHtml(SL){
     ${done.length ? `<div class="tdgroup"><div class="tdhead"><button class="tdpill tod-rest bare" data-todocol="sl:done:${esc(cur.id)}" aria-expanded="${!colD}">DONE (${done.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
       <div class="tdlist">${colD ? '' : done.map(row).join('')}</div></div>` : ''}
   </div>${dayNote}`;
+}
+/* slsecs-v1 (Sean, Dec 14: his Groceries' sections were lost when it moved into a shared list): a shared simple list has sections too,
+   like a personal one: items without one under the list's name (shown while it has some), then each section with its own +. Tap a section's
+   name for its menu (rename, delete). */
+function slSecGroups(SL, cur, open, row, qa){
+  const secs = Array.isArray(cur.secs) ? cur.secs : [], has = id => secs.some(x => x.id === id), secOf = it => it.spec && has(it.spec.sec) ? it.spec.sec : '';
+  const uns = open.filter(it => !secOf(it));
+  const plainG = `<div class="tdgroup"><div class="tdhead"><span class="tdpill pri-none bare">${esc(cur.name.toUpperCase())} (${uns.length})</span><button class="tdplus" data-qadd="${qa('none')}" aria-label="Add to ${esc(cur.name)}">${svg('plus',16,2.4)}</button></div><div class="tdlist">${uns.map(row).join('')}</div></div>`;
+  if (!secs.length) return plainG;
+  return (uns.length ? plainG : '') + secs.map(x => { const its = open.filter(it => secOf(it) === x.id), k = 'sls:' + cur.id + ':' + x.id, col = todoCollapsed.has(k);
+    return `<div class="tdgroup ${its.length ? '' : 'empty'}"><div class="tdhead"><span class="sechd"><button class="tdpill pri-none bare" data-slsecmenu="${esc(SL.id)}|${esc(cur.id)}|${esc(x.id)}" aria-haspopup="menu" aria-label="${esc(x.name)}, ${its.length} items. Tap for options">${esc(x.name.toUpperCase())} (${its.length})</button>${its.length ? `<button class="tdfold" data-todocol="${esc(k)}" aria-expanded="${!col}" aria-label="${col ? 'Open' : 'Fold'} ${esc(x.name)}"><span class="chev ${col ? 'up' : ''}">${svg('back',14,2.6)}</span></button>` : ''}</span><button class="tdplus" data-qadd="${qa('sec:' + x.id)}" aria-label="Add to ${esc(x.name)}">${svg('plus',16,2.4)}</button></div>
+      <div class="tdlist">${col ? '' : its.map(row).join('')}</div></div>`; }).join('');
+}
+function slSecSheet(){
+  const SL = slistFind(qmCtx && qmCtx.lid), sub = SL && slSubs(SL).find(x => x.id === qmCtx.sid), x = sub && (sub.secs || []).find(y => y.id === qmCtx.sec); if (!x) return '';
+  const n = SL.items.filter(it => it.kind === 'todo' && !it.done_by && (it.sub || 'main') === sub.id && it.spec && it.spec.sec === x.id).length;
+  return `<div class="qmhead">${esc(x.name)}<span class="small muted" style="display:block;font-weight:500">Section in ${esc(sub.name)}, shared with everyone on ${esc(SL.name)}</span></div><div class="qmsecs">
+    <div class="qmsec"><form class="addrow" data-slsecren="1"><input type="text" id="slSecName" maxlength="30" value="${esc(x.name)}" aria-label="Section name"><button class="btn primary" type="submit">Save</button></form></div></div>
+    <button class="qmitem danger" data-slsecdel="1" role="menuitem">${svg('trash',19,2)}<span>${qmCtx.del ? `Tap again to delete${n ? `: its ${n === 1 ? 'item moves' : n + ' items move'} to ${esc(sub.name)}` : ''}` : 'Delete section'}</span></button>`;
 }
 let slSubSel = {}, slSubArm = null;
 // a sub-list's sheet: name it, pick Priority or Simple (new only), delete it (tap twice; its to-dos go with it)
@@ -20250,6 +20269,7 @@ function renderQuick(){
     html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
       + item('secdel', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete section', 'danger'); }
   else if (qmCtx.kind === 'sk' || qmCtx.kind === 'skslot'){ html = skillQuickHtml(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* skmenu-v1 */
+  else if (qmCtx.kind === 'slsec'){ html = slSecSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* slsecs-v1 */
   else if (qmCtx.kind === 'lmvshare'){ html = lmvShareSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* slmove-v1 */
   else if (qmCtx.kind === 'fxpick'){ html = fxPickSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* fxslot-v1 */
   else if (qmCtx.kind === 'frmenu'){ html = frMenuSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* friends-v2 */
@@ -20343,6 +20363,9 @@ function renderListEditor(){
       ${SL ? `<div class="edrow"><span>In</span><span class="edval plain">${svg('users',15,2.2)} ${esc(SL.name)}</span></div>` : ''}
     </div>
     <p class="how small">${t.mode === 'group' ? 'The umbrella over these lists. Tap its name on the To-dos page for this menu.' : kd[2]}${SL ? ' Everyone on the list sees it.' : ''}</p>
+    ${x && x.kind === 'plain' ? `<div class="edcard"><div class="edrow"><span>Sections</span><span class="edval plain">${(x.secs || []).length ? esc((x.secs || []).map(y => y.name).join(', ')) : 'None yet'}</span></div></div>
+      ${(x.secs || []).length < 20 ? `<form class="addrow" data-slsecadd="${esc(SL.id)}|${esc(x.id)}" style="margin-top:10px"><input type="text" id="slSecAdd" maxlength="30" placeholder="${(x.secs || []).length ? 'New section' : 'New section, like Produce'}" aria-label="New section"><button class="btn primary" type="submit">Add</button></form>` : ''}
+      <p class="how small">Sections group a simple list, like aisles. Tap a section’s name on the list to rename or delete it.</p>` : ''}<!-- slsecs-v1 -->
     <p class="how small" id="lErr" role="alert"></p>
     <div class="edfoot">${x && subs.length > 1 ? `<button type="button" class="edtrashbtn ${slSubArm === x.id ? 'armed' : ''}" data-slsubdel="${esc(SL.id)}|${esc(x.id)}" aria-label="Delete list">${svg('trash',18,2.2)}${slSubArm === x.id ? `<span>Tap again: delete it${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''}</span>` : ''}</button>` : '<span></span>'}<button type="button" class="edpill primary" data-savelist>${x || t.mode === 'group' ? 'Save' : 'Make it'}</button></div>`;
 }
@@ -20371,7 +20394,7 @@ function pickOpts(key){
     return {title: qmCtx.id === 'wind' || qmCtx.id === 'catch' ? 'Rest which daily' : 'Lighten which habit', opts: [pkOpt('-', 'None', cur[i] === '-'), ...tg.filter(t => !other.includes(t.id)).map(t => pkOpt(t.id, t.name, cur[i] === t.id))]}; }   // windnone-v1   /* skmenu-v1 */
   if (ns === 'qa' && qaCtx){ const c = qaCtx;
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === c.lid), g)}`, c.pri === g))};
-    if (k === 'sec'){ const L = S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
+    if (k === 'sec'){ const L = c.sl ? slVirt(c.sl, c.sub) : S.todos.lists.find(x => x.id === c.lid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(L, c.sec)), ...((L && L.secs) || []).map(s => pkOpt(s.id, s.name, c.sec === s.id))]}; }   /* secs-v1 */
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, c.tod === g.k, g.icon))};
     if (k === 'rep') return {title: 'Repeat', opts: QA_REP.map(([v, l]) => pkOpt(v, l, c.rep === v))};
     if (k === 'target') return {title: 'Weekly goal', opts: [1,2,3,4,5,6,7].map(n => pkOpt(n, `${n}× a week`, c.target === n))};
@@ -20383,7 +20406,7 @@ function pickOpts(key){
     if (k === 'list') return {title: 'List', opts: S.todos.lists.filter(x => !x.hidden).map(x => pkOpt(x.id, x.name, x.id === t.toLid, x.kind === 'plain' ? 'note' : 'list', {sub: x.kind === 'plain' ? 'Simple list' : '', dis: t.done && (x.kind === 'plain') !== (from.kind === 'plain')}))};
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === t.toLid), g)}`, t.pri === g))};
     if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
-    if (k === 'sec'){ const to = S.todos.lists.find(x => x.id === t.toLid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(to, t.sec)), ...((to && to.secs) || []).map(s => pkOpt(s.id, s.name, t.sec === s.id))]}; } }   /* secs-v1 */
+    if (k === 'sec'){ const to = t.sl ? slVirt(t.sl, t.sub) : S.todos.lists.find(x => x.id === t.toLid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(to, t.sec)), ...((to && to.secs) || []).map(s => pkOpt(s.id, s.name, t.sec === s.id))]}; } }   /* secs-v1 */
   if (ns === 't' && draft){ const t = draft;
     if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
@@ -21418,7 +21441,7 @@ function saveTodoDraft(){
   if ((t.url || '').trim() && !linkUrl(t.url)){ document.getElementById('tdErr').textContent = "That link doesn't look right."; return; }   /* tasklink-v1 */
   if (t.sl){   /* shared-lists-v5: a shared to-do's settings go to the server for everyone */
     const steps = t.steps.map(x => ({id: x.id, text: x.text.trim().slice(0, 60), ...(x.done ? {done: true} : {})})).filter(x => x.text).slice(0, CHECK_MAX);
-    const spec = {...(steps.length ? {steps} : {}), ...(t.note.trim() ? {note: t.note.slice(0, 500)} : {}), ...(linkUrl(t.url) ? {url: linkUrl(t.url)} : {}), ...(linkTimer(t.timer) ? {timer: t.timer} : {})};
+    const spec = {...(steps.length ? {steps} : {}), ...(t.note.trim() ? {note: t.note.slice(0, 500)} : {}), ...(linkUrl(t.url) ? {url: linkUrl(t.url)} : {}), ...(linkTimer(t.timer) ? {timer: t.timer} : {}), ...(secOk(slVirt(t.sl, t.sub), t.sec) ? {sec: t.sec} : {})};   // slsecs-v1
     const pri = slSubKind(t.sl, t.sub) === 'plain' ? null : t.pri; closeEditor();
     if (t.isNew) slistCall('slist_item_add2', {p_list: t.sl, p_kind: 'todo', p_name: text, p_stat: leastStat(), p_spec: spec, p_sub: t.sub, p_pri: pri});
     else slistCall('slist_item_edit2', {p_id: t.iid, p_name: text, p_stat: null, p_spec: spec, p_pri: pri || 'none', p_sub: null});
@@ -21456,7 +21479,7 @@ const leastStat = () => { const n = Object.fromEntries(SK.map(k => [k, 0])); for
   const lo = Math.min(...Object.values(n)), ks = SK.filter(k => n[k] === lo); return ks[Math.floor(Math.random() * ks.length)]; };
 function openQuickAdd(spec){
   const [kind, a, b] = spec.split('|');
-  if (kind === 'sltodo'){ const [lid, sub] = a.split('~'); qaCtx = {kind: 'todo', sl: lid, sub: sub || 'main', pri: PRI.some(p => p[0] === b) ? b : 'none'}; renderQuickAdd(''); const i = document.getElementById('qaText'); if (i) i.focus({preventScroll: true}); return; }   /* shared-lists-v5 */
+  if (kind === 'sltodo'){ const [lid, sub] = a.split('~'); qaCtx = {kind: 'todo', sl: lid, sub: sub || 'main', pri: PRI.some(p => p[0] === b) ? b : 'none', sec: b && b.startsWith('sec:') ? b.slice(4) : ''}; renderQuickAdd(''); const i = document.getElementById('qaText'); if (i) i.focus({preventScroll: true}); return; }   /* shared-lists-v5 */
   qaCtx = kind === 'todo' ? {kind, lid: a, pri: PRI.some(p => p[0] === b) ? b : 'none', sec: b && b.startsWith('sec:') ? b.slice(4) : ''} :   /* secs-v1 */
     {kind, cad: a === 'week' ? 'week' : 'day', tod: TOD_KEYS.includes(b) ? b : 'any', rep: 'day', target: 3, stat: leastStat()};
   renderQuickAdd(''); const i = document.getElementById('qaText'); if (i) i.focus({preventScroll: true});   // focus inside the tap so the keyboard comes up
@@ -22228,7 +22251,7 @@ document.addEventListener('submit', e => {
   try {
     if ('qasubmit' in f.dataset){ const inp = document.getElementById('qaText'); const text = (inp.value || '').trim(); if (!text || !qaCtx) return; const c = qaCtx;
       if (c.kind === 'todo' && c.sl){ inp.value = ''; renderQuickAdd(''); const n0 = document.getElementById('qaText'); if (n0) n0.focus();   /* shared-lists-v5 */
-        slistCall('slist_item_add2', {p_list: c.sl, p_kind: 'todo', p_name: text.slice(0, 80), p_stat: leastStat(), p_spec: null, p_sub: c.sub, p_pri: slSubKind(c.sl, c.sub) === 'plain' ? null : c.pri}); return; }
+        slistCall('slist_item_add2', {p_list: c.sl, p_kind: 'todo', p_name: text.slice(0, 80), p_stat: leastStat(), p_spec: secOk(slVirt(c.sl, c.sub), c.sec) ? {sec: c.sec} : null, p_sub: c.sub, p_pri: slSubKind(c.sl, c.sub) === 'plain' ? null : c.pri}); return; }
       if (c.kind === 'todo'){ const L = S.todos.lists.find(x => x.id === c.lid); if (!L) return closeQuickAdd(); if (L.items.filter(x => !x.doneOn).length >= TODO_OPEN){ toast(`${L.name} is full`); return; }
         const it = {id: 'i' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), text: text.slice(0, 80), createdOn: D.today}; if (['high','med','low'].includes(c.pri) && !L.kind) it.pri = c.pri; if (secOk(L, c.sec)) it.sec = c.sec;   /* secs-v1 */
         insertTodo(L, it); save(); render(); renderQuickAdd(''); const n = document.getElementById('qaText'); if (n) n.focus(); return; }   // stays open for the next item
@@ -23976,11 +23999,11 @@ function sbVerifyFrom(){ const i = document.getElementById('sbCode'), code = ((i
 // shared-lists-v5: a shared sub-list as a list-shaped object, so the quick-add bar and the to-do editor can show it like your own lists
 const slSubKind = (lid, sid) => { const SL = slistFind(lid); return ((SL ? slSubs(SL) : []).find(x => x.id === sid) || {}).kind || 'pri'; };
 function slVirt(lid, sid){ const SL = slistFind(lid), x = (SL ? slSubs(SL) : [SL_SUB0]).find(y => y.id === sid) || SL_SUB0;
-  return {id: 'sl:' + lid + ':' + x.id, name: x.name, group: SL ? SL.name : 'Shared', items: [], secs: [], ...(x.kind === 'plain' ? {kind: 'plain'} : {})}; }
+  return {id: 'sl:' + lid + ':' + x.id, name: x.name, group: SL ? SL.name : 'Shared', items: [], secs: x.kind === 'plain' && Array.isArray(x.secs) ? x.secs : [], ...(x.kind === 'plain' ? {kind: 'plain'} : {})}; }   // slsecs-v1: a shared simple list's sections
 function slOpenTodoEditor(it, preset){
   const sp = (it && it.spec) || {};
   tdraft = it ? {sl: (slListOf(it) || {}).id, sub: it.sub || 'main', iid: it.id, text: it.name, pri: ['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none', note: sp.note || '', url: sp.url || '', timer: sp.timer || '',
-      steps: (Array.isArray(sp.steps) ? sp.steps : []).map(x => ({id: String(x.id), text: String(x.text), ...(x.done ? {done: true} : {})})), isNew: false, done: !!it.done_by}
+      steps: (Array.isArray(sp.steps) ? sp.steps : []).map(x => ({id: String(x.id), text: String(x.text), ...(x.done ? {done: true} : {})})), isNew: false, done: !!it.done_by, sec: sp.sec || ''}
     : {sl: preset.sl, sub: preset.sub || 'main', iid: null, text: preset.text || '', pri: preset.pri || 'none', note: '', url: '', timer: '', steps: [], isNew: true, done: false};
   if (!tdraft.sl) return; tdDelArm = false; renderTodoEditor(); showSheet(tdraft.isNew ? 'New to-do' : 'Edit to-do'); sheetFull(true);
   setTimeout(() => { const n = document.getElementById('tdName'); if (n && tdraft.isNew) n.focus(); }, 30);
@@ -24081,6 +24104,17 @@ function lmoveSheet(){
   return `<div class="qmhead">Move ${esc(L.name)} into…</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Pick a list to put them both under one umbrella list, which you can then name. Or pick an umbrella list to add it.${sh.length ? ' A shared list takes it in as one of its own lists.' : ''}</span></div></div>
     ${gs.map(g => row(`data-lmvg="${esc(g.id)}"`, g.name, grpMembers(g).map(x => x.name).join(', '))).join('')}${solo.map(x => row(`data-lmvl="${esc(x.id)}"`, x.name, '')).join('')}${sh.map(srow).join('')}${!gs.length && !solo.length && !sh.length ? '<div class="qmsec"><span class="qminfo">Make another list first.</span></div>' : ''}`;
 }
+/* slsecs-v1: a shared simple list's sections: add (in its editor), rename and delete (tap the section's name) */
+function slSecsSave(lid, sid, fn, msg){ const SL = slistFind(lid); if (!SL) return Promise.resolve(false); const subs = slSubs(SL).map(x => ({...x, ...(x.secs ? {secs: x.secs.map(y => ({...y}))} : {})})), x = subs.find(y => y.id === sid); if (!x) return Promise.resolve(false);
+  x.secs = fn(x.secs || []); return slistCall('slist_subs_set', {p_list: lid, p_subs: subs}, msg); }
+document.addEventListener('submit', e => { const f = e.target; if (!f || !f.dataset) return;
+  if (f.dataset.slsecadd){ e.preventDefault(); const [lid, sid] = f.dataset.slsecadd.split('|'), inp = document.getElementById('slSecAdd'), nm = ((inp && inp.value) || '').trim().slice(0, 30); if (!nm) return;
+    slSecsSave(lid, sid, a => a.some(y => y.name.toLowerCase() === nm.toLowerCase()) ? a : a.concat([{id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 100), name: nm}]).slice(0, 20), null).then(ok => { if (ok && ldraft){ renderListEditor(); const i = document.getElementById('slSecAdd'); if (i) i.focus(); } }); return; }
+  if (f.dataset.slsecren){ e.preventDefault(); const c = qmCtx, inp = document.getElementById('slSecName'), nm = ((inp && inp.value) || '').trim().slice(0, 30); if (!c || !nm) return; closeQuick();
+    slSecsSave(c.lid, c.sid, a => a.map(y => y.id === c.sec ? {...y, name: nm} : y), 'Renamed.'); return; } }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-slsecmenu],[data-slsecdel]'); if (!b) return;
+  if (b.dataset.slsecmenu){ const [lid, sid, sec] = b.dataset.slsecmenu.split('|'); qmCtx = {kind: 'slsec', lid, sid, sec}; renderQuick(); return; }
+  const c = qmCtx; if (!c || c.kind !== 'slsec') return; if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); slSecsSave(c.lid, c.sid, a => a.filter(y => y.id !== c.sec), 'Section deleted.'); });
 /* slmove-v1 (Sean, Dec 13): a personal list can move into a shared list, becoming one of its lists (same name and kind). Its open items are
    uploaded for everyone on the shared list; what you already finished stays in your own history. Asked first, with what that means. */
 function lmvShareSheet(){
@@ -24094,14 +24128,14 @@ function lmvShareSheet(){
 }
 async function lmvShareGo(L, SL){
   const kind = L.kind === 'plain' ? 'plain' : 'pri', names = slSubs(SL).map(x => x.name.toLowerCase()); let name = L.name.slice(0, 30); for (let i = 2; names.includes(name.toLowerCase()); i++) name = `${L.name.slice(0, 26)} ${i}`;
-  const sub = {id: 's' + Date.now().toString(36), name, kind};
+  const sub = {id: 's' + Date.now().toString(36), name, kind, ...(kind === 'plain' && (L.secs || []).length ? {secs: L.secs.map(x => ({id: x.id, name: x.name}))} : {})};   // slsecs-v1: its sections come too
   const all = (Array.isArray(SL.subs) && SL.subs.length ? SL.subs.slice() : [SL_SUB0]).concat([sub]);
   toast(`Moving ${L.name}…`);
   try { await partyRpc('slist_subs_set', {p_list: SL.id, p_subs: all}); } catch(e){ toast('Couldn’t reach the shared list. Check your connection.'); return; }
   const open = L.items.filter(it => !it.doneOn); let moved = 0;
   for (const it of open){
     const steps = (it.steps || []).map(x => ({id: x.id, text: String(x.text).slice(0, 60), ...(x.done ? {done: true} : {})})).slice(0, CHECK_MAX);
-    const spec = {...(steps.length ? {steps} : {}), ...(it.note ? {note: String(it.note).slice(0, 500)} : {}), ...(linkUrl(it.url) ? {url: linkUrl(it.url)} : {}), ...(linkTimer(it.timer) ? {timer: it.timer} : {})};
+    const spec = {...(steps.length ? {steps} : {}), ...(it.note ? {note: String(it.note).slice(0, 500)} : {}), ...(linkUrl(it.url) ? {url: linkUrl(it.url)} : {}), ...(linkTimer(it.timer) ? {timer: it.timer} : {}), ...(kind === 'plain' && secOk(L, it.sec) ? {sec: it.sec} : {})};
     try { await partyRpc('slist_item_add2', {p_list: SL.id, p_kind: 'todo', p_name: String(it.text).slice(0, 80), p_stat: leastStat(), p_spec: Object.keys(spec).length ? spec : null, p_sub: sub.id, p_pri: kind === 'plain' ? null : (['high', 'med', 'low'].includes(it.pri) ? it.pri : null)}); }
     catch(e){ break; }
     L.items = L.items.filter(x => x !== it); moved++; }
