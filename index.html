@@ -1635,7 +1635,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '98ef4f0888';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e857d7f383';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4549,6 +4549,7 @@ function slSpecOf(t){   // the parts of a daily everyone shares
   if (t.checklist && t.checklist.length) o.checklist = t.checklist.map(c => ({id: String(c.id).slice(0, 20), text: String(c.text).slice(0, 60)}));
   for (const k of ['icon', 'timer', 'note', 'url']) if (t[k]) o[k] = typeof t[k] === 'string' ? t[k].slice(0, 500) : t[k];
   if (t.tod) o.tod = t.tod; if (t.created && t.created > D.today) o.start = t.created;
+  if (t.outdoor) o.outdoor = true;   // wxrest-v2: Outdoor travels with a shared daily
   return o;
 }
 const slSpecKey = sp => { if (!sp) return ''; const {tod, ...rest} = sp; return JSON.stringify(rest); };
@@ -4561,6 +4562,7 @@ function slApplySpec(t, sp, isNew){   // returns true if the task changed
   const cl = Array.isArray(sp.checklist) ? sp.checklist.filter(c => c && c.text).map(c => ({id: String(c.id || Math.random().toString(36).slice(2, 8)).slice(0, 20), text: String(c.text).slice(0, 60)})).slice(0, CHECK_MAX) : [];
   if (cl.length) t.checklist = cl; else delete t.checklist;
   for (const k of ['icon', 'timer', 'note', 'url']) if (sp[k]) t[k] = sp[k]; else delete t[k];
+  if (sp.outdoor === true) t.outdoor = true; else delete t.outdoor;   // wxrest-v2
   if (isNew && TOD_KEYS.includes(sp.tod)) t.tod = sp.tod;
   const from = D.today, entry = {from, cad: 'day', days: t.days || null};
   if (t.rep){ const first = t.rep.first && t.rep.first > from ? t.rep.first : from; entry.rep = {...t.rep, start: repStart(t.rep, first, t.days), first}; }
@@ -20227,7 +20229,7 @@ function renderEditor(){
     <div class="edcard">
       ${t.pool ? '' : edRow('t.stat', 'Assigned Stat', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
       ${t.cad === 'week' ? '' : edRow('t.tod', 'Time of day', tod.label, tod.icon)}
-      ${t.cad === 'week' || t.shared || t.shareTo ? '' : edRow('t.outdoor', 'Weather', t.outdoor ? 'Outdoor' : 'Any weather', t.outdoor ? 'wind' : 'sun')}<!-- wxrest-v1 -->
+      ${t.cad === 'week' ? '' : edRow('t.outdoor', 'Weather', t.outdoor ? 'Outdoor' : 'Any weather', t.outdoor ? 'wind' : 'sun')}<!-- wxrest-v1 -->
       ${t.pool ? '' : edRow('t.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1; a roulette sets one per routine (rtimer-v1) -->
       ${edRow('t.repeat', 'Repeat', repeatLabel(t), 'reroll')}
       ${t.cad === 'week' ? (() => { const hb = !t.isNew && D.habits.lv[t.id]; return `<div class="edrow"><span>Habit level</span><span class="edval plain">${hb ? `${HABIT_LV[hb.lv].name} · ${hb.shown} pt${hb.shown === 1 ? '' : 's'}` : HABIT_LV[0].name}</span></div>`; })() : ''}
@@ -20298,7 +20300,7 @@ function openQuick(spec, rowEl){
 /* wxrest-v1 (Sean, Dec 14): a daily marked Outdoor (walk the dogs) can be rested for bad weather, today or yesterday, from its menu. Free and
    unlimited, on your word; it counts like a skill's rest (not missed, no reward, the streak holds) and can be undone. */
 const wxDay = () => vday === 'today' ? D.today : D.yest;
-const wxCan = t => !!(t && t.outdoor && !t.shared && !recoveryMode && dailyOn(t, wxDay()) && !covered(wxDay(), t.id));
+const wxCan = t => !!(t && t.outdoor && !recoveryMode && dailyOn(t, wxDay()) && !covered(wxDay(), t.id));
 const wxIs = t => !!(t && !recoveryMode && S.waives[wxDay()] && S.waives[wxDay()][t.id] === 'wx');
 function renderQuick(){
   const qm = document.getElementById('qm'), card = document.getElementById('qmcard'); if (!qmCtx){ qm.hidden = true; return; }
@@ -20357,7 +20359,7 @@ function renderQuick(){
   else if (qmCtx.kind === 't'){ const t = S.tasks.find(x => x.id === qmCtx.id), pk = vday === 'today' && !recoveryMode, k = D.today;
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
-    else if (t.shared){ const SL = slistFind(t.shared); html = qmTop(t.name, '', `Shared daily on ${SL ? SL.name : 'a shared list'}`, qmCtx.meta) + `${item('edit', 'pencil', 'Edit')}${SL ? item('slopen', 'users', 'Open the list') : ''}${item('del', 'trash', qmCtx.del ? 'Tap again to delete for everyone' : 'Delete for everyone', 'danger')}`; }   /* shared-lists-v3 */
+    else if (t.shared){ const SL = slistFind(t.shared); html = qmTop(t.name, '', `Shared daily on ${SL ? SL.name : 'a shared list'}`, qmCtx.meta) + `${wxCan(t) ? item('wx', 'wind', `Bad weather: rest it ${vday === 'today' ? 'today' : 'yesterday'}`) : ''}${wxIs(t) ? item('unwx', 'reroll', 'Undo the bad-weather rest') : ''}${item('edit', 'pencil', 'Edit')}${SL ? item('slopen', 'users', 'Open the list') : ''}${item('del', 'trash', qmCtx.del ? 'Tap again to delete for everyone' : 'Delete for everyone', 'danger')}`; }   /* shared-lists-v3 */
     else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${wxCan(t) ? item('wx', 'wind', `Bad weather: rest it ${vday === 'today' ? 'today' : 'yesterday'}`) : ''}${wxIs(t) ? item('unwx', 'reroll', 'Undo the bad-weather rest') : ''}${pk && canPush(t, k) ? item('push', 'cycle', pushChain(k, t.id).n ? 'Reschedule again' : 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${taskUrl(t, k) ? item('link', 'extlink', 'Open link') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
   else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = timerResetHp(Date.now());
     html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${rhp} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? timerDelTxt(tm) : 'Delete timer', 'danger'); }
@@ -22117,7 +22119,7 @@ function onClick(e){
     if (cl.length) out.checklist = cl;
     if (taskIconOk(draft.icon)) out.icon = draft.icon;
     if (TOD_KEYS.includes(draft.tod)) out.tod = draft.tod;
-    if (draft.outdoor === true && draft.cad !== 'week' && !draft.shared && !draft.shareTo) out.outdoor = true;   /* wxrest-v1 */
+    if (draft.outdoor === true && draft.cad !== 'week') out.outdoor = true;   /* wxrest-v1; shared dailies too (wxrest-v2) */
     if (linkTimer(draft.timer) && !out.pool) out.timer = draft.timer;   /* tasktimer-v1 (a roulette keeps its timers on its routines) */
     if (draft.note && draft.note.trim()) out.note = draft.note.slice(0, 500);
     if (linkUrl(draft.url)) out.url = linkUrl(draft.url);   /* tasklink-v1 */
