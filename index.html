@@ -1553,6 +1553,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 @keyframes pendmove{to{background-position:8.49px 0}}
 @media (prefers-reduced-motion: reduce){.hpend .pendi{animation:none}}   /* eodhunt-v1: the damage landing tonight */
 .pfest{font-size:12px;color:var(--muted);margin:-2px 0 6px;line-height:1.35}   /* estmate-v1 */
+.pqhb.hpend .pendi,.pthb.hpend .pendi,.pfbar.hpend .pendi{border-radius:0 3px 3px 0;box-shadow:inset 1px 0 0 rgba(255,255,255,.9)}   /* matepend-v1 */
 .pfvleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.pfvleg span{display:inline-flex;align-items:center;gap:6px}.pfvleg i{width:10px;height:10px;border-radius:3px}   /* huntcard-v3 */
 .pfbar2{height:8px;border-radius:5px;background:var(--track);overflow:hidden}.pfbar2 i{display:block;height:100%;background:var(--pink);border-radius:5px}
 .pfrules{margin:4px 0 0}.pfsec p{margin:0;line-height:1.45}.pfsheet{display:flex;flex-direction:column;gap:8px}
@@ -1632,7 +1633,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '21cd7ed579';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '9a528f1189';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2770,9 +2771,9 @@ function sanitize(s, created){
     const uid = x => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x);
     if (!obj(h) || typeof h.id !== 'string' || !uid(h.me) || !HUNTS.some(x => x.id === h.kind)) continue;
     const shares = {}; if (obj(h.shares)) for (const [u, v] of Object.entries(h.shares)) if (uid(u)) shares[u] = int(v, 1, 200000, 1);
-    const lines = {}; if (obj(h.lines)) for (const [u, L] of Object.entries(h.lines)){ if (!uid(u) || u === h.me || !obj(L)) continue; const o2 = {}; for (const [d, ln] of Object.entries(L)) if (isDate(d) && obj(ln)) o2[d] = {dmg: int(ln.dmg, 0, 1000000, 0), missed: int(ln.missed, 0, 200, 0), inn: ln.inn === true, done: ln.done === true, x: huntX(ln.x)}; lines[u] = o2; }
+    const lines = {}; if (obj(h.lines)) for (const [u, L] of Object.entries(h.lines)){ if (!uid(u) || u === h.me || !obj(L)) continue; const o2 = {}; for (const [d, ln] of Object.entries(L)) if (isDate(d) && obj(ln)) o2[d] = {dmg: int(ln.dmg, 0, 1000000, 0), missed: int(ln.missed, 0, 200, 0), inn: ln.inn === true, done: ln.done === true, x: huntX(ln.x), ...(Number(ln.da) > 0 ? {da: Number(ln.da)} : {})}; lines[u] = o2; }
     const names = {}; if (obj(h.names)) for (const [u, n] of Object.entries(h.names)) if (uid(u) && typeof n === 'string') names[u] = n.slice(0, 24);
-    out.hunts[h.id.slice(0, 40)] = {id: h.id.slice(0, 40), kind: h.kind, start: isDate(h.start) ? h.start : null, me: h.me, shares, lines, names, status: ['active', 'won', 'cancelled'].includes(h.status) ? h.status : 'active', won: isDate(h.won) ? h.won : null};
+    out.hunts[h.id.slice(0, 40)] = {id: h.id.slice(0, 40), kind: h.kind, start: isDate(h.start) ? h.start : null, me: h.me, shares, lines, names, status: ['active', 'won', 'cancelled'].includes(h.status) ? h.status : 'active', won: isDate(h.won) ? h.won : null, ...(Number(h.wonAt) > 0 ? {wonAt: Number(h.wonAt)} : {})};
   }
   out.pfights = {};
   if (obj(s.pfights)) for (const [k, f] of Object.entries(s.pfights)){
@@ -3459,6 +3460,7 @@ function derive(){
   // the Slump (see SLUMP_DAYS): which days you finished something, and what it has eaten
   const actDay = new Set(); for (const [d0, ents] of Object.entries(S.log)) if (ents && Object.keys(ents).length) actDay.add(d0); for (const id in todoDone) actDay.add(todoDone[id]);
   let slump = null, emptyRun = 0; const slumpBites = [], newSlump = {}, slumpTaken = new Set();
+  const matePend = {};   // matepend-v1: per hunt partner, the party's hits waiting for them
   let smog = 0; const smogLog = {}, sirenLog = {}; const smogOn = d => !!(S.smogFrom && d > S.smogFrom);
   const slumpPick = () => {
     const eqd = new Set([...Object.values(S.gear), ...Object.values(S.equip)].filter(Boolean));
@@ -3487,7 +3489,11 @@ function derive(){
   // hunts-v3: the monsters' twists
   const focusTs = chestSessions().map(p => p.ts).sort((a, b) => a - b);
   const mlog = (F, d, t) => { (F.mlog[d] = F.mlog[d] || []).push(t); };
-  const allLines = (F, d) => Object.entries(F.party.lines || {}).filter(([u]) => u !== F.party.me).map(([u, L]) => [u, (L || {})[d]]);
+  /* latemiss-v1 (Sean, Dec 14): a party-mate's misses for a day hit the rest of the party only if their day line was finished by the end of the next day,
+     and before the hunt was won (the server stamps both). A line that comes in later, after days away, costs only its owner. Lines finished before
+     this rule (no stamp) count as they always did. */
+  const lnLate = (F, ln, d) => !!(F.hunt && ln && ln.da && (ln.da > endOf(addDays(d, 1)) || (F.party.wonAt && ln.da > F.party.wonAt)));
+  const allLines = (F, d) => Object.entries(F.party.lines || {}).filter(([u]) => u !== F.party.me).map(([u, L]) => [u, lnLate(F, (L || {})[d], d) ? undefined : (L || {})[d]]);
   const huntMechDay = (F, d) => {   // once at the start of each hunt day
     const M = F.boss.mech, ms = F.ms; ms.day = d; ms.first = true; ms.tasks = 0; ms.thread = 0;
     if (M === 'reflect'){ const y = addDays(d, -1); let best = d > F.start ? (F.own[y] || 0) : 0; for (const [, ln] of allLines(F, y)) if (ln && ln.dmg > best) best = ln.dmg; ms.shield = Math.round(best * (tt(d) ? 0.25 : 0.5)); ms.shield0 = ms.shield; }
@@ -3751,8 +3757,20 @@ function derive(){
     if (d < today && d >= S.created && bossAlive() && !inn && !burrowed){
       const missed = S.tasks.filter(t => dailyOn(t,d) && !covered(d,t.id));
       // partyboss-v1: in a party fight everyone's misses that night add up, and the whole party is hit for the total
-      const pOthers = []; if (F.party){ F.ownMiss[d] = missed.length; for (const [u, L] of Object.entries(F.party.lines || {})){ const ln = L && L[d]; if (ln && ln.done && !ln.inn && ln.missed > 0 && (!F.hunt || d < ONDAY_FROM || (ln.x && ln.x.on))) pOthers.push({u, n: Math.min(60, ln.missed)}); } }   // onday-v1
+      const pOthers = []; if (F.party){ F.ownMiss[d] = missed.length; for (const [u, L] of Object.entries(F.party.lines || {})){ const ln = L && L[d]; if (ln && ln.done && !ln.inn && ln.missed > 0 && !lnLate(F, ln, d) && (!F.hunt || d < ONDAY_FROM || (ln.x && ln.x.on))) pOthers.push({u, n: Math.min(60, ln.missed)}); } }   // onday-v1
       const pPool = missed.length + pOthers.reduce((a, x) => a + x.n, 0);
+      /* matepend-v1 (Sean, Dec 14): a hunt partner who hasn't opened the app since this night hasn't taken its hits yet. Work them out here with the
+         same rolls their phone will use (their Defense and dodge from their last sync), so their card can show the damage waiting for them.
+         Only the party's recorded misses; their own dailies are worked out on their phone. */
+      if (F.hunt && !F.frozen && typeof PARTY !== 'undefined' && PARTY && Array.isArray(PARTY.members)){ const mine = dayOn(d) ? missed.length : 0;
+        for (const m of PARTY.members){ const u = m.user_id; if (!u || u === F.party.me || !(F.party.shares || {})[u] || !m.seen_at || !(m.max_hp > 0) || m.status === 'inn') continue;
+          const sd = todayKeyAt(Date.parse(m.seen_at)); if (!isDate(sd) || sd > d || dayIdx(d) - dayIdx(sd) > SLUMP_DAYS) continue;   // their Slump shields them after 3 empty days
+          const hits = [...(mine ? [{u: F.party.me, n: Math.min(60, mine)}] : []), ...pOthers.filter(x => x.u !== u)]; if (!hits.length) continue;
+          const cs = (m.look && m.look.cs) || {}, dg = (Number(cs.dg) || 0) / 100, df = (Number(cs.bl) || 0) / 100; let raw = 0, n = 0;
+          for (const x of hits) for (let k = 0; k < x.n; k++){ n++; if (!(roll('dodge|' + d + '|p|' + x.u + '|' + k) < dg)) raw += F.boss.atk + Math.floor(F.lvl / 3); }
+          if (F.rem * 2 < F.hp) raw *= HUNT_ENRAGE; if ((m.lv || 1) < HUNT_ROOKIE_LV) raw *= HUNT_ROOKIE; const gd = hd(F, d).guard || 0; if (gd) raw *= 1 - gd;
+          raw *= PARTY_SHARE * PARTY_ATK; const dmg = Math.min(Math.round(raw * (1 - df)), Math.round(m.max_hp * HUNT_CAP));
+          const P = matePend[u] = matePend[u] || {hp: 0, hits: 0, nights: []}; P.hp += dmg; P.hits += n; P.nights.push(d); } }
       if (missed.length && !live){
         // before combat existed, bosses only healed, and armor reduced that healing
         const g = gearAt(parseKey(d).setHours(23,59,59,999)), ward = Math.min(0.9, Object.values(g).reduce((a, id) => a + (LEGACY_WARD[id] || 0), 0));
@@ -3920,8 +3938,7 @@ function derive(){
     const wkNow = weekKey(today), shWeek = Math.min(SHARD_WEEK_CAP, perWk[wkNow] || 0);
     const spent = (S.huntSpend || []).reduce((a, x) => a + x.n, 0);
     return {earned, spent, have: Math.max(0, earned - spent), log, shards: k % SHARD_PER_TOKEN, shWeek}; })();
-  const mateEst = {};   // estmate-v1 was removed (Sean, Dec 11: never an estimate, only confirmed damage)
-  return {outDay, tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, rampage, pheal, mateEst, ratioT: ratio(today), ratioY: ratio(yest), fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
+  return {outDay, tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, rampage, pheal, matePend, ratioT: ratio(today), ratioY: ratio(yest), fights, cur, drops, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
 /* ---------- persistence ---------- */
@@ -4424,7 +4441,7 @@ let PARTY = null, partyBusy = false, partyAt = 0, partyErr = '', profAt = 0, pro
 let PARTY_INV = [];   // invites-v1: invites sent to you (my_invites), newest first
 const PARTY_MAX = 4, PARTY_JOIN = 'oathkeeper-join';
 const partyOn = () => PAGES && !!sbUser && !!sbClient;
-const mateView = m => m;   // estmate-v1 removed: a party-mate's HP is what their own phone last confirmed
+const mateView = m => { const P = D && D.matePend && D.matePend[m.user_id]; return P && P.hits ? {...m, pend: P} : m; };   // matepend-v1: the party's hits waiting for them
 const partyMates = () => PARTY && Array.isArray(PARTY.members) ? PARTY.members.filter(m => !m.me).map(mateView) : [];
 const PARTY_ERR = {noparty: 'Make or join a party first.', nouser: 'That player can’t be found.', member: 'They’re already in your party.', noinvite: 'That invite has expired.', already: 'You’re already in a party. Leave it first.', nocode: 'No party has that code.', full: 'That party is full (4 max).', notleader: 'Only the leader can do that.', signedout: 'Sign in first.'};
 const partyErrText = e => { const m = String(e && e.message || e || ''); const k = Object.keys(PARTY_ERR).find(x => m.includes(x)); return k ? PARTY_ERR[k] : 'Couldn’t reach the party server. Check your connection.'; };
@@ -4777,12 +4794,13 @@ function huntReconcile(){ let ch = false; const me = sbUser && sbUser.id; if (!m
     if (h.status === 'cancelled' && paid > 0){ S.huntSpend.push({id: 'refund:' + h.id, n: -paid, ts: Date.now(), hunt: h.id}); ch = true; }
     if (['active', 'won'].includes(h.status) && h.shares && h.shares[me]){ S.hunts = S.hunts || {}; const g = S.hunts[h.id];
       if (!g){ S.hunts[h.id] = {id: h.id, kind: h.kind, start: h.start, me, shares: h.shares, lines: {}, names: h.names || {}, status: h.status, won: h.won_on || null}; ch = true; }
-      else { if (JSON.stringify(g.shares) !== JSON.stringify(h.shares)){ g.shares = h.shares; ch = true; } if (h.status === 'won' && g.status !== 'won'){ g.status = 'won'; g.won = h.won_on; ch = true; }
+      else { if (JSON.stringify(g.shares) !== JSON.stringify(h.shares)){ g.shares = h.shares; ch = true; } if (h.status === 'won' && g.status !== 'won'){ g.status = 'won'; g.won = h.won_on; ch = true; } if (h.won_at && Date.parse(h.won_at) > 0 && g.wonAt !== Date.parse(h.won_at)){ g.wonAt = Date.parse(h.won_at); ch = true; }
         if (h.status === 'active' && g.status === 'won'){ g.status = 'active'; g.won = null; ch = true; } } } }   // eodhunt-v1: the server can reopen a hunt (Dec 11: the Moth's early win was undone)
   if (ch) save(); }
 function huntMerge(h, r){ let ch = false; const set = (o, k, v) => { if (JSON.stringify(o[k]) !== JSON.stringify(v)){ o[k] = v; ch = true; } };
   set(h, 'shares', r.shares || {}); set(h, 'names', r.names || {});
-  for (const ln of (r.days || [])){ if (ln.u === h.me) continue; h.lines[ln.u] = h.lines[ln.u] || {}; set(h.lines[ln.u], ln.d, {dmg: ln.dmg | 0, missed: ln.missed | 0, inn: !!ln.inn, done: !!ln.done, x: huntX(ln.x)}); }
+  for (const ln of (r.days || [])){ if (ln.u === h.me) continue; h.lines[ln.u] = h.lines[ln.u] || {}; set(h.lines[ln.u], ln.d, {dmg: ln.dmg | 0, missed: ln.missed | 0, inn: !!ln.inn, done: !!ln.done, x: huntX(ln.x), ...(ln.da && Date.parse(ln.da) > 0 ? {da: Date.parse(ln.da)} : {})}); }
+  if (r.won_at && Date.parse(r.won_at) > 0) set(h, 'wonAt', Date.parse(r.won_at)); else if (h.wonAt && r.status !== 'won') set(h, 'wonAt', undefined);   // latemiss-v1
   return ch; }
 let huntSyncWarned = false;
 async function huntSync(){
@@ -17258,7 +17276,7 @@ const bfChip = (m, i) => { const bf = mateBf(m); return bf.length ? `<span class
 function partyFacesHtml(){
   const ms = partyMates(); if (!ms.length || !heroOn()) return '';
   return `<div class="pq" id="pq" aria-label="Your party"><div class="pqbg"></div><button class="pqpill" data-pqopen aria-label="Show your party"><b>${PQ_LEFT ? '›' : '‹'}</b><span>Party</span></button>`
-    + ms.map((m, i) => `<span class="pqhb" data-i="${i}"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span>${bfChip(m, i)}<button class="pqhd ${m.status === 'dead' ? 'dead' : ''}${mateBf(m).length ? ' bf' : ''}" data-i="${i}" data-pqface="${esc(m.user_id)}" aria-label="${esc(m.name)}${mateBf(m).length ? `, boosted: ${mateBf(m).map(k => STATS[k].name).join(', ')}` : ''}"${bfAttr(m)}><img src="${partyHead(m.look)}" alt=""></button>${m.status && PARTY_ST[m.status] ? `<span class="pqbd" data-i="${i}"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}`).join('')
+    + ms.map((m, i) => `<span class="pqhb${m.pend ? ' hpend' : ''}" data-i="${i}">${mateHpI(m)}</span>${bfChip(m, i)}<button class="pqhd ${m.status === 'dead' ? 'dead' : ''}${mateBf(m).length ? ' bf' : ''}" data-i="${i}" data-pqface="${esc(m.user_id)}" aria-label="${esc(m.name)}${mateBf(m).length ? `, boosted: ${mateBf(m).map(k => STATS[k].name).join(', ')}` : ''}"${bfAttr(m)}><img src="${partyHead(m.look)}" alt=""></button>${m.status && PARTY_ST[m.status] ? `<span class="pqbd" data-i="${i}"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}`).join('')
     + `<button class="pqtog" data-pqclose aria-label="Hide your party">${PQ_LEFT ? '‹' : '›'}</button></div>`;
 }
 /* bagpill-v1 (Sean, Dec 8): a Bag pill on the left above the dialogue box, mirroring the party pill on the right (same height and
@@ -17330,11 +17348,16 @@ function partySceneRun(look){
   const step = () => { if (!document.getElementById('pfScene')){ clearInterval(partyScT); return; } if (document.hidden && k) return; g.putImageData(fr[k % fr.length], 0, 0); k++; };
   step(); if (motionOK) partyScT = setInterval(step, 100);
 }
+/* matepend-v1: a party-mate's HP bar: what their phone last confirmed, with the hits waiting for them striped on the end (like the boss's damage landing tonight) */
+const mateHpI = m => { const mx = m.max_hp || 0, hp = Math.max(0, m.hp || 0), pd = m.pend ? Math.min(m.pend.hp, hp) : 0;
+  return `<i style="width:${mx ? clamp(100 * hp / mx, 0, 100) : 0}%"></i>${pd > 0 && mx ? `<i class="pendi" style="left:${clamp(100 * (hp - pd) / mx, 0, 100)}%;width:${clamp(100 * pd / mx, 0, 100)}%"></i>` : ''}`; };
+const matePendLine = m => { const P = m.pend; if (!P) return ''; const n = P.nights, when = n.length === 1 ? (n[0] === D.yest ? 'last night' : fmt(n[0])) : `${n.length} nights since ${fmt(n[0])}`;
+  return P.hp > 0 ? `−${P.hp} HP waiting from the party’s missed dailies (${esc(when)}). It lands when ${esc(m.name)} next opens the app.` : `${P.hits} hit${P.hits === 1 ? '' : 's'} waiting from the party’s missed dailies (${esc(when)}), all dodged. It settles when ${esc(m.name)} next opens the app.`; };
 function partyCard(m){
   const br = (l, v, mx, c) => `<div class="pfr"><span>${l}</span><div class="pfbar"><i style="width:${mx ? Math.max(0, Math.min(100, 100 * v / mx)) : 0}%;background:${c}"></i></div><span><b>${v}</b><em>/${mx}</em></span></div>`;
   return `<div class="pfscene"><canvas id="pfScene" width="128" height="128" aria-label="${esc(m.name)}’s hero"></canvas></div><div class="pfid"><div class="pfnm">${esc(m.name)}</div><div class="pfsub">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}${m.look && clsOk(m.look.role) ? ' · ' + esc(clsName(m.look.role)) : ''}</div></div>
     ${m.status && PARTY_ST[m.status] ? `<div class="pfst"><img src="${partyIcon(m.status)}" alt="">${PARTY_ST[m.status](m.status_left)}</div>` : ''}
-    ${br('HP', m.hp, m.max_hp, 'var(--hpc)')}${m.est ? `<div class="pfest">${m.est.lost ? `About ${m.est.lost} HP lost to the party’s missed dailies since ${m.est.since === D.yest ? 'yesterday' : esc(fmt(m.est.since))}` : 'No hits from the party since they were last here'}. An estimate until their phone checks in.</div>` : ''}${br('XP', m.xp, m.xp_need, 'var(--yellow)')}${br('MP', m.mp, m.max_mp, 'var(--blue)')}
+    ${m.pend ? `<div class="pfr"><span>HP</span><div class="pfbar hpend" role="img" aria-label="${m.hp} of ${m.max_hp} HP, ${m.pend.hp} waiting">${mateHpI(m).replace('<i style="', '<i style="background:var(--hpc);')}</div><span><b>${m.hp}</b><em>/${m.max_hp}</em></span></div><div class="pfest">${matePendLine(m)}</div>` : br('HP', m.hp, m.max_hp, 'var(--hpc)')}${br('XP', m.xp, m.xp_need, 'var(--yellow)')}${br('MP', m.mp, m.max_mp, 'var(--blue)')}
     ${mateStatsHtml(m)}
     <div class="pfft"><span>Last seen</span><span>${partySeen(m.seen_at)}</span></div>`;
 }
@@ -17584,7 +17607,7 @@ function renderParty(){
   if (partyTabNow() === 'hunts'){ huntRefresh(); return wrap(partyTabs() + huntsHtml()); }   /* hunts-v1 */
   const row = m => `<div class="ptm" data-pqface="${esc(m.user_id)}" role="button" tabindex="0"><span class="pfsq sm ${m.status === 'dead' ? 'dead' : ''}${mateBf(m).length ? ' bf' : ''}"${bfAttr(m)}><img src="${partyHead(m.look)}" alt="">${bfChip(m)}${m.status && PARTY_ST[m.status] ? `<span class="pqbd on"><img src="${partyIcon(m.status)}" alt=""></span>` : ''}</span>
     <span class="ptmb"><span class="ptmn">${esc(m.name)}${m.me ? ' <span class="muted">(you)</span>' : ''}${m.user_id === P.leader ? ' <span class="pill">Leader</span>' : ''}</span><span class="small muted">Lv ${m.lv}${m.cls ? ' · ' + esc(m.cls) : ''}${m.look && clsOk(m.look.role) ? ' · ' + esc(clsName(m.look.role)) : ''} · ${m.me ? 'Here now' : partySeen(m.seen_at)}</span>
-    <span class="pthb"><i style="width:${m.max_hp ? Math.max(0, Math.min(100, 100 * m.hp / m.max_hp)) : 0}%"></i></span></span>
+    <span class="pthb${m.pend ? ' hpend' : ''}">${mateHpI(m)}</span></span>
     ${lead && !m.me ? `<button class="btn ${partyArm === 'rm:' + m.user_id ? 'danger' : ''} ptrm" data-ptremove="${esc(m.user_id)}">${partyArm === 'rm:' + m.user_id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`;
   return wrap(partyTabs() + `<div class="card"><h3 class="pth">${esc(P.name)}</h3><p class="small muted" style="margin:2px 0 0">${ms.length} of ${PARTY_MAX}${lead ? ' · You lead' : ''}</p></div>
     <div class="card ptlist">${ms.map(row).join('')}</div>
