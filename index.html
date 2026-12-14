@@ -1635,7 +1635,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '890dd1abad';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '4812a313a6';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2657,6 +2657,7 @@ function sanitize(s, created){
     if (Array.isArray(t.sched)) o.sched = t.sched.filter(e => obj(e) && isDate(e.from)).map(e => { const dl2 = dayList(e.days); const en = {from: e.from, cad: e.cad === 'week' ? 'week' : 'day', days: dl2 && dl2.length && dl2.length < 7 ? dl2 : null}; const rp = en.cad === 'day' ? cleanRep(e.rep, true) : null; if (rp){ if (!rp.start) rp.start = e.from; en.rep = rp; } return en; });
     if (Array.isArray(t.off)) o.off = t.off.filter(p => Array.isArray(p) && isDate(p[0])).map(p => [p[0], isDate(p[1]) ? p[1] : null]);
     if (taskIconOk(t.icon)) o.icon = t.icon;
+    if (t.outdoor === true && o.cad === 'day') o.outdoor = true;   // wxrest-v1: an outdoor daily can be rested for bad weather
     if (TOD_KEYS.includes(t.tod)) o.tod = t.tod;   // time of day it's grouped under on Today; no value means Anytime
     if (typeof t.timer === 'string' && STW_ID.test(t.timer)) o.timer = t.timer;   /* tasktimer-v1 */ // a Stopwatch timer this task runs; finishing it checks the task off
     // optional checklist of steps (like Tiimo subtasks); steps are just progress, the task itself gives the reward
@@ -2672,7 +2673,7 @@ function sanitize(s, created){
   out.picks = byDate(s.picks, v => byId(v, pick));
   out.snap = byDate(s.snap, v => byId(v, x => obj(x) ? {xp: int(x.xp,0,1000,0), g: int(x.g,0,1000,0), s: statList(x.s), w: x.w ? 1 : 0, tg: int(x.tg,1,7,1), bn: int(x.bn,0,7,0), at: num(x.at, 0), ...(x.sp ? {sp: int(x.sp, 2, 8, 2)} : {})} : undefined));
   out.rerolls = byDate(s.rerolls, v => byId(v, x => int(x, 0, 50, 0)));
-  out.waives = byDate(s.waives, v => byId(v, x => x ? true : undefined));
+  out.waives = byDate(s.waives, v => byId(v, x => x === 'wx' ? 'wx' : x ? true : undefined));   // wxrest-v1: 'wx' marks a bad-weather rest
   out.slCover = byDate(s.slCover, v => byId(v, x => x ? true : undefined));   /* shared-lists-v2: a shared daily someone else on the list did that day */
   out.lightens = byDate(s.lightens, v => byId(v, x => int(x, 0, 7, 0)));
   out.wkTg = byDate(s.wkTg, v => byId(v, x => int(x, 1, 7, 1)));
@@ -16831,7 +16832,7 @@ function taskRow(t, k){
   let meta = '', disabled = false, wk = '', thru = '';
   if (cad === 'day' && pf){ disabled = true; meta = thru = `Pushed to ${pushLabel(pf.to, k)}`; }
   else if (cad === 'day' && rested && t.shared && slCovered(k, t.id)){ disabled = true; meta = slCoverText(t, k); }   /* shared-lists-v2 */
-  else if (cad === 'day' && rested){ disabled = true; meta = 'Rested with a skill · streak holds'; }
+  else if (cad === 'day' && rested){ disabled = true; meta = S.waives[k] && S.waives[k][t.id] === 'wx' ? 'Rested for bad weather · streak holds' : 'Rested with a skill · streak holds'; }   // wxrest-v1
   else if (cad === 'day'){
     if (!isDue(t,k)){ disabled = !isD; meta = 'Rest day'; }
     else { const s = streak(t); meta = (s ? `${s}-day streak` : 'Start a streak') + ` · +${r.xp} xp` + (pt ? ` · +${r.gold} G` : ''); if (pt && !isD) thru = `+${r.xp} xp · +${r.gold} G`; }
@@ -20223,6 +20224,7 @@ function renderEditor(){
     <div class="edcard">
       ${t.pool ? '' : edRow('t.stat', 'Assigned Stat', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
       ${t.cad === 'week' ? '' : edRow('t.tod', 'Time of day', tod.label, tod.icon)}
+      ${t.cad === 'week' || t.shared || t.shareTo ? '' : edRow('t.outdoor', 'Weather', t.outdoor ? 'Outdoor' : 'Any weather', t.outdoor ? 'wind' : 'sun')}<!-- wxrest-v1 -->
       ${t.pool ? '' : edRow('t.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1; a roulette sets one per routine (rtimer-v1) -->
       ${edRow('t.repeat', 'Repeat', repeatLabel(t), 'reroll')}
       ${t.cad === 'week' ? (() => { const hb = !t.isNew && D.habits.lv[t.id]; return `<div class="edrow"><span>Habit level</span><span class="edval plain">${hb ? `${HABIT_LV[hb.lv].name} · ${hb.shown} pt${hb.shown === 1 ? '' : 's'}` : HABIT_LV[0].name}</span></div>`; })() : ''}
@@ -20290,6 +20292,11 @@ function openQuick(spec, rowEl){
   renderQuick();
 }
 // the task / to-do menu: a sheet that slides up from the bottom
+/* wxrest-v1 (Sean, Dec 14): a daily marked Outdoor (walk the dogs) can be rested for bad weather, today or yesterday, from its menu. Free and
+   unlimited, on your word; it counts like a skill's rest (not missed, no reward, the streak holds) and can be undone. */
+const wxDay = () => vday === 'today' ? D.today : D.yest;
+const wxCan = t => !!(t && t.outdoor && !t.shared && !recoveryMode && dailyOn(t, wxDay()) && !covered(wxDay(), t.id));
+const wxIs = t => !!(t && !recoveryMode && S.waives[wxDay()] && S.waives[wxDay()][t.id] === 'wx');
 function renderQuick(){
   const qm = document.getElementById('qm'), card = document.getElementById('qmcard'); if (!qmCtx){ qm.hidden = true; return; }
   const item = (act, icon, label, cls = '') => `<button class="qmitem ${cls}" data-qmact="${act}" role="menuitem">${svg(icon, 19, 2)}<span>${label}</span></button>`;
@@ -20348,7 +20355,7 @@ function renderQuick(){
     if (qmCtx.push && !(pk && canPush(t, k))) qmCtx.push = null;
     if (qmCtx.push) html = pushSheet(t, k);
     else if (t.shared){ const SL = slistFind(t.shared); html = qmTop(t.name, '', `Shared daily on ${SL ? SL.name : 'a shared list'}`, qmCtx.meta) + `${item('edit', 'pencil', 'Edit')}${SL ? item('slopen', 'users', 'Open the list') : ''}${item('del', 'trash', qmCtx.del ? 'Tap again to delete for everyone' : 'Delete for everyone', 'danger')}`; }   /* shared-lists-v3 */
-    else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${pk && canPush(t, k) ? item('push', 'cycle', pushChain(k, t.id).n ? 'Reschedule again' : 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${taskUrl(t, k) ? item('link', 'extlink', 'Open link') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
+    else html = qmTop(t.name, t.note, '', qmCtx.meta) + `${wxCan(t) ? item('wx', 'wind', `Bad weather: rest it ${vday === 'today' ? 'today' : 'yesterday'}`) : ''}${wxIs(t) ? item('unwx', 'reroll', 'Undo the bad-weather rest') : ''}${pk && canPush(t, k) ? item('push', 'cycle', pushChain(k, t.id).n ? 'Reschedule again' : 'Reschedule') : ''}${pk && pushUndo(t, k) ? item('unpush', 'reroll', 'Cancel push') : ''}${taskUrl(t, k) ? item('link', 'extlink', 'Open link') : ''}${item('copy', 'copy', 'Make a copy')}${item('edit', 'pencil', 'Edit task')}${item('del', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete task', 'danger')}`; }
   else if (qmCtx.kind === 'm'){ const tm = timersLive().find(x => x.id === qmCtx.id), cost = Math.min(TIMER_RESET_G, Math.max(0, D.balance)), rhp = timerResetHp(Date.now());
     html = qmTop(tm.name, tm.note, timerInfo(tm)) + item('edit', 'pencil', 'Edit timer') + (tm.done ? item('again', 'reroll', 'Start again') : item('reset', 'reroll', qmCtx.reset ? `Tap again to reset: −${rhp} HP, −${cost} G` : 'Reset timer', qmCtx.reset ? 'danger' : '')) + item('del', 'trash', qmCtx.del ? timerDelTxt(tm) : 'Delete timer', 'danger'); }
   else { const {L, it} = todoFind(qmCtx.lid, qmCtx.iid), plain = L.kind === 'plain';
@@ -20483,6 +20490,7 @@ function pickOpts(key){
   if (ns === 't' && draft){ const t = draft;
     if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
+    if (k === 'outdoor') return {title: 'Weather', opts: [pkOpt('0', 'Any weather', !t.outdoor, 'sun', {sub: 'Indoors, or done rain or shine'}), pkOpt('1', 'Outdoor', !!t.outdoor, 'wind', {sub: 'On a bad-weather day, rest it from its menu. Free, and the streak holds.'})]};   /* wxrest-v1 */
     if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
     if (k.slice(0, 7) === 'otimer~'){ const o = (t.pool || [])[+k.slice(7)]; return timerPick(o && o.timer); }   /* rtimer-v1 */
     if (k.slice(0, 6) === 'ostat~'){ const o = (t.pool || [])[+k.slice(6)]; if (!o) return null; return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, o.stats.includes(s2), s2, {sub: o.stats[0] === s2 && o.stats.length > 1 ? '★ Main' : ''}))}; }   /* roptui-v1 */
@@ -20593,6 +20601,7 @@ function applyPick(key, v){
     if (k === 'share'){ readEditorFields(); draft.shareTo = v === '-' ? '' : v; closePick(); renderEditor(); return; }
     if (k === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(v)){ readEditorFields(); if (draft.rep) draft.rep.first = v; else draft.start = v; closePick(); renderEditor(); return; }
     if (k === 'tod'){ closePick(); runAction({ttod: v}); return; }
+    if (k === 'outdoor'){ readEditorFields(); draft.outdoor = v === '1' ? true : undefined; closePick(); renderEditor(); return; }   /* wxrest-v1 */
     if (k === 'timer'){ readEditorFields(); draft.timer = linkTimer(v) ? v : undefined; closePick(); renderEditor(); return; }   /* tasktimer-v1 */
     if (k.slice(0, 6) === 'ostat~'){ readEditorFields(); const o = (draft.pool || [])[+k.slice(6)]; if (o && SK.includes(v)){ const j = o.stats.indexOf(v); if (j >= 0){ if (o.stats.length > 1) o.stats.splice(j, 1); } else { o.stats.push(v); if (o.stats.length > 2) o.stats.shift(); } } renderEditor(); renderPick(); return; }   /* roptui-v1: stays open, like Assigned Stat */
     if (k.slice(0, 7) === 'otimer~'){ readEditorFields(); const o = (draft.pool || [])[+k.slice(7)]; if (o){ if (linkTimer(v)) o.timer = v; else delete o.timer; } closePick(); renderEditor(); return; }   /* rtimer-v1 */
@@ -20635,6 +20644,10 @@ function quickAct(act){
       S.pushes = S.pushes.filter(x => x !== p); if (!S.pushes.length) delete S.pushes;
       S.buys = S.buys.filter(b => !(b.kind === 'push' && b.id === p.id && b.date === p.from && b.ts === p.ts));
       closeQuick(); save(); render(); toast(`Push cancelled · +${p.g} G back`); return; }
+    if (act === 'wx'){ const k = vday === 'today' ? D.today : D.yest; if (!wxCan(t)) return closeQuick(); (S.waives[k] || (S.waives[k] = {}))[t.id] = 'wx';   /* wxrest-v1 */
+      closeQuick(); save(); render(); toast(`${t.name} rested for bad weather · streak holds`); return; }
+    if (act === 'unwx'){ const k = vday === 'today' ? D.today : D.yest; if (!wxIs(t)) return closeQuick(); delete S.waives[k][t.id]; if (!Object.keys(S.waives[k]).length) delete S.waives[k];
+      closeQuick(); save(); render(); toast(`${t.name} is due again`); return; }
     if (act === 'slopen'){ closeQuick(); tab = 'todo'; todoList = 'sl:' + t.shared; render(); return; }   /* shared-lists-v3 */
     if (act === 'del' && t.shared){ if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); slistCall('slist_item_delete', {p_id: t.id.slice(3)}, `Deleted ${t.name} for everyone`); return; }
     if (act === 'del'){ if (!c.del){ c.del = true; renderQuick(); return; } closeQuick(); draft = clone(t); runAction({archive: '1', confirmed: '1'}); toast(`Deleted ${t.name}`); return; } }
@@ -22101,6 +22114,7 @@ function onClick(e){
     if (cl.length) out.checklist = cl;
     if (taskIconOk(draft.icon)) out.icon = draft.icon;
     if (TOD_KEYS.includes(draft.tod)) out.tod = draft.tod;
+    if (draft.outdoor === true && draft.cad !== 'week' && !draft.shared && !draft.shareTo) out.outdoor = true;   /* wxrest-v1 */
     if (linkTimer(draft.timer) && !out.pool) out.timer = draft.timer;   /* tasktimer-v1 (a roulette keeps its timers on its routines) */
     if (draft.note && draft.note.trim()) out.note = draft.note.slice(0, 500);
     if (linkUrl(draft.url)) out.url = linkUrl(draft.url);   /* tasklink-v1 */
