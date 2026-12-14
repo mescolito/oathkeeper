@@ -1635,7 +1635,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '4812a313a6';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '98ef4f0888';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -10097,9 +10097,12 @@ function drawKrampus(cv, f, accent){
   const clang = !D && T >= 45 && T < 52 ? T - 45 : -1;                                              // frames since the clang
   const flare = !D && T >= 44 && T < 53;                                                            // the ember and the bell blaze
   const kickE = D ? 0 : T < 43 ? 0 : T < 46 ? sm((T - 43) / 3) : T < 56 ? 1 : T < 60 ? 1 - sm((T - 56) / 4) : 0;
-  const bX = D ? 0 : Math.round(Math.sin(TAU * P * 2 + 1.2) * 1), bY = D ? 0 : Math.round(0.6 + Math.sin(TAU * P * 2) * 1.1) - Math.round(e);   // body: a slow circling stalk; it rears 1px into the swing
-  const kY = D ? 0 : Math.round(0.6 + Math.sin(TAU * P * 2 - 1.1) * 1.4) - Math.round(e * 1.4);    // basket bobs a beat behind the body
-  const hY = D ? 0 : Math.round(0.6 + Math.sin(TAU * P * 2 - 0.5) * 1.1) - Math.round(e * 2);      // head nods a touch behind, lifts into the clang
+  /* kramphop-v1 (Sean, Dec 14: "moving so slow and glitchy"): body, basket and head used to bob 1px each at three different moments, so the figure
+     came apart in single-pixel pops. Now they ride one shared bob and lift together, and the stalk takes four steps per loop instead of two. */
+  const SB = D ? 0 : Math.round(0.5 + Math.sin(TAU * P * 4) * 1.0);
+  const bX = 0, bY = D ? 0 : SB - Math.round(e);   // body: a slow circling stalk; it rears 1px into the swing
+  const kY = D ? 0 : SB - Math.round(e * 1.4);                                                       // the basket rides the same bob
+  const hY = D ? 0 : SB - Math.round(e * 2);                                                         // the head too, lifting into the clang
   const tongue = D ? 0 : Math.sin(TAU * P * 2 - 1.7) * 1.8 + Math.sin(TAU * P * 6) * 0.3;           // the tongue swings behind the head
 
   // the world transforms of each part group
@@ -19526,7 +19529,7 @@ function songIcon(k){
 // are painted a few at a time between frames, the ones on screen first, so opening the Collection never freezes the app
 /* colltiles-v2 */ // the drawn tiles are also kept on the device (one small picture each, keyed by the art's version and the Pop colour), so after
 // the first time they load without drawing at all; the start-up fill only runs while you're not touching anything, one tile at a time
-const BEAST_TILE = new Map(), TILE_ART = '34de0d6f', TILE_LS = 'ok.tiles';
+const BEAST_TILE = new Map(), TILE_ART = '44b1f0ee', TILE_LS = 'ok.tiles';
 const beastTileKey = (k, w) => k + '|' + popId() + '|' + w;
 let tileStore = null, tileSaveT = 0;
 function tileStoreGet(){ if (tileStore) return tileStore; try { const o = JSON.parse(localStorage.getItem(TILE_LS) || 'null'); tileStore = o && o.v === TILE_ART ? o : {v: TILE_ART, t: {}}; } catch (e){ tileStore = {v: TILE_ART, t: {}}; } return tileStore; }
