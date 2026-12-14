@@ -1619,7 +1619,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '94e129d36d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'bd8d509f47';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18011,12 +18011,16 @@ const slWho = (SL, uid) => SL.members.find(m => m.user_id === uid) || {name: 'So
 const slMe = () => sbUser ? sbUser.id : '';
 const slCoverText = (t, k) => { const it = typeof slistItem === 'function' ? slistItem(t.id.slice(3)) : null, SL = it && SLIST.lists.find(x => x.items.includes(it)), c = it && (it.claims || []).find(x => x.d === k);
   return c && SL ? `Done by ${slWho(SL, c.by).name}${(c.with || []).length ? ' and others' : ''} · covered` : 'Done by someone on the list · covered'; };
+/* slwho-v1 (Sean, Dec 13): "Who did it?" offers Me, each other person, and Together, all in view; Me and each person show their face.
+   Whoever did it alone gets the whole reward (marking it for someone else gives them the reward, not you); Together splits it with
+   everyone on the list who takes part. */
+let slPickOthers = [];
 function slPickSheet(){
   const p = slPickDay, t = p && p.id && S.tasks.find(x => x.id === p.id), it = p && p.todo ? slistItem(p.todo) : t && slistItem(t.id.slice(3)), SL = it && SLIST.lists.find(x => x.items.includes(it)); if (!SL) return '';
-  const me = slMe(), others = SL.members.filter(m => m.user_id !== me && slTakes(SL, it.kind, m.user_id));
-  return `<div class="qmhead">${esc(it.name)}</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Who did it? Just you gets the whole reward. Together splits it evenly, and it’s done for everyone either way.</span></div>
-    <div class="qmsec slpicks"><button class="btn primary" data-slddone="me">Just me</button>${others.map(m => `<button class="btn slwith ${slPickWith.has(m.user_id) ? 'on' : ''}" data-slwith="${esc(m.user_id)}" aria-pressed="${slPickWith.has(m.user_id)}">${slFace(m, 18)} ${esc(m.name)}</button>`).join('')}
-    ${slPickWith.size ? `<button class="btn primary" data-slddone="with">Done together</button>` : ''}</div></div>`;
+  const me = slMe(), mine = slWho(SL, me), others = SL.members.filter(m => m.user_id !== me && slTakes(SL, it.kind, m.user_id)); slPickOthers = others.map(m => m.user_id);
+  return `<div class="qmhead">${esc(it.name)}</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Who did it? Whoever did it gets the whole reward. Together splits it evenly. It’s done for everyone either way.</span></div>
+    <div class="qmsec slpicks"><button class="btn slwith" data-slddone="me">${slFace(mine, 20)} <span>Me</span></button>${others.map(m => `<button class="btn slwith" data-slddone="for:${esc(m.user_id)}">${slFace(m, 20)} <span>${esc(m.name)}</span></button>`).join('')}
+    ${others.length ? `<button class="btn primary" data-slddone="with">Together</button>` : ''}</div></div>`;
 }
 function slistInvitesHtml(){
   if (!SLIST || !partyOn() || !(SLIST.invites.length || (SLIST.asks || []).length)) return '';
@@ -18111,7 +18115,7 @@ function sharedListHtml(SL){
   const todos = SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === cur.id), nDay = SL.items.filter(it => it.kind === 'daily').length;
   const faces = uids => `<span class="slfaces">${uids.slice(0, 3).map(u => slFace(slWho(SL, u), 18)).join('')}</span>`;
   const row = it => { const isD = !!it.done_by, g = plain ? 'none' : (['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none'), uids = isD ? [it.done_by].concat(it.done_with || []) : [];
-    const dis = (isD && !(it.done_by === me && it.done_d === D.today)) || slPending.has(it.id), sp = it.spec || {}, st = Array.isArray(sp.steps) ? sp.steps : [];
+    const dis = (isD && !((it.done_by === me || it.marked_by === me) && it.done_d === D.today)) || slPending.has(it.id), sp = it.spec || {}, st = Array.isArray(sp.steps) ? sp.steps : [];
     const meta = isD ? `Done ${it.done_d === D.today ? 'today' : fmt(it.done_d)}` : st.length ? `${st.filter(x => x.done).length}/${st.length} steps` : '';
     return `<div class="tditem ${plain ? 'plain' : 'pri-' + g} ${isD ? 'done' : ''}">
       <span class="tdgrip pri-${g}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -21756,10 +21760,12 @@ function onClick(e){
   if (el.dataset.slleave){ const lid = el.dataset.slleave; if (slLeaveArm !== lid){ slLeaveArm = lid; renderQuick(); return; } slLeaveArm = null; closeQuick(); slistCall('slist_leave', {p_list: lid}, 'You left the list.').then(ok => { if (ok){ todoList = null; render(); } }); return; }
   if (el.dataset.sldel){ const id = el.dataset.sldel; if (slDelArm !== id){ slDelArm = id; renderQuick(); return; } slDelArm = null; closeQuick(); slistCall('slist_item_delete', {p_id: id}, 'Deleted for everyone.'); return; }
   if (el.dataset.slday){ const t = S.tasks.find(x => x.id === el.dataset.slday); if (t) slistDailyTap(t, D.today, el); return; }
-  if (el.dataset.slddone){ const p = slPickDay; closeQuick(); if (!p) return; if (p.todo){ const it = slistItem(p.todo); if (it) slistClaim(it, el.dataset.slddone === 'with' ? [...slPickWith] : [], document.querySelector(`[data-sltodo="${p.todo}"]`)); slPickDay = null; slPickWith = new Set(); return; } const t = S.tasks.find(x => x.id === p.id), it = t && slistItem(t.id.slice(3)); if (t && it) slistDailyClaim(t, it, p.k, el.dataset.slddone === 'with' ? [...slPickWith] : [], null); slPickDay = null; slPickWith = new Set(); return; }
+  if (el.dataset.slddone){ const p = slPickDay, v = el.dataset.slddone, forId = v.startsWith('for:') ? v.slice(4) : null, w = v === 'with' ? slPickOthers.slice() : []; closeQuick(); if (!p) return;   // slwho-v1
+    if (p.todo){ const it = slistItem(p.todo); if (it) slistClaim(it, w, document.querySelector(`[data-sltodo="${p.todo}"]`), forId); slPickDay = null; slPickWith = new Set(); return; }
+    const t = S.tasks.find(x => x.id === p.id), it = t && slistItem(t.id.slice(3)); if (t && it) slistDailyClaim(t, it, p.k, w, null, forId); slPickDay = null; slPickWith = new Set(); return; }
   if (el.dataset.slwith){ const u = el.dataset.slwith; if (slPickWith.has(u)) slPickWith.delete(u); else slPickWith.add(u); if (qmCtx && qmCtx.kind === 'slpick') renderQuick(); else render(); return; }
   if (el.dataset.sltodo){ const id = el.dataset.sltodo, it = slistItem(id); if (!it || slPending.has(id)) return;
-    if (it.done_by){ if (it.done_by === sbUser.id && it.done_d === D.today) slistUndo(it, el); return; }
+    if (it.done_by){ if ((it.done_by === sbUser.id || it.marked_by === sbUser.id) && it.done_d === D.today) slistUndo(it, el); return; }   // slwho-v1: whoever marked it can undo it
     const SL = SLIST.lists.find(L => L.items.includes(it));
     if (SL && SL.members.length > 1 && slSubOf(it).kind !== 'plain'){ slPickDay = {todo: id}; slPickWith = new Set(); qmCtx = {kind: 'slpick'}; renderQuick(); return; }   // a simple list just checks
     slistClaim(it, [], el); return; }
@@ -23985,12 +23991,14 @@ async function slistCall(fn, args, ok){
   catch(e){ const k = Object.keys(SL_ERR).find(x => String(e.message || '').includes(x)); toast(k ? SL_ERR[k] : 'Couldn’t reach the shared list. Check your connection.'); slistRefresh(true); return false; }
 }
 // the server decides who got a shared to-do first; only then is the reward recorded here
-async function slistClaim(it, withIds, el){
+async function slistClaim(it, withIds, el, forId){
   const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null; slPending.add(it.id); render();
-  let res; try { res = await partyRpc('slist_todo_done', {p_id: it.id, p_d: D.today, p_with: withIds}); }
+  let res; try { res = await partyRpc('slist_todo_done', forId ? {p_id: it.id, p_d: D.today, p_with: [], p_for: forId} : {p_id: it.id, p_d: D.today, p_with: withIds}); }
   catch(e){ slPending.delete(it.id); render(); toast('Couldn’t reach the shared list. Check your connection.'); return; }
   slPending.delete(it.id);
   if (!res || !res.ok){ toast(res && res.gone ? 'That item was deleted.' : `${res && res.by === sbUser.id ? 'You' : (res && res.name) || 'Someone'} already checked that off.`); slistRefresh(true); return; }
+  if (forId){ it.done_by = forId; it.done_with = []; it.marked_by = sbUser.id; it.done_d = D.today; it.done_at = new Date().toISOString(); save(); render(); slistRefresh(true);   // slwho-v1: theirs, not yours
+    const L = slListOf(it); toast(`Done for ${slName(L, forId)}. They get the reward.`); return; }
   const before = D; it.done_by = sbUser.id; it.done_with = Array.isArray(res.with) ? res.with : []; it.done_d = D.today; it.done_at = new Date().toISOString();
   slistRewardRec(it, D.today, Date.now()); save(); render(); slistRefresh(true); if (recoveryMode) return;
   if (r){ confetti(r); const dx = D.xp - before.xp, dg = D.balance - before.balance; if (dx > 0 || dg > 0) floatAt(r.left + r.width/2, r.top, `<span style="color:var(--accent)">+${dx} XP</span>  <span style="color:var(--gold)">+${dg} G</span>`); }
@@ -24013,17 +24021,19 @@ function slistDailyTap(task, k, el){
   if (!it){ toast('Couldn’t reach the shared list. Check your connection.'); slistRefresh(true); return; }
   if (slPending.has(it.id)) return;
   const c = (it.claims || []).find(x => x.d === k);
-  if (c){ if (c.by === sbUser.id) slistDailyUndo(task, it, k, el); else toast(`${slName(L, c.by)} checked this off. Only they can undo it.`); return; }
+  if (c){ if (c.by === sbUser.id || c.mk === sbUser.id) slistDailyUndo(task, it, k, el); else toast(c.mk ? `${slName(L, c.mk)} marked this done for ${slName(L, c.by)}. Only they can undo it.` : `${slName(L, c.by)} checked this off. Only they can undo it.`); return; }
   if (!isDue(task, k) || offOn(task, k)) return;
   if (L.members.length > 1){ slPickDay = {id: task.id, k}; slPickWith = new Set(); qmCtx = {kind: 'slpick'}; renderQuick(); return; }
   slistDailyClaim(task, it, k, [], el);
 }
-async function slistDailyClaim(task, it, k, withIds, el){
+async function slistDailyClaim(task, it, k, withIds, el, forId){
   slPending.add(it.id); render(); let res;
-  try { res = await partyRpc('slist_daily_done', {p_id: it.id, p_d: k, p_with: withIds}); }
+  try { res = await partyRpc('slist_daily_done', forId ? {p_id: it.id, p_d: k, p_with: [], p_for: forId} : {p_id: it.id, p_d: k, p_with: withIds}); }
   catch(e){ slPending.delete(it.id); render(); toast('Couldn’t reach the shared list. Check your connection.'); return; }
   slPending.delete(it.id);
   if (!res || !res.ok){ toast(`${res && res.by === sbUser.id ? 'You' : (res && res.name) || 'Someone'} already checked that off today.`); slistRefresh(true); return; }
+  if (forId){ it.claims = (it.claims || []).filter(x => x.d !== k).concat([{d: k, by: forId, with: [], mk: sbUser.id, at: new Date().toISOString()}]);   // slwho-v1: theirs, not yours: it covers you
+    if (slistClaimsMirror()) save(); render(); slistRefresh(true); toast(`Done for ${slName(slListOf(it), forId)}. They get the reward.`); return; }
   const w = Array.isArray(res.with) ? res.with : []; it.claims = (it.claims || []).filter(x => x.d !== k).concat([{d: k, by: sbUser.id, with: w, at: new Date().toISOString()}]); slClaimAt[task.id] = Date.now();
   const btn = el || document.querySelector(`[data-slday="${task.id}"]`) || document.querySelector(`.check[data-toggle="${task.id}"]`) || document.body;
   const v = vday; vday = k === D.today ? 'today' : 'yest'; slBypass = true; slSplitNext = 1 + w.length;
