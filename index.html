@@ -1635,7 +1635,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '6636d19e20';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '890dd1abad';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3751,6 +3751,10 @@ function derive(){
         if (sk > 0 && bossAlive()) hitBoss(F, d, 'party:' + u, Math.min(sk, ln.dmg), d === today ? Date.now() : endOf(d) - 1);
         if (d < today && ln.x && ln.x.on && ln.dmg - sk > 0 && bossAlive()) hitBoss(F, d, 'party:' + u, ln.dmg - Math.min(sk, ln.dmg), endOf(d) - 1); }
       if (d < today && F.pend[d] > 0 && bossAlive()) hitBoss(F, d, '', F.pend[d], endOf(d) - 1, true); }
+    /* srvwin-v1 (Sean, Dec 14: his phone said the Moth was dead, his desktop said 13 HP left): once any hunter's device reports the kill, the server's
+       won day is the truth for everyone. A device whose own copy of the day came up a few HP short (an older save, an older cached build) still ends
+       the hunt that night, with the same reward. */
+    if (F.hunt && !F.frozen && d < today && F.party.status === 'won' && F.party.won === d && bossAlive() && F.rem > 0) bossTake(F, d, F.rem, F.party.wonAt && F.party.wonAt < endOf(d) ? F.party.wonAt : endOf(d) - 1);
     if (F.party && d < today){ F.ownInn[d] = !!inn; if (inn) F.ownMiss[d] = 0; }
     if (d < today && F.hunt && F.boss.mech && !F.frozen && bossAlive()) huntMechNight(F, d, C);   // hunts-v3
     const burrowed = F.hunt && F.boss.mech === 'burrow' && (dayIdx(d) - dayIdx(F.start)) % 3 === 2;
