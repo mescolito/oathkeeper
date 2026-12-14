@@ -504,6 +504,37 @@ button.fxr{cursor:pointer}
 .lofibrk{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap;padding:10px 4px 4px;margin-top:6px;border-top:1px solid var(--line);font-size:13px}   /* brksnd-v1 */
 .pnote{display:flex;align-items:flex-start;gap:10px;text-align:left;border:0;cursor:pointer;font:inherit;color:#f1ede4;z-index:62;font-weight:500;font-size:14px}.pnote .pnico{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--pink);color:var(--pastel-ink)}.pnote .pntx{display:flex;flex-direction:column;gap:1px}.pnote .pntx b{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a59f92}   /* partylive-v1 */
 @media (prefers-reduced-motion: reduce){.toast,.toast.show{transform:translate(-50%,0)}}
+/* splash-v1 (Sean, Dec 14): a full-screen moment for beating a boss, and for a new monster arriving */
+.splash{position:fixed;inset:0;z-index:66;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:28px 24px calc(28px + env(safe-area-inset-bottom));text-align:center;color:#f3ede3;background:radial-gradient(120% 80% at 50% 42%,rgba(40,36,33,.94),rgba(10,9,8,.97));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .22s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.splash.in{opacity:1}.splash.out{opacity:0;transition:opacity .28s ease}
+.splash.shake{animation:spShake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes spShake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}
+.spk{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--spc);opacity:0;transform:translateY(6px);transition:opacity .4s ease,transform .4s ease}
+.spart{position:relative;width:min(64vw,272px);aspect-ratio:1;margin:18px 0 6px}
+.spart canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.spart .spsil{transition:opacity .9s ease}
+.spglow{position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,var(--spg) 0,transparent 62%);opacity:0;transform:scale(.6);transition:opacity .6s ease,transform .9s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
+.splash .stamp{position:absolute;left:50%;top:88%;padding:6px 16px 4px;border:3px solid var(--spc);border-radius:10px;font:800 34px/1 'Fraunces',Georgia,serif;letter-spacing:.08em;color:var(--spc);text-transform:uppercase;background:rgba(14,13,12,.6);opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(2.6);pointer-events:none}
+.splash .stamp.on{animation:spStamp .38s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes spStamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(2.6)}60%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}}
+.spt{font:500 34px/1.08 'Fraunces',Georgia,serif;letter-spacing:-.02em;margin:10px 0 0;opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease;max-width:340px}
+.sps{font-size:14px;line-height:1.4;color:#bdb5a9;margin:10px 0 0;max-width:310px;opacity:0;transition:opacity .5s ease .1s;font-style:italic}
+.spchips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;opacity:0;transform:translateY(8px);transition:opacity .45s ease .15s,transform .45s ease .15s}
+.spchip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.08);font:600 13px/1 Inter,system-ui,sans-serif;color:#efe8dc}
+.spchip.gold{background:#efe6c4;color:#2a2520}.spchip.gold i{width:9px;height:9px;border-radius:50%;background:#e0b84a}
+.spchip svg{width:15px;height:15px}
+.sptap{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:0;right:0;font:500 12px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8d857a;opacity:0;transition:opacity .5s ease}
+.splash.show .spk,.splash.show .spt,.splash.show .spchips{opacity:1;transform:none}.splash.show .sps{opacity:1}.splash.tap .sptap{opacity:1}
+.splash.glow .spglow{opacity:.55;transform:scale(1)}
+body.spon .confetti{z-index:71}
+.sprows{width:min(100%,300px);margin-top:18px;opacity:0;transform:translateY(8px);transition:opacity .45s ease .15s,transform .45s ease .15s}   /* splash-v1: the rewards as line items */
+.sprow:first-child{border-top:1px solid rgba(255,255,255,.1)}
+.sprow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px}
+.sprk{display:inline-flex;align-items:center;gap:8px;color:#a9a195}.sprk svg{width:15px;height:15px}
+.sprow b{font-weight:600;color:#f3ede3;text-align:right}
+.spcoin{width:11px;height:11px;border-radius:50%;background:#e0b84a;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.splash.show .sprows{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){.splash,.spk,.spt,.sps,.spchips,.spglow,.spart .spsil{transition:none}.splash.shake{animation:none}.splash .stamp.on{animation:none;opacity:1;transform:translate(-50%,-50%) rotate(-9deg)}}
 .starburst{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:70;image-rendering:pixelated;image-rendering:crisp-edges}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:25;image-rendering:pixelated;image-rendering:crisp-edges}
 .shake{animation:shake .3s}
@@ -1635,7 +1666,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'e857d7f383';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'd5722c86c2';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17126,7 +17157,7 @@ function todayPopList(){
     add('ppstart', f.start, {creature: 'boss', kicker: 'The hunt begins', title: f.boss.name, sub: `You and ${names.join(', ') || 'your party'} · ${f.hp} HP. Tap for how it works.`, go: 'pinfo:ppstart'}); }
   else if (f.party && f.status === 'now' && !D.inn){ const names = Object.keys(f.party.shares).filter(u => u !== f.party.me).map(u => pfName(f, u)); PINFO.ppstart = {head: `Party fight: ${f.boss.name}`, secs: [`<p>You and ${esc(names.join(', ') || 'your party')} are fighting ${esc(f.boss.name)} together. It has <b>${f.hp} HP</b>: everyone’s usual boss HP added up, ×${PARTY_HP}.</p>`, '<p>Everyone’s damage comes off the same bar. Every missed daily hits the whole party. Your own misses hit you like they do solo; party-mates’ misses hit harder but can take at most half your max HP in a night. The boss’s special lands on whoever missed the most.</p>', `<p>Win by ${fmtDow(f.end)} for <b>${Math.round(bossReward(f.boss, 1) * PARTY_GOLD)} G</b> each (1.5×) plus ${esc((ITEM[f.boss.drop] || GEAR_BY[f.boss.drop] || {name: 'its drop'}).name)}.</p>`]};
     add('ppstart', f.start, {creature: 'boss', kicker: 'A party fight begins', title: f.boss.name, sub: `You and ${names.join(', ') || 'your party'} · ${f.hp} HP. Tap for how it works.`, go: 'pinfo:ppstart'}); }
-  else if (f.status === 'now' && !D.inn){ const st = cycleStart(f.c); if (dayIdx(today) - dayIdx(st) < CYCLE) add('popboss', st, {creature: 'boss', kicker: f.boss.titan ? 'A titan arrives' : f.boss.seasonal ? 'A holiday boss arrives' : 'A new boss arrives', title: f.boss.name, sub: popCut(f.boss.flavor), go: 'battle'}); }
+  // splash-v1: a new solo boss is announced by the full-screen splash only (the old "A new boss arrives" card kept coming back for new players, over the walkthrough and the menu button)
   if (sirenWaiting()) add('popsiren', weekKey(today), {creature: 'siren', kicker: 'A visitor', title: 'The Siren', sub: 'She holds out a card: a blessing or a curse.', go: 'battle'});
   if (false && riffWaiting()) add('popriff', today, {creature: 'riff', kicker: 'A visitor', title: 'Riff', sub: heroOn() ? 'In town today with songs and backgrounds.' : 'In town today with songs, patterns and scenes.', go: 'battle'});
   // partyboss-v1: last night as a party, and the win
@@ -17163,6 +17194,7 @@ function todayPopList(){
 function todayPopHook(){ clearTimeout(todayPopHook.t); todayPopHook.t = setTimeout(todayPops, 450); return ''; }
 function todayPops(){
   if (recoveryMode || !D || tab !== 'today') return;
+  splashKick();   // splash-v1: the big moments go first
   for (const p of todayPopList()) if (!(popCur && popCur.key === p.key && popCur.val === p.val) && !popQ.some(q => q.key === p.key && q.val === p.val)) popQ.push(p);
   if (!popCur) popNext();
 }
@@ -17637,11 +17669,79 @@ function renderParty(){
     <div class="sec-h"><h2>Find a player</h2></div><div class="card ptfind"><input id="ptFind" class="ptin" maxlength="24" placeholder="Hero name" autocomplete="off" value="${esc(partyFind.q)}"><div id="ptFindRes">${partyFindRows()}</div></div>`}
     <button class="btn danger ptleave" data-ptleave>${partyArm === 'leave' ? 'Tap again to leave' : 'Leave party'}</button>`);
 }
+/* splash-v1 (Sean, Dec 14): beating a boss gets a full-screen moment (it reels, a burst in your pop colour, a DEFEATED stamp, the rewards),
+   and a new monster arriving gets its own (a black silhouette that lights up into the live monster, its name, HP and weak spots).
+   They play one at a time, in the order things happened: every recent win first, then its prize, then the new arrival, and only then the
+   small Today notices. Each plays once (its key goes in S.settings.dismissed) and stands in for the small "Hunt won" / "A new boss arrives"
+   cards, so nothing is said twice. Tap anywhere to move on. With Reduce Motion it appears still. */
+let spQ = [], spCur = null, spT = 0, spIv = 0;
+function splashList(){
+  if (!D || recoveryMode || D.inn) return []; const L = [], recent = d => !!d && dayIdx(D.today) - dayIdx(d) <= 2;
+  // keys start with "pop" and hold a date, so they're kept like the other pop-ups' (20 days)
+  for (const f of (D.hunts || [])) if (f.status === 'won' && recent(f.wonOn)) L.push({kind: 'win', key: 'popwinh', val: f.wonOn, f, ts: f.wonTs || endOf(f.wonOn)});
+  for (const f of (D.fights || [])) if (f.status === 'won' && !f.hunt && recent(f.wonOn)) L.push({kind: 'win', key: 'popwin', val: f.wonOn, f, ts: f.wonTs || endOf(f.wonOn)});
+  const c = D.cur; if (c && c.status === 'now' && c.boss){ const at = c.hunt || c.party ? c.start : cycleStart(c.c); if (isDate(at)) L.push({kind: 'new', key: c.hunt || c.party ? 'popnewh' : 'popnew', val: at, f: c, ts: Infinity}); }
+  return L.filter(x => !spSeen(x.key, x.val)).sort((a, b) => a.ts - b.ts);
+}
+// shown once: marked in the save (synced) and on this device, so a sync that brings back an older save can't replay it
+const SP_LS = 'oathkeeper-splash-seen';
+const spSeen = (k, v) => { if (popSeen(k, v)) return true; try { return !!(JSON.parse(localStorage.getItem(SP_LS) || '{}'))[k + '|' + v]; } catch(e){ return false; } };
+function spMark(k, v){ popMark(k, v); try { const o = JSON.parse(localStorage.getItem(SP_LS) || '{}'); o[k + '|' + v] = Date.now(); const keep = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 60); localStorage.setItem(SP_LS, JSON.stringify(Object.fromEntries(keep))); } catch(e){} }
+function splashKick(){ if (recoveryMode || !D) return; for (const x of splashList()) if (!(spCur && spCur.key === x.key && spCur.val === x.val) && !spQ.some(q => q.key === x.key && q.val === x.val)) spQ.push(x);
+  spQ.sort((a, b) => a.ts - b.ts); if (!spCur) splashNext(); }
+const splashWaiting = () => !!(spCur || spQ.length);
+function splashBusy(){ const aw = document.getElementById('award'), qm = document.getElementById('qm'), sh = document.getElementById('sheet');
+  return !(tab === 'today' || tab === 'battle') || walkOn || walkNew() || (aw && !aw.hidden) || (qm && !qm.hidden) || (sh && !sh.hidden); }
+function splashDraw(cv, boss, f, dead){
+  const draw = NEW_ART[boss.shape], g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  if (!draw){ drawBoss(cv, boss, f, motionOK, false, dead); return; }
+  const H = draw.fullTile ? 128 : 104; if (cv.width !== 128 || cv.height !== H){ cv.width = 128; cv.height = H; }
+  g.clearRect(0, 0, 128, H); draw(cv, f, popId(), !!dead);
+  if (dead && draw.ownDead) dizzyStars(g, draw.starY, POP_RAMPS[popId()] || POP_RAMPS.blush, motionOK ? performance.now() / 100 : 0, draw.starX, draw.starRX, draw.starRY, draw.starSmall);
+}
+function splashNext(){
+  clearTimeout(spT); if (spCur || !spQ.length) return;
+  const nx = spQ[0]; if (splashBusy() || (nx.kind === 'new' && D.newDrops && D.newDrops.length)){ spT = setTimeout(splashNext, 800); return; }   // the prize pop-up comes before the next monster
+  const x = spCur = spQ.shift(), f = x.f, boss = f.boss, win = x.kind === 'win', A = POP_RAMPS[popId()] || POP_RAMPS.blush;
+  spMark(x.key, x.val);
+  if (win && (f.hunt || f.party)) popMark('ppwin', f.wonOn);   // the small card for the same news
+  if (!win){ if (f.hunt || f.party) popMark('ppstart', f.start); else popMark('popboss', cycleStart(f.c)); }
+  if (popCur) popClose();
+  const gold = win ? (f.hunt ? HUNT_GOLD[boss.tier] : Math.round(bossReward(boss, f.tide) * (f.party ? PARTY_GOLD : 1))) : 0, prize = win && !f.hunt && boss.drop ? (ITEM[boss.drop] || GEAR_BY[boss.drop]) : null;
+  const weak = (boss.weak || []).filter(k => STATS[k]), tag = f.hunt ? 'Hunt' : boss.titan ? 'Titan' : boss.seasonal ? 'Holiday' : boss.rite ? 'Rite of passage' : '';
+  const tok = win && !f.hunt && !f.party ? (boss.titan || boss.seasonal || boss.rite || boss.final ? 3 : 2) : 0;   // a solo win also pays hunt tokens (huntTokens in derive)
+  const chips = win ? [`<div class="sprow"><span class="sprk"><i class="spcoin"></i>Gold</span><b>+${gold} G${f.hunt || f.party ? ' each' : ''}</b></div>`, prize ? `<div class="sprow"><span class="sprk">${svg('gift', 15, 2.2)}Prize</span><b>${esc(prize.name)}</b></div>` : '', tok ? `<div class="sprow"><span class="sprk">${huntTokIco(15)}Hunt tokens</span><b>+${tok}</b></div>` : '']
+    : [`<span class="spchip">${svg('heart', 15, 2.2)}${f.hp} HP</span>`, weak.length && weak.length < SK.length ? `<span class="spchip">Weak to ${weak.map(k => esc(STATS[k].name)).join(' & ')}</span>` : '', tag ? `<span class="spchip">${tag}</span>` : ''];
+  const el = document.createElement('div'); el.className = 'splash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', win ? `${boss.name} defeated. ${gold} gold.` : `A new monster has appeared: ${boss.name}`);
+  el.style.setProperty('--spc', A[3]); el.style.setProperty('--spg', A[2]);
+  el.innerHTML = `<span class="spk">${win ? (f.hunt ? 'Hunt won' : f.party ? 'Party victory' : 'Victory') : (f.hunt ? 'The hunt begins' : 'A new monster has appeared')}</span>
+    <div class="spart" style="aspect-ratio:${NEW_ART[boss.shape] && !NEW_ART[boss.shape].fullTile ? '128/104' : '1'}"><span class="spglow"></span><canvas class="splive" width="128" height="104"></canvas>${win ? '<span class="stamp">Defeated</span>' : '<canvas class="spsil" width="128" height="104"></canvas>'}</div>
+    <h2 class="spt">${esc(boss.name)}</h2>${(win ? boss.beaten : boss.flavor) ? `<p class="sps">${esc(popCut(win ? boss.beaten : boss.flavor, 140))}</p>` : ''}
+    <div class="${win ? 'sprows' : 'spchips'}">${chips.join('')}</div><span class="sptap">Tap to continue</span>`;
+  document.body.appendChild(el); document.body.classList.add('spon'); document.querySelectorAll('.app, .nav').forEach(n => n.inert = true);
+  const live = el.querySelector('.splive'), sil = el.querySelector('.spsil'), stamp = el.querySelector('.stamp'), t0 = performance.now(); let dead = false, fr = 0, tapOK = false;
+  const paint = () => { fr++; splashDraw(live, boss, motionOK ? fr : 0, dead); if (sil){ const g = sil.getContext('2d'); sil.width = live.width; sil.height = live.height; g.drawImage(live, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0a09'; g.fillRect(0, 0, sil.width, sil.height); g.globalCompositeOperation = 'source-over'; } };
+  paint(); if (motionOK) spIv = setInterval(paint, 100);
+  const later = (ms, fn) => setTimeout(() => { if (spCur === x) fn(); }, motionOK ? ms : 0);
+  requestAnimationFrame(() => el.classList.add('in'));
+  if (win){ later(260, () => el.classList.add('shake'));
+    later(620, () => { dead = true; paint(); el.classList.add('glow'); if (stamp) stamp.classList.add('on'); const r = el.querySelector('.spart').getBoundingClientRect(); starburst(r, true); });
+    later(950, () => el.classList.add('show')); later(1500, () => { el.classList.add('tap'); tapOK = true; }); }
+  else { later(450, () => el.classList.add('glow')); later(950, () => { if (sil) sil.style.opacity = '0'; starburst(el.querySelector('.spart').getBoundingClientRect(), false); });
+    later(1250, () => el.classList.add('show')); later(1900, () => { el.classList.add('tap'); tapOK = true; }); }
+  if (!motionOK){ dead = win; paint(); if (sil) sil.style.opacity = '0'; el.classList.add('in', 'glow', 'show', 'tap'); if (stamp) stamp.classList.add('on'); tapOK = true; }
+  const close = () => { if (!tapOK || spCur !== x) return; clearInterval(spIv); el.classList.add('out'); setTimeout(() => el.remove(), 320);
+    spCur = null; document.body.classList.remove('spon'); document.querySelectorAll('.app, .nav').forEach(n => n.inert = false);
+    setTimeout(() => { showAward(); splashNext(); if (!spCur && !spQ.length && tab === 'today') todayPops(); }, 650); };
+  el.addEventListener('click', close); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') close(); }); el.tabIndex = 0; setTimeout(() => el.focus(), 50);
+}
 function popNext(){
   clearTimeout(popT); popCur = null;
   const aw = document.getElementById('award'), busy = tab !== 'today' || walkOn || walkNew() || (aw && !aw.hidden) || (document.getElementById('qm') && !document.getElementById('qm').hidden) || (document.getElementById('sheet') && !document.getElementById('sheet').hidden);
+  while (popQ.length && popSeen(popQ[0].key, popQ[0].val)) popQ.shift();   // splash-v1: a splash already told this one
   if (!popQ.length) return;
-  if (busy){ popT = setTimeout(popNext, 900); return; }   // only on Today, and after a level-up dialog or an open sheet
+  if (busy || splashWaiting()){ popT = setTimeout(popNext, 900); return; }   // only on Today, and after a level-up dialog or an open sheet
   const p = popCur = popQ.shift(), el = popEl(), more = popQ.length;
   popMark(p.key, p.val);   // shown = seen (kept across a reload; a new day or a new arrival re-arms it)
   const art = p.creature === 'boss' ? `<canvas id="bossMiniCv" class="tpart" width="128" height="128" aria-hidden="true"></canvas>`
@@ -18969,6 +19069,7 @@ function openChestUI(ts, outcome){
 /* ---------- prize pop-up ---------- */
 function showAward(){
   if (recoveryMode || !D || !D.newDrops || !D.newDrops.length) return;
+  if (spCur) return;   // splash-v1: the prize waits for the victory splash
   const el = document.getElementById('award'); if (!el || !el.hidden) return;
   if (!document.getElementById('sheet').hidden) return;     // wait until the sheet closes
   const id = D.newDrops[0], it = ITEM[id] ? ITEM[id] : {...GEAR_BY[id], gear:true};
