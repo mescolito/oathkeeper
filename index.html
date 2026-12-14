@@ -1619,7 +1619,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '76ca519a1f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '00eaa8d2f1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18116,11 +18116,11 @@ function sharedListHtml(SL){
   const faces = uids => `<span class="slfaces">${uids.slice(0, 3).map(u => slFace(slWho(SL, u), 18)).join('')}</span>`;
   const row = it => { const isD = !!it.done_by, g = plain ? 'none' : (['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none'), uids = isD ? [it.done_by].concat(it.done_with || []) : [];
     const dis = (isD && !((it.done_by === me || it.marked_by === me) && it.done_d === D.today)) || slPending.has(it.id), sp = it.spec || {}, st = Array.isArray(sp.steps) ? sp.steps : [];
-    const meta = isD ? `Done ${it.done_d === D.today ? 'today' : fmt(it.done_d)}` : st.length ? `${st.filter(x => x.done).length}/${st.length} steps` : '';
+    const meta = isD ? `Done ${it.done_d === D.today ? 'today' : fmt(it.done_d)}` : '';   // slsteps-v1: the steps bar below shows the count
     return `<div class="tditem ${plain ? 'plain' : 'pri-' + g} ${isD ? 'done' : ''}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="sl:${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${sp.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
-      <button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button></div>`; };
+      <button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button>${slStepsHtml(it, isD)}</div>`; };
   const inT = slTakes(SL, 'todo'), open = inT ? todos.filter(it => !it.done_by) : [], done = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
   const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)} <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i></button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}<span class="slmems slsubmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>`;
   const dayNote = slTakes(SL, 'daily') ? `<p class="small muted sldaynote">${nDay ? `${nDay} shared ${nDay === 1 ? 'daily is' : 'dailies are'} in Dailies on Today.` : 'Shared dailies live in Dailies on Today.'} To add one, make a daily and pick <b>Shared with</b>.</p>` : '';
@@ -18138,6 +18138,15 @@ function sharedListHtml(SL){
     ${done.length ? `<div class="tdgroup"><div class="tdhead"><button class="tdpill tod-rest bare" data-todocol="sl:done:${esc(cur.id)}" aria-expanded="${!colD}">DONE (${done.length})<span class="chev ${colD ? 'up' : ''}">${svg('back',14,2.6)}</span></button></div>
       <div class="tdlist">${colD ? '' : done.map(row).join('')}</div></div>` : ''}
   </div>${dayNote}`;
+}
+/* slsteps-v1 (Sean, Dec 14): a shared item's steps fold open under it like your own to-dos' do, and anyone on the list can tick them */
+function slStepsHtml(it, isD){
+  const st = Array.isArray((it.spec || {}).steps) ? it.spec.steps : []; if (!st.length) return '';
+  const k = 'sl:' + it.id, open = clOpen.has(k), got = st.filter(x => x.done).length, off = isD || slPending.has(it.id);
+  return `<div class="cl ${open ? 'open' : ''}">
+    ${open ? `<div class="cllist">${st.map(x => `<div class="clitem td ${x.done ? 'on' : ''}"><span class="cltext">${esc(x.text)}</span><span class="row" style="gap:2px;flex-wrap:nowrap"><button class="clcheck" data-slstep="${esc(it.id)}|${esc(x.id)}" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Untick' : 'Tick'} ${esc(x.text)}" ${off ? 'disabled' : ''}>${svg('check',14,3)}</button></span></div>`).join('')}</div>` : ''}
+    <button class="clhead" data-clopen="${esc(k)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} steps, ${got} of ${st.length} done">${bar(100*got/st.length, null, 'clbar')}<span class="cln">${got}/${st.length}</span><span class="clchev">${svg(open ? 'up' : 'down',16,2.4)}</span></button>
+  </div>`;
 }
 /* slsecs-v1 (Sean, Dec 14: his Groceries' sections were lost when it moved into a shared list): a shared simple list has sections too,
    like a personal one: items without one under the list's name (shown while it has some), then each section with its own +. Tap a section's
@@ -20406,6 +20415,7 @@ function pickOpts(key){
     if (k === 'list') return {title: 'List', opts: S.todos.lists.filter(x => !x.hidden).map(x => pkOpt(x.id, x.name, x.id === t.toLid, x.kind === 'plain' ? 'note' : 'list', {sub: x.kind === 'plain' ? 'Simple list' : '', dis: t.done && (x.kind === 'plain') !== (from.kind === 'plain')}))};
     if (k === 'pri') return {title: 'Priority', opts: PRI.map(([g, l, m]) => pkOpt(g, `${m ? m + ' ' : ''}${g === 'none' ? 'No priority' : priLabel(S.todos.lists.find(x => x.id === t.toLid), g)}`, t.pri === g))};
     if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
+    if (k === 'slsub'){ const SL = slistFind(t.sl), k0 = slSubKind(t.sl, t.sub0 || t.sub); return {title: `Move to a list in ${SL ? SL.name : 'this shared list'}`, opts: (SL ? slSubs(SL) : []).map(x => pkOpt(x.id, x.name, x.id === t.sub, x.kind === 'plain' ? 'note' : 'list', {sub: x.kind === 'plain' ? 'Simple list' : 'Priority list', dis: t.done && x.kind !== k0}))}; }   /* slmovesub-v1 */
     if (k === 'sec'){ const to = t.sl ? slVirt(t.sl, t.sub) : S.todos.lists.find(x => x.id === t.toLid); return {title: 'Section', opts: [pkOpt('-', 'No section', !secOk(to, t.sec)), ...((to && to.secs) || []).map(s => pkOpt(s.id, s.name, t.sec === s.id))]}; } }   /* secs-v1 */
   if (ns === 't' && draft){ const t = draft;
     if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
@@ -20499,7 +20509,8 @@ function applyPick(key, v){
     if (k === 'vol' && SLEEP_VOLS.includes(+v)){ c.sleepVol = +v; save(); render(); sleepRetune(); return; }
     if (k === 'hrs' && SLEEP_HRS.includes(+v)){ const h = +v; c.sleepHrs = h; if (sleepRun){ sleepRun.end = h ? (sleepRun.paused || Date.now()) + h * 3600000 : 0; if (sleepRun.fading){ sleepRun.fading = false; if (sleepCtx) sleepLevel(sleepGainOf(sleepCfg().vol), 1); } } save(); render(); }
     return; }
-  if (ns === 'd' && tdraft){ readTodoFields(); if (k === 'list' && S.todos.lists.some(x => x.id === v)) tdraft.toLid = v; if (k === 'pri' && PRI.some(p => p[0] === v)) tdraft.pri = v; if (k === 'sec') tdraft.sec = v === '-' ? '' : v; if (k === 'timer') tdraft.timer = linkTimer(v) ? v : ''; closePick(); renderTodoEditor(); return; }   /* secs-v1 */
+  if (ns === 'd' && tdraft){ readTodoFields(); if (k === 'list' && S.todos.lists.some(x => x.id === v)) tdraft.toLid = v;
+    if (k === 'slsub' && tdraft.sl){ const SL = slistFind(tdraft.sl); if (SL && slSubs(SL).some(x => x.id === v)){ tdraft.sub = v; if (slSubKind(tdraft.sl, v) === 'plain') tdraft.pri = 'none'; if (!secOk(slVirt(tdraft.sl, v), tdraft.sec)) tdraft.sec = ''; } }   /* slmovesub-v1 */ if (k === 'pri' && PRI.some(p => p[0] === v)) tdraft.pri = v; if (k === 'sec') tdraft.sec = v === '-' ? '' : v; if (k === 'timer') tdraft.timer = linkTimer(v) ? v : ''; closePick(); renderTodoEditor(); return; }   /* secs-v1 */
   if (ns === 'tm' && mdraft){ readTimerFields();
     if (k === 'every'){ const n = parseInt(v) || 0; if (n > 0) mdraft.every = clamp(n, 1, 100000); else delete mdraft.every; }
     if (k === 'goal'){ const n = parseInt(v) || 0, past = Math.floor((Date.now() - mdraft.start) / DAY_MS); if (n > 0 && n <= past){ toast(`It's already at ${past} days. Pick more than that.`); return; } if (n > 0) mdraft.goal = clamp(n, 1, 100000); else delete mdraft.goal; }
@@ -21422,7 +21433,7 @@ function renderTodoEditor(){
     <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? (plain ? 'New item' : 'New to-do') : (plain ? 'Edit item' : 'Edit to-do')}</b><button class="edok" data-savetodo aria-label="Save">${svg('check',20,2.8)}</button></div>
     <input class="edname" type="text" id="tdName" maxlength="80" value="${esc(t.text)}" placeholder="${plain ? 'Item' : 'What needs doing?'}" aria-label="Name">
     <div class="edcard">
-      ${t.sl ? `<div class="edrow"><span>List</span><span class="edval plain">${svg('users',15,2.2)} ${esc(to.group)} · ${esc(to.name)}</span></div>` : edRow('d.list', 'List', esc(to.name), plain ? 'note' : 'list')}
+      ${t.sl ? (slSubs(slistFind(t.sl) || {}).length > 1 ? edRow('d.slsub', 'List', `${esc(to.group)} · ${esc(to.name)}`, 'users') : `<div class="edrow"><span>List</span><span class="edval plain">${svg('users',15,2.2)} ${esc(to.group)} · ${esc(to.name)}</span></div>`) : edRow('d.list', 'List', esc(to.name), plain ? 'note' : 'list')}<!-- slmovesub-v1 -->
       ${plain ? '' : edRow('d.pri', 'Priority', `${p[2] ? p[2] + ' ' : ''}${p[0] === 'none' ? 'None' : priLabel(to, p[0])}`)}
       ${plain && (to.secs || []).length ? edRow('d.sec', 'Section', esc(secName(to, t.sec) || 'None')) : ''}<!-- secs-v1 -->
       ${edRow('d.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1 -->
@@ -21444,7 +21455,9 @@ function saveTodoDraft(){
     const spec = {...(steps.length ? {steps} : {}), ...(t.note.trim() ? {note: t.note.slice(0, 500)} : {}), ...(linkUrl(t.url) ? {url: linkUrl(t.url)} : {}), ...(linkTimer(t.timer) ? {timer: t.timer} : {}), ...(secOk(slVirt(t.sl, t.sub), t.sec) ? {sec: t.sec} : {})};   // slsecs-v1
     const pri = slSubKind(t.sl, t.sub) === 'plain' ? null : t.pri; closeEditor();
     if (t.isNew) slistCall('slist_item_add2', {p_list: t.sl, p_kind: 'todo', p_name: text, p_stat: leastStat(), p_spec: spec, p_sub: t.sub, p_pri: pri});
-    else slistCall('slist_item_edit2', {p_id: t.iid, p_name: text, p_stat: null, p_spec: spec, p_pri: pri || 'none', p_sub: null});
+    else { const moved = t.sub0 && t.sub !== t.sub0, it0 = slistItem(t.iid), SL = slistFind(t.sl);   // slmovesub-v1: a move to another of the list's sub-lists
+      if (moved && it0) it0.sub = t.sub;
+      slistCall('slist_item_edit2', {p_id: t.iid, p_name: text, p_stat: null, p_spec: spec, p_pri: pri || 'none', p_sub: moved ? t.sub : null}, moved ? `Moved to ${(slSubs(SL || {}).find(x => x.id === t.sub) || {}).name || 'the list'}.` : undefined); }
     return; }
   const to = S.todos.lists.find(x => x.id === t.toLid); if (!to) return;
   const steps = t.steps.map(x => ({id: x.id, text: x.text.trim().slice(0, 60), ...(x.done ? {done: true} : {})})).filter(x => x.text).slice(0, CHECK_MAX);
@@ -21816,6 +21829,9 @@ function onClick(e){
   if (el.dataset.toggle){ toggle(el.dataset.toggle, el); return; }
   if (el.dataset.tplay){ tplay(el.dataset.tplay); return; }   /* tasktimer-v1 */
   if ('todoedit' in el.dataset){ todoEdit = !todoEdit; todoMenu = false; todoRename = false; render(); return; }
+  if (el.dataset.slstep){ const [iid, sid] = el.dataset.slstep.split('|'), it = slistItem(iid), st = it && it.spec && Array.isArray(it.spec.steps) ? it.spec.steps : null, x = st && st.find(y => String(y.id) === sid);   // slsteps-v1
+    if (!x || it.done_by) return; const on = !x.done; it.spec = {...it.spec, steps: st.map(y => y === x ? (on ? {...y, done: true} : (({done, ...r}) => r)(y)) : y)}; render();
+    slistCall('slist_step_set', {p_id: it.id, p_step: sid, p_done: on}); return; }
   if (el.dataset.tdstep || el.dataset.tdstepdel){
     const [lid, iid, sid] = (el.dataset.tdstep || el.dataset.tdstepdel).split('|'); const L = S.todos.lists.find(x => x.id === lid); const it = L && L.items.find(x => x.id === iid); if (!it || it.doneOn || !it.steps) return;
     const x = it.steps.find(y => y.id === sid); if (!x) return;
@@ -24016,7 +24032,7 @@ function slVirt(lid, sid){ const SL = slistFind(lid), x = (SL ? slSubs(SL) : [SL
 function slOpenTodoEditor(it, preset){
   const sp = (it && it.spec) || {};
   tdraft = it ? {sl: (slListOf(it) || {}).id, sub: it.sub || 'main', iid: it.id, text: it.name, pri: ['high', 'med', 'low'].includes(it.pri) ? it.pri : 'none', note: sp.note || '', url: sp.url || '', timer: sp.timer || '',
-      steps: (Array.isArray(sp.steps) ? sp.steps : []).map(x => ({id: String(x.id), text: String(x.text), ...(x.done ? {done: true} : {})})), isNew: false, done: !!it.done_by, sec: sp.sec || ''}
+      steps: (Array.isArray(sp.steps) ? sp.steps : []).map(x => ({id: String(x.id), text: String(x.text), ...(x.done ? {done: true} : {})})), isNew: false, done: !!it.done_by, sec: sp.sec || '', sub0: it.sub || 'main'}
     : {sl: preset.sl, sub: preset.sub || 'main', iid: null, text: preset.text || '', pri: preset.pri || 'none', note: '', url: '', timer: '', steps: [], isNew: true, done: false};
   if (!tdraft.sl) return; tdDelArm = false; renderTodoEditor(); showSheet(tdraft.isNew ? 'New to-do' : 'Edit to-do'); sheetFull(true);
   setTimeout(() => { const n = document.getElementById('tdName'); if (n && tdraft.isNew) n.focus(); }, 30);
