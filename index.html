@@ -1619,7 +1619,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'bd8d509f47';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e512174f0b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -20250,6 +20250,7 @@ function renderQuick(){
     html = `<div class="qmhead" id="secQHead">${esc(s.name)}</div><div class="qmsecs"><div class="qmsec"><input class="stwqin" id="secQName" maxlength="30" value="${esc(s.name)}" placeholder="Section name" aria-label="Section name" autocomplete="off"></div></div>`
       + item('secdel', 'trash', qmCtx.del ? 'Tap again to delete' : 'Delete section', 'danger'); }
   else if (qmCtx.kind === 'sk' || qmCtx.kind === 'skslot'){ html = skillQuickHtml(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* skmenu-v1 */
+  else if (qmCtx.kind === 'lmvshare'){ html = lmvShareSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* slmove-v1 */
   else if (qmCtx.kind === 'fxpick'){ html = fxPickSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* fxslot-v1 */
   else if (qmCtx.kind === 'frmenu'){ html = frMenuSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* friends-v2 */
   else if (qmCtx.kind === 'fxlist'){ const l = myFx(); if (!l.length){ qmCtx = null; qm.hidden = true; return; } html = fxListSheet(l, 'Your streak, curses and boosts', true); }   /* fxgroup-v1 */
@@ -24075,8 +24076,40 @@ function lmoveSheet(){
   const L = S.todos.lists.find(x => x.id === qmCtx.lid && !x.hidden); if (!L) return '';
   const gs = (S.todos.groups || []).filter(g => g.id !== L.grp && grpMembers(g).length), solo = S.todos.lists.filter(x => !x.hidden && x.id !== L.id && !grpOf(x));
   const row = (attr, name, sub) => `<button class="qmitem" ${attr} role="menuitem">${svg('list',19,2)}<span>${esc(name)}${sub ? `<em class="qmsub">${esc(sub)}</em>` : ''}</span></button>`;
-  return `<div class="qmhead">Move ${esc(L.name)} into…</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Pick a list to put them both under one umbrella list, which you can then name. Or pick an umbrella list to add it.</span></div></div>
-    ${gs.map(g => row(`data-lmvg="${esc(g.id)}"`, g.name, grpMembers(g).map(x => x.name).join(', '))).join('')}${solo.map(x => row(`data-lmvl="${esc(x.id)}"`, x.name, '')).join('')}${!gs.length && !solo.length ? '<div class="qmsec"><span class="qminfo">Make another list first.</span></div>' : ''}`;
+  const sh = typeof partyOn === 'function' && partyOn() && SLIST ? SLIST.lists.filter(x => slTakes(x, 'todo')) : [];   /* slmove-v1: shared lists too */
+  const srow = x => `<button class="qmitem" data-lmvs="${esc(x.id)}" role="menuitem">${svg('users',19,2)}<span>${esc(x.name)}<em class="qmsub">Shared with ${x.members.length - 1 === 1 ? '1 person' : (x.members.length - 1) + ' people'}</em></span></button>`;
+  return `<div class="qmhead">Move ${esc(L.name)} into…</div><div class="qmsecs"><div class="qmsec"><span class="qminfo">Pick a list to put them both under one umbrella list, which you can then name. Or pick an umbrella list to add it.${sh.length ? ' A shared list takes it in as one of its own lists.' : ''}</span></div></div>
+    ${gs.map(g => row(`data-lmvg="${esc(g.id)}"`, g.name, grpMembers(g).map(x => x.name).join(', '))).join('')}${solo.map(x => row(`data-lmvl="${esc(x.id)}"`, x.name, '')).join('')}${sh.map(srow).join('')}${!gs.length && !solo.length && !sh.length ? '<div class="qmsec"><span class="qminfo">Make another list first.</span></div>' : ''}`;
+}
+/* slmove-v1 (Sean, Dec 13): a personal list can move into a shared list, becoming one of its lists (same name and kind). Its open items are
+   uploaded for everyone on the shared list; what you already finished stays in your own history. Asked first, with what that means. */
+function lmvShareSheet(){
+  const L = S.todos.lists.find(x => x.id === qmCtx.lid && !x.hidden), SL = SLIST && SLIST.lists.find(x => x.id === qmCtx.sid); if (!L || !SL) return '';
+  const n = L.items.filter(it => !it.doneOn).length, ppl = SL.members.filter(m => m.user_id !== slMe()).map(m => m.name);
+  return `<div class="qmhead">Move ${esc(L.name)} into ${esc(SL.name)}?</div><div class="qmsecs">
+    <div class="qmsec"><span class="qminfo">${esc(L.name)} becomes one of ${esc(SL.name)}’s lists. Its ${n === 1 ? 'open item' : n + ' open items'}, with their notes and steps, ${n === 1 ? 'is' : 'are'} uploaded to Oathkeeper’s server so ${ppl.length ? esc(ppl.join(', ')) : 'everyone on the list'} can see, edit and check ${n === 1 ? 'it' : 'them'} off. Leave anything you’d rather keep private out.</span></div>
+    <div class="qmsec"><span class="qminfo"><b>You can’t move it back.</b> It stays in ${esc(SL.name)}. What you’ve already finished stays in your own history.</span></div></div>
+    <button class="qmitem" data-lmvsgo="1" role="menuitem">${svg('users',19,2)}<span>Move it into ${esc(SL.name)}</span></button>
+    <button class="qmitem" data-lmvsno="1" role="menuitem">${svg('back',19,2)}<span>Cancel</span></button>`;
+}
+async function lmvShareGo(L, SL){
+  const kind = L.kind === 'plain' ? 'plain' : 'pri', names = slSubs(SL).map(x => x.name.toLowerCase()); let name = L.name.slice(0, 30); for (let i = 2; names.includes(name.toLowerCase()); i++) name = `${L.name.slice(0, 26)} ${i}`;
+  const sub = {id: 's' + Date.now().toString(36), name, kind};
+  const all = (Array.isArray(SL.subs) && SL.subs.length ? SL.subs.slice() : [SL_SUB0]).concat([sub]);
+  toast(`Moving ${L.name}…`);
+  try { await partyRpc('slist_subs_set', {p_list: SL.id, p_subs: all}); } catch(e){ toast('Couldn’t reach the shared list. Check your connection.'); return; }
+  const open = L.items.filter(it => !it.doneOn); let moved = 0;
+  for (const it of open){
+    const steps = (it.steps || []).map(x => ({id: x.id, text: String(x.text).slice(0, 60), ...(x.done ? {done: true} : {})})).slice(0, CHECK_MAX);
+    const spec = {...(steps.length ? {steps} : {}), ...(it.note ? {note: String(it.note).slice(0, 500)} : {}), ...(linkUrl(it.url) ? {url: linkUrl(it.url)} : {}), ...(linkTimer(it.timer) ? {timer: it.timer} : {})};
+    try { await partyRpc('slist_item_add2', {p_list: SL.id, p_kind: 'todo', p_name: String(it.text).slice(0, 80), p_stat: leastStat(), p_spec: Object.keys(spec).length ? spec : null, p_sub: sub.id, p_pri: kind === 'plain' ? null : (['high', 'med', 'low'].includes(it.pri) ? it.pri : null)}); }
+    catch(e){ break; }
+    L.items = L.items.filter(x => x !== it); moved++; }
+  L.ed = Date.now();
+  if (moved < open.length){ save(); render(); slistRefresh(true); toast(`Moved ${moved} of ${open.length}. Check your connection, then move ${L.name} again for the rest.`); return; }
+  const g = grpOf(L); if (g){ delete L.grp; if (grpMembers(g).length < 2) grpDissolve(g); }
+  L.hidden = true; slSubSel[SL.id] = sub.id; todoList = 'sl:' + SL.id;   // hidden, not deleted: its finished items keep your history
+  save(); await slistRefresh(true); render(); toast(`${L.name} is now in ${SL.name}`);
 }
 function grpSheet(){
   const g = (S.todos.groups || []).find(x => x.id === qmCtx.gid); if (!g) return '';
@@ -24089,6 +24122,10 @@ function grpLeave(L){ const g = grpOf(L); delete L.grp; L.ed = Date.now(); if (g
 function grpDissolve(g){ for (const x of S.todos.lists) if (x.grp === g.id){ delete x.grp; x.ed = Date.now(); } S.todos.groups = (S.todos.groups || []).filter(y => y.id !== g.id); S.todos.del = {...(S.todos.del || {}), ['G:' + g.id]: Date.now()}; }
 function grpJoin(L, g){ L.grp = g.id; L.ed = Date.now(); const ms = grpMembers(g).filter(x => x.id !== L.id), last = ms[ms.length - 1];   // sits next to the umbrella's other lists
   if (last){ S.todos.lists.splice(S.todos.lists.indexOf(L), 1); S.todos.lists.splice(S.todos.lists.indexOf(last) + 1, 0, L); S.todos.ord = Date.now(); } }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lmvs],[data-lmvsgo],[data-lmvsno]'); if (!b) return;   /* slmove-v1 */
+  if (b.dataset.lmvs){ qmCtx = {kind: 'lmvshare', lid: qmCtx && qmCtx.lid, sid: b.dataset.lmvs}; renderQuick(); return; }
+  if (b.dataset.lmvsno){ closeQuick(); return; }
+  const L = S.todos.lists.find(x => x.id === (qmCtx && qmCtx.lid)), SL = SLIST && SLIST.lists.find(x => x.id === (qmCtx && qmCtx.sid)); closeQuick(); if (L && SL) lmvShareGo(L, SL); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lmvg],[data-lmvl],[data-grpren],[data-grpun]'); if (!b) return;
   if (b.dataset.lmvg || b.dataset.lmvl){ const L = S.todos.lists.find(x => x.id === (qmCtx && qmCtx.lid)); if (!L) return closeQuick(); const old = grpOf(L);
     if (b.dataset.lmvg){ const g = (S.todos.groups || []).find(x => x.id === b.dataset.lmvg); if (!g) return; grpJoin(L, g); if (old && grpMembers(old).length < 2) grpDissolve(old); todoList = L.id; save(); closeQuick(); render(); toast(`${L.name} is in ${g.name}`); return; }
