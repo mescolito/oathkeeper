@@ -565,8 +565,9 @@ body.spon .confetti{z-index:71}
 .bgopts{display:flex;flex-direction:column;gap:8px}.bgopt{min-height:52px;justify-content:flex-start;text-align:left;padding:10px 16px;background:rgba(241,238,228,.1);color:#f1eee4;font-size:16px;white-space:normal;line-height:1.25}
 .bgta{width:100%}
 .bgempty{gap:6px;padding:16px}.bgempty span{color:rgba(241,238,228,.7);font-size:14px;line-height:1.4}
-.bgform .bgfl{display:flex;flex-direction:column;gap:4px;padding:10px 14px}.bgform .bgfl + .bgfl{border-top:1px solid var(--line,rgba(0,0,0,.08))}
-.bgform .bgfl span{font-size:13px;color:var(--muted)}.bgform input{border:0;background:none;font:500 16px/1.3 Inter,system-ui,sans-serif;color:var(--ink);padding:2px 0;outline:none}
+.bgform .bgfld{display:flex;flex-direction:column;gap:4px;padding:10px 14px}.bgform .bgfld + .bgfld{border-top:1px solid var(--line,rgba(0,0,0,.08))}
+.bgform .bgfld span{font-size:13px;color:var(--muted)}.bgform textarea{border:0;background:none;font:500 16px/1.35 Inter,system-ui,sans-serif;color:var(--ink);padding:2px 0;outline:none;resize:none;width:100%}
+.bgform input{border:0;background:none;font:500 16px/1.3 Inter,system-ui,sans-serif;color:var(--ink);padding:2px 0;outline:none}
 .bgdel{width:100%;margin-top:8px;color:#c0392b}
 .bga{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 2px}   /* brain-v2: the Fog Wisp fight */
 .bga.shake{animation:bgShake .38s cubic-bezier(.36,.07,.19,.97)}
@@ -607,6 +608,13 @@ body.spon .confetti{z-index:71}
 @media (prefers-reduced-motion: reduce){.bglife.low i{animation:none}}
 .bglv{padding:3px 9px;border-radius:999px;background:rgba(241,238,228,.1);font:700 12px/1 Inter,system-ui,sans-serif}
 .bgfl.lose{font-size:22px;color:#f5b8a7}
+.bgtyped{min-height:44px;font:500 38px/1.15 'Fraunces',Georgia,serif;text-align:center;color:var(--pop,#e07bb3);font-variant-numeric:lining-nums tabular-nums}.bgtyped i{font-style:normal;color:rgba(241,238,228,.2)}
+.bgpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.bgpad.off{opacity:.4;pointer-events:none}
+.bgkey{height:56px;border:0;border-radius:16px;background:#2a2724;color:#f1eee4;font:600 24px/1 Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+.bgkey:active{background:#3a3632;transform:scale(.97)}.bgkfn{background:#1f1d1b}.bgkok{background:var(--pop,#e07bb3);color:#121110}.bgkey svg{stroke:currentColor;fill:none}
+.bgmath{padding-bottom:10px}.bgsurv .bgwisp{width:min(38vw,150px)}.bgsurv .bga{gap:4px;padding-top:0}.bgsurv .bgmath .bgeq{font-size:34px;margin:2px 0 4px}.bgsurv .bgtyped{min-height:40px;font-size:34px}.bgsurv .bgkey{height:50px}.bgsurv .bgsv b{font-size:24px}.bgsurv{gap:8px}.bgskip{width:100%}
+.bgmix{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:#1b1917;margin:4px 0 10px}.bgmix span{display:flex;flex-direction:column;gap:2px}.bgmix b{font-size:15px}.bgmix small{font-size:12px;color:rgba(241,238,228,.55)}
+.bgban{width:100%;margin-top:6px;color:rgba(241,238,228,.6)}
 .bgmath .bgeq{font:500 40px/1.15 'Fraunces',Georgia,serif;text-align:center;margin:6px 0 12px;font-variant-numeric:lining-nums tabular-nums}
 .bgeqa{color:var(--pop,#e07bb3)}
 .bgnumin{font-size:22px;text-align:center;letter-spacing:.04em}
@@ -1760,7 +1768,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'ee03079bdd';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a236f08d65';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2565,7 +2573,9 @@ const str = (v, max, dflt = '') => typeof v === 'string' ? v.slice(0, max) : dfl
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
 /* brain-v1: Brain Games progress. tb = Tip of the Tongue band (0-3), el = Story Echo level (1-6), seen = words already shown, lost = missed words coming back, log = one line per game played */
 function cleanBrain(b){ const W = /^[a-z]{2,14}$/, A = v => Array.isArray(v) ? v : [];
-  return {tb: int(b.tb, 0, 3, 0), el: int(b.el, 1, 6, 1), ml: int(b.ml, 1, 10, 1), mb: int(b.mb, 0, 36000, 0), seen: obj(b.seen) ? Object.fromEntries(Object.keys(b.seen).filter(k => W.test(k)).slice(0, 4000).map(k => [k, 1])) : {},
+  return {tb: int(b.tb, 0, 3, 0), el: int(b.el, 1, 6, 1), ml: int(b.ml, 1, 10, 1), mb: int(b.mb, 0, 36000, 0), nb: b.nb ? 1 : 0,
+    mw: A(b.mw).filter(x => obj(x) && typeof x.id === 'string' && typeof x.w === 'string' && typeof x.d === 'string' && /^[a-z][a-z' -]{0,39}$/i.test(x.w.trim()) && x.d.trim()).slice(0, 500).map(x => ({id: x.id.slice(0, 20), w: x.w.trim().slice(0, 40), d: x.d.trim().slice(0, 200), at: isDate(x.at) ? x.at : undefined, box: int(x.box, 0, 6, 0), due: isDate(x.due) ? x.due : undefined})),
+    ban: obj(b.ban) ? Object.fromEntries(Object.keys(b.ban).filter(k => W.test(k)).slice(0, 3000).map(k => [k, 1])) : {}, seen: obj(b.seen) ? Object.fromEntries(Object.keys(b.seen).filter(k => W.test(k)).slice(0, 4000).map(k => [k, 1])) : {},
     lost: A(b.lost).filter(x => obj(x) && W.test(x.w) && isDate(x.due)).slice(0, 300).map(x => ({w: x.w, box: int(x.box, 0, 6, 1), due: x.due})),
     log: A(b.log).filter(x => obj(x) && isDate(x.d) && ['names', 'tot', 'echo', 'math'].includes(x.g)).slice(-400).map(x => ({d: x.d, g: x.g, n: int(x.n, 0, 999, 0), of: int(x.of, 0, 999, 0), ...(Number(x.ts) > 0 ? {ts: Number(x.ts)} : {}), ...(x.t != null ? {t: int(x.t, 0, 36000, 0)} : {}), ...(x.cl != null ? {cl: int(x.cl, 0, 50, 0)} : {}), ...(x.b != null ? {b: int(x.b, 0, 3, 0)} : {}), ...(x.lv != null ? {lv: int(x.lv, 1, 10, 1)} : {})})),
     ...(Number(b.at) > 0 ? {at: Number(b.at)} : {})}; }
@@ -24696,7 +24706,7 @@ const BR_GAMES = [
   {id: 'math', name: 'Quick Math', icon: 'list', what: 'Survival math: right answers add time, and the sums get harder the longer you last. Beat your best time.'},
 ];
 let brView = null, brRun = null, brDraft = null;
-const brS = () => { if (!S.brain) S.brain = {}; const b = S.brain; b.tb = b.tb | 0; b.el = Math.max(1, b.el | 0); b.ml = Math.min(10, Math.max(1, b.ml | 0)); b.mb = Math.max(0, b.mb | 0); if (!b.seen) b.seen = {}; if (!Array.isArray(b.lost)) b.lost = []; if (!Array.isArray(b.log)) b.log = []; return b; };
+const brS = () => { if (!S.brain) S.brain = {}; const b = S.brain; b.tb = b.tb | 0; b.el = Math.max(1, b.el | 0); b.ml = Math.min(10, Math.max(1, b.ml | 0)); b.mb = Math.max(0, b.mb | 0); if (!Array.isArray(b.mw)) b.mw = []; if (!b.ban || typeof b.ban !== 'object') b.ban = {}; b.nb = b.nb ? 1 : 0; if (!b.seen) b.seen = {}; if (!Array.isArray(b.lost)) b.lost = []; if (!Array.isArray(b.log)) b.log = []; return b; };
 function brPeople(){ try { const a = JSON.parse(localStorage.getItem(BR_PEOPLE_LS) || '[]'); return Array.isArray(a) ? a.filter(p => p && p.id && p.name) : []; } catch(e){ return []; } }
 function brPeopleSave(a){ try { localStorage.setItem(BR_PEOPLE_LS, JSON.stringify(a)); } catch(e){} }
 const brRand = seed => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
@@ -24760,15 +24770,15 @@ function brPersonSheet(id){
   sheetMode = 'brain'; brRenderSheet(); showSheet(brDraft.isNew ? 'Add someone' : 'Edit person');
   setTimeout(() => { const n = document.getElementById('bgName'); if (n && brDraft && brDraft.isNew) n.focus(); }, 30);
 }
-function brRenderSheet(){ const t = brDraft;
+function brRenderSheet(){ const t = brDraft; if (t && t.kind === 'word'){ document.getElementById('sheetBody').innerHTML = brWordSheetHtml(t); return; }
   document.getElementById('sheetBody').innerHTML = `
     <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? 'Add someone' : 'Edit person'}</b><button class="edok" data-brain="psave" aria-label="Save">${svg('check',20,2.8)}</button></div>
     <div class="ednamewrap"><input class="edname" type="text" id="bgName" maxlength="40" value="${esc(t.name)}" placeholder="Their name" aria-label="Name" autocomplete="off"></div>
     <div class="edcard bgform">
-      <label class="bgfl"><span>Where you met</span><input type="text" id="bgWhere" maxlength="60" value="${esc(t.where)}" placeholder="at Jen’s BBQ"></label>
-      <label class="bgfl"><span>Something they told you</span><input type="text" id="bgDet0" maxlength="80" value="${esc(t.det[0])}" placeholder="training for a half marathon"></label>
-      <label class="bgfl"><span>Another detail</span><input type="text" id="bgDet1" maxlength="80" value="${esc(t.det[1])}" placeholder="daughter Maya starts college in the fall"></label>
-      <label class="bgfl"><span>What does the name remind you of?</span><input type="text" id="bgLink" maxlength="60" value="${esc(t.link)}" placeholder="Marcus, like my old coach"></label>
+      <label class="bgfld"><span>Where you met</span><input type="text" id="bgWhere" maxlength="60" value="${esc(t.where)}" placeholder="at Jen’s BBQ"></label>
+      <label class="bgfld"><span>Something they told you</span><input type="text" id="bgDet0" maxlength="80" value="${esc(t.det[0])}" placeholder="training for a half marathon"></label>
+      <label class="bgfld"><span>Another detail</span><input type="text" id="bgDet1" maxlength="80" value="${esc(t.det[1])}" placeholder="daughter Maya starts college in the fall"></label>
+      <label class="bgfld"><span>What does the name remind you of?</span><input type="text" id="bgLink" maxlength="60" value="${esc(t.link)}" placeholder="Marcus, like my old coach"></label>
     </div>
     <p class="how small">Linking a name to something you know makes it easier to recall. Only the name is required.</p>
     ${t.isNew ? '' : `<button class="btn ghost bgdel" data-brain="pdel">${brDraft.delArm ? 'Tap again to remove' : 'Remove this person'}</button>`}`;
@@ -24781,23 +24791,35 @@ function brSavePerson(){ brReadSheet(); const t = brDraft; if (!t.name){ toast('
   brPeopleSave(all); closeEditor(); brDraft = null; brView = 'people'; render(); toast(i >= 0 ? 'Saved' : `${rec.name} added · first quiz tomorrow`); }
 
 /* ---------- Tip of the Tongue ---------- */
-const brWordsIn = b => BR_WORDS.filter(x => x[2] === b);
-function brTotStart(){ const b = brS(), r = brRand('tot' + D.today + Date.now()), lostDue = b.lost.filter(x => x.due <= D.today).slice(0, 2).map(x => BR_WORDS.find(w => w[0] === x.w)).filter(Boolean);
-  const fresh = brShuffle(brWordsIn(b.tb).filter(x => !b.seen[x[0]]), r), pool = fresh.length >= 8 ? fresh : brShuffle(brWordsIn(b.tb), r);
-  const words = brShuffle(lostDue.concat(pool.slice(0, 8 - lostDue.length)), r);
-  brRun = {g: 'tot', q: words.map(w => ({w, hints: 0, res: null, lost: lostDue.includes(w)})), i: 0, val: ''}; brFight(brRun, brRun.q.length); brView = 'tot'; render(); }
+const brWordsIn = b => { const ban = brS().ban || {}; return BR_WORDS.filter(x => x[2] === b && !ban[x[0]]); };
+/* mywords-v1 (Sean: "I want to be able to customize the words and definitions"). Your own words (S.brain.mw, synced) come first in a round,
+   on the same spaced schedule as names (1, 3, 7, 14, 30 days). Built-in words mix in unless switched off (S.brain.nb). A built-in word can be
+   hidden for good from its answer screen (S.brain.ban). Your word's hints are worked out from it: syllables, first letter, ending, first half. */
+const brMine = () => brS().mw;
+const brMineArr = m => [m.w, m.d, -1, brSyl(m.w.split(' ')[0]) + (m.w.split(' ').length - 1), 'mine', ''];
+function brTotStart(){ const b = brS(), r = brRand('tot' + D.today + Date.now()), mine = b.mw, builtin = !b.nb || !mine.length;
+  const mineDue = brShuffle(mine.filter(m => !m.due || m.due <= D.today), r), mineRest = brShuffle(mine.filter(m => m.due && m.due > D.today), r);
+  const mq = (builtin ? mineDue : mineDue.concat(mineRest)).slice(0, 8).map(m => ({w: brMineArr(m), mine: m.id, hints: 0, res: null}));
+  let words = [];
+  if (builtin && mq.length < 8){ const lostDue = b.lost.filter(x => x.due <= D.today && !(b.ban || {})[x.w]).slice(0, 2).map(x => BR_WORDS.find(w => w[0] === x.w)).filter(Boolean);
+    const fresh = brShuffle(brWordsIn(b.tb).filter(x => !b.seen[x[0]]), r), pool = fresh.length >= 8 ? fresh : brShuffle(brWordsIn(b.tb), r);
+    words = lostDue.concat(pool.filter(w => !lostDue.includes(w)).slice(0, 8 - mq.length - lostDue.length)).map(w => ({w, hints: 0, res: null, lost: lostDue.includes(w)})); }
+  brRun = {g: 'tot', q: brShuffle(mq.concat(words), r), i: 0, val: '', mineOnly: !builtin}; brFight(brRun, brRun.q.length); brView = 'tot'; render(); }
 function brTotHint(w, n){ const s = w[0], y = w[3] || brSyl(s);
   return [`${y} syllable${y === 1 ? '' : 's'}`, `Starts with “${s[0]}”`, `Ends in “${s.slice(-3)}”`, `${s.slice(0, Math.ceil(s.length / 2))}…`].slice(0, n); }
 function brTotCheck(ans){ const R = brRun, it = R.q[R.i], w = it.w, a = brNorm(ans); if (!a) return;
-  const ok = [w[0]].concat(w[5] ? w[5].split('|') : []).some(x => { const t = brNorm(x); return a === t || (t.length >= 6 && brLev(a, t) <= 1); });
+  const ok = [w[0]].concat(w[5] ? w[5].split('|') : []).filter(Boolean).some(x => { const t = brNorm(x); return a === t || (t.length >= 6 && brLev(a, t) <= 1); });
   if (ok){ it.res = 'ok'; R.ansT = performance.now(); brHit(Math.max(4, 10 - 2 * it.hints)); brTotNext(); } else { R.wrong = (R.wrong | 0) + 1; R.flash = 'Not that one. Try again, or take a hint.'; render(); setTimeout(() => { const n = document.getElementById('bgAns'); if (n){ n.value = ''; n.focus(); } }, 20); } }
-function brTotNext(){ const R = brRun, b = brS(), it = R.q[R.i]; b.seen[it.w[0]] = 1; R.flash = null; R.wrong = 0;
-  const li = b.lost.findIndex(x => x.w === it.w[0]);
-  if (it.res === 'miss'){ if (li >= 0) Object.assign(b.lost[li], {box: 1, due: addDays(D.today, 1)}); else b.lost.push({w: it.w[0], box: 1, due: addDays(D.today, 1)}); }
+function brTotNext(){ const R = brRun, b = brS(), it = R.q[R.i]; R.flash = null; R.wrong = 0;
+  if (it.mine){ const m = b.mw.find(x => x.id === it.mine); if (m){ m.box = it.res === 'miss' ? 1 : Math.min(BR_GAPS.length - 1, (m.box | 0) + 1); m.due = addDays(D.today, BR_GAPS[m.box] || 1); } }
+  else b.seen[it.w[0]] = 1;
+  const li = it.mine ? -2 : b.lost.findIndex(x => x.w === it.w[0]);
+  if (li === -2){}
+  else if (it.res === 'miss'){ if (li >= 0) Object.assign(b.lost[li], {box: 1, due: addDays(D.today, 1)}); else b.lost.push({w: it.w[0], box: 1, due: addDays(D.today, 1)}); }
   else if (li >= 0){ const L = b.lost[li]; L.box = (L.box | 0) + 1; if (L.box >= 4) b.lost.splice(li, 1); else L.due = addDays(D.today, BR_GAPS[L.box]); }
   R.i++; R.reveal = null;
-  if (R.i >= R.q.length){ const clean = R.q.filter(x => x.res === 'ok' && !x.hints).length, got = R.q.filter(x => x.res === 'ok').length, b0 = b.tb;
-    if (clean >= 6 && b.tb < 3) b.tb++; else if (got <= 3 && b.tb > 0) b.tb--;   // aims for about 75% found: up a band when it's easy, down when it's hard
+  if (R.i >= R.q.length){ const clean = R.q.filter(x => x.res === 'ok' && !x.hints).length, got = R.q.filter(x => x.res === 'ok').length, b0 = b.tb, bi = R.q.filter(x => !x.mine), bc = bi.filter(x => x.res === 'ok' && !x.hints).length, bg = bi.filter(x => x.res === 'ok').length;
+    if (bi.length >= 5){ if (bc >= Math.ceil(bi.length * 0.75) && b.tb < 3) b.tb++; else if (bg <= Math.floor(bi.length * 0.4) && b.tb > 0) b.tb--; }   // the band only moves on built-in words   // aims for about 75% found: up a band when it's easy, down when it's hard
     R.done = true; R.band = [b0, b.tb]; brEnd(R, R.q.length); brLog('tot', got, R.q.length, {cl: clean, b: b0}); }
   else b.at = Date.now();
   save(); render(); }
@@ -24805,10 +24827,11 @@ function brTotHtml(){ const R = brRun;
   if (R.done){ const got = R.q.filter(x => x.res === 'ok').length, hints = R.q.reduce((a, x) => a + x.hints, 0), [b0, b1] = R.band;
     const missed = R.q.filter(x => x.res === 'miss').map(x => x.w[0]);
     return brWinHtml(R, 'Tip of the Tongue', [['found', `${got}/${R.q.length}`], ['quick', R.quick | 0], ['best combo', R.best]], b1 > b0 ? `Next round: ${BR_BANDS[b1]} words.` : b1 < b0 ? `Next round: ${BR_BANDS[b1]} words.` : '', missed.length ? `<div class="bgmissed"><span class="bglk">Coming back later</span>${missed.map(w => `<span class="spchip">${esc(w)}</span>`).join('')}</div>` : ''); }
-  const it = R.q[R.i], w = it.w, pos = {n: 'noun', v: 'verb', a: 'describing word'}[w[4]] || '';
+  const it = R.q[R.i], w = it.w, pos = {n: 'noun', v: 'verb', a: 'describing word', mine: 'Your word'}[w[4]] || '';
   if (R.reveal){ brOff(R); return `<section class="stwpage bgpage">${brArena(R, `${R.i + 1} of ${R.q.length}`)}
     <div class="stwcard bgcard"><div class="bgk">${R.reveal === 'time' ? 'Time’s up · the word was' : 'The word was'}</div><div class="bgname">${esc(w[0])}</div><p class="bgclue">${esc(w[1])}</p></div>
-    <button class="btn primary bgbig" data-brain="tnext">Next word</button></section>`; }
+    <button class="btn primary bgbig" data-brain="tnext">Next word</button>
+    ${it.mine ? '' : `<button class="btn ghost bgban" data-brain="tban">Don’t show this word again</button>`}</section>`; }
   brQ(R, 't' + R.i);
   return `<section class="stwpage bgpage">${brArena(R, `${R.i + 1} of ${R.q.length}`, true)}
     <div class="stwcard bgcard"><div class="bgk">${it.lost ? 'Back again · ' : ''}${esc(pos)}</div><p class="bgdef">${esc(w[1])}</p>
@@ -24817,6 +24840,32 @@ function brTotHtml(){ const R = brRun;
       ${R.flash ? `<p class="bgflash" role="alert">${esc(R.flash)}</p>` : ''}</div>
     <div class="bggrade"><button class="btn" data-brain="thint" ${it.hints >= 4 ? 'disabled' : ''}>${it.hints >= 4 ? 'No more hints' : 'Hint'}</button><button class="btn bgmiss" data-brain="tgive">I don’t know</button></div></section>`;
 }
+
+function brWordsHtml(){ const b = brS(), mine = b.mw.slice().sort((x, y) => (x.due || '') < (y.due || '') ? -1 : 1), due = mine.filter(m => !m.due || m.due <= D.today).length, hid = Object.keys(b.ban || {}).length;
+  return `<section class="stwpage bgpage"><h2 class="ptitle stwh">Tip of the Tongue</h2>
+    <div class="psub bgsub">${mine.length ? `${mine.length} of your words · ${due} due` : `Built-in words · ${BR_BANDS[b.tb]}`}</div>
+    <button class="btn primary bgbig" data-brain="play|tot">Play a round</button>
+    <button type="button" class="stwnew" data-brain="wadd">${svg('plus', 16, 2.6)} Add your own word</button>
+    <label class="bgmix"><span><b>Mix in built-in words</b><small>${b.nb && mine.length ? 'Off: rounds use only your words.' : 'Your due words come first, then built-in ones.'}</small></span><input type="checkbox" class="tog" data-brain="wmix" ${b.nb ? '' : 'checked'} aria-label="Mix in built-in words"></label>
+    ${mine.length ? `<div class="brrows">${mine.map(m => `<div class="brline"><button class="brgo stwrow" data-brain="wedit|${esc(m.id)}" aria-label="${esc(m.w)}"><span class="stwnm"><b>${esc(m.w)}</b><small>${esc(m.d)}</small></span><span class="bgdue">${!m.due || m.due <= D.today ? 'Due' : fmt(m.due)}</span></button></div>`).join('')}</div>`
+      : `<div class="stwcard bgempty"><b>Add words you want on the tip of your tongue</b><span>A word and how you’d describe it. Work words, names of things, words you reach for and lose. They come back on a schedule that spaces out as you get them.</span></div>`}
+    ${hid ? `<button class="btn ghost bgban" data-brain="wunban">Show the ${hid} hidden built-in word${hid === 1 ? '' : 's'} again</button>` : ''}</section>`; }
+function brWordSheet(id){ const m = id && brS().mw.find(x => x.id === id);
+  brDraft = m ? {kind: 'word', ...m} : {kind: 'word', id: 'w' + Date.now().toString(36), w: '', d: '', isNew: true};
+  sheetMode = 'brain'; brRenderSheet(); showSheet(brDraft.isNew ? 'Add a word' : 'Edit word');
+  setTimeout(() => { const n = document.getElementById('bgWord'); if (n && brDraft && brDraft.isNew) n.focus(); }, 30); }
+function brWordSheetHtml(t){ return `
+    <div class="edhead"><button class="edx" data-close aria-label="Close without saving">${svg('x',20,2.4)}</button><b>${t.isNew ? 'Add a word' : 'Edit word'}</b><button class="edok" data-brain="wsave" aria-label="Save">${svg('check',20,2.8)}</button></div>
+    <div class="ednamewrap"><input class="edname" type="text" id="bgWord" maxlength="40" value="${esc(t.w)}" placeholder="The word" aria-label="Word" autocomplete="off" autocapitalize="off"></div>
+    <div class="edcard bgform"><label class="bgfld"><span>How you’d describe it</span><textarea id="bgWDef" rows="3" maxlength="200" placeholder="the feeling of being stuck between two choices">${esc(t.d)}</textarea></label></div>
+    <p class="how small">You’ll see the description and type the word. Hints come from the word itself: its syllables, first letter, ending and first half.</p>
+    ${t.isNew ? '' : `<button class="btn ghost bgdel" data-brain="wdel">${t.delArm ? 'Tap again to remove' : 'Remove this word'}</button>`}`; }
+function brSaveWord(){ const g = id => (document.getElementById(id) || {}).value || '', b = brS(), t = brDraft;
+  t.w = g('bgWord').trim().replace(/\s+/g, ' '); t.d = g('bgWDef').trim().replace(/\s+/g, ' ');
+  if (!/^[a-z][a-z' -]{0,39}$/i.test(t.w)){ toast('Use letters only for the word'); return; } if (!t.d){ toast('Add how you’d describe it'); return; }
+  const i = b.mw.findIndex(x => x.id === t.id), rec = {id: t.id, w: t.w.slice(0, 40), d: t.d.slice(0, 200)};
+  if (i >= 0) b.mw[i] = {...b.mw[i], ...rec}; else b.mw.push({...rec, at: D.today, box: 0, due: D.today});
+  b.at = Date.now(); save(); closeEditor(); brDraft = null; render(); toast(i >= 0 ? 'Saved' : `${rec.w} added · it’s in your next round`); }
 
 /* ---------- Story Echo ---------- */
 const BR_N = ['Marcus', 'Priya', 'Dana', 'Luis', 'Keiko', 'Owen', 'Talia', 'Jamal', 'Rosa', 'Ben', 'Nadia', 'Theo', 'Grace', 'Omar', 'Lena', 'Victor', 'Hazel', 'Diego', 'Ruth', 'Felix', 'Ivy', 'Sam', 'Wren', 'Caleb'];
@@ -24887,18 +24936,27 @@ const BR_MATH = [null,
 const BR_MATH_T = [0, 10, 10, 12, 12, 15, 15, 15, 18, 20, 20];   // seconds per sum, by level
 const brCalc = (a, o, b) => o === '+' ? a + b : o === '−' ? a - b : o === '÷' ? a / b : a * b;   // division is always built from a times sum, so it comes out whole
 /* survival-v1 (Sean, Dec 14: "I want the math game to be survival… as you keep the timer going it gets harder… beat your last time").
-   One run on one clock. It starts with 12 s and never holds more than 20 s. A right answer adds time (more at higher levels), a Quick one
+   One run on one clock (survival-v2: starts with 15 s, holds 25 s; right answers add 4-12 s, Quick 2 s more). A right answer adds time (more at higher levels), a Quick one
    (inside 35% of the level's par) adds 1.5 s more, a wrong one or a skip takes 3 s. Every 4 right answers is a level, so the sums soon
    cost more time than they give back. Levels 1-4 may use round numbers; from 5 they skip them. Beat your best time to bring the thread down. */
-const BR_SV = {start: 12000, max: 20000, wrong: 3000, quick: 1500, per: 4, gain: [0, 3000, 3000, 3500, 4000, 4500, 5000, 5500, 6500, 7000, 8000]};
+const BR_SV = {start: 15000, max: 25000, wrong: 3000, quick: 2000, per: 4, gain: [0, 4000, 4000, 5000, 5500, 6500, 7000, 8000, 9500, 10500, 12000]};   // survival-v2 (Sean: a right answer didn't add enough)
 const brMmss = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 function brMathStart(){ const b = brS(), now = performance.now();
   brRun = {g: 'math', surv: true, life: BR_SV.start, el: 0, right: 0, wrong: 0, lv: 1, top: 1, pb: (b.mb | 0) * 1000, r: brRand('math' + D.today + Date.now()), lastTick: now};
   brFight(brRun, 1); brView = 'math'; brMathNew(brRun); render(); brMathFocus(); }
 function brMathNew(R){ const L = Math.min(10, 1 + Math.floor(R.right / BR_SV.per)); let t, k = 0; brTidy = L < 5;
   do { t = BR_MATH[L](R.r); k++; } while (k < 10 && R.cur && R.cur.a === t[0] && R.cur.b === t[2]);
-  brTidy = false; R.lvUp = L > R.lv; R.lv = L; R.top = Math.max(R.top, L); R.cur = {a: t[0], op: t[1], b: t[2], ans: brCalc(t[0], t[1], t[2])}; R.qT = performance.now(); R.flash = null; }
-const brMathFocus = () => setTimeout(() => { const n = document.getElementById('bgAns'); if (n) n.focus(); }, 30);
+  brTidy = false; R.lvUp = L > R.lv; R.lv = L; R.top = Math.max(R.top, L); R.cur = {a: t[0], op: t[1], b: t[2], ans: brCalc(t[0], t[1], t[2])}; R.qT = performance.now(); R.flash = null; R.typed = ''; }
+const brMathFocus = () => {};   // numpad-v1: the page has its own number pad, so the phone keyboard never opens
+/* numpad-v1 (Sean: a number pad so the keyboard doesn't have to come up). The right answer counts the moment it's typed; ✓ checks a wrong one. */
+function brMathKey(k){ const R = brRun; if (!R || R.g !== 'math' || R.done || R.flash) return;
+  if (k === 'del') R.typed = (R.typed || '').slice(0, -1);
+  else if (k === 'ok'){ if (R.typed) brMathCheck(R.typed); return; }
+  else if ((R.typed || '').length < 6) R.typed = (R.typed || '') + k;
+  if (R.typed && +R.typed === R.cur.ans) return brMathCheck(R.typed);
+  const el = document.getElementById('bgTyped'); if (el) el.innerHTML = R.typed ? esc(R.typed) : '<i>?</i>'; }
+document.addEventListener('keydown', e => { if (typeof tab === 'undefined' || tab !== 'brain' || !brRun || brRun.g !== 'math' || brRun.done) return; if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (/^[0-9]$/.test(e.key)){ e.preventDefault(); brMathKey(e.key); } else if (e.key === 'Backspace'){ e.preventDefault(); brMathKey('del'); } else if (e.key === 'Enter'){ e.preventDefault(); brMathKey('ok'); } });
 function brMathCheck(v){ const R = brRun, it = R.cur, n = parseInt(String(v).replace(/[^0-9-]/g, ''), 10); if (isNaN(n) || R.flash || R.done) return;
   const now = performance.now(); if (n !== it.ans) return brMathWrong(n);
   const quick = now - R.qT < BR_MATH_T[R.lv] * 1000 * 0.35, gain = BR_SV.gain[R.lv] + (quick ? BR_SV.quick : 0);
@@ -24925,14 +24983,15 @@ function brMathHtml(){ const R = brRun;
   if (R.done) return brWinHtml(R, 'Quick Math', [['lasted', brMmss(R.el)], ['best', brMmss(Math.max(R.el, R.prevPb))], ['right', R.right], ['level', R.top]],
     R.won ? (R.prevPb ? (R.el - R.prevPb < 1000 ? 'Just past your old best.' : `${brMmss(R.el - R.prevPb)} longer than your old best.`) : 'Now try to last longer.') : `${brMmss(R.prevPb - R.el)} short of your best. Quick answers buy extra time.`);
   const it = R.cur, F = R.flash, f = Math.max(0, R.life) / BR_SV.max;
-  return `<section class="stwpage bgpage"><div class="bga" id="bgArena"><div class="bgahud"><span class="bgalbl">Lost Thread</span><span class="bglv">Level ${R.lv}</span></div>
+  return `<section class="stwpage bgpage bgsurv"><div class="bga" id="bgArena"><div class="bgahud"><span class="bgalbl">Lost Thread</span><span class="bglv">Level ${R.lv}</span></div>
       <canvas id="bgWisp" class="bgwisp" width="128" height="128" aria-hidden="true"></canvas>
       <div class="bgsv"><span><b id="bgEl" class="${R.pb && R.el > R.pb ? 'pb' : ''}">${brMmss(R.el)}</b><small>lasted</small></span><span><b>${R.pb ? brMmss(R.pb) : '–'}</b><small>best</small></span></div>
       <div class="bglife${R.life < 4000 ? ' low' : ''}" role="timer" aria-label="Time left"><i style="width:${100 * f}%"></i><b>${Math.ceil(Math.max(0, R.life) / 1000)}s</b></div></div>
     <div class="stwcard bgcard bgmath"><div class="bgeq">${it.a} ${it.op} ${it.b} = ${F ? `<span class="bgeqa">${it.ans}</span>` : ''}</div>
-      ${F ? `<p class="bgflash" role="alert">${F.n === '–' ? 'Skipped' : `Not ${esc(String(F.n))}`} · −3s</p>`
-        : `<form class="bgform1" data-brainform="math"><input id="bgAns" class="bginput bgnumin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Answer" aria-label="Your answer" enterkeyhint="go"><button class="btn primary" type="submit">Check</button></form>`}</div>
-    <div class="bggrade"><button class="btn bgmiss" data-brain="mskip" ${F ? 'disabled' : ''}>Skip (−3s)</button></div></section>`; }
+      ${F ? `<p class="bgflash" role="alert">${F.n === '–' ? 'Skipped' : `Not ${esc(String(F.n))}`} · −3s</p>` : `<div class="bgtyped" id="bgTyped" aria-live="polite">${esc(R.typed || '') || '<i>?</i>'}</div>`}</div>
+    <div class="bgpad${F ? ' off' : ''}" role="group" aria-label="Number pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(k => `<button class="bgkey" data-brain="mk|${k}">${k}</button>`).join('')}
+      <button class="bgkey bgkfn" data-brain="mk|del" aria-label="Delete">${svg('back', 22, 2.4)}</button><button class="bgkey" data-brain="mk|0">0</button><button class="bgkey bgkfn bgkok" data-brain="mk|ok" aria-label="Check">${svg('check', 22, 2.8)}</button></div>
+    <button class="btn bgmiss bgskip" data-brain="mskip" ${F ? 'disabled' : ''}>Skip (−3s)</button></section>`; }
 
 /* ---------- hub and shared pieces ---------- */
 function brDoneHtml(title, big, rows, note, missed, extra){
@@ -24950,11 +25009,12 @@ function renderBrain(){
   if (brView === 'echo' && brRun) return brEchoHtml();
   if (brView === 'math' && brRun) return brMathHtml();
   if (brView === 'people') return brPeopleHtml();
+  if (brView === 'words') return brWordsHtml();
   const b = brS(), today = brToday(), ppl = brPeople(), left = today.filter(g => !brPlayed(g)).length;
   const sub = {names: ppl.length ? `${brDue().length} due` : 'Add people', tot: BR_BANDS[b.tb], echo: `Level ${b.el}`, math: b.mb ? `Best ${brMmss(b.mb * 1000)}` : 'Survival'};
   const starsOf = g => { const L = b.log.filter(x => x.g === g && x.d === D.today).slice(-1)[0]; return L ? (L.n / Math.max(1, L.of) >= 0.9 ? 3 : L.n / Math.max(1, L.of) >= 0.7 ? 2 : 1) : 0; };
   const tile = g => { const G = BR_GAMES.find(x => x.id === g), lit = today.includes(g) && !brPlayed(g), done = brPlayed(g), st = starsOf(g);
-    return `<button class="bgtile${lit ? ' lit' : ''}${done ? ' done' : ''}" data-brain="${g === 'names' ? 'people' : 'play|' + g}" aria-label="${esc(G.name)}${lit ? ', today' : done ? ', done today' : ''}">
+    return `<button class="bgtile${lit ? ' lit' : ''}${done ? ' done' : ''}" data-brain="${g === 'names' ? 'people' : g === 'tot' ? 'words' : 'play|' + g}" aria-label="${esc(G.name)}${lit ? ', today' : done ? ', done today' : ''}">
       ${lit ? '<span class="bgtoday">Today</span>' : ''}<canvas data-emb="${g}" data-lit="${lit ? 1 : 0}" width="48" height="48"></canvas><b>${esc(G.name)}</b><small>${done && g !== 'math' ? [0, 1, 2].map(i => `<i class="${i < st ? 'on' : ''}">${svg('star', 12, 2)}</i>`).join('') : esc(sub[g])}</small></button>`; };
   return `<section class="stwpage bgpage bghub">
     <div class="bghead"><h2 class="ptitle stwh">Brain Games</h2>${infoI('br_hub')}</div>
@@ -24965,7 +25025,7 @@ function renderBrain(){
 }
 const BR_INFO = {
   names: 'You add people after you meet them. Each day it shows a clue and you recall the name (or the name, and you recall what you know). Get one right and they come back after a longer gap: 1, 3, 7, 14, 30 days. Hints fade as you improve. Testing yourself like this, spread over days, is one of the best-supported ways to remember specific things.',
-  tot: 'You see a definition and find the word. Stuck? Hints give the syllables, the first letter, the ending, then the first half, because a word on the tip of your tongue is usually missing its sound, not its meaning. Words you miss come back in later rounds. Rounds move up a band when they’re easy and down when they’re hard.',
+  tot: 'Add your own words with your own descriptions (tap the game’s tile), and they come back on a spacing schedule like names. Built-in words mix in unless you switch them off, and any built-in word can be hidden from its answer screen. You see a definition and find the word. Stuck? Hints give the syllables, the first letter, the ending, then the first half, because a word on the tip of your tongue is usually missing its sound, not its meaning. Words you miss come back in later rounds. Rounds move up a band when they’re easy and down when they’re hard.',
   math: 'Survival: how long can you keep going? Your clock starts at 12 seconds and drains. A right answer adds time, a Quick one adds a bit more, and a wrong answer or a skip takes 3 seconds. Every 4 right answers the sums step up: from 8 + 7, through 47 + 38 and 4 × 12, to 162 ÷ 9 and 16 × 18. Division always comes out whole. Last longer than your best time to bring the thread down. It mostly makes you faster at math in your head, and works your speed of thinking.',
   echo: 'A friend tells you a short story. It hides, you do a quick distraction, then answer who, where and what happened, and think of a follow-up question. Get almost every question right and the next story is longer, with more details and sometimes a second person.',
 };
@@ -24973,9 +25033,18 @@ for (const G of BR_GAMES) HUNT_INFO['br_' + G.id] = [G.name, [esc(BR_INFO[G.id])
 Object.defineProperty(HUNT_INFO, 'br_hub', {enumerable: false, configurable: true, get(){ const b = brS(), ppl = brPeople(), old = ppl.filter(p => p.at && dayIdx(D.today) - dayIdx(p.at) >= 14), oldOk = old.filter(p => { const h = (p.hist || []).slice(-1)[0]; return h && h.r === 'got'; });
   return ['Brain Games', ['Play two short games a day to wind up the Lost Thread and earn a small daily bonus. A right answer hits it; a miss lets it reel back a little. Each question has a timer: answer while the bar is still bright for a Quick bonus (+5). If time runs out, it reels back and shows you the answer.', ...BR_GAMES.map(G => `<b>${esc(G.name)}</b>: ${esc(G.what)}`), `<b>Your progress</b>: people from 2+ weeks ago recalled last time ${old.length ? `${oldOk.length} of ${old.length}` : '–'} · words ${BR_BANDS[b.tb]} · stories Level ${b.el} · math best ${b.mb ? brMmss(b.mb * 1000) : '–'}.`, 'Practice for remembering people, words and stories. Scores also rise as you get used to each game. Not a medical tool.']]; }});
 function brainClick(el){ const [a, v] = el.dataset.brain.split('|');
-  if (a === 'hub'){ brRun = null; brView = null; render(); return true; }
+  if (a === 'hub'){ const g = brRun && brRun.g; brRun = null; brView = g === 'tot' ? 'words' : g === 'names' ? 'people' : null; render(); return true; }
   if (a === 'people'){ brView = 'people'; render(); return true; }
+  if (a === 'words'){ brView = 'words'; render(); return true; }
+  if (a === 'wadd'){ brWordSheet(null); return true; }
+  if (a === 'wedit'){ brWordSheet(v); return true; }
+  if (a === 'wsave'){ brSaveWord(); return true; }
+  if (a === 'wdel'){ if (!brDraft.delArm){ brDraft.w = (document.getElementById('bgWord') || {}).value || brDraft.w; brDraft.d = (document.getElementById('bgWDef') || {}).value || brDraft.d; brDraft.delArm = true; brRenderSheet(); return true; } const b = brS(); b.mw = b.mw.filter(x => x.id !== brDraft.id); b.at = Date.now(); save(); closeEditor(); brDraft = null; render(); toast('Removed'); return true; }
+  if (a === 'wmix'){ const b = brS(); b.nb = b.nb ? 0 : 1; b.at = Date.now(); save(); render(); return true; }
+  if (a === 'wunban'){ const b = brS(); b.ban = {}; b.at = Date.now(); save(); render(); toast('Built-in words are all back'); return true; }
+  if (a === 'tban'){ const b = brS(), w = brRun && brRun.q[brRun.i] && brRun.q[brRun.i].w[0]; if (w){ (b.ban || (b.ban = {}))[w] = 1; b.lost = b.lost.filter(x => x.w !== w); b.at = Date.now(); save(); toast(`“${w}” won’t come up again`); } brTotNext(); return true; }
   if (a === 'play'){ if (v === 'tot') brTotStart(); else if (v === 'echo') brEchoStart(); else if (v === 'math') brMathStart(); return true; }
+  if (a === 'mk'){ brMathKey(v); return true; }
   if (a === 'mskip'){ if (brRun && !brRun.flash) brMathWrong('–'); return true; }
   if (a === 'padd'){ brPersonSheet(null); return true; }
   if (a === 'pedit'){ brPersonSheet(v); return true; }
@@ -24992,6 +25061,7 @@ function brainClick(el){ const [a, v] = el.dataset.brain.split('|');
   if (a === 'eans'){ brEchoAns(+v); return true; }
   if (a === 'efin'){ brRun.phase = 'done'; render(); return true; }
   return false; }
+document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('input[data-brain="wmix"]')) brainClick(t); });   /* the Mix in built-in words switch */
 document.addEventListener('submit', e => { const f = e.target.closest && e.target.closest('[data-brainform]'); if (!f) return; e.preventDefault(); const n = document.getElementById('bgAns'); if (n && brRun && brRun.g === 'tot') brTotCheck(n.value); else if (n && brRun && brRun.g === 'math') brMathCheck(n.value); });
 
 /* ---------- brain-v2 (Sean, Dec 14: "doesn't look fun… cluttered and not gamified"; picked "Fight a Fog Wisp") ----------
