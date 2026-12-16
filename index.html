@@ -1770,7 +1770,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'c9d882a0d5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '54653c51ff';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -19702,6 +19702,7 @@ function renderSettings(){
     <div class="row"><label class="btn filebtn" for="restoreFile">Choose backup file<input type="file" id="restoreFile" accept="application/json,.json"></label></div>
     <div class="row"><button class="btn" data-restorejson>${restoreArmed ? 'Tap again to replace your save' : 'Restore'}</button><span class="small muted" id="restoreMsg"></span></div>
     ${hasBak() ? `<div class="row"><button class="btn" data-loadbak>Undo last restore or reset</button></div>` : ''}
+    ${shHtml()}
     ${(() => { const L = localSaves(); return L.length ? `<p class="how"><b>Other saves on this device</b><br>Copies the app set aside after a restore, a reset or a crash. Restoring one makes it your save here${PAGES && sbUser ? ' and on your account' : ''}; the one you have now goes to Undo last restore.</p>
       <div class="list" style="gap:8px">${L.map((x, i) => `<div class="erow" style="grid-template-columns:1fr auto"><span class="tbody"><b>${esc(x.g.petName || 'Pip')}</b><span class="small muted" style="display:block">${esc(gameSummary(x.g))} · ${esc(x.label)}</span></span><button class="btn" data-lsrestore="${i}">${lsArm === i ? 'Tap again' : 'Restore'}</button></div>`).join('')}</div>` : ''; })()}
     <div class="row"><button class="btn danger" data-reset>${resetArmed ? (PAGES && (gistCfg() || sbUser) ? 'Tap again to erase everything, on all devices' : 'Tap again to erase everything') : 'Start over'}</button></div>
@@ -19825,6 +19826,28 @@ function localSaves(){ const out = [], seen = new Set([String(S.createdTs) + '|'
   return out.sort((a, b) => (b.g.updated || 0) - (a.g.updated || 0)); }
 const bakSummary = () => { try { const g = JSON.parse(localStorage.getItem(BAK_KEY) || 'null'); return g ? gameSummary(g) : ''; } catch(e){ return ''; } };
 let lsArm = null;
+/* save-history-v2 (stage 2, Sean Dec 15): restore from the versions the server keeps (table save_history, list via rpc save_history_list).
+   Works on any signed-in device. Syncs first, so the restore goes up as the newest save instead of being merged with the server copy. */
+let shList = null, shBusy = false, shArm = null, shErr = '';
+async function shLoad(){ if (shBusy || !sbClient) return; shBusy = true; shErr = ''; render();
+  try { const {data, error} = await sbClient.rpc('save_history_list'); if (error) throw error; shList = data || []; } catch(e){ shErr = 'Couldn’t load them. Check your connection and try again.'; }
+  shBusy = false; render(); }
+const shWhen = t => new Date(t).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+async function shRestore(id){ if (shBusy || !sbClient) return; const row = (shList || []).find(x => x.id === id); shBusy = true; shErr = ''; render();
+  try { const {data, error} = await sbClient.from('save_history').select('data').eq('id', id).single(); if (error) throw error;
+    const g = data && data.data; if (!g || typeof g !== 'object' || !Array.isArray(g.tasks)) throw new Error('unreadable');
+    try { await gistSync(); } catch(e){}
+    const cur = JSON.stringify(S); try { localStorage.setItem(BAK_KEY, cur); } catch(e){} rescuePush(cur);
+    S = normalize(clone(g)); applyStatMeta(); hadLocal = true; save(); D = derive(); shList = null; shBusy = false; render();
+    toast(`Restored the save from ${row ? shWhen(row.saved_at) : 'your account'}. The one you had is in Undo last restore.`);
+    try { await gistSync(); } catch(e){}
+  } catch(e){ shBusy = false; shErr = 'Couldn’t restore it. Check your connection and try again.'; render(); } }
+function shHtml(){ if (!PAGES || !sbUser) return '';
+  const head = `<p class="how"><b>Saved on your account</b><br>The server keeps earlier versions of your save: the last 30, one a day for 60 days, and a backup from Dec 15. Restoring one works on any device you’re signed in on; the save you have now goes to Undo last restore.</p>`;
+  if (!shList) return head + `<div class="row"><button class="btn" data-shload ${shBusy ? 'disabled' : ''}>${shBusy ? 'Loading…' : 'Show saved versions'}</button>${shErr ? `<span class="small muted">${esc(shErr)}</span>` : ''}</div>`;
+  if (!shList.length) return head + '<p class="how small">No earlier versions yet. They start once your save changes.</p>';
+  return head + (shErr ? `<p class="how small">${esc(shErr)}</p>` : '') + `<div class="list" style="gap:8px">${shList.map(x => { const same = x.upd && x.upd === S.updated && x.started === S.createdTs, days = x.days | 0;
+    return `<div class="erow" style="grid-template-columns:1fr auto"><span class="tbody"><b>${esc(x.pet || 'Pip')}</b><span class="small muted" style="display:block">saved ${esc(shWhen(x.saved_at))} · ${days} day${days === 1 ? '' : 's'} logged · ${x.tasks | 0} tasks${x.started ? ` · started ${esc(new Date(+x.started).toLocaleDateString([], {month: 'short', day: 'numeric'}))}` : ''}${/^backup/.test(x.reason) ? ' · Dec 15 backup' : ''}</span></span>${same ? '<span class="small muted">Same as now</span>' : `<button class="btn" data-shrestore="${x.id}" ${shBusy ? 'disabled' : ''}>${shArm === x.id ? 'Tap again' : 'Restore'}</button>`}</div>`; }).join('')}</div>`; }
 const hasBak = () => { try { return !!localStorage.getItem(BAK_KEY); } catch(e){ return false; } };
 const backup = () => { if (recoveryMode) return; try { localStorage.setItem(BAK_KEY, JSON.stringify(S)); } catch(e){} };
 let recoverArm = null;
@@ -22658,11 +22681,13 @@ function onClick(e){
   if (PAGES && 'sbout' in el.dataset){ const dr = () => { const d = document.getElementById('drawer'); if (d && !d.hidden) renderDrawer(); }; if (!sbOutArmed){ sbOutArmed = true; render(); dr(); setTimeout(() => { if (sbOutArmed){ sbOutArmed = false; render(); dr(); } }, 4000); return; } sbOutArmed = false; toast('Syncing, then signing out…'); sbSignOut().then(ok => { if (!ok) dr(); }); return; }
   if (PAGES && 'gistoff' in el.dataset){ if (!gistOffArmed){ gistOffArmed = true; render(); return; } gistOffArmed = false; try { localStorage.removeItem(GIST_CFG); localStorage.removeItem(SYNC_META); } catch(e){} cloud.ref = null; setSync('nogist'); render(); toast('Disconnected. Your save stays on this device and in the gist.'); return; }
   if ('reload' in el.dataset){ location.reload(); return; }
-  if (recoveryMode && ('restorejson' in el.dataset || 'loadbak' in el.dataset || 'reset' in el.dataset || 'lsrestore' in el.dataset)){ toast('Reload first. Nothing is saved while the app is recovering.'); return; }
+  if (recoveryMode && ('restorejson' in el.dataset || 'loadbak' in el.dataset || 'reset' in el.dataset || 'lsrestore' in el.dataset || 'shrestore' in el.dataset)){ toast('Reload first. Nothing is saved while the app is recovering.'); return; }
   if ('restorejson' in el.dataset){ const msg = document.getElementById('restoreMsg'); const txt = document.getElementById('restoreTxt').value;
     let obj; try { obj = JSON.parse(txt); if (!obj || !Array.isArray(obj.tasks)) throw 0; } catch(err){ msg.textContent = 'That doesn’t look like an Oathkeeper backup.'; return; }
     if (!restoreArmed){ restoreArmed = true; render(); document.getElementById('restoreTxt').value = txt; return; }
     restoreArmed = false; backup(); S = normalize(obj); applyStatMeta(); save(); render(); toast('Backup restored. Your old save can be brought back below.'); return; }
+  if ('shload' in el.dataset){ shLoad(); return; }   /* save-history-v2 */
+  if (el.dataset.shrestore){ const id = +el.dataset.shrestore; if (shArm !== id){ shArm = id; render(); return; } shArm = null; shRestore(id); return; }
   if ('lsrestore' in el.dataset){ const i = +el.dataset.lsrestore, x = localSaves()[i]; if (!x) return; if (lsArm !== i){ lsArm = i; render(); return; } lsArm = null;   /* rescue-v1 */
     const cur = JSON.stringify(S); S = normalize(clone(x.g)); applyStatMeta(); try { localStorage.setItem(BAK_KEY, cur); } catch(e){} rescuePush(cur); hadLocal = true; save(); D = derive(); render(); toast(`Restored ${S.petName || 'your save'}. The one you had is in Undo last restore.`); return; }
   if ('loadbak' in el.dataset){ try { const raw = localStorage.getItem(BAK_KEY); if (!raw) return; const cur = JSON.stringify(S); S = normalize(JSON.parse(raw)); applyStatMeta(); localStorage.setItem(BAK_KEY, cur); save(); render(); toast('Previous save brought back'); } catch(err){} return; }
