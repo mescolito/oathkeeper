@@ -1556,6 +1556,8 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 @media (prefers-reduced-motion:reduce){#intro .iline::after{animation:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:.5}}   /* introline-v2: 2 px pixel dots (the dither's grain) between the title and Start; a run in the cape's fire orange travels down them in steps, over and over */
 #intro .ibtn{border:0;border-radius:999px;min-height:54px;padding:10px 18px;font-weight:600;font-size:16px;cursor:pointer;width:100%;background:#33302c;color:#f1eee4}
 #intro .ibtn.pri{background:#f1eee4;color:#141312}
+#intro .iback{width:auto!important;padding:0 18px!important;height:40px}
+.iback{align-self:flex-start;border:0;border-radius:999px;min-height:40px;padding:0 18px;background:#33302c;color:#f1eee4;font-weight:600;font-size:15px;cursor:pointer}
 #intro .icard{background:#1f1d1b;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}
 #intro .ilab{font-size:13px;font-weight:600;color:#a59f96}
 #intro input[type=text]{width:100%;background:#141312;border:1.5px solid #3a3632;border-radius:14px;color:#f1eee4;font-family:var(--sans);font-size:16px;padding:11px 12px}
@@ -1768,7 +1770,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'b9cd15fa2f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7806a48dc0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2890,7 +2892,7 @@ function sanitize(s, created){
   out.bag = (Array.isArray(s.bag) ? s.bag : []).filter(b => obj(b) && (POTION_BY[b.id] || RUNE_BY[b.id]) && isDate(b.date)).map(b => { const o = {id: b.id, ts: num(b.ts, 0), date: b.date, g: int(b.g, 0, 100000, 0)}; if (b.token) o.token = true; return o; });
   if (isDate(s.combatFrom)) out.combatFrom = s.combatFrom;
   if (typeof s.seenInit === 'boolean') out.seenInit = s.seenInit;
-  if (s.needIntro === true) out.needIntro = true;   // intro-v1
+  if (s.needIntro === true && introFor(s)) out.needIntro = true;   // intro-v1; nointro-v1: only a brand-new game can be sent to the builder
   out.seenDrops = (Array.isArray(s.seenDrops) ? s.seenDrops : []).filter(id => typeof id === 'string' && isDrop(id));
   out.inn = (Array.isArray(s.inn) ? s.inn : []).filter(st => obj(st) && isDate(st.from) && (st.to == null || isDate(st.to))).map(st => ({from: st.from, to: st.to || null, ts: num(st.ts, 0), paid: isDate(st.paid) ? st.paid : null})).filter(st => !st.to || st.to >= st.from).sort((a,b) => a.from < b.from ? -1 : 1);
   { let open = false; out.inn = out.inn.filter(st => { if (st.to) return true; if (open) return false; open = true; return true; }); }
@@ -2981,7 +2983,7 @@ function sanitize(s, created){
     out.settings = {theme: st.theme === 'dark' ? 'dark' : 'light', sfx: st.sfx !== false, sfxLvl: st.sfxLvl != null ? int(st.sfxLvl, 0, 100, 100) : st.sfxVol != null ? Math.round(100 * Math.cbrt(int(st.sfxVol, 0, 100, 100) / 100)) : 100,   /* sfxtaper-v1: old linear sfxVol -> same loudness on the taper */ pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
       collapse: {vitals: !!col.vitals, boss: !!col.boss}, dismissed: {}};
     if (st.findable === false) out.settings.findable = false;   /* invites-v1 */
-    if (st.hero === true) out.settings.hero = true; if (st.heroBuild === 'soft') out.settings.heroBuild = 'soft'; if (['spiky', 'afro', 'bob', 'shaggy', 'wavy', 'ponytail', 'bun', 'pigtails', 'braid', 'long', 'quiff', 'textured', 'mohawk', 'spacebuns', 'puffs', 'bantu', 'boxbraids', 'hime', 'pixie', 'sidetail', 'swoopbob', 'drills', 'undercut', 'curlymop', 'herospikes', 'swept', 'crest', 'shonen', 'rogue'].includes(st.heroHair)) out.settings.heroHair = st.heroHair; if (['three_tri', 'three_row', 'three_side', 'one', 'one_side', 'stack'].includes(st.heroEyes)) out.settings.heroEyes = st.heroEyes;   // Character: absent = bald, two eyes   // New hero (preview): absent = off, Broad
+    if (st.hero === true || (s.needIntro === true && !introFor(s))) out.settings.hero = true;   // nointro-v1: a played game that never finished the builder gets the hero it would have if (st.heroBuild === 'soft') out.settings.heroBuild = 'soft'; if (['spiky', 'afro', 'bob', 'shaggy', 'wavy', 'ponytail', 'bun', 'pigtails', 'braid', 'long', 'quiff', 'textured', 'mohawk', 'spacebuns', 'puffs', 'bantu', 'boxbraids', 'hime', 'pixie', 'sidetail', 'swoopbob', 'drills', 'undercut', 'curlymop', 'herospikes', 'swept', 'crest', 'shonen', 'rogue'].includes(st.heroHair)) out.settings.heroHair = st.heroHair; if (['three_tri', 'three_row', 'three_side', 'one', 'one_side', 'stack'].includes(st.heroEyes)) out.settings.heroEyes = st.heroEyes;   // Character: absent = bald, two eyes   // New hero (preview): absent = off, Broad
     for (const [k, v] of Object.entries(dis)) if (DISMISS_KEY.test(k) && isDate(v)) out.settings.dismissed[k] = v; }
   /* looks-v1 */ // the first load after hair and eye styles became Riff's: the ones you're wearing are yours (nothing already in use is taken away). After that, a style you don't own can't be worn.
   if (!s.looksGate) for (const [k, v] of [['hair', out.settings.heroHair], ['eyes', out.settings.heroEyes]]){ const it = styleItem(k, v);
@@ -4185,7 +4187,11 @@ async function gh(path, token, opt = {}){
 // finds your Oathkeeper gist, or makes one the first time
 let gistChoice = null;
 // a game nobody has played yet (a fresh install): connecting just loads the synced one, no question
-const gamePristine = g => !Object.keys(g.log || {}).length && !(g.buys || []).length && !(g.sells || []).length && !(g.todos && g.todos.lists || []).some(l => l.items.some(i => i.doneOn)) && !Object.keys(g.checks || {}).length;
+function gamePristine(g){ return !Object.keys(g.log || {}).length && !(g.buys || []).length && !(g.sells || []).length && !(g.todos && g.todos.lists || []).some(l => (l.items || []).some(i => i.doneOn)) && !Object.keys(g.checks || {}).length; }   // boot-v1: a function, so load-time code can use it
+/* nointro-v1 (Sean, Dec 15: "it shouldn't force anyone to start a new character"). The builder is only for a game that has never been played
+   and never had a hero made: nothing checked off, bought, sold or logged, no shared to-do done, no covered day, no hero set. Any save with
+   progress drops the flag on load, on sync and before the builder would open, so no crash, restore or merge can send a player back to it. */
+function introFor(g){ return !!g && !(g.settings && g.settings.hero) && gamePristine(g) && !Object.keys(g.slCover || {}).length && !Object.keys(g.results || {}).length; }
 // a one-line description of a game, to tell two apart when connecting
 function gameSummary(g, lv){
   const days = Object.keys(g.log || {}).length, when = g.updated ? new Date(g.updated).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : 'never';
@@ -4568,6 +4574,7 @@ async function initPagesSync(preferRemote){
 function sbAfterSignIn(){
   try { starterFix(); } catch(e){}
   if (typeof INTRO === 'undefined' || !INTRO || INTRO_PREV) return;
+  if (S.needIntro && !introFor(S)){ delete S.needIntro; save(true); }
   if (!S.needIntro) introClose(); else if (INTRO === 'intro'){ INTRO = 'build'; introForce(); renderIntro(); }
 }
 /* starterfix-v1 (Sean, Dec 8): the first friends to sign up got Sean's own tasks as their starters. Once, on the live site, an account
@@ -19184,7 +19191,8 @@ function introForce(){   // what the hero wears on each screen: the login hero i
 function introOpen(preview){ INTRO_AUTH = ''; INTRO_AUTH_DIR = ''; INTRO = 'intro'; INTRO_PREV = !!preview; IB = {name: '', build: 'broad', hair: '', pop: popId()}; introForce(); renderIntro(); cancelAnimationFrame(INTRO_RAF); INTRO_RAF = requestAnimationFrame(introStep); }
 function introClose(){ INTRO = null; cancelAnimationFrame(INTRO_RAF); introForce(); const ov = document.getElementById('intro'); if (ov){ ov.hidden = true; ov.innerHTML = ''; } document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); }
 function introStep(now){
-  if (!INTRO) return; if (!S.needIntro && !INTRO_PREV){ introClose(); render(); return; }   // a save arrived (sync): nothing to introduce
+  if (!INTRO) return; if (S.needIntro && !INTRO_PREV && !introFor(S)) delete S.needIntro;   // nointro-v1: a save with progress arrived
+  if (!S.needIntro && !INTRO_PREV){ introClose(); render(); return; }   // a save arrived (sync): nothing to introduce
   const cv = document.getElementById('introcv'), k = Math.floor(now / 100);
   if (cv && cv.dataset.k !== String(k)){ cv.dataset.k = k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; if (motionOK) HERO.tick = k; g.fillStyle = PB; g.fillRect(0, 0, 128, 128);
     try { if (INTRO === 'intro'){ const o = {lv: 30, motion: motionOK, state: ''}, oy = -1;   // one row up, not the usual four: the flames need the room
@@ -19202,6 +19210,7 @@ function renderIntro(){
         : '<button class="ibtn pri" data-introstart>Start</button><p class="imut c" style="font-size:13px;margin:6px 0 0">Your progress saves on this device.</p>'}
     </div></div>`;
   else ov.innerHTML = `<div class="inw" style="gap:14px">
+    <button class="iback" data-introback aria-label="Back to the start screen">Back</button>
     <h1 class="c" id="introname" style="font-size:40px">${esc(IB.name.trim()) || 'Your hero'}</h1>
     <canvas id="introcv" class="art" width="128" height="128" style="width:216px;align-self:center;border-radius:18px" role="img" aria-label="Your hero"></canvas>
     <div class="icard"><label class="ilab" for="introin">Name</label><input id="introin" type="text" maxlength="16" value="${esc(IB.name)}" placeholder="Your hero" autocomplete="off"></div>
@@ -19211,7 +19220,8 @@ function renderIntro(){
       <div class="ilab c">Pop colour</div><div class="isw" role="group" aria-label="Pop colour">${POP_IDS.map(k => `<button data-intropop="${k}" class="${IB.pop === k ? 'on' : ''}" aria-pressed="${IB.pop === k}" aria-label="${k}" style="background:${POP_RAMPS[k][2]}"></button>`).join('')}</div>
     </div>
     <p class="imut c" style="font-size:13px;margin:0 4px">Your first pick from Riff's styles is free. More hair and eyes at Riff's stall.</p>
-    <button class="ibtn pri" data-introbegin style="margin-top:auto">Begin</button></div>`;
+    <button class="ibtn pri" data-introbegin style="margin-top:auto">Begin</button>
+    ${INTRO_PREV ? '' : '<button class="ibtn" data-introskip>Skip for now</button><p class="imut c" style="font-size:13px;margin:-4px 4px 0">You can set up your hero any time in Settings, Character.</p>'}</div>`;
   if (INTRO === 'build') heroThumbs();
 }
 function introClick(e){
@@ -19222,6 +19232,8 @@ function introClick(e){
   if ('sbmailoff' in d){ sbMail = null; INTRO_AUTH_DIR = 'fromleft'; renderIntro(); return; }
   if ('sbsend' in d){ sbSendFrom(); return; }
   if ('sbverify' in d){ sbVerifyFrom(); return; }
+  if ('introback' in d){ INTRO = 'intro'; introForce(); renderIntro(); return; }   /* nointro-v1: back to the start screen */
+  if ('introskip' in d){ const prev = INTRO_PREV; introClose(); if (!prev){ delete S.needIntro; S.settings.hero = true; applySettings(); save(); } D = derive(); tab = 'today'; render(); toast('Set up your hero any time in Settings, Character'); return; }
   if ('introstart' in d){ INTRO = 'build'; introForce(); renderIntro(); document.getElementById('intro').scrollTop = 0; return; }
   if (d.introbuild){ IB.build = d.introbuild === 'soft' ? 'soft' : 'broad'; introForce(); renderIntro(); return; }
   if (d.introhair){ const h = d.introhair === 'none' ? '' : d.introhair; if (INTRO_HAIR.includes(h)){ IB.hair = h; introForce(); renderIntro(); } return; }
@@ -24495,6 +24507,7 @@ document.addEventListener('input', ev => { if (!ev.target || ev.target.id !== 'l
   const v = ev.target.value.trim().slice(0, 40); if (!v) return; L.name = v; const hd = document.getElementById('listQHead'); if (hd) hd.textContent = v; save(); render(); });
 /* intro-v1: a device with no save starts at the login screen */
 document.getElementById('intro').addEventListener('click', introClick); document.getElementById('intro').addEventListener('input', introInput);
+if (S.needIntro && !introFor(S)) delete S.needIntro;   // nointro-v1
 if (S.needIntro && !(typeof recoveryMode !== 'undefined' && recoveryMode)) introOpen(false);
 
 /* tasklink-v1: leaving the app for a task's link: a small dialog says where it goes; Open link opens it in a new tab or window */
