@@ -1789,7 +1789,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '4135fbbd23';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'bb2b99528c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -19029,8 +19029,10 @@ const sellBtn = (it, eq) => S.owned.includes(it.id) && it.price > 0 && !it.boss 
 let invTab = 'potion';   // bagorder-v1 (Sean, Dec 16): potions are the first set in the Bag
 let eqPane = 'gear';   // which panel the bag equips to: 'gear' (stats) or 'outfit' (looks only); bagstyle-v1: 'style' = hair, eyes, accent
 const EQ_PANES = ['gear', 'outfit', 'style'];
-const INV_TABS = [['potion','Potions'],['gear','Gear'],['rune','Runes'],['hat','Hats'],['looks','Looks']];
+const INV_TABS = [['potion','Potions'],['gear','Gear'],['rune','Runes'],['looks','Looks']];   /* hatsgear-v1 (Sean, Dec 16): hats carry stats, so they live in Gear, after the weapons, off hands and armour */
+const GEAR_SLOT_ORDER = ['weapon', 'offhand', 'armor'];
 function renderInventory(){
+  if (!INV_TABS.some(([v]) => v === invTab)) invTab = 'gear';   // hatsgear-v1
   const slot = (label, it, data, empty, sub) => `<button class="slot ${it ? 'full' : ''}" ${it && data ? data : 'disabled'} aria-label="${esc(label)}: ${it ? esc(it.name) + (data ? ', tap to take off' : '') : 'empty'}">
     <span class="slotart">${it ? itemArt(it, true) : `<span class="slotempty">${empty}</span>`}</span><span class="slotl">${esc(label)}</span><span class="slotn">${it ? esc(it.name) : 'Empty'}</span>${sub ? `<span class="slots">${sub}</span>` : ''}</button>`;
   const g = k => { const it = GEAR_BY[S.gear[k]]; return it ? {...it, gear:true} : null; };
@@ -19060,8 +19062,11 @@ function renderInventory(){
   const tiles = [];
   const row = (it, sub, btn, n, eq, lab = 'Equipped') => { tiles.push({key: 'i:' + it.id, art: itemArt(it), name: esc(it.name) + (n ? ` (${n})` : ''), cls: eq ? 'eq' : '', foot: eq ? lab : '',
     detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${eq ? `<span class="tagtier">${lab}</span>` : ''}${n ? `<span class="tagtier">${n} in bag</span>` : ''}`, `<span class="qmnotetxt">${sub}</span>`, (GEAR_BY[it.id] || it.kind === 'hat') && !it.potion && !it.rune ? gearCmpHtml(GEAR_BY[it.id] ? {...GEAR_BY[it.id], gear: true} : it) : ''], btn}}); return ''; };
+  const lookRows = kinds => ITEMS.filter(i => kinds.includes(i.kind) && owns(i.id)).map(i => { const eq = S.equip[i.kind] === i.id; const what = i.kind === 'hat' ? 'Helmet' : i.kind === 'bg' ? 'Scene' : 'Pattern';
+      if (OUT && i.kind === 'hat'){ const on = (S.outfit || {}).hat === i.id; return row(i, `${what} · Looks only`, `<button class="btn ${on ? 'ghost' : 'primary'} sm" data-outfit="${i.id}">${on ? 'Take off' : 'Wear'}</button>` + (i.id === 'wizard' && heroOn() ? `<button class="btn ${S.equip.hatacc ? 'primary' : 'ghost'} sm" data-hatacc aria-pressed="${!!S.equip.hatacc}">Accent ${S.equip.hatacc ? 'on' : 'off'}</button>` : '') + sellBtn(i, eq), 0, on, 'In outfit'); }
+      return row(i, `${what}${i.fx ? ' · ' + esc(fxText(i.fx)) : ''}${i.boss ? ' · prize' : i.season ? ` · ${esc(i.when)}` : ''}`, (i.kind === 'hat' ? `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equip="${i.id}">${eq ? 'Take off' : 'Wear'}</button>` + (i.id === 'wizard' && heroOn() ? `<button class="btn ${S.equip.hatacc ? 'primary' : 'ghost'} sm" data-hatacc aria-pressed="${!!S.equip.hatacc}">Accent ${S.equip.hatacc ? 'on' : 'off'}</button>` : '') : `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equip="${i.id}" ${eq ? 'disabled' : ''}>${eq ? 'In use' : 'Use'}</button>`) + sellBtn(i, eq), 0, eq); }).join('');   /* hatsgear-v1: hat rows are drawn in the Gear tab */
   if (invTab === 'gear'){
-    const mine = GEAR.filter(x => owns(x.id));
+    const mine = GEAR.filter(x => owns(x.id)).map((x, i) => [x, i]).sort((p, q) => (GEAR_SLOT_ORDER.indexOf(p[0].slot) - GEAR_SLOT_ORDER.indexOf(q[0].slot)) || p[1] - q[1]).map(p => p[0]);   // hatsgear-v1: by slot, then shop order
     list = mine.map(x => { const it = {...x, gear:true}, one = oneHand(x), at = one ? handOf(S.gear, x.id) : '', eq = one ? !!at : S.gear[x.slot] === x.id, ok = canWear(x, D.statLv);
       const half = a => a === 'offhand' && x.slot === 'weapon', where = (g, a) => a ? (half(a) ? 'Off hand, half' : SLOTS[a]) : handTxt(x).replace(' · ', '');   // openhands-v1
       const hands = (data, a, w, okk, lab) => { const other = a === 'weapon' ? 'offhand' : 'weapon', ob = !a && offhandBlock(w, x.id);   // openhands-v1: equip in either hand, or move it across
@@ -19074,7 +19079,7 @@ function renderInventory(){
       const block = !eq && x.slot === 'offhand' ? offhandBlock(S.gear.weapon, x.id) : '';
       const hood = x.id === 'hoodie' && heroOn() && heroBuild() === 'soft' ? `<button class="btn ${S.equip.hood ? 'primary' : 'ghost'} sm" data-hood aria-pressed="${!!S.equip.hood}">Hoodie ${S.equip.hood ? 'on' : 'off'}</button>` : '';   /* hood-v1 */
       return row(it, `${esc(SLOTS[x.slot])}${handTxt(x)} · ${esc(gearText(x))}${x.boss ? ' · prize' : ''}`, (block ? `<button class="btn sm" disabled>${(GEAR_BY[S.gear.weapon] || {}).hands === 2 ? 'Hands full' : 'Blades only'}</button>` : ok || eq ? `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equipgear="${x.id}">${eq ? 'Take off' : 'Equip'}</button>` : `<button class="btn sm" disabled>Needs ${reqText({req: x.req})}</button>`) + hood + sellBtn(x, eq), 0, eq); }).join('');
-    if (!mine.length) list = `<p class="how">No gear yet.</p>`;
+    const hatRows = lookRows(['hat']); list += hatRows; if (!mine.length && !ITEMS.some(i => i.kind === 'hat' && owns(i.id))) list = `<p class="how">No gear yet.</p>`;
   } else if (invTab === 'potion'){
     const mine = POTIONS.filter(p => D.bag[p.id]);
     list = mine.map(p => { const ps = potionState(p); return row({...p, kind:'potion'}, esc(p.text), `<button class="btn gold sm" data-usepot="${p.id}" ${ps.ok ? '' : 'disabled'}>${ps.ok ? 'Drink' : esc(ps.why)}</button>`, D.bag[p.id]); }).join('');
@@ -19087,23 +19092,21 @@ function renderInventory(){
     list = mine.map(r => { const rs = runeState(r); return row({...r, name: runeName(r), kind:'rune'}, esc(runeText(r)), `<button class="btn gold sm" data-userune="${r.id}" ${rs.canUse ? '' : 'disabled'}>${rs.canUse ? 'Activate' : esc(rs.why)}</button>`, D.bag[r.id]); }).join('');
     if (!mine.length && !D.tokens && !legends) list = `<p class="how">No runes.</p>`;
   } else {
-    const kinds = invTab === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color'];   /* looksbag-v1 */ // the old pet's scenes and patterns stay out of the Bag with the new hero (kept, not deleted)
+    const kinds = heroOn() ? [] : ['bg','color'];   /* looksbag-v1 */ // the old pet's scenes and patterns stay out of the Bag with the new hero (kept, not deleted)
     const mine = ITEMS.filter(i => kinds.includes(i.kind) && owns(i.id));
-    list = mine.map(i => { const eq = S.equip[i.kind] === i.id; const what = i.kind === 'hat' ? 'Helmet' : i.kind === 'bg' ? 'Scene' : 'Pattern';
-      if (OUT && i.kind === 'hat'){ const on = (S.outfit || {}).hat === i.id; return row(i, `${what} · Looks only`, `<button class="btn ${on ? 'ghost' : 'primary'} sm" data-outfit="${i.id}">${on ? 'Take off' : 'Wear'}</button>` + (i.id === 'wizard' && heroOn() ? `<button class="btn ${S.equip.hatacc ? 'primary' : 'ghost'} sm" data-hatacc aria-pressed="${!!S.equip.hatacc}">Accent ${S.equip.hatacc ? 'on' : 'off'}</button>` : '') + sellBtn(i, eq), 0, on, 'In outfit'); }
-      return row(i, `${what}${i.fx ? ' · ' + esc(fxText(i.fx)) : ''}${i.boss ? ' · prize' : i.season ? ` · ${esc(i.when)}` : ''}`, (i.kind === 'hat' ? `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equip="${i.id}">${eq ? 'Take off' : 'Wear'}</button>` + (i.id === 'wizard' && heroOn() ? `<button class="btn ${S.equip.hatacc ? 'primary' : 'ghost'} sm" data-hatacc aria-pressed="${!!S.equip.hatacc}">Accent ${S.equip.hatacc ? 'on' : 'off'}</button>` : '') : `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equip="${i.id}" ${eq ? 'disabled' : ''}>${eq ? 'In use' : 'Use'}</button>`) + sellBtn(i, eq), 0, eq); }).join('');
+    list = lookRows(kinds);
     const hbgs = invTab === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)) : [];   /* backgrounds-v1 */ // the hero's background, with No background
     if (hbgs.length){ const cur = S.equip.hbg && owns(S.equip.hbg) ? S.equip.hbg : 'none';
       for (const it of [{id: 'none', name: 'No background', kind: 'hbg'}, ...hbgs]){ const on = it.id === cur; row(it, 'Background', `<button class="btn ${on ? 'ghost' : 'primary'} sm" data-hbguse="${it.id}" ${on ? 'disabled' : ''}>${on ? 'In use' : 'Use'}</button>`, 0, on, 'In use'); } }
     const hfxs = invTab === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hfx' && owns(i.id)) : [];   /* riff-fx-v1 */ // the hero's effects: off, fire colours or the accent
     for (const it of hfxs){ const cur = hfxMode(it.eff), b = (m, l) => `<button class="btn ${cur === m ? 'primary' : 'ghost'} sm" data-fxuse="${it.eff}:${m}" aria-pressed="${cur === m}">${l}</button>`;
       row(it, 'Effect · Looks only', b('fire', 'Fire') + b('pop', 'Accent') + b('', 'Off'), 0, !!cur, cur === 'pop' ? 'Accent' : 'Fire'); }
-    if (!mine.length && !hbgs.length && !hfxs.length) list = `<p class="how">${invTab === 'hat' ? 'No hats yet.' : 'Nothing here yet.'}</p>`;
+    if (!mine.length && !hbgs.length && !hfxs.length) list = `<p class="how">Nothing here yet.</p>`;
   }
-  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length : ITEMS.filter(i => (v === 'hat' ? ['hat'] : heroOn() ? [] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
+  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length + ITEMS.filter(i => i.kind === 'hat' && owns(i.id)).length : ITEMS.filter(i => (heroOn() ? [] : ['bg','color']).includes(i.kind) && owns(i.id)).length + (v === 'looks' && heroOn() ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
   <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div><div class="eqpage">${heroStyleCard()}</div></div></section>
-  <section class="invbag"><div class="invhead"><h2 class="eyebrow">${OUT && (invTab === 'gear' || invTab === 'hat') ? 'Bag · equips to Outfit' : 'Bag'}</h2>${D.huntTokens ? `<button class="htokpill" data-gohunts aria-label="${D.huntTokens.have} hunt tokens, open the Bounty Board">${huntTokIco(14)}<b>${D.huntTokens.have}</b><span>hunt token${D.huntTokens.have === 1 ? '' : 's'}${D.huntTokens.shards ? ` · ${D.huntTokens.shards} of ${SHARD_PER_TOKEN} shards` : ''}</span></button>` : ''}</div>
+  <section class="invbag"><div class="invhead"><h2 class="eyebrow">${OUT && invTab === 'gear' ? 'Bag · equips to Outfit' : 'Bag'}</h2>${D.huntTokens ? `<button class="htokpill" data-gohunts aria-label="${D.huntTokens.have} hunt tokens, open the Bounty Board">${huntTokIco(14)}<b>${D.huntTokens.have}</b><span>hunt token${D.huntTokens.have === 1 ? '' : 's'}${D.huntTokens.shards ? ` · ${D.huntTokens.shards} of ${SHARD_PER_TOKEN} shards` : ''}</span></button>` : ''}</div>
   <div class="catpills" role="group" aria-label="Inventory type">${INV_TABS.map(([v,l]) => `<button class="catpill ${invTab===v?'on':''}" data-invtab="${v}" aria-pressed="${invTab===v}">${l} (${nBag(v)})</button>`).join('')}</div>
   ${pre}${tiles.length ? tileGrid(tiles) : list}</section></div>`;
 }
