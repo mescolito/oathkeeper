@@ -1556,6 +1556,21 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 @media (prefers-reduced-motion:reduce){#intro .iline::after{animation:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:.5}}   /* introline-v2: 2 px pixel dots (the dither's grain) between the title and Start; a run in the cape's fire orange travels down them in steps, over and over */
 #intro .ibtn{border:0;border-radius:999px;min-height:54px;padding:10px 18px;font-weight:600;font-size:16px;cursor:pointer;width:100%;background:#33302c;color:#f1eee4}
 #intro .ibtn.pri{background:#f1eee4;color:#141312}
+.splash.life{cursor:default}.splash.life .sptap{display:none}
+.splash.life .sprows{width:min(100%,330px)}.splash.life .sprow{flex-wrap:wrap;row-gap:2px}.splash.life .sprow b{margin-left:auto}.splash.life .sprow small{flex-basis:100%;text-align:left;font-size:12.5px;color:#9b9387;padding-left:23px;line-height:1.35}
+.splash.life .sprow.lifer{border-bottom:1px solid rgba(255,255,255,.1)}
+.splash .spok{width:min(100%,330px);min-height:52px;margin-top:20px;border:0;border-radius:999px;background:#f1eee4;color:#141312;font:700 16px/1 Inter,system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .4s ease .2s}.splash .spok:focus-visible{outline:3px solid var(--spc);outline-offset:3px}.splash .spok:focus:not(:focus-visible){outline:none}.splash.tap .spok{opacity:1}
+.splash.faint .spt{color:#f6c9bd}.splash.slumpsp .spt{color:#d9d2ff}
+.splash.life .spart{width:min(52vw,220px)}.splash.life .splive{width:100%;height:100%;image-rendering:pixelated;border-radius:20px}
+#syncld{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;z-index:70;display:none;align-items:center;gap:10px;padding:9px 14px;border-radius:999px;background:rgba(20,19,18,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transform:translate(-50%,-14px);opacity:0;transition:opacity .25s ease,transform .25s ease;pointer-events:none}
+#syncld.on{display:flex;opacity:1;transform:translate(-50%,0)}#syncld.out{opacity:0;transform:translate(-50%,-14px)}
+#syncld .sldots{display:flex;gap:4px}#syncld .sldots i{width:6px;height:6px;border-radius:2px;background:var(--pink,#eeb7d8);animation:sldot .6s ease-in-out infinite alternate}
+#syncld .sldots i:nth-child(2){animation-delay:.12s}#syncld .sldots i:nth-child(3){animation-delay:.24s}
+#syncld .slbar{position:relative;width:64px;height:4px;border-radius:2px;background:rgba(241,238,228,.16);overflow:hidden}#syncld .slbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:#f1eee4;border-radius:2px}
+#syncld.on .slbar i{animation:slbar 1.1s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes sldot{to{transform:translateY(-4px);opacity:.55}}@keyframes slbar{to{width:100%}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion: reduce){#syncld .sldots i{animation:none}#syncld.on .slbar i{animation:none;width:100%}}
 .holdcard{margin:10px 0 12px;padding:14px 16px;border-radius:18px;background:var(--card,#fffdf6);border:2px solid var(--pop,#e07bb3);display:flex;flex-direction:column;gap:10px}.holdcard p{margin:0;font-size:14px;color:var(--muted)}
 .holdrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.holdrow span{font-size:13px;line-height:1.35}.holdrow small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #intro .iback{width:auto!important;padding:0 18px!important;height:40px}
@@ -1772,7 +1787,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '03d1ef6a95';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '233af550cf';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3689,6 +3704,7 @@ function derive(){
     if (F.hunt && d >= CLASS_FROM && key.slice(0, 6) !== 'party:' && key !== 'poison'){ const a = hd(F, d); if (key === 'skill:cleave') dmg *= CLEAVE_HUNT; if (a.dmg || key === 'skill:cleave') dmg = Math.round(dmg * (1 + a.dmg)); }   // classes-v1: Front Line, War Cry, Cleave
     if (key.slice(0, 6) !== 'party:') outDay[d] = (outDay[d] || 0) + dmg;   // huntpace-v1: what this hero dealt that day, to any foe
     F.dmg += dmg; F.hits[key] = (F.hits[key]||0) + dmg;
+    if (d === today) F.dToday = (F.dToday || 0) + dmg;   // daydmg-v1: what today's work has done to it, for the bar
     if (F.party && key.slice(0, 6) !== 'party:') F.own[d] = (F.own[d] || 0) + dmg;   // partyboss-v1: what this save posts as its line
     if (F.hunt && key.slice(0, 6) === 'skill:' && d < SKEOD_FROM) F.ownSk[d] = (F.ownSk[d] || 0) + dmg;   // eodhunt-v1: the instant part of it (none from Dec 13)
     if (F.frozen || F.wonOn) return;
@@ -4028,6 +4044,7 @@ function derive(){
     if (F.frozen) return {...F, ...F.frozen, boss: F.boss, c: F.c, start: F.start, end: F.end};
     const status2 = F.wonOn ? 'won' : (F.c < cycleOf(today) ? 'lost' : 'now');
     const out = {...(F.party ? {party: {id: F.party.id, me: F.party.me, names: F.party.names || {}, shares: F.party.shares || {}}, own: F.own, ownMiss: F.ownMiss, ownInn: F.ownInn} : {}), c:F.c, boss:F.boss, tide: F.tide || 1, twist: F.twist || '', start:F.start, end:F.end, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, wonTs: F.frozen ? F.frozen.wonTs || 0 : F.wonTs, ...(F.psn ? {psn: F.psn} : {})};
+    out.dayDmg = F.wonOn ? 0 : Math.min(F.dToday || 0, F.hp - F.rem);   // daydmg-v1
     if (F.c < freezeBefore) newResults[F.c] = {...(F.party || (F.frozen && F.frozen.party) ? {party: 1} : {}), boss: F.boss.id, hp:F.hp, rem:F.rem, heal:F.heal, dmg:F.dmg, hits:F.hits, status:status2, wonOn:F.wonOn, ...(F.wonTs ? {wonTs: F.wonTs} : {}), ...(F.tide > 1 ? {tide: F.tide} : {}), ...(F.twist ? {twist: F.twist} : {}), ...(F.twist === 'single' ? {tw: F.boss.weak[0]} : {}), ...(F.en && F.en.length ? {en: F.en.slice()} : {})};
     return out;
   });
@@ -4432,14 +4449,15 @@ function holdHtml(){ if (!PAGES || !cloud.ref || !holdGet()) return '';
     <p>After the recovery screen this device switched saves, so nothing has synced since. Pick one. The other is kept in your account’s history.</p>
     <div class="holdrow"><span><small>On this device</small>${esc(gameSummary(S))}</span><button class="btn" data-holdkeep ${holdBusy || !HOLD_REMOTE ? 'disabled' : ''}>Keep this one</button></div>
     <div class="holdrow"><span><small>On your account</small>${HOLD_REMOTE ? esc(gameSummary(HOLD_REMOTE)) : 'Checking…'}</span><button class="btn primary" data-holdremote ${holdBusy || !HOLD_REMOTE ? 'disabled' : ''}>Use this one</button></div></div>`; }
-function adoptRemote(remote, why, at){
+function adoptRemote(remote, why, at, merge){
   const changed = !!syncMeta().dirty && saveDiffers(S, remote);
   if (changed) backup();
   S = remote; applyStatMeta(); hadLocal = true;
   try { lsSaveS(); } catch(e){}
   syncMeta({synced: remote.updated || 0, dirty: false, ...(at ? {syncedAt: at} : {})});
   render();
-  if (changed && why) toast(why);
+  if (changed && merge) syncLoader();   // syncload-v1 (Sean, Dec 16): a merge is a quick load animation, not a message
+  else if (changed && why) toast(why);
 }
 /* One sync step, used on start, when you come back to the app, and after every change.
    - only this device changed: push it
@@ -4469,7 +4487,7 @@ async function gistSync(opts = {}){
       cloud.pushed = false;
       if (opts.preferRemote){
         // reconnecting the same game: combine; a different game on this device: the synced one wins and this one is kept in "Undo last restore"
-        if (m.dirty && S.createdTs === remote.createdTs && saveDiffers(S, remote)){ adoptRemote(mergeSaves(S, remote), 'Combined this device’s changes with your synced save.', snap.at); syncMeta({dirty: true}); await pushNow(); }
+        if (m.dirty && S.createdTs === remote.createdTs && saveDiffers(S, remote)){ adoptRemote(mergeSaves(S, remote), 'Combined this device’s changes with your synced save.', snap.at, true); syncMeta({dirty: true}); await pushNow(); }
         else adoptRemote(remote, 'Loaded your synced save. This device’s old save is in Undo last restore.', snap.at);
       }
       else if (remoteChanged && !m.dirty) adoptRemote(remote, null, snap.at);
@@ -4481,7 +4499,7 @@ async function gistSync(opts = {}){
       else if (remoteChanged && m.dirty){
         // both changed: combine them, keep this device's version in "Undo last restore", and share the combined save
         const merged = mergeSaves(S, remote);
-        adoptRemote(merged, 'Both devices had changes, so they were combined. This device’s version before combining is in Undo last restore.', snap.at);
+        adoptRemote(merged, 'Both devices had changes, so they were combined. This device’s version before combining is in Undo last restore.', snap.at, true);
         syncMeta({dirty: true}); await pushNow();
       }
       else if (m.dirty) await pushNow();
@@ -4504,7 +4522,7 @@ async function pushNow(again){
   // someone else saved between the copy this device last saw and this push (e.g. GitHub answered with an old copy): combine theirs back in
   if (!again && before && r.prev && r.prev !== before && cloud.ref.getVersion){
     const other = await cloud.ref.getVersion(r.prev);
-    if (other){ const o = normalize(other); if (saveDiffers(S, o) && S.createdTs === o.createdTs){ adoptRemote(mergeSaves(S, o), 'Your other device saved at the same moment, so the two were combined.'); syncMeta({dirty: true}); await pushNow(true); } }
+    if (other){ const o = normalize(other); if (saveDiffers(S, o) && S.createdTs === o.createdTs){ adoptRemote(mergeSaves(S, o), 'Your other device saved at the same moment, so the two were combined.', 0, true); syncMeta({dirty: true}); await pushNow(true); } }
   }
 }
 // every save GitHub ever stored for this gist, newest first, so an earlier one can be brought back
@@ -17230,7 +17248,7 @@ function taskRow(t, k){
   }
   return `<div class="trow ${isD?'done':''} ${rested?'rested':''} ${closed?'closed':''}" data-qm="t|${esc(t.id)}">
     <span class="ticon" style="background:${STATS[prim].c}">${tIcon(t, prim)}</span>
-    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${t.shared ? ` <span class="slmark" aria-label="Shared">${svg('users',12,2.2)}</span>` : ''}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
+    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${t.shared ? ` <span class="slmark" aria-label="Shared">${svg('users',12,2.2)}</span>` : ''}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${t.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
       <span class="tmeta">${isD ? `<span>Done${cad === 'week' ? ` · ${weekCount(t.id,k)} of ${effTarget(t,k)} this week` : ''}</span>` : `${stats.map(chipS).join('')}${weak ? `<span class="chip-weak">${weakX(D.today, !!(D.cur && D.cur.hunt)) === 2 ? '2×' : '+25%'} dmg</span>` : ''}<span>${esc(meta)}</span>`}</span>${rr}</div>
     ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(taskTimerId(t, k));   /* tasktimer-v1 */ // linked to a timer: the circle plays it
       return lt ? `<button class="check playc" data-tplay="t|${esc(t.id)}" aria-label="Start ${esc(lt.name)} for ${esc(name)}">${svg('playc',20,0)}</button>`
@@ -17323,7 +17341,7 @@ function timerRow(tm){
   const icon = tm.icon ? (tm.icon.startsWith('e:') ? `<span class="temoji" aria-hidden="true">${esc(tm.icon.slice(2))}</span>` : svg(tm.icon, 17, 2)) : svg('timer', 17, 2);
   return `<div class="trow tmrow ${tm.done ? 'tmdone' : ''}" data-qm="m|${esc(tm.id)}" ${nx ? `data-tnext="${nx.at}"` : ''}>
     <span class="ticon" style="background:${tm.color || 'var(--pink)'}">${icon}</span>
-    <span class="tbody"><span class="tname">${esc(tm.name)}${tm.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span></span>
+    <span class="tbody"><span class="tname">${esc(tm.name)}${tm.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${tm.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span></span>
     <span class="tmbadge" aria-hidden="true">${tm.done ? svg('check', 14, 3) : ''}</span>
     <div class="tmclock" data-tstart="${tm.start}" data-tend="${tm.done || 0}">${clockHTML(el)}</div>
     ${tm.goal ? `<div class="wk tmwk">${bar(pct, tm.color || 'var(--pink)')}<span class="wkn"><b>${Math.floor(Math.min(el, tm.goal * DAY_MS) / DAY_MS)}</b> of ${tm.goal} days</span></div>` : ''}
@@ -18011,6 +18029,9 @@ function splashList(){
   // keys start with "pop" and hold a date, so they're kept like the other pop-ups' (20 days)
   for (const f of (D.hunts || [])) if (f.status === 'won' && recent(f.wonOn)) L.push({kind: 'win', key: 'popwinh', val: f.wonOn, f, ts: f.wonTs || endOf(f.wonOn)});
   for (const f of (D.fights || [])) if (f.status === 'won' && !f.hunt && recent(f.wonOn)) L.push({kind: 'win', key: 'popwin', val: f.wonOn, f, ts: f.wonTs || endOf(f.wonOn)});
+  /* lifesplash-v1 (Sean, Dec 16): fainting and the Slump taking hold get a splash too, so you confirm you know what happened and what it costs */
+  if (D.lastFaint && recent(D.lastFaint.d)) L.push({kind: 'faint', key: 'popfaint', val: D.lastFaint.d, ts: endOf(D.lastFaint.d) - 1});
+  if (D.slump && D.slump.on && recent(D.slump.from)) L.push({kind: 'slump', key: 'popslumpx', val: D.slump.from, ts: endOf(D.slump.from)});
   const c = D.cur; if (c && c.status === 'now' && c.boss){ const at = c.hunt || c.party ? c.start : cycleStart(c.c); if (isDate(at)) L.push({kind: 'new', key: c.hunt || c.party ? 'popnewh' : 'popnew', val: at, f: c, ts: Infinity}); }
   return L.filter(x => !spSeen(x.key, x.val)).sort((a, b) => a.ts - b.ts);
 }
@@ -18033,6 +18054,7 @@ function splashDraw(cv, boss, f, dead){
 function splashNext(){
   clearTimeout(spT); if (spCur || !spQ.length) return;
   const nx = spQ[0]; if (splashBusy() || (nx.kind === 'new' && D.newDrops && D.newDrops.length)){ spT = setTimeout(splashNext, 800); return; }   // the prize pop-up comes before the next monster
+  if (nx.kind === 'faint' || nx.kind === 'slump'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return splashLife(x); }
   const x = spCur = spQ.shift(), f = x.f, boss = f.boss, win = x.kind === 'win', A = POP_RAMPS[popId()] || POP_RAMPS.blush;
   spMark(x.key, x.val);
   if (win && (f.hunt || f.party)) popMark('ppwin', f.wonOn);   // the small card for the same news
@@ -18067,6 +18089,41 @@ function splashNext(){
     setTimeout(() => { showAward(); splashNext(); if (!spCur && !spQ.length && tab === 'today') todayPops(); }, 650); };
   el.addEventListener('click', close); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') close(); }); el.tabIndex = 0; setTimeout(() => el.focus(), 50);
 }
+function splashLife(x){
+  const faint = x.kind === 'faint', A = POP_RAMPS[popId()] || POP_RAMPS.blush, a = D.lastAttack, cur = D.cur;
+  const who = (a && a.boss) || (cur && cur.boss && cur.boss.name) || 'The boss', loss = (D.lastFaint && D.lastFaint.loss) || 0;
+  popMark(faint ? 'popnight' : 'popslump', D.today);   // the small card for the same news
+  const rows = faint ? [['<i class="spcoin"></i>Gold', `−${loss} G`, 'A tenth of your gold'], [svg('heart', 15, 2.2) + 'HP', 'Half', 'You woke up at half HP'], a && a.party ? null : [svg('flame', 15, 2.2) + 'Boss', '+10% HP', `${who} healed a tenth of its HP`]]
+    : [[svg('sword', 15, 2.2) + 'Boss hits', 'Blocked', 'While it holds you, bosses can’t hit you'], [svg('moon', 15, 2.2) + 'Each empty day', 'It eats', `${Math.round(SLUMP_PCT * 100)}% of your gold (at least ${SLUMP_MIN} G), then something you bought, then ${Math.round(SLUMP_HP * 100)}% HP`], [svg('check', 15, 2.2) + 'To break free', `${SLUMP_BACK} days`, `Finish something ${SLUMP_BACK} days in a row`]];
+  const el = document.createElement('div'); el.className = 'splash life ' + (faint ? 'faint' : 'slumpsp'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', faint ? `You fainted. ${who} knocked you out. You lost ${loss} gold.` : 'The Slump has you.');
+  el.style.setProperty('--spc', A[3]); el.style.setProperty('--spg', faint ? '#c2412d' : '#3a2a6b');
+  el.innerHTML = `<span class="spk">${faint ? 'You fainted' : 'The Slump'}</span>
+    <div class="spart"><span class="spglow"></span><canvas class="splive" width="128" height="128"></canvas></div>
+    <h2 class="spt">${faint ? `${esc(who)} knocked you out` : 'The Slump has you'}</h2>
+    <p class="sps">${faint ? 'Your missed dailies wore your HP down to nothing last night.' : `${SLUMP_DAYS} days with nothing finished, so it took hold.`}</p>
+    <div class="sprows">${rows.filter(Boolean).map(([k, v, s]) => `<div class="sprow lifer"><span class="sprk">${k}</span><b>${v}</b><small>${esc(s)}</small></div>`).join('')}</div>
+    <button class="spok" type="button">Got it</button>`;
+  document.body.appendChild(el); document.body.classList.add('spon'); document.querySelectorAll('.app, .nav').forEach(n => n.inert = true);
+  const live = el.querySelector('.splive'); let fr = 0;
+  const paint = () => { fr++; try { if (heroOn()) drawHeroScene(live, {lv: D.lv.level, motion: motionOK, mood: 'sad', slump: !faint, slumpStage: 1, bg: S.equip.bg});
+      else drawScene(live, {bg: S.equip.bg, color: S.equip.color, hat: looks().hat, gear: looksGear(), stage: stage(D.lv.level), cls: petCls(), mood: 'sad', f: motionOK ? fr : 0, motion: motionOK, slump: !faint, slumpStage: 1});
+      if (faint) dizzyStars(live.getContext('2d'), 30, A, motionOK ? fr : 0, 64, 16, 4); } catch(e){} };
+  paint(); if (motionOK) spIv = setInterval(paint, 100);
+  requestAnimationFrame(() => el.classList.add('in'));
+  const later = (ms, fn) => setTimeout(() => { if (spCur === x) fn(); }, motionOK ? ms : 0);
+  if (faint) later(200, () => el.classList.add('shake'));
+  later(450, () => el.classList.add('glow')); later(800, () => el.classList.add('show')); later(1300, () => el.classList.add('tap'));
+  if (!motionOK) el.classList.add('in', 'glow', 'show', 'tap');
+  const close = () => { if (spCur !== x) return; clearInterval(spIv); el.classList.add('out'); setTimeout(() => el.remove(), 320);
+    spCur = null; document.body.classList.remove('spon'); document.querySelectorAll('.app, .nav').forEach(n => n.inert = false);
+    setTimeout(() => { showAward(); splashNext(); if (!spCur && !spQ.length && tab === 'today') todayPops(); }, 650); };
+  const ok = el.querySelector('.spok'); ok.addEventListener('click', e => { e.stopPropagation(); close(); }); setTimeout(() => ok.focus(), 60);
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+/* syncload-v1 (Sean, Dec 16): when two devices' saves are combined, a quick load animation instead of a message */
+function syncLoader(){ let el = document.getElementById('syncld'); if (!el){ el = document.createElement('div'); el.id = 'syncld'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="sldots"><i></i><i></i><i></i></span><span class="slbar"><i></i></span><span class="vh">Synced</span>'; document.body.appendChild(el); }
+  el.classList.remove('on', 'out'); void el.offsetWidth; el.classList.add('on'); clearTimeout(syncLoader.t); syncLoader.t = setTimeout(() => { el.classList.add('out'); syncLoader.t = setTimeout(() => el.classList.remove('on', 'out'), 300); }, motionOK ? 1300 : 700); }
 function popNext(){
   clearTimeout(popT); popCur = null;
   const aw = document.getElementById('award'), busy = tab !== 'today' || walkOn || walkNew() || (aw && !aw.hidden) || (document.getElementById('qm') && !document.getElementById('qm').hidden) || (document.getElementById('sheet') && !document.getElementById('sheet').hidden);
@@ -18450,7 +18507,7 @@ function renderBattleMain(){
   </section>
   <div>
     <div class="hprow"><div class="bignum"><b>${f.rem}</b><span>of ${f.hp} boss HP</span></div>${f.status === 'won' ? (() => { const n = dayIdx(upcoming[0].start) - dayIdx(D.today); return `<button class="nextboss" data-nextboss>Next boss · ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n}d`} ›</button>`; })() : ''}</div>
-    <div style="margin-top:10px">${f.hunt && f.pend > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.pend} landing tonight"><i style="width:${clamp(100 * f.rem / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="left:${clamp(100 * Math.max(0, f.rem - f.pend) / f.hp, 0, 100)}%;width:${clamp(100 * Math.min(f.pend, f.rem) / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.pend} landing tonight, from the party’s tasks${D.today >= SKEOD_FROM ? ' and skills' : ''} today</div>` : bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
+    <div style="margin-top:10px">${f.hunt && f.pend > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.pend} landing tonight"><i style="width:${clamp(100 * f.rem / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="left:${clamp(100 * Math.max(0, f.rem - f.pend) / f.hp, 0, 100)}%;width:${clamp(100 * Math.min(f.pend, f.rem) / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.pend} landing tonight, from the party’s tasks${D.today >= SKEOD_FROM ? ' and skills' : ''} today</div>` : !f.hunt && !f.party && f.status === 'now' && f.dayDmg > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.dayDmg} dealt today"><i style="width:${clamp(100 * Math.min(f.hp, f.rem + f.dayDmg) / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="left:${clamp(100 * f.rem / f.hp, 0, 100)}%;width:${clamp(100 * f.dayDmg / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.dayDmg} damage today from your tasks${f.dayDmg >= f.rem ? '' : ` · ${f.rem} HP left`}</div>` : bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
   <div class="chips" style="${f.status === 'won' ? 'display:none' : ''}">${(b.weak.length >= 5 ? ['ALL'] : b.weak).map(s => `<span class="chip-s" style="background:${s==='ALL' ? 'var(--yellow)' : STATS[s].c};font-size:13px;padding:5px 12px">Weak to ${s==='ALL' ? 'every stat' : esc(STATS[s].name)}</span>`).join('')}<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">Hits ${tideScale(b.atk + Math.floor((f.lvl || D.lv.level)/3), TIDE_ATK, f.tide)} per missed daily</span>${f.twist ? `<span class="chip-s plain" style="background:var(--track);font-size:13px;padding:5px 12px">${TWIST_BY[f.twist].name}</span>` : ''}${f.hunt && b.mech && HUNT_MECH[b.mech] ? `<span class="chip-s plain" style="background:var(--pink);color:var(--pastel-ink);font-size:13px;padding:5px 12px">${HUNT_MECH[b.mech].name} · ${esc(huntMechNow(f).replace(/^./, c => c.toLowerCase()))}</span>` : ''}${D.bossPsn ? `<span class="chip-s" style="background:#a9b97c;font-size:13px;padding:5px 12px">Poisoned · ${D.bossPsn.left === 1 ? 'tonight' : `${D.bossPsn.left} nights`}</span>` : ''}</div>
@@ -18606,7 +18663,7 @@ function sharedListHtml(SL){
     const meta = isD ? `Done ${it.done_d === D.today ? 'today' : fmt(it.done_d)}` : '';   // slsteps-v1: the steps bar below shows the count
     return `<div class="tditem ${plain ? 'plain' : 'pri-' + g} ${isD ? 'done' : ''}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="sl:${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${sp.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
+      <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${sp.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${sp.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
       <button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button>${slStepsHtml(it, isD)}</div>`; };
   const inT = slTakes(SL, 'todo'), open = inT ? todos.filter(it => !it.done_by) : [], done = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
   const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)} <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i></button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}<span class="slmems slsubmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>`;
@@ -18733,7 +18790,7 @@ function renderTodoBody(){
     const meta = isD ? `Done ${it.doneOn === D.today ? 'today' : fmt(it.doneOn)}${D.todoPaid.has(it.id) ? '' : ' · no bonus'}` : it.createdOn === D.today && todoLeft <= 0 ? 'Today’s 10 bonuses for new to-dos are used; it pays from tomorrow' : '+8 XP, +6 G';
     return `<div class="tditem pri-${g} ${isD ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${sirenTag('d', L.id, it.id)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span><span class="tmeta">${meta}${todoEdit && !isD && !(it.steps && it.steps.length) && !clOpen.has('td:' + it.id) ? `<button class="addsteps" data-clopen="td:${esc(it.id)}">+ Steps</button>` : ''}</span></span>
+      <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${sirenTag('d', L.id, it.id)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${it.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span><span class="tmeta">${meta}${todoEdit && !isD && !(it.steps && it.steps.length) && !clOpen.has('td:' + it.id) ? `<button class="addsteps" data-clopen="td:${esc(it.id)}">+ Steps</button>` : ''}</span></span>
       ${todoCheck(L, it, `<button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.text)}" ${isD && !canUndo ? 'disabled' : ''}>${svg('check',18,2.8)}</button>`)}
       ${todoSteps(L, it)}
     </div>`; };
@@ -18769,7 +18826,7 @@ function plainList(L, vis){
   const secs = L.secs || [], uns = secs.length ? open.filter(it => !secOk(L, it.sec)) : open;
   const row = it => `<div class="tditem plain ${it.doneOn ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-none" ${it.doneOn ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}</span></span>
+      <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${it.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span></span>
       ${todoCheck(L, it, `<button class="check round" data-todo="${esc(L.id)}|${esc(it.id)}" aria-pressed="${!!it.doneOn}" aria-label="${it.doneOn ? 'Uncheck' : 'Check off'} ${esc(it.text)}">${svg('check',18,2.8)}</button>`)}
     </div>`;
   const menu = todoMenu ? `<div class="card tdmenu">
@@ -18947,10 +19004,10 @@ const invTabOf = it => it.potion ? 'potion' : it.rune ? 'rune' : it.gear ? 'gear
 const handTxt = x => x.hands === 2 ? ' · Two-handed' : oneHand(x) ? (x.slot === 'weapon' ? ' · Either hand, half in the off hand' : ' · Either hand') : '';   // openhands-v1
 // anything you bought can be sold back for half, at any level (two taps, like in the shop)
 const sellBtn = (it, eq) => S.owned.includes(it.id) && it.price > 0 && !it.boss && !it.legendary ? `<button class="btn sm sellbtn ${sellArm === it.id ? 'armed' : ''}" data-sell="${it.id}">${sellArm === it.id ? `Sell${eq ? ' (takes it off)' : ''}?` : `Sell · ${Math.floor(paidFor(it) / 2)} G`}</button>` : '';   // riffprice-v1: half of what was paid
-let invTab = 'gear';
+let invTab = 'potion';   // bagorder-v1 (Sean, Dec 16): potions are the first set in the Bag
 let eqPane = 'gear';   // which panel the bag equips to: 'gear' (stats) or 'outfit' (looks only); bagstyle-v1: 'style' = hair, eyes, accent
 const EQ_PANES = ['gear', 'outfit', 'style'];
-const INV_TABS = [['gear','Gear'],['potion','Potions'],['rune','Runes'],['hat','Hats'],['looks','Looks']];
+const INV_TABS = [['potion','Potions'],['gear','Gear'],['rune','Runes'],['hat','Hats'],['looks','Looks']];
 function renderInventory(){
   const slot = (label, it, data, empty, sub) => `<button class="slot ${it ? 'full' : ''}" ${it && data ? data : 'disabled'} aria-label="${esc(label)}: ${it ? esc(it.name) + (data ? ', tap to take off' : '') : 'empty'}">
     <span class="slotart">${it ? itemArt(it, true) : `<span class="slotempty">${empty}</span>`}</span><span class="slotl">${esc(label)}</span><span class="slotn">${it ? esc(it.name) : 'Empty'}</span>${sub ? `<span class="slots">${sub}</span>` : ''}</button>`;
