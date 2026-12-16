@@ -1556,6 +1556,8 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 @media (prefers-reduced-motion:reduce){#intro .iline::after{animation:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:.5}}   /* introline-v2: 2 px pixel dots (the dither's grain) between the title and Start; a run in the cape's fire orange travels down them in steps, over and over */
 #intro .ibtn{border:0;border-radius:999px;min-height:54px;padding:10px 18px;font-weight:600;font-size:16px;cursor:pointer;width:100%;background:#33302c;color:#f1eee4}
 #intro .ibtn.pri{background:#f1eee4;color:#141312}
+.holdcard{margin:10px 0 12px;padding:14px 16px;border-radius:18px;background:var(--card,#fffdf6);border:2px solid var(--pop,#e07bb3);display:flex;flex-direction:column;gap:10px}.holdcard p{margin:0;font-size:14px;color:var(--muted)}
+.holdrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.holdrow span{font-size:13px;line-height:1.35}.holdrow small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #intro .iback{width:auto!important;padding:0 18px!important;height:40px}
 .iback{align-self:flex-start;border:0;border-radius:999px;min-height:40px;padding:0 18px;background:#33302c;color:#f1eee4;font-weight:600;font-size:15px;cursor:pointer}
 #intro .icard{background:#1f1d1b;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -1770,7 +1772,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '54653c51ff';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '03d1ef6a95';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -4411,6 +4413,25 @@ function restoreLost(target, source, knew){
   return out;
 }
 // local is kept in "Undo last restore" whenever it holds changes the gist doesn't have
+/* holdsync-v1 (stage 3, Sean Dec 15). After the recovery screen's "Use previous save" or "Start fresh", nothing syncs either way until the
+   player picks which save to keep: this device's or the account's. Both stay in the server history. Function declarations: sync can start early. */
+const HOLD_KEY = 'oathkeeper-holdsync';
+var HOLD_REMOTE = null, HOLD_AT = 0, holdBusy = false;
+function holdGet(){ try { return JSON.parse(localStorage.getItem(HOLD_KEY) || 'null'); } catch(e){ return null; } }
+function holdSet(v){ try { if (v) localStorage.setItem(HOLD_KEY, JSON.stringify(v)); else localStorage.removeItem(HOLD_KEY); } catch(e){} }
+async function holdPeek(){ if (HOLD_REMOTE){ setSync('cloud'); return; } if (holdBusy || !cloud.ref) return;
+  try { const snap = await cloud.ref.get(); if (!snap.exists){ holdSet(null); await gistSync(); return; } HOLD_REMOTE = normalize(clone(snap.data())); HOLD_AT = snap.at || 0; setSync('cloud'); } catch(e){}
+  try { render(); } catch(e){} }
+async function holdKeepHere(){ if (holdBusy || !HOLD_REMOTE) return; holdBusy = true; render();
+  syncMeta({synced: HOLD_REMOTE.updated || 0, ...(HOLD_AT ? {syncedAt: HOLD_AT} : {}), dirty: true}); holdSet(null); HOLD_REMOTE = null; save(); holdBusy = false;
+  try { await gistSync(); } catch(e){} render(); toast('This save is on your account now. The other one is kept in your account’s history.'); }
+function holdUseRemote(){ if (holdBusy || !HOLD_REMOTE) return; const r = HOLD_REMOTE, at = HOLD_AT; backup(); try { rescuePush(JSON.stringify(S)); } catch(e){}
+  holdSet(null); HOLD_REMOTE = null; adoptRemote(r, null, at); D = derive(); render(); toast('Using your account’s save. This device’s save is in Undo last restore.'); }
+function holdHtml(){ if (!PAGES || !cloud.ref || !holdGet()) return '';
+  return `<div class="holdcard" role="region" aria-label="Choose which save to keep"><b>Which save should your account keep?</b>
+    <p>After the recovery screen this device switched saves, so nothing has synced since. Pick one. The other is kept in your account’s history.</p>
+    <div class="holdrow"><span><small>On this device</small>${esc(gameSummary(S))}</span><button class="btn" data-holdkeep ${holdBusy || !HOLD_REMOTE ? 'disabled' : ''}>Keep this one</button></div>
+    <div class="holdrow"><span><small>On your account</small>${HOLD_REMOTE ? esc(gameSummary(HOLD_REMOTE)) : 'Checking…'}</span><button class="btn primary" data-holdremote ${holdBusy || !HOLD_REMOTE ? 'disabled' : ''}>Use this one</button></div></div>`; }
 function adoptRemote(remote, why, at){
   const changed = !!syncMeta().dirty && saveDiffers(S, remote);
   if (changed) backup();
@@ -4426,6 +4447,7 @@ function adoptRemote(remote, why, at){
    - both changed: the newer one wins and the other is kept in "Undo last restore" */
 async function gistSync(opts = {}){
   if (!PAGES || !cloud.ref || recoveryMode) return;
+  if (holdGet()){ await holdPeek(); return; }   // holdsync-v1: a recovery swap waits for the player's pick (connected, nothing sent)
   if (cloud.writing){ cloud.pending = true; return; }
   cloud.writing = true;
   try {
@@ -4473,6 +4495,7 @@ async function gistSync(opts = {}){
   if (cloud.pending){ cloud.pending = false; gistSync(); }
 }
 async function pushNow(again){
+  if (holdGet()) return;   // holdsync-v1
   const before = syncMeta().syncedVersion;
   const sent = clone(S);
   const r = await cloud.ref.set(sent) || {};
@@ -18090,7 +18113,7 @@ function renderToday(){
     ${partyFacesHtml()}
   </section>
   ${vitals()}
-  ${waitHtml()}
+  ${holdHtml()}${waitHtml()}
   ${todayPopHook()}
   <div class="tdtabs" role="tablist" aria-label="Which tasks"><button role="tab" class="tdtab ${todayTab === 'day' ? 'on' : ''}" data-todaytab="day" aria-selected="${todayTab === 'day'}">Dailies</button><button role="tab" class="tdtab ${todayTab === 'week' ? 'on' : ''}" data-todaytab="week" aria-selected="${todayTab === 'week'}">Habits</button><button role="tab" class="tdtab ${todayTab === 'timer' ? 'on' : ''}" data-todaytab="timer" aria-selected="${todayTab === 'timer'}">Timers</button></div>
   ${todayTab === 'timer' ? `<div class="row between"><span class="muted small" style="white-space:nowrap">${timersLive().filter(t => !t.done || !t.finished).length} running</span><div class="seg gone" aria-hidden="true"><button tabindex="-1" data-vday="today" class="on">Today</button><button tabindex="-1" data-vday="yest">Yesterday</button></div></div>${timersView()}` : `<div class="row between"><span class="muted small" style="white-space:nowrap">${todayTab === 'day' ? `${doneD} of ${dueD.length} done` : `${weekLeft} left · ${wkRange}`}</span>
@@ -19702,7 +19725,7 @@ function renderSettings(){
     <div class="row"><label class="btn filebtn" for="restoreFile">Choose backup file<input type="file" id="restoreFile" accept="application/json,.json"></label></div>
     <div class="row"><button class="btn" data-restorejson>${restoreArmed ? 'Tap again to replace your save' : 'Restore'}</button><span class="small muted" id="restoreMsg"></span></div>
     ${hasBak() ? `<div class="row"><button class="btn" data-loadbak>Undo last restore or reset</button></div>` : ''}
-    ${shHtml()}
+    ${holdHtml()}${shHtml()}
     ${(() => { const L = localSaves(); return L.length ? `<p class="how"><b>Other saves on this device</b><br>Copies the app set aside after a restore, a reset or a crash. Restoring one makes it your save here${PAGES && sbUser ? ' and on your account' : ''}; the one you have now goes to Undo last restore.</p>
       <div class="list" style="gap:8px">${L.map((x, i) => `<div class="erow" style="grid-template-columns:1fr auto"><span class="tbody"><b>${esc(x.g.petName || 'Pip')}</b><span class="small muted" style="display:block">${esc(gameSummary(x.g))} · ${esc(x.label)}</span></span><button class="btn" data-lsrestore="${i}">${lsArm === i ? 'Tap again' : 'Restore'}</button></div>`).join('')}</div>` : ''; })()}
     <div class="row"><button class="btn danger" data-reset>${resetArmed ? (PAGES && (gistCfg() || sbUser) ? 'Tap again to erase everything, on all devices' : 'Tap again to erase everything') : 'Start over'}</button></div>
@@ -22181,8 +22204,8 @@ function onClick(e){
   if (sellArm && !el.dataset.sell){ sellArm = null; if (!Object.keys(el.dataset).length){ render(); return; } }
   if (recoveryMode){
     if ('reload' in el.dataset){ location.reload(); return; }
-    if ('usebak' in el.dataset){ if (!recoverArm){ recoverArm = 'usebak'; showRecovery(); return; } try { const raw = localStorage.getItem(BAK_KEY); if (raw){ const cur = localStorage.getItem(LS_KEY); if (cur){ localStorage.setItem(LS_KEY + '.failed', cur); rescuePush(cur); } localStorage.setItem(LS_KEY, raw); } } catch(err){} location.reload(); return; }
-    if ('fresh' in el.dataset){ if (!recoverArm){ recoverArm = 'fresh'; showRecovery(); return; } try { const cur = localStorage.getItem(LS_KEY); if (cur){ localStorage.setItem(LS_KEY + '.failed', cur); rescuePush(cur); } localStorage.removeItem(LS_KEY); } catch(err){} location.reload(); return; }
+    if ('usebak' in el.dataset){ if (!recoverArm){ recoverArm = 'usebak'; showRecovery(); return; } try { const raw = localStorage.getItem(BAK_KEY); if (raw){ const cur = localStorage.getItem(LS_KEY); if (cur){ localStorage.setItem(LS_KEY + '.failed', cur); rescuePush(cur); } localStorage.setItem(LS_KEY, raw); holdSet({why: 'usebak', at: Date.now()}); } } catch(err){} location.reload(); return; }
+    if ('fresh' in el.dataset){ if (!recoverArm){ recoverArm = 'fresh'; showRecovery(); return; } try { const cur = localStorage.getItem(LS_KEY); if (cur){ localStorage.setItem(LS_KEY + '.failed', cur); rescuePush(cur); } localStorage.removeItem(LS_KEY); holdSet({why: 'fresh', at: Date.now()}); } catch(err){} location.reload(); return; }
     if ('copybak' in el.dataset){ const m = document.getElementById('copyBakMsg'); try { navigator.clipboard.writeText(localStorage.getItem(BAK_KEY) || '').then(() => m.textContent = 'Copied.', () => m.textContent = 'Copy was blocked here.'); } catch(err){ m.textContent = 'Copy was blocked here.'; } return; }
     if ('copy' in el.dataset){ const m = document.getElementById('copyMsg'); let raw = ''; try { raw = localStorage.getItem(LS_KEY) || JSON.stringify(S); } catch(err){ raw = JSON.stringify(S); } try { navigator.clipboard.writeText(raw).then(() => m.textContent = 'Copied.', () => m.textContent = 'Copy was blocked here.'); } catch(err){ m.textContent = 'Copy was blocked here.'; } return; }
     toast('The app is paused. Reload to keep going.'); return;
@@ -22686,6 +22709,8 @@ function onClick(e){
     let obj; try { obj = JSON.parse(txt); if (!obj || !Array.isArray(obj.tasks)) throw 0; } catch(err){ msg.textContent = 'That doesn’t look like an Oathkeeper backup.'; return; }
     if (!restoreArmed){ restoreArmed = true; render(); document.getElementById('restoreTxt').value = txt; return; }
     restoreArmed = false; backup(); S = normalize(obj); applyStatMeta(); save(); render(); toast('Backup restored. Your old save can be brought back below.'); return; }
+  if ('holdkeep' in el.dataset){ holdKeepHere(); return; }   /* holdsync-v1 */
+  if ('holdremote' in el.dataset){ holdUseRemote(); return; }
   if ('shload' in el.dataset){ shLoad(); return; }   /* save-history-v2 */
   if (el.dataset.shrestore){ const id = +el.dataset.shrestore; if (shArm !== id){ shArm = id; render(); return; } shArm = null; shRestore(id); return; }
   if ('lsrestore' in el.dataset){ const i = +el.dataset.lsrestore, x = localSaves()[i]; if (!x) return; if (lsArm !== i){ lsArm = i; render(); return; } lsArm = null;   /* rescue-v1 */
