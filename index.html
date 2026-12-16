@@ -528,11 +528,11 @@ button.fxr{cursor:pointer}
 .splash.show .spk,.splash.show .spt,.splash.show .spchips{opacity:1;transform:none}.splash.show .sps{opacity:1}.splash.tap .sptap{opacity:1}
 .splash.glow .spglow{opacity:.55;transform:scale(1)}
 body.spon .confetti{z-index:71}
-.sprows{width:min(100%,300px);margin-top:18px;opacity:0;transform:translateY(8px);transition:opacity .45s ease .15s,transform .45s ease .15s}   /* splash-v1: the rewards as line items */
-.sprow:first-child{border-top:1px solid rgba(255,255,255,.1)}
-.sprow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px}
+.splash .sprows{width:min(100%,300px);margin-top:18px;opacity:0;transform:translateY(8px);transition:opacity .45s ease .15s,transform .45s ease .15s}   /* splash-v1: the rewards as line items */
+.splash .sprow:first-child{border-top:1px solid rgba(255,255,255,.1)}   /* skillsfix-v1: splash rows scoped, they hid the skill lists */
+.splash .sprow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px}
 .sprk{display:inline-flex;align-items:center;gap:8px;color:#a9a195}.sprk svg{width:15px;height:15px}
-.sprow b{font-weight:600;color:#f3ede3;text-align:right}
+.splash .sprow b{font-weight:600;color:#f3ede3;text-align:right}
 .spcoin{width:11px;height:11px;border-radius:50%;background:#e0b84a;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 .splash.show .sprows{opacity:1;transform:none}
 @media (prefers-reduced-motion: reduce){.splash,.spk,.spt,.sps,.spchips,.spglow,.spart .spsil{transition:none}.splash.shake{animation:none}.splash .stamp.on{animation:none;opacity:1;transform:translate(-50%,-50%) rotate(-9deg)}}
@@ -1001,6 +1001,7 @@ button.sprow{font:inherit;color:inherit;text-align:left;border:0;border-bottom:1
 .skmeta{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .skmeta .lvpips{gap:3px}
 .skmeta .lvpips i{width:7px;height:7px}
+.sktreecard{margin-top:12px}
 .skmore{background:var(--card);border-radius:22px;box-shadow:0 1px 0 var(--line);margin-top:12px}
 .skmorehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;background:none;border:0;padding:14px 16px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .skmorehead .clchev{margin-left:auto;display:inline-flex}
@@ -1557,7 +1558,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 @media (prefers-reduced-motion:reduce){#intro .iline::after{animation:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:.5}}   /* introline-v2: 2 px pixel dots (the dither's grain) between the title and Start; a run in the cape's fire orange travels down them in steps, over and over */
 #intro .ibtn{border:0;border-radius:999px;min-height:54px;padding:10px 18px;font-weight:600;font-size:16px;cursor:pointer;width:100%;background:#33302c;color:#f1eee4}
 #intro .ibtn.pri{background:#f1eee4;color:#141312}
-.bchips{margin-top:12px}.bchip{border:0;cursor:pointer}.bchip svg{stroke:currentColor;fill:none;margin-left:2px}
+.bchips{margin-top:-8px}   /* bchipgap-v1 (Sean, Dec 16): with the page's 18px gap, 10px under the bar, like the HP card's pills on Today */.bchip{border:0;cursor:pointer}.bchip svg{stroke:currentColor;fill:none;margin-left:2px}
 .splash.life{cursor:default}.splash.life .sptap{display:none}
 .splash.life .sprows{width:min(100%,330px)}.splash.life .sprow{flex-wrap:wrap;row-gap:2px}.splash.life .sprow b{margin-left:auto}.splash.life .sprow small{flex-basis:100%;text-align:left;font-size:12.5px;color:#9b9387;padding-left:23px;line-height:1.35}
 .splash.life .sprow.lifer{border-bottom:1px solid rgba(255,255,255,.1)}
@@ -1789,7 +1790,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'bb2b99528c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '473e71ad1f';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18295,15 +18296,9 @@ function skillCards(){
       <span class="skstat ${ok ? 'on' : ''}">${why ? esc(why) : st.ready ? `Ready · ${st.cost} MP` : `${st.cost} MP`}</span>
     </button>`);   // skmenu-v1: tap for the half menu (what it does, Use, Swap, Take off)
   }
-  const rest = SKILLS.filter(sk => D.skills[sk.id].l > 0 && !eq.includes(sk.id));
-  const full = eq.length >= SKILL_SLOTS, open = clOpen.has('skmore');
-  const restRows = rest.map(sk => { const st = D.skills[sk.id];
-    const btn = skillSwap === sk.id ? `<button class="btn sm" data-skswapcancel>Cancel</button>`
-      : `<button class="btn sm gold" ${full ? `data-skarm="${sk.id}"` : `data-skeq="${sk.id}"`} ${D.balance >= SKILL_EQ_FEE ? '' : 'disabled'}>${full ? 'Swap in' : 'Equip'} · ${SKILL_EQ_FEE} G</button>`;
-    return `<button class="sprow" data-skmenu="${sk.id}" aria-haspopup="menu"><span class="tbody"><span class="tname">${esc(sk.name)} <span class="kind ${sk.kind}">${KIND_TXT[sk.kind]}</span></span><span class="tmeta">${pipsOf(st.l)} ${esc(skText(sk, st.l))} · ${st.cost} MP</span>${!skillGearOk(sk) ? `<span class="sneed">Needs ${aName(STYLES[sk.branch].name)} build to use</span>` : ''}</span></button>`; }).join('');   // skmenu-v1
   return `<div class="skgrid" id="skgrid">${tiles.join('')}</div>
     ${skillSwap ? `<p class="how small">Pick a slot above for <b>${esc(SKILL_BY[skillSwap].name)}</b>, or <button class="linkbtn" data-skswapcancel>cancel</button>.</p>` : ''}
-    ${rest.length ? `<div class="skmore ${open ? 'open' : ''}" id="skmore"><button class="skmorehead" data-clopen="skmore" aria-expanded="${open}"><b>Other skills (${rest.length})</b><span class="small muted">Taking one off is free</span><span class="clchev">${svg(open ? 'up' : 'down',16,2.4)}</span></button>${open ? `<div class="sprows">${restRows}</div>` : ''}</div>` : ''}`;
+    `;   /* skilltree2-v1 (Sean, Dec 16): Other skills is gone; swap from a skill's half menu, and the Skill tree card sits below the slots */
 }
 let battleSec = 'you';   // which Battle tab: you, skills, info, inn
 function innCard(){
@@ -18496,8 +18491,8 @@ function renderBattleMain(){
   ${past.length ? `<div class="sec-h"><h2>Past fights</h2></div><div class="list">${past.map(p => `<div class="tl"><span class="pill ${p.status==='won'?'won':'lost'}">${p.status==='won'?'Won':p.boss.rite?'Continues':'Escaped'}</span><span>${esc(p.boss.name)}</span><span class="small muted">${fmt(p.start)}</span></div>`).join('')}</div>` : ''}
   ` : `
   ${(() => { const L = buildLean(); return `<div class="leanline"><span class="leantxt">${L ? `<span class="bdot" style="--bc:${STYLES[L.style].c}"></span> Build: <b>${STYLES[L.style].name}</b>${L.style === 'mon' ? ` <span class="small muted">${L.pair.map(x => STYLES[x].name).join(' + ')}</span>` : ''}` : 'Build: <b>Master of None</b>'}</span><span class="leanmp" aria-label="MP ${D.mp} of ${D.C.maxMP}"><span class="vlbl">MP</span>${bar(100 * D.mp / D.C.maxMP, 'var(--blue)', 'vbar')}<span class="vnum"><b>${D.mp}</b>/${D.C.maxMP}</span></span></div>`; })()}<!-- leanmp-v1 (Sean): your MP beside the build line -->
-  <button class="card bagrow" data-plus="stats" data-gopts><span><b>Skill tree</b><span class="muted small" style="display:block">${D.points ? `${D.points} skill point${D.points===1?'':'s'} to spend` : 'Learn new skills and level up equipped ones'}</span></span><span class="bagopen">${D.points ? `<span class="ptsdot">${D.points}</span>` : ''}Open ›</span></button>
-  ${SKILLS.some(sk => D.skills[sk.id].l) ? skillCards() : `<p class="how">No skills yet. Learn one in the Skill tree.</p>`}`}`;
+  ${SKILLS.some(sk => D.skills[sk.id].l) ? skillCards() : `<p class="how">No skills yet. Learn one in the Skill tree.</p>`}
+  <button class="card bagrow sktreecard" data-plus="stats" data-gopts><span><b>Skill tree</b><span class="muted small" style="display:block">${D.points ? `${D.points} skill point${D.points===1?'':'s'} to spend` : 'Learn new skills and level up equipped ones'}</span></span><span class="bagopen">${D.points ? `<span class="ptsdot">${D.points}</span>` : ''}Open ›</span></button>`}`;
   const mm = D.mini;
   if (mm){ const ml = dayIdx(mm.flees) - dayIdx(D.today), n = dayIdx(upcoming[0].start) - dayIdx(D.today); return `
   <section class="game boss" aria-label="${esc(mm.m.name)}">
@@ -18529,7 +18524,7 @@ function renderBattleMain(){
   </section>
   <div>
     <div class="hprow"><div class="bignum"><b>${f.rem}</b><span>of ${f.hp} boss HP</span></div>${f.status === 'won' ? (() => { const n = dayIdx(upcoming[0].start) - dayIdx(D.today); return `<button class="nextboss" data-nextboss>Next boss · ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n}d`} ›</button>`; })() : ''}</div>
-    <div style="margin-top:10px">${f.hunt && f.pend > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.pend} landing tonight"><i style="width:${clamp(100 * f.rem / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="left:${clamp(100 * Math.max(0, f.rem - f.pend) / f.hp, 0, 100)}%;width:${clamp(100 * Math.min(f.pend, f.rem) / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.pend} landing tonight, from the party’s tasks${D.today >= SKEOD_FROM ? ' and skills' : ''} today</div>` : !f.hunt && !f.party && f.status === 'now' && f.dayDmg > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.dayDmg} dealt today"><i style="width:${clamp(100 * Math.min(f.hp, f.rem + f.dayDmg) / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="left:${clamp(100 * f.rem / f.hp, 0, 100)}%;width:${clamp(100 * f.dayDmg / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.dayDmg} damage today from your tasks${f.dayDmg >= f.rem ? '' : ` · ${f.rem} HP left`}</div>` : bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
+    <div style="margin-top:10px">${f.hunt && f.pend > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.pend} landing tonight"><i style="width:${clamp(100 * f.rem / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="left:${clamp(100 * Math.max(0, f.rem - f.pend) / f.hp, 0, 100)}%;width:${clamp(100 * Math.min(f.pend, f.rem) / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.pend} landing tonight, from the party’s tasks${D.today >= SKEOD_FROM ? ' and skills' : ''} today</div>` : !f.hunt && !f.party && f.status === 'now' && f.dayDmg > 0 ? `<span class="pbar thick hpend" role="img" aria-label="${f.rem} HP, ${f.dayDmg} dealt today"><i style="width:${clamp(100 * Math.min(f.hp, f.rem + f.dayDmg) / f.hp, 0, 100)}%;background:var(--pink)"></i><i class="pendi" style="left:${clamp(100 * f.rem / f.hp, 0, 100)}%;width:${clamp(100 * f.dayDmg / f.hp, 0, 100)}%"></i></span><div class="small muted" style="margin-top:6px">${f.dayDmg} damage today</div>` : bar(100*f.rem/f.hp, 'var(--pink)', 'thick')}</div>
   </div>
   ${inLull() ? altarPanel() : ''}
   ${f.status === 'won' ? '' : bossChips(f, b)}
