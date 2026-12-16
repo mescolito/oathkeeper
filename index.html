@@ -1770,7 +1770,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '7806a48dc0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'c9d882a0d5';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -19702,6 +19702,8 @@ function renderSettings(){
     <div class="row"><label class="btn filebtn" for="restoreFile">Choose backup file<input type="file" id="restoreFile" accept="application/json,.json"></label></div>
     <div class="row"><button class="btn" data-restorejson>${restoreArmed ? 'Tap again to replace your save' : 'Restore'}</button><span class="small muted" id="restoreMsg"></span></div>
     ${hasBak() ? `<div class="row"><button class="btn" data-loadbak>Undo last restore or reset</button></div>` : ''}
+    ${(() => { const L = localSaves(); return L.length ? `<p class="how"><b>Other saves on this device</b><br>Copies the app set aside after a restore, a reset or a crash. Restoring one makes it your save here${PAGES && sbUser ? ' and on your account' : ''}; the one you have now goes to Undo last restore.</p>
+      <div class="list" style="gap:8px">${L.map((x, i) => `<div class="erow" style="grid-template-columns:1fr auto"><span class="tbody"><b>${esc(x.g.petName || 'Pip')}</b><span class="small muted" style="display:block">${esc(gameSummary(x.g))} · ${esc(x.label)}</span></span><button class="btn" data-lsrestore="${i}">${lsArm === i ? 'Tap again' : 'Restore'}</button></div>`).join('')}</div>` : ''; })()}
     <div class="row"><button class="btn danger" data-reset>${resetArmed ? (PAGES && (gistCfg() || sbUser) ? 'Tap again to erase everything, on all devices' : 'Tap again to erase everything') : 'Start over'}</button></div>
   </div>`;
 }
@@ -19809,6 +19811,20 @@ function sbCardHtml(){
     <p class="how small" style="margin:0">Sign in to back up your save and sync it across devices. Your tasks stay private to your account.</p></div>`;
 }
 var gistOffArmed = false, gistHist = null, gistHistArm = null, gistHistBusy = false;
+/* rescue-v1 (Sean, Dec 15: Badgermilk came back as "Pip" with none of her settings). The recovery screen's "Use previous save" swapped in an
+   old backup and set her real save aside where nothing could reach it. Now every copy the app sets aside (the undo slot, the recovery screen's
+   copies, and the last 5 saves the recovery screen saw, in RESCUE_KEY) is listed in Settings, Save data, with its name and dates, to restore. */
+const RESCUE_KEY = LS_KEY + '.rescue';
+function rescuePush(g){ try { if (typeof g === 'string') g = JSON.parse(g); if (!g || typeof g !== 'object') return; let r = []; try { r = JSON.parse(localStorage.getItem(RESCUE_KEY) || '[]'); } catch(e){} if (!Array.isArray(r)) r = [];
+  r = r.filter(x => x && !(x.createdTs === g.createdTs && x.updated === g.updated)); r.unshift(g);
+  for (let n = Math.min(5, r.length); n > 0; n--){ try { localStorage.setItem(RESCUE_KEY, JSON.stringify(r.slice(0, n))); return; } catch(e){} } } catch(e){} }
+function localSaves(){ const out = [], seen = new Set([String(S.createdTs) + '|' + S.updated]);
+  const add = (key, label, raw) => { try { const g = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!g || typeof g !== 'object' || !g.createdTs) return; const id = g.createdTs + '|' + g.updated; if (seen.has(id)) return; seen.add(id); out.push({key, label, g}); } catch(e){} };
+  try { add(BAK_KEY, 'in the undo slot', localStorage.getItem(BAK_KEY)); add(LS_KEY + '.failed', 'set aside by the recovery screen', localStorage.getItem(LS_KEY + '.failed')); add(LS_KEY + '.failed.prev', 'an older recovery copy', localStorage.getItem(LS_KEY + '.failed.prev'));
+    const r = JSON.parse(localStorage.getItem(RESCUE_KEY) || '[]'); if (Array.isArray(r)) r.forEach(g => add(RESCUE_KEY, 'kept by the recovery screen', g)); } catch(e){}
+  return out.sort((a, b) => (b.g.updated || 0) - (a.g.updated || 0)); }
+const bakSummary = () => { try { const g = JSON.parse(localStorage.getItem(BAK_KEY) || 'null'); return g ? gameSummary(g) : ''; } catch(e){ return ''; } };
+let lsArm = null;
 const hasBak = () => { try { return !!localStorage.getItem(BAK_KEY); } catch(e){ return false; } };
 const backup = () => { if (recoveryMode) return; try { localStorage.setItem(BAK_KEY, JSON.stringify(S)); } catch(e){} };
 let recoverArm = null;
@@ -19816,6 +19832,7 @@ function enterRecovery(reason){
   if (!recoveryMode){
     recoveryMode = true;
     try { const prev = localStorage.getItem(LS_KEY + '.failed'); if (prev) localStorage.setItem(LS_KEY + '.failed.prev', prev); localStorage.setItem(LS_KEY + '.failed', JSON.stringify(S)); } catch(e){}
+    rescuePush(S);   // rescue-v1: also kept in the last-5 list, so a second crash can't push it out
   }
   if (!recoveryReason) recoveryReason = reason || '';
   try { const aw = document.getElementById('award'); if (aw){ aw.hidden = true; aw.innerHTML = ''; } document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); } catch(e){}
@@ -19832,9 +19849,9 @@ function showRecovery(){
     ${hasBak() ? '<div class="row"><button class="btn" data-copybak>Copy previous save</button><span class="small muted" id="copyBakMsg"></span></div>' : ''}
     <div class="row"><button class="btn primary" data-reload>Reload</button></div>
     <p class="how small">Still stuck after reloading?</p>
-    ${hasBak() ? `<div class="row"><button class="btn" data-usebak>${recoverArm === 'usebak' ? 'Tap again to switch to your previous save' : 'Use previous save'}</button></div>` : ''}
+    ${hasBak() ? `<p class="how small">Previous save: ${esc(bakSummary())}</p><div class="row"><button class="btn" data-usebak>${recoverArm === 'usebak' ? 'Tap again to switch to it' : 'Use previous save'}</button></div>` : ''}
     <div class="row"><button class="btn danger" data-fresh>${recoverArm === 'fresh' ? 'Tap again to start fresh' : 'Start fresh'}</button></div>
-    <p class="how small">Either option keeps a copy of the current save on this device.</p>
+    <p class="how small">Either option keeps a copy of the current save on this device. Once the app is running, Settings, Save data lists every copy it kept.</p>
     ${recoveryReason ? `<p class="how small">Details: ${esc(String(recoveryReason)).slice(0,160)}</p>` : ''}</div>`;
 }
 function render(){
@@ -22141,8 +22158,8 @@ function onClick(e){
   if (sellArm && !el.dataset.sell){ sellArm = null; if (!Object.keys(el.dataset).length){ render(); return; } }
   if (recoveryMode){
     if ('reload' in el.dataset){ location.reload(); return; }
-    if ('usebak' in el.dataset){ if (!recoverArm){ recoverArm = 'usebak'; showRecovery(); return; } try { const raw = localStorage.getItem(BAK_KEY); if (raw){ const cur = localStorage.getItem(LS_KEY); if (cur) localStorage.setItem(LS_KEY + '.failed', cur); localStorage.setItem(LS_KEY, raw); } } catch(err){} location.reload(); return; }
-    if ('fresh' in el.dataset){ if (!recoverArm){ recoverArm = 'fresh'; showRecovery(); return; } try { const cur = localStorage.getItem(LS_KEY); if (cur) localStorage.setItem(LS_KEY + '.failed', cur); localStorage.removeItem(LS_KEY); } catch(err){} location.reload(); return; }
+    if ('usebak' in el.dataset){ if (!recoverArm){ recoverArm = 'usebak'; showRecovery(); return; } try { const raw = localStorage.getItem(BAK_KEY); if (raw){ const cur = localStorage.getItem(LS_KEY); if (cur){ localStorage.setItem(LS_KEY + '.failed', cur); rescuePush(cur); } localStorage.setItem(LS_KEY, raw); } } catch(err){} location.reload(); return; }
+    if ('fresh' in el.dataset){ if (!recoverArm){ recoverArm = 'fresh'; showRecovery(); return; } try { const cur = localStorage.getItem(LS_KEY); if (cur){ localStorage.setItem(LS_KEY + '.failed', cur); rescuePush(cur); } localStorage.removeItem(LS_KEY); } catch(err){} location.reload(); return; }
     if ('copybak' in el.dataset){ const m = document.getElementById('copyBakMsg'); try { navigator.clipboard.writeText(localStorage.getItem(BAK_KEY) || '').then(() => m.textContent = 'Copied.', () => m.textContent = 'Copy was blocked here.'); } catch(err){ m.textContent = 'Copy was blocked here.'; } return; }
     if ('copy' in el.dataset){ const m = document.getElementById('copyMsg'); let raw = ''; try { raw = localStorage.getItem(LS_KEY) || JSON.stringify(S); } catch(err){ raw = JSON.stringify(S); } try { navigator.clipboard.writeText(raw).then(() => m.textContent = 'Copied.', () => m.textContent = 'Copy was blocked here.'); } catch(err){ m.textContent = 'Copy was blocked here.'; } return; }
     toast('The app is paused. Reload to keep going.'); return;
@@ -22641,11 +22658,13 @@ function onClick(e){
   if (PAGES && 'sbout' in el.dataset){ const dr = () => { const d = document.getElementById('drawer'); if (d && !d.hidden) renderDrawer(); }; if (!sbOutArmed){ sbOutArmed = true; render(); dr(); setTimeout(() => { if (sbOutArmed){ sbOutArmed = false; render(); dr(); } }, 4000); return; } sbOutArmed = false; toast('Syncing, then signing out…'); sbSignOut().then(ok => { if (!ok) dr(); }); return; }
   if (PAGES && 'gistoff' in el.dataset){ if (!gistOffArmed){ gistOffArmed = true; render(); return; } gistOffArmed = false; try { localStorage.removeItem(GIST_CFG); localStorage.removeItem(SYNC_META); } catch(e){} cloud.ref = null; setSync('nogist'); render(); toast('Disconnected. Your save stays on this device and in the gist.'); return; }
   if ('reload' in el.dataset){ location.reload(); return; }
-  if (recoveryMode && ('restorejson' in el.dataset || 'loadbak' in el.dataset || 'reset' in el.dataset)){ toast('Reload first. Nothing is saved while the app is recovering.'); return; }
+  if (recoveryMode && ('restorejson' in el.dataset || 'loadbak' in el.dataset || 'reset' in el.dataset || 'lsrestore' in el.dataset)){ toast('Reload first. Nothing is saved while the app is recovering.'); return; }
   if ('restorejson' in el.dataset){ const msg = document.getElementById('restoreMsg'); const txt = document.getElementById('restoreTxt').value;
     let obj; try { obj = JSON.parse(txt); if (!obj || !Array.isArray(obj.tasks)) throw 0; } catch(err){ msg.textContent = 'That doesn’t look like an Oathkeeper backup.'; return; }
     if (!restoreArmed){ restoreArmed = true; render(); document.getElementById('restoreTxt').value = txt; return; }
     restoreArmed = false; backup(); S = normalize(obj); applyStatMeta(); save(); render(); toast('Backup restored. Your old save can be brought back below.'); return; }
+  if ('lsrestore' in el.dataset){ const i = +el.dataset.lsrestore, x = localSaves()[i]; if (!x) return; if (lsArm !== i){ lsArm = i; render(); return; } lsArm = null;   /* rescue-v1 */
+    const cur = JSON.stringify(S); S = normalize(clone(x.g)); applyStatMeta(); try { localStorage.setItem(BAK_KEY, cur); } catch(e){} rescuePush(cur); hadLocal = true; save(); D = derive(); render(); toast(`Restored ${S.petName || 'your save'}. The one you had is in Undo last restore.`); return; }
   if ('loadbak' in el.dataset){ try { const raw = localStorage.getItem(BAK_KEY); if (!raw) return; const cur = JSON.stringify(S); S = normalize(JSON.parse(raw)); applyStatMeta(); localStorage.setItem(BAK_KEY, cur); save(); render(); toast('Previous save brought back'); } catch(err){} return; }
   if ('reset' in el.dataset){ if (!resetArmed){ resetArmed = true; render(); return; } resetArmed = false; backup(); S = defaults(); applyStatMeta(); hadLocal = true; save(); tab = 'today'; render(); toast('Fresh start'); return; }
 }
