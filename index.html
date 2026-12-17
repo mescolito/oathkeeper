@@ -415,7 +415,7 @@ body.focusmode .nav::before{background:linear-gradient(to bottom, transparent, #
 .navin button{background:none;border:0;color:#a8a194;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:10.5px;font-weight:600}
 .navin button[aria-current="page"]{color:#fff}
 .navin button[aria-current="page"]::after{content:"";width:18px;height:2px;border-radius:2px;background:#fff}
-.navin .fab{width:62px;height:62px;border-radius:50%;background:var(--pink);color:var(--ink);margin:-30px auto 0;box-shadow:0 0 0 6px var(--bg)}
+.navin .fab{width:62px;height:62px;border-radius:50%;background:var(--acc3, var(--pink));color:var(--ink);margin:-30px auto 0;box-shadow:0 0 0 6px var(--bg)}
 
 /* sheet, toast, float */
 .sheet{position:fixed;inset:0;background:rgba(23,22,20,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
@@ -829,12 +829,19 @@ html[data-mode="dark"] .drawerpanel{background:#1b1a18}
 @property --g1{syntax:'<color>';inherits:true;initial-value:#3d2f55}
 @property --g2{syntax:'<color>';inherits:true;initial-value:#1b1724}
 html.focusmode{background:#0b0a0d}
-body.focusmode{--g1:#3d2f55;--g2:#1b1724;background:linear-gradient(180deg,var(--g1) 0px,var(--g2) 300px,#0b0a0d 620px,#0b0a0d 100%) no-repeat,#0b0a0d;min-height:100vh;color:#f1eee4;transition:--g1 1.4s ease,--g2 1.4s ease}
+body.focusmode{--g1:color-mix(in srgb, var(--acc1, #6853a8) 42%, #0b0a0d);--g2:color-mix(in srgb, var(--acc0, #352a63) 38%, #0b0a0d);background:linear-gradient(180deg,var(--g1) 0px,var(--g2) 300px,#0b0a0d 620px,#0b0a0d 100%) no-repeat,#0b0a0d;min-height:100vh;color:#f1eee4;transition:--g1 1.4s ease,--g2 1.4s ease}
 body.focusmode.brainmode{background:#0d0c0b}html.focusmode:has(body.brainmode){background:#0d0c0b}body.brainmode .nav::before{background:linear-gradient(to bottom, transparent, #0d0c0b 62%)}   /* brain-v3: flat warm black, no purple gradient (Sean, Dec 14) */
-body.focusmode[data-pomo="focus"]{--g1:#23408a;--g2:#111a36}
+/* accentbg-v1 (Sean, Dec 17): a very slow, faint drift of the backdrop's own colour, so the gradient breathes instead of sitting flat */
+body.focusmode::before{content:'';position:fixed;left:-25%;right:-25%;top:-20%;height:720px;z-index:-1;pointer-events:none;opacity:.55;
+  background:radial-gradient(38% 42% at 28% 30%, var(--g1), transparent 70%),radial-gradient(34% 38% at 74% 18%, var(--g1), transparent 72%);
+  animation:fbgDrift 31s ease-in-out infinite alternate;will-change:transform}
+@keyframes fbgDrift{0%{transform:translate3d(-5%,-2%,0) scale(1)}50%{transform:translate3d(3%,2%,0) scale(1.06)}100%{transform:translate3d(6%,-1%,0) scale(.98)}}
+@media (prefers-reduced-motion: reduce){body.focusmode::before{animation:none}}
+body.focusmode.brainmode::before{display:none}
+body.focusmode[data-pomo="focus"]{--g1:color-mix(in srgb, var(--acc1, #2f7f99) 50%, #0b0a0d);--g2:color-mix(in srgb, var(--acc0, #1c4656) 45%, #0b0a0d)}   /* accentbg-v2 (Sean): every running state in the accent; a break a little lighter, a long break a little warmer */
 body.focusmode[data-pomo="paused"]{--g1:#3b3a42;--g2:#19181c}
-body.focusmode[data-pomo="short"]{--g1:#1c6a5d;--g2:#0f2723}
-body.focusmode[data-pomo="long"]{--g1:#7a4a2c;--g2:#2b1a12}
+body.focusmode[data-pomo="short"]{--g1:color-mix(in srgb, var(--acc2, #55b6d1) 34%, #0b0a0d);--g2:color-mix(in srgb, var(--acc1, #2f7f99) 26%, #0b0a0d)}
+body.focusmode[data-pomo="long"]{--g1:color-mix(in srgb, var(--acc2, #55b6d1) 40%, #2b1a12);--g2:color-mix(in srgb, var(--acc1, #2f7f99) 30%, #0b0a0d)}
 body.focusmode .top{align-items:center}
 body.focusmode.sleepmode,body.focusmode.sleepmode[data-pomo]{--g1:#1d2347;--g2:#0f1122}
 .nightwrap{width:clamp(130px, calc(100vh - 560px), min(64vw, 240px));width:clamp(130px, calc(100dvh - 560px), min(64vw, 240px));aspect-ratio:1;margin:10px 0 8px;border-radius:50%;box-shadow:0 0 0 10px rgba(241,238,228,.06)}
@@ -875,13 +882,19 @@ body.sleepmode .pkcard{background:rgba(38,41,66,.96);box-shadow:0 14px 44px rgba
 .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .rtrack{fill:none;stroke:#5a5566;stroke-width:14}
 .rbar{fill:none;stroke:#a18aff;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .9s linear}
-.rbar.st-focus{stroke:#9fb6ff}
-.rbar.st-short{stroke:#7fe0c8}
-.rbar.st-long{stroke:#ffc27a}
+.rbar.st-focus{stroke:var(--acc3, #9fb6ff)}   /* accentbg-v1: the ring and the set strip fill in the accent */
+.rbar.st-short{stroke:var(--acc3, #7fe0c8)}
+.rbar.st-long{stroke:var(--acc3, #ffc27a)}
 .rbar.st-paused{stroke:#a6a2ad}
 .rbar.idle{stroke:transparent}
 .pbreath{position:absolute;inset:0;border-radius:50%;background:var(--pink);opacity:0;transform:scale(.62);will-change:transform;pointer-events:none}   /* focus2-v1: the breathing warm-up */
 .pwarm .pbreath{opacity:.3}.pwarm .rtrack{stroke:rgba(90,85,102,.35)}
+.pmeta{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px}   /* setpos-v1 */
+.psetpos{display:inline-flex;align-items:center;gap:9px;padding:6px 12px;border-radius:999px;background:#2a2826}
+.psegs{display:inline-flex;gap:4px}.psegs i{position:relative;width:22px;height:6px;border-radius:3px;background:rgba(241,238,228,.16);overflow:hidden}
+.psegs i.done{background:var(--acc3, #9fb6ff)}.psegs i.now{background:color-mix(in srgb, var(--acc3, #9fb6ff) 28%, transparent)}.psegs i b{position:absolute;left:0;top:0;bottom:0;background:var(--acc3, #9fb6ff);border-radius:3px;transition:width .9s linear}
+.psetlab{font-size:14px;font-weight:600;color:#e9e3d8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pmeta .ppose{margin-top:0}
 .ppose{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px 5px 10px;border-radius:999px;background:#2a2826;color:#e9e3d8;font-size:14px;font-weight:600}
 .ppose svg{flex:none}
 #spaceCv{position:absolute;left:17%;top:17%;width:66%;height:66%;border-radius:50%;image-rendering:pixelated;background:#141312}
@@ -1145,7 +1158,7 @@ html .pkcustom input{flex:1;min-width:0;border:0;background:var(--track);border-
 .rrmore{font-size:11.5px;min-height:0;padding:4px 2px}
 
 /* ---- Breathe: guided breathing. Dark like Focus and Sleep, with the pop colour for the breath itself ---- */
-body.focusmode.breathmode,body.focusmode.breathmode[data-pomo]{--g1:#40263f;--g2:#1c1521}
+body.focusmode.breathmode,body.focusmode.breathmode[data-pomo]{--g1:color-mix(in srgb, var(--acc1, #6853a8) 42%, #0b0a0d);--g2:color-mix(in srgb, var(--acc0, #352a63) 38%, #0b0a0d)}   /* accentbg-v1 */
 .brpage{gap:10px;padding-bottom:120px}
 .brdeck{display:flex;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .brdeck::-webkit-scrollbar{display:none}
@@ -1564,6 +1577,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 #intro .ibtn.pri{background:#f1eee4;color:#141312}
 .bchips{margin-top:-8px}
 .bhpcard{gap:0}.bhpcard .bchips{margin-top:10px}.bhpcard .hprow{padding-right:30px}.bhpmini .vnum{font-size:13px;color:var(--muted);flex:none}.bhpmini .vnum b{color:var(--ink)}   /* bchipgap-v1 (Sean, Dec 16): with the page's 18px gap, 10px under the bar, like the HP card's pills on Today */.bchip{border:0;cursor:pointer}.bchip svg{stroke:currentColor;fill:none;margin-left:2px}
+.splash.water{cursor:default}.splash.water .sptap{display:none}.splash.water .splive{width:100%;height:100%;image-rendering:pixelated}   /* water-v1 */
 .splash.life{cursor:default}.splash.life .sptap{display:none}
 .splash.life .sprows{width:min(100%,330px)}.splash.life .sprow{flex-wrap:wrap;row-gap:2px}.splash.life .sprow b{margin-left:auto}.splash.life .sprow small{flex-basis:100%;text-align:left;font-size:12.5px;color:#9b9387;padding-left:23px;line-height:1.35}
 .splash.life .sprow.lifer{border-bottom:1px solid rgba(255,255,255,.1)}
@@ -1795,7 +1809,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'b7b8931e52';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '078d123d08';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2922,8 +2936,8 @@ function sanitize(s, created){
   out.inn = (Array.isArray(s.inn) ? s.inn : []).filter(st => obj(st) && isDate(st.from) && (st.to == null || isDate(st.to))).map(st => ({from: st.from, to: st.to || null, ts: num(st.ts, 0), paid: isDate(st.paid) ? st.paid : null})).filter(st => !st.to || st.to >= st.from).sort((a,b) => a.from < b.from ? -1 : 1);
   { let open = false; out.inn = out.inn.filter(st => { if (st.to) return true; if (open) return false; open = true; return true; }); }
   if (obj(s.pomo)){ const c = obj(s.pomo.cfg) ? s.pomo.cfg : {}; const r = s.pomo.run;
-    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'chill', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60, breakSnd: ['off', 'music', 'noise'].includes(c.breakSnd) ? c.breakSnd : 'off', notify: c.notify === true, musicVol: int(c.musicVol, 0, 100, 100), sitStand: c.sitStand === true, warm: c.warm === true, metro: c.metro === true, metroSnd: c.metroSnd === 'thock' ? 'thock' : 'crunch'},   /* focus2-v1: music volume, sit/stand rounds, breathing warm-up */   /* brksnd-v1, pomonote-v1 */
-      run: obj(r) && ['focus','short','long'].includes(r.phase) ? {phase: r.phase, startTs: num(r.startTs, 0), pausedMs: num(r.pausedMs, 0), pauseAt: r.pauseAt ? num(r.pauseAt, 0) : null, n: int(r.n, 0, 999, 0), idle: !!r.idle, ...(r.mins ? {mins: int(r.mins, 5, 90, 25)} : {}), ...(r.extra ? {extra: int(r.extra, 0, 3600000, 0)} : {}), ...(r.warmTs ? {warmTs: num(r.warmTs, 0), warmCued: !!r.warmCued} : {}), ...(['sit', 'stand'].includes(r.pose) ? {pose: r.pose} : {})} : null, ...(['sit', 'stand'].includes(s.pomo.pose) ? {pose: s.pomo.pose} : {})}; }
+    out.pomo = {cfg: {focus: int(c.focus, 5, 90, 25), short: int(c.short, 1, 30, 5), long: int(c.long, 5, 60, 15), every: int(c.every, 2, 8, 4), sound: c.sound !== false, music: c.music !== false, lofi: LOFI_KEYS.includes(c.lofi) ? c.lofi : 'chill', haptic: c.haptic !== false, sleepSnd: ['orange', 'deeper', 'deepest'].includes(c.sleepSnd) ? c.sleepSnd : 'orange', sleepHrs: [8, 10, 12, 0].includes(c.sleepHrs) ? c.sleepHrs : 8, sleepVol: [20, 40, 60, 80, 100].includes(c.sleepVol) ? c.sleepVol : 60, breakSnd: ['off', 'music', 'noise'].includes(c.breakSnd) ? c.breakSnd : 'off', notify: c.notify === true, musicVol: int(c.musicVol, 0, 100, 100), sitStand: c.sitStand === true, warm: c.warm === true, metro: c.metro === true, metroSnd: c.metroSnd === 'thock' ? 'thock' : 'crunch', water: c.water === true},   /* focus2-v1: music volume, sit/stand rounds, breathing warm-up */   /* brksnd-v1, pomonote-v1 */
+      run: obj(r) && ['focus','short','long'].includes(r.phase) ? {phase: r.phase, startTs: num(r.startTs, 0), pausedMs: num(r.pausedMs, 0), pauseAt: r.pauseAt ? num(r.pauseAt, 0) : null, n: int(r.n, 0, 999, 0), idle: !!r.idle, ...(r.mins ? {mins: int(r.mins, 5, 90, 25)} : {}), ...(r.extra ? {extra: int(r.extra, 0, 3600000, 0)} : {}), ...(r.warmTs ? {warmTs: num(r.warmTs, 0), warmCued: !!r.warmCued} : {}), ...(['sit', 'stand'].includes(r.pose) ? {pose: r.pose} : {})} : null, ...(['sit', 'stand'].includes(s.pomo.pose) ? {pose: s.pomo.pose} : {}), ...(s.pomo.water ? {water: num(s.pomo.water, 0)} : {})}; }   /* water-v1: a water reminder waiting for its answer */
   if (obj(s.brain)) out.brain = cleanBrain(s.brain);   /* brain-v1 */ // Brain Games progress (absent until played; the people deck stays on the device)
   if ('seagull' in s) out.seagull = cleanSeagull(obj(s.seagull) ? s.seagull : {});   /* seagull-v1 */ // the Seagull trainer (absent until used)
   if ('stopwatch' in s) out.stopwatch = cleanStopwatch(obj(s.stopwatch) ? s.stopwatch : {});   /* stopwatch-v1 */ // saved multi-step timers (absent until one is saved)
@@ -17062,6 +17076,7 @@ const TITLES = {friends:'Friends', today:'Today', battle:'Battle', todo:'To-dos'
 const PAGE_TABS = ['settings', 'focus', 'sleep', 'breathe', 'stopwatch', 'seagull', 'stats', 'skills', 'shop', 'riff', 'beasts', 'party'];   // navbag-v1: Inventory is in the bottom bar now, Shop opens from the menu   // full pages opened from the side menu, with a back button
 function renderHeader(){
   const d = parseKey(D.today).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
+  { const A = POP_RAMPS[popId()] || POP_RAMPS.blush, st = document.documentElement.style; if (st.getPropertyValue('--acc3') !== A[3]) A.forEach((c, i) => st.setProperty('--acc' + i, c)); }   // accentbg-v1: the chosen accent as CSS colours (the Focus backdrop, the + button)
   const dark = tab === 'focus' || tab === 'sleep' || tab === 'breathe' || tab === 'stopwatch' || tab === 'seagull' || tab === 'brain'; document.body.classList.toggle('sglmode', tab === 'seagull'); document.body.classList.toggle('sglrun', tab === 'seagull' && !!sglRun); document.body.classList.toggle('stwmode', tab === 'stopwatch'); document.body.classList.toggle('stwrun', tab === 'stopwatch' && !!stwRun); document.body.classList.toggle('focusmode', dark); document.documentElement.classList.toggle('focusmode', dark); document.body.classList.toggle('sleepmode', tab === 'sleep'); document.body.classList.toggle('brainmode', tab === 'brain'); document.body.dataset.pomo = pomoState();
   { const br = tab === 'breathe', run = br && !!breathRun; if (!br) breathChrome = false; document.body.classList.toggle('breathmode', br); document.body.classList.toggle('breathrun', run); document.body.classList.toggle('brshow', run && (!!breathRun.pauseAt || breathChrome)); }
   if (tab === 'focus'){
@@ -18076,6 +18091,7 @@ function splashList(){
   /* lifesplash-v1 (Sean, Dec 16): fainting and the Slump taking hold get a splash too, so you confirm you know what happened and what it costs */
   if (D.lastFaint && recent(D.lastFaint.d)) L.push({kind: 'faint', key: 'popfaint', val: D.lastFaint.d, ts: endOf(D.lastFaint.d) - 1});
   if (D.slump && D.slump.on && recent(D.slump.from)) L.push({kind: 'slump', key: 'popslumpx', val: D.slump.from, ts: endOf(D.slump.from)});
+  if (S.pomo && S.pomo.water && S.pomo.cfg.water) L.push({kind: 'water', key: 'popwater', val: String(S.pomo.water), ts: S.pomo.water});   // water-v1: never marked seen, it waits for its button
   const c = D.cur; if (c && c.status === 'now' && c.boss){ const at = c.hunt || c.party ? c.start : cycleStart(c.c); if (isDate(at)) L.push({kind: 'new', key: c.hunt || c.party ? 'popnewh' : 'popnew', val: at, f: c, ts: Infinity}); }
   return L.filter(x => !spSeen(x.key, x.val)).sort((a, b) => a.ts - b.ts);
 }
@@ -18097,7 +18113,8 @@ function splashDraw(cv, boss, f, dead){
 }
 function splashNext(){
   clearTimeout(spT); if (spCur || !spQ.length) return;
-  const nx = spQ[0]; if (splashBusy() || (nx.kind === 'new' && D.newDrops && D.newDrops.length)){ spT = setTimeout(splashNext, 800); return; }   // the prize pop-up comes before the next monster
+  const nx = spQ[0]; if ((nx.kind === 'water' ? waterBusy() : splashBusy()) || (nx.kind === 'new' && D.newDrops && D.newDrops.length)){ spT = setTimeout(splashNext, 800); return; }
+  if (nx.kind === 'water'){ const x = spCur = spQ.shift(); if (popCur) popClose(); return splashWater(x); }   // the prize pop-up comes before the next monster
   if (nx.kind === 'faint' || nx.kind === 'slump'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return splashLife(x); }
   const x = spCur = spQ.shift(), f = x.f, boss = f.boss, win = x.kind === 'win', A = POP_RAMPS[popId()] || POP_RAMPS.blush;
   spMark(x.key, x.val);
@@ -18164,6 +18181,56 @@ function splashLife(x){
     setTimeout(() => { showAward(); splashNext(); if (!spCur && !spQ.length && tab === 'today') todayPops(); }, 650); };
   const ok = el.querySelector('.spok'); ok.addEventListener('click', e => { e.stopPropagation(); close(); }); setTimeout(() => ok.focus(), 60);
   el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+/* water-v1 (Sean, Dec 17): a toggle in Focus settings. When a focus round ends, the break starts as usual behind a splash like the defeated
+   monster's: an animated glass of water drops in, glows and gets a stamp, then the break's details and one button. It stays (also after a reload)
+   until you tap "I drank water"; it shows on any page, not only Today and Battle. */
+const waterBusy = () => { const aw = document.getElementById('award'), qm = document.getElementById('qm'), sh = document.getElementById('sheet'); return !!(walkOn || walkNew() || (aw && !aw.hidden) || (qm && !qm.hidden) || (sh && !sh.hidden)); };
+function drawWaterGlass(cv, f, A){
+  const W = 64, H = 52; if (!drawWaterGlass.c){ drawWaterGlass.c = document.createElement('canvas'); drawWaterGlass.c.width = W; drawWaterGlass.c.height = H; }
+  const c = drawWaterGlass.c, g = c.getContext('2d'); g.clearRect(0, 0, W, H);
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); }, row = (x0, x1, y, col) => { g.fillStyle = col; g.fillRect(x0, y, x1 - x0 + 1, 1); };
+  const top = 7, bot = 46, lx = y => Math.round(21 + (y - top) * 3 / (bot - top)), rx = y => Math.round(42 - (y - top) * 3 / (bot - top));   // a tumbler, a little narrower at the foot
+  const WD = '#1d4a6b', WM = '#2f6f99', WL = '#5aa6d6', WH = '#a8dcf5', GL = '#d9d2c6', GD = '#8e867b';
+  // the shadow on the floor
+  row(18, 45, 48, '#0e0d0c'); row(21, 42, 49, '#0e0d0c');
+  // water, with a surface that rolls gently
+  const T = f / 10, surf = x => 18 + Math.round(Math.sin(T * 1.6 + x * 0.35) * 1.1 + Math.sin(T * 0.9 - x * 0.2) * 0.6);
+  for (let y = 15; y < bot; y++) for (let x = lx(y) + 1; x < rx(y); x++){ const s = surf(x); if (y < s) continue;
+    const d = y - s, col = y === s ? WH : d < 2 ? WL : x < lx(y) + 4 ? WL : x > rx(y) - 4 ? WD : WM; px(x, y, col); }
+  // bubbles drifting up, each on its own beat
+  for (let k = 0; k < 5; k++){ const ph = (T * 0.22 + k * 0.21) % 1, x = 25 + ((k * 7) % 14) + Math.round(Math.sin(T * 1.3 + k) * 0.8), y = Math.round(bot - 3 - ph * (bot - 24)); if (y > surf(x) + 1) px(x, y, ph > 0.7 ? WH : WL); }
+  // the glass: outline, a thick foot, and a highlight streak down the left side
+  for (let y = top; y <= bot; y++){ px(lx(y), y, GL); px(rx(y), y, GD); }
+  row(lx(top), rx(top), top, GL); row(lx(bot), rx(bot), bot, GL); row(lx(bot) + 1, rx(bot) - 1, bot - 1, GD);
+  for (let y = top + 3; y < bot - 6; y++) if (y % 9 !== 0) px(lx(y) + 2, y, 'rgba(241,238,228,.55)');
+  px(rx(top) - 3, top + 2, GL); px(rx(top) - 3, top + 3, 'rgba(241,238,228,.5)');
+  // a single drop falling back in at the top of the loop
+  const dp = (T * 0.35) % 1; if (dp < 0.35){ const y = Math.round(1 + dp * 40); if (y < surf(32) - 1){ px(32, y, WH); px(32, y + 1, WL); } }
+  const o = cv.getContext('2d'); o.imageSmoothingEnabled = false; o.clearRect(0, 0, cv.width, cv.height); o.drawImage(c, 0, 0, cv.width, cv.height); }
+function splashWater(x){
+  const A = POP_RAMPS[popId()] || POP_RAMPS.blush, r = S.pomo.run, brk = r && !r.idle && r.phase !== 'focus' ? r : null, mins = brk ? pomoMins(brk.phase, brk) : 0;
+  const el = document.createElement('div'); el.className = 'splash water'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Break time. Drink some water.');
+  el.style.setProperty('--spc', '#a8dcf5'); el.style.setProperty('--spg', '#2f6f99');
+  const rows = [[svg('check', 15, 2.2) + 'Focus round', 'Done'], brk ? [svg('leaf', 15, 2.2) + (brk.phase === 'long' ? 'Long break' : 'Short break'), `${mins} min`] : null, S.pomo.cfg.sitStand ? [svg(poseNext() === 'sit' ? 'sitpose' : 'standpose', 15, 2.2) + 'Next round', poseNext() === 'sit' ? 'Sit' : 'Stand'] : null].filter(Boolean);
+  el.innerHTML = `<span class="spk">Break time</span>
+    <div class="spart" style="aspect-ratio:128/104"><span class="spglow"></span><canvas class="splive" width="128" height="104"></canvas><span class="stamp">Hydrate</span></div>
+    <h2 class="spt">Drink some water</h2><p class="sps">A glass now keeps your focus sharp for the next round.</p>
+    <div class="sprows">${rows.map(([k, v]) => `<div class="sprow"><span class="sprk">${k}</span><b>${v}</b></div>`).join('')}</div>
+    <button class="spok" type="button">I drank water</button>`;
+  document.body.appendChild(el); document.body.classList.add('spon'); document.querySelectorAll('.app, .nav').forEach(n => n.inert = true);
+  const live = el.querySelector('.splive'), stamp = el.querySelector('.stamp'), t0 = performance.now();
+  const paint = () => { try { drawWaterGlass(live, motionOK ? Math.floor((performance.now() - t0) / 100) : 0, A); } catch(e){} };   // animclock-v1: frames from the clock
+  paint(); if (motionOK) spIv = setInterval(paint, 100);
+  const later = (ms, fn) => setTimeout(() => { if (spCur === x) fn(); }, motionOK ? ms : 0);
+  requestAnimationFrame(() => el.classList.add('in'));
+  later(450, () => el.classList.add('glow')); later(800, () => { if (stamp) stamp.classList.add('on'); });   // water-v2 (Sean): the stars wait for your answer
+  later(1100, () => el.classList.add('show')); later(1500, () => el.classList.add('tap'));
+  if (!motionOK){ el.classList.add('in', 'glow', 'show', 'tap'); if (stamp) stamp.classList.add('on'); }
+  const done = () => { if (spCur !== x) return; try { starburst(el.querySelector('.spart').getBoundingClientRect(), true); } catch(e){} delete S.pomo.water; save(); clearInterval(spIv); el.classList.add('out'); setTimeout(() => el.remove(), 320);
+    spCur = null; document.body.classList.remove('spon'); document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); sfx('tick');
+    setTimeout(() => { showAward(); splashNext(); if (!spCur && !spQ.length && tab === 'today') todayPops(); }, 650); };
+  const ok = el.querySelector('.spok'); ok.addEventListener('click', e => { e.stopPropagation(); done(); }); setTimeout(() => ok.focus(), 60);
 }
 /* syncload-v1 (Sean, Dec 16): when two devices' saves are combined, a quick load animation instead of a message */
 function syncLoader(){ let el = document.getElementById('syncld'); if (!el){ el = document.createElement('div'); el.id = 'syncld'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="sldots"><i></i><i></i><i></i></span><span class="slbar"><i></i></span><span class="vh">Synced</span>'; document.body.appendChild(el); }
@@ -19534,9 +19601,16 @@ function pomoWarm(r){ r = r || S.pomo.run; if (!r || r.idle || !r.warmTs || r.ph
   return {t, left: WARM_MS - t, step, round: Math.floor(t / (WARM_STEP * 4)), secs: Math.ceil((WARM_STEP - t % WARM_STEP) / 1000), f: [e, 1, 1 - e, 0][step]}; }
 /* sit/stand rounds: each focus round takes the other pose from the last one */
 const poseNext = () => S.pomo.pose === 'sit' ? 'stand' : 'sit';
+/* setpos-v1 (Sean, Dec 17: "it's not clear anywhere where you are in the session"): one segment per round in the set, done ones full, the
+   current one filling as it runs, and a short label; it sits under the subtitle on every state, with the sit/stand chip beside it */
+function pomoSetPos(r){ const c = S.pomo.cfg, n = r ? r.n : 0, every = c.every, running = r && !r.idle, ph = running ? r.phase : 'focus';
+  const done = ph === 'long' ? every : n % every, cur = ph === 'focus' ? Math.min(done, every - 1) : -1;
+  return {every, done, cur, label: ph === 'focus' ? (running ? `Session ${cur + 1} of ${every}` : `Next: ${cur + 1} of ${every}`) : ph === 'long' ? `Set done` : `Next: ${done + 1} of ${every}`}; }
+function pomoSetBar(r){ const P = pomoSetPos(r), running = r && !r.idle, fr = running && r.phase === 'focus' && !pomoWarm(r) ? Math.max(0, Math.min(1, 1 - pomoLeft() / pomoTotal(r))) : 0;
+  return `<div class="pmeta"><div class="psetpos" role="img" aria-label="${P.label}"><span class="psegs">${Array.from({length: P.every}, (_, i) => `<i class="${i < P.done ? 'done' : i === P.cur ? 'now' : ''}">${i === P.cur ? `<b id="pSegNow" style="width:${(fr * 100).toFixed(1)}%"></b>` : ''}</i>`).join('')}</span><span class="psetlab" id="pSetLab">${P.label}</span></div>${poseChip(r)}</div>`; }
 function poseChip(r){ const c = S.pomo.cfg; if (!c.sitStand) return '';
   const now = r && !r.idle && r.phase === 'focus' && r.pose, pose = now || poseNext();
-  return `<div class="ppose" aria-label="${now ? (pose === 'sit' ? 'Sitting' : 'Standing') + ' this round' : 'Next round: ' + (pose === 'sit' ? 'sit' : 'stand')}">${svg(pose === 'sit' ? 'sitpose' : 'standpose', 16, 2.2)}<span>${now ? (pose === 'sit' ? 'Sit' : 'Stand') : 'Next: ' + (pose === 'sit' ? 'sit' : 'stand')}</span></div>`; }
+  return `<div class="ppose" aria-label="${now ? (pose === 'sit' ? 'Sitting' : 'Standing') + ' this round' : 'Next round: ' + (pose === 'sit' ? 'sit' : 'stand')}">${svg(pose === 'sit' ? 'sitpose' : 'standpose', 16, 2.2)}<span>${pose === 'sit' ? 'Sit' : 'Stand'}</span></div>`; }
 const mmss = ms => { const t = Math.ceil(ms / 1000); return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; };
 // the lo-fi toggle sits at the top of the focus screen, always in reach
 function musicBtn(){
@@ -19557,7 +19631,7 @@ function renderFocus(){
   const R = 42, circ = 2 * Math.PI * R;
   const W = pomoWarm(r), title = W ? WARM_WORDS[W.step] : {focus:'Focus', short:'Short break', long:'Long break'}[phase];   // focus2-v1
   const tfmt = ts => new Date(ts).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
-  const sub = W ? `Box breathing · round ${W.round + 1} of ${WARM_ROUNDS}` : running ? (paused ? `Paused · session ${(n % c.every) + (phase === 'focus' ? 1 : 0) || c.every} of ${c.every}` : `${tfmt(Date.now())} → ${tfmt(Date.now() + left)}`) : `${c.focus} min focus · session ${(n % c.every) + 1} of ${c.every}`;
+  const sub = W ? `Box breathing · round ${W.round + 1} of ${WARM_ROUNDS}` : running ? (paused ? `Paused · session ${(n % c.every) + (phase === 'focus' ? 1 : 0) || c.every} of ${c.every}` : `${tfmt(Date.now())} → ${tfmt(Date.now() + left)}`) : `${c.focus} min focus`;   // setpos-v1: the strip under it shows the session
   const today = S.pomoLog.filter(p => todayKeyAt(p.ts) === D.today).length;
   const playIc = paused || !running ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>' : '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   const main = !running ? `data-pomo="start" aria-label="Start focus"` : `data-pomo="${paused ? 'resume' : 'pause'}" aria-label="${paused ? 'Resume' : 'Pause'}"`;
@@ -19566,7 +19640,7 @@ function renderFocus(){
     return `<div class="legslot ${have ? 'have' : ''}">${have ? itemArt(it, true) : '<span class="legq">?</span>'}<span>${have ? esc(it.name) : id === LEGENDARY_PET ? (heroOn() ? 'Legendary look' : 'Legendary pet') : SLOTS[it.slot] || 'Helmet'}</span></div>`; }).join('');
   return `${musicMenuHtml()}<section class="space pfocus ${clOpen.has('pomoset') ? '' : 'pfull'}" aria-label="Focus timer">
     <h2 class="ptitle" id="pTitle">${title}</h2>
-    <div class="psub" id="pSub">${sub}</div>${poseChip(r)}
+    <div class="psub" id="pSub">${sub}</div>${pomoSetBar(r)}
     <div class="ringwrap ${D.pomo.chests.length ? 'haschest' : ''} ${W ? 'pwarm' : ''}"><i class="pbreath" id="pBreath" style="transform:scale(${W ? (0.62 + 0.38 * W.f).toFixed(3) : 0.62})"></i><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="rtrack"/><circle id="pRing" cx="50" cy="50" r="${R}" class="rbar st-${pomoState()} ${running && !W ? '' : 'idle'}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${(circ * (1 - frac)).toFixed(2)}"/></svg>
       <canvas id="spaceCv" width="38" height="38" role="img" aria-label="${esc(S.petName)} floating in space"></canvas>${pauseVeil(pomoState() === 'paused', 'data-pomo="resume"')}</div>
     <div class="ptime" id="pTime" aria-live="off">${W ? mmss(W.left) : mmss(left)}</div>
@@ -19586,12 +19660,13 @@ function renderFocus(){
       <div class="pstep pstepcol"><span>Music volume</span><label class="brvol"><input type="range" id="pVol" min="0" max="100" step="5" value="${c.musicVol}" aria-label="Music volume"><output id="pVolOut">${c.musicVol}%</output></label></div>
       <div class="pstep"><span>Sit / stand rounds</span><button class="ptog ${c.sitStand ? 'on' : ''}" data-ptog="sitStand" aria-pressed="${c.sitStand}">${c.sitStand ? 'On' : 'Off'}</button></div>
       <div class="pstep"><span>Breathing warm-up</span><button class="ptog ${c.warm ? 'on' : ''}" data-ptog="warm" aria-pressed="${c.warm}">${c.warm ? 'On' : 'Off'}</button></div>
+      <div class="pstep"><span>Water reminder</span><button class="ptog ${c.water ? 'on' : ''}" data-ptog="water" aria-pressed="${!!c.water}">${c.water ? 'On' : 'Off'}</button></div>
       ${METRO_ON ? '' : '<!--'}<div class="pstep"><span>Metronome tick</span><button class="ptog ${c.metro ? 'on' : ''}" data-ptog="metro" aria-pressed="${!!c.metro}">${c.metro ? 'On' : 'Off'}</button></div>${METRO_ON ? '' : '-->'}${METRO_ON && c.metro ? `<div class="pstep"><span>Metronome sound</span><div class="pseg" role="group" aria-label="Metronome sound">${[['crunch', 'Crunch'], ['thock', 'Thock']].map(([k, l]) => `<button class="${(c.metroSnd || 'crunch') === k ? 'on' : ''}" data-pmetro="${k}" aria-pressed="${(c.metroSnd || 'crunch') === k}">${l}</button>`).join('')}</div></div>` : ''}
       <div class="pstep"><span>Timer chimes</span><button class="ptog ${c.sound ? 'on' : ''}" data-ptog="sound" aria-pressed="${c.sound}">${c.sound ? 'On' : 'Off'}</button></div>
       <div class="pstep"><span>Vibration</span><button class="ptog ${c.haptic ? 'on' : ''}" data-ptog="haptic" aria-pressed="${c.haptic}">${c.haptic ? 'On' : 'Off'}</button></div>
       <div class="pstep"><span>Notify when a session ends</span><button class="ptog ${c.notify ? 'on' : ''}" data-ptog="notify" aria-pressed="${!!c.notify}">${c.notify ? 'On' : 'Off'}</button></div>
       <div class="pstep pstepcol"><span>Break sound <i class="small muted">when music is off</i></span><div class="pseg" role="group" aria-label="Break sound">${[['off', 'Off'], ['music', 'Song'], ['noise', 'Noise']].map(([k, l]) => `<button class="${(c.breakSnd || 'off') === k ? 'on' : ''}" data-pbrk="${k}" aria-pressed="${(c.breakSnd || 'off') === k}">${l}</button>`).join('')}</div></div></div>
-    <p class="phow">Vibration is Android only. Notifications on iPhone need the app on your Home Screen. Break sound plays the song’s break part or soft white noise during breaks, and stops when the break ends. Music volume sets both. Sit / stand rounds switch pose every focus round. Breathing warm-up starts each focus round with 1 minute of box breathing.${METRO_ON ? ' Metronome tick plays a soft click each second while a focus round runs, with or without music.' : ''}</p>
+    <p class="phow">Vibration is Android only. Notifications on iPhone need the app on your Home Screen. Break sound plays the song’s break part or soft white noise during breaks, and stops when the break ends. Music volume sets both. Sit / stand rounds switch pose every focus round. Breathing warm-up starts each focus round with 1 minute of box breathing. Water reminder opens each break with a reminder to drink water; the break runs behind it until you say you have.${METRO_ON ? ' Metronome tick plays a soft click each second while a focus round runs, with or without music.' : ''}</p>
     ${running ? '<p class="phow">Stop the timer to change the times. Volume and the switches work any time.</p>' : ''}
     <h3>Legendary drops</h3>
     <p class="phow">Gear 1 in ${LEG_GEAR_ODDS.toLocaleString()} · ${heroOn() ? 'look' : 'pet'} 1 in ${LEG_PET_ODDS.toLocaleString()} per Focus Chest. Chests: Focus ${POMO_MIN}+ min, Breath, Seagull, saved timers ${REST_TIMER_MIN}+ min; ${POMO_ROLLS} a day.</p>
@@ -19768,6 +19843,7 @@ function updateFocusClock(){
   const r = S.pomo.run, W = pomoWarm(r);
   if (W || document.querySelector('.ringwrap.pwarm')){ if (W) pomoWarmLoop(); pomoWarmPaint(); return; }   // focus2-v1: the warm-up paints itself every frame
   const left = pomoLeft(); t.textContent = mmss(left);
+  const seg = document.getElementById('pSegNow'); if (seg && r && !r.idle && r.phase === 'focus') seg.style.width = (Math.max(0, Math.min(1, 1 - left / pomoTotal(r))) * 100).toFixed(1) + '%';   // setpos-v1
   const ring = document.getElementById('pRing');
   if (ring && r && !r.idle){ const circ = 2 * Math.PI * 42; ring.setAttribute('stroke-dashoffset', (circ * left / pomoTotal(r)).toFixed(2)); }
 }
@@ -22470,6 +22546,7 @@ function onClick(e){
     if (!('Notification' in window)){ toast('This browser can’t show notifications. On iPhone, add the app to your Home Screen first.'); return; }
     Notification.requestPermission().then(p => { c.notify = p === 'granted'; save(); render(); toast(p === 'granted' ? 'You’ll get a notification when a session ends.' : 'Notifications are blocked. Turn them on in your phone’s settings for this app.'); }).catch(() => {}); return; }
   if (el.dataset.pmetro){ const k = el.dataset.pmetro === 'thock' ? 'thock' : 'crunch'; S.pomo.cfg.metroSnd = k; save(); render(); try { sfxInit(); if (actx){ const t = actx.currentTime + 0.05; metroTick(actx, t, false, musicVolOf(), k); metroTick(actx, t + 0.6, true, musicVolOf(), k); } } catch(e){} return; }   // metro-v3: pick a sound, hear two
+  if (el.dataset.ptog === 'water'){ S.pomo.cfg.water = !S.pomo.cfg.water; if (!S.pomo.cfg.water) delete S.pomo.water; save(); render(); return; }   // water-v1
   if (el.dataset.ptog === 'sitStand' || el.dataset.ptog === 'warm' || el.dataset.ptog === 'metro'){ const k = el.dataset.ptog; S.pomo.cfg[k] = !S.pomo.cfg[k]; if (k === 'metro') sfxInit(); save(); render(); metroSync(); return; }   // focus2-v1
   if (el.dataset.ptog){ const k = el.dataset.ptog; if (k !== 'sound' && k !== 'haptic' && k !== 'music') return; S.pomo.cfg[k] = !S.pomo.cfg[k]; if (k === 'music') sfxInit(); if (k === 'music' && S.pomo.cfg.music) musicAsk();   /* onesound-v1 */
     save(); render(); if (k === 'sound' && S.pomo.cfg.sound) sfx('resume'); if (k === 'haptic' && S.pomo.cfg.haptic) buzz(40); return; }
@@ -23253,6 +23330,7 @@ document.addEventListener('pointercancel', e => { if (sdrag && e.pointerId === s
 /* ---------- focus timer clock: finishes sessions even if you were on another tab or away ---------- */
 function pomoTick(){
   metroSync();   // metro-v1: starts or stops the tick as the round runs, pauses, warms up or ends
+  if (S.pomo && S.pomo.water && S.pomo.cfg.water && !recoveryMode && typeof spCur !== 'undefined' && !spCur && !spQ.length) splashKick();   // water-v1, on any page
   { const r = S.pomo && S.pomo.run; if (r && !r.idle && r.warmTs && !r.warmCued && !r.pauseAt && !pomoWarm(r) && Date.now() >= r.startTs + r.pausedMs){ r.warmCued = true; sfx('start'); buzz([30, 40, 60]); save(true); if (tab === 'focus') render(); } }   // focus2-v1: the warm-up hands over to the round
   let changed = false, guard = 0;
   while (guard++ < 10){
@@ -23263,6 +23341,7 @@ function pomoTick(){
       S.pomoLog.push({ts: end, mins: r.mins || S.pomo.cfg.focus});
       const n = r.n + 1;
       S.pomo.run = {phase: n % S.pomo.cfg.every === 0 ? 'long' : 'short', startTs: end, pausedMs: 0, pauseAt: null, n};
+      if (S.pomo.cfg.water) S.pomo.water = end;   // water-v1: the break opens with a water reminder that waits for your answer
       pomoAlert('Focus session done', (r.mins || S.pomo.cfg.focus) >= POMO_MIN ? 'You earned a Focus Chest. Break time.' : 'Break time.', 'star'); sfx('focusDone'); buzz([200, 100, 200, 100, 400]);
     } else {
       // breaks end in a ready state: the next focus block never starts on its own
