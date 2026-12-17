@@ -1791,7 +1791,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'f3f4a15b72';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '89405ce373';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -20307,21 +20307,32 @@ function draw(heroOnly){   // heroOnly: just the canvases the new hero is on (it
   const rc = document.getElementById('riffCv'); if (rc) drawVisitorTile(rc, 'riff', motionOK ? visTick : 0);
   document.querySelectorAll('canvas.visitorcv').forEach(c => drawVisitorTile(c, c.dataset.visitor, motionOK ? visTick : 0));
 }
-visInterval(() => { if (document.hidden) return; frame++; if (motionOK || Date.now() < jumpUntil + 200 || Date.now() < hurtUntil + 200) draw(); }, 140);   // battery-v1: nothing is drawn while the app is out of sight (screen locked, other app)
+/* animclock-v1 (Sean, Dec 17: on desktop the Battle monster crawled and froze while the iPhone was smooth): every animation counter is read from
+   the real clock, not counted per timer tick. Desktop browsers stretch timers in an embedded page (the artifact beside the chat), and a counted
+   tick then plays in slow motion or stops; a clock frame only skips. A screen-refresh pump on pointer devices keeps it fluid there; phones keep
+   the battery-friendly timers. Each step draws only when its frame number changes, so the pump costs a comparison per refresh. */
+function anim140(now){ const nf = Math.floor(now / 140); if (nf === frame) return; frame = nf;
+  if (motionOK || Date.now() < jumpUntil + 200 || Date.now() < hurtUntil + 200) draw(); }
+let anim100T = -1;
+function anim100(now){ const t = Math.floor(now / 100); if (t === anim100T) return; anim100T = t; drawNewBoss(); heroStep(t); visitorStep(t); }
+visInterval(() => { if (document.hidden) return; anim140(performance.now()); }, 140);   // battery-v1: nothing is drawn while the app is out of sight (screen locked, other app)   // battery-v1: nothing is drawn while the app is out of sight (screen locked, other app)
 // redrawn bosses animate at exactly 10 fps (their frames are designed at 100 ms), so they step one frame per tick and loop cleanly
 function drawNewBoss(still){ if (recoveryMode || !D) return; const foe = D.mini ? D.mini.m : D.cur.boss, tf = todayFoe(); if (!foe) return;
   const now = Date.now(), hurt = now < hurtUntil && Math.floor(now / 90) % 2 === 0, down = !D.mini && D.cur.status === 'won';
   const fx = (typeof conf !== 'undefined' && conf && conf.raf) || (typeof stars !== 'undefined' && stars && stars.raf);
-  if (still !== true){ if (fx && !hurt) return; bossTick = (bossTick < 0 ? 0 : bossTick) + 1; }   // still: paint the current frame straight after a redraw, so the picture never blinks
+  if (still !== true){ if (fx && !hurt) return; bossTick = Math.floor(performance.now() / 100); }   // animclock-v1: the clock's frame   // still: paint the current frame straight after a redraw, so the picture never blinks
   const m = document.getElementById('bossMiniCv'); if (m && NEW_ART[tf.foe.shape]) drawBoss(m, tf.foe, frame, motionOK, hurt, tf.down);
   const b = document.getElementById('bossCv'); if (b && NEW_ART[tf.foe.shape]) drawBoss(b, tf.foe, frame, motionOK, hurt, tf.down); }
 // the new hero's idle steps on the same 100 ms clock; it holds still with Reduce Motion on or while the page is hidden
-function heroStep(){ if (recoveryMode || !D || !heroOn() || !motionOK || document.hidden) return; HERO.tick++;
+function heroStep(t){ if (recoveryMode || !D || !heroOn() || !motionOK || document.hidden) return; HERO.tick = t != null ? t : HERO.tick + 1;
   if (document.getElementById('scene') || document.getElementById('spaceCv') || document.getElementById('nightCv') || document.getElementById('stwCv') || document.getElementById('sglCv')) draw(true); }
 // the visitors' tiles step on the same 100 ms clock; they hold still with Reduce Motion on or while the page is hidden
-function visitorStep(){ if (recoveryMode || !D || !motionOK || document.hidden) return; const cs = document.querySelectorAll('canvas.visitorcv, #riffCv'); if (!cs.length) return;
-  visTick++; cs.forEach(c => drawVisitorTile(c, c.id === 'riffCv' ? 'riff' : c.dataset.visitor, visTick)); }
-visInterval(() => { if (document.hidden) return; drawNewBoss(); heroStep(); visitorStep(); }, 100);   // battery-v1
+function visitorStep(t){ if (recoveryMode || !D || !motionOK || document.hidden) return; const cs = document.querySelectorAll('canvas.visitorcv, #riffCv'); if (!cs.length) return;
+  visTick = t != null ? t : visTick + 1; cs.forEach(c => drawVisitorTile(c, c.id === 'riffCv' ? 'riff' : c.dataset.visitor, visTick)); }
+visInterval(() => { if (document.hidden) return; anim100(performance.now()); }, 100);   // battery-v1
+if (motionOK && window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches){   // animclock-v1: desktop pump
+  const pump = now => { try { if (!document.hidden && D && !recoveryMode){ anim100(now); anim140(now); } } catch(e){} requestAnimationFrame(pump); };
+  requestAnimationFrame(pump); }
 setInterval(() => { if (recoveryMode || !D) return; let nd; try { nd = derive(); } catch(e){ render(); return; } if (nd.today !== D.today || nd.mood !== D.mood) render(); }, 60000);
 
 /* gearcmp-v1 */ /* the item menu's Compare switch — what wearing this would do to your stats, against what you wear now */
