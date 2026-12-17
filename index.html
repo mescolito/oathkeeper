@@ -1499,6 +1499,7 @@ html[data-mode="dark"] .edtrashbtn{color:#f0939d;background:var(--track)}
 html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .edpill.primary{background:var(--ink);color:var(--inv)}
 .notedot{display:inline-flex;vertical-align:-1px;color:var(--muted)}
+.ticons{display:inline-flex;gap:5px;vertical-align:-1px;white-space:nowrap}.ticons>span{vertical-align:0}   /* rowicons-v1 */
 .trow,.tditem{cursor:pointer}
 .edmore{background:var(--card);border-radius:18px;padding:4px 14px}
 .edmore > summary{cursor:pointer;font-size:15px;min-height:44px;display:flex;align-items:center;list-style:none}
@@ -1818,7 +1819,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '31704af415';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '19e85b33a7';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17027,6 +17028,7 @@ const ICON = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   bed:'<path d="M3 18v-8M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
   wind:'<path d="M3 9h10a3 3 0 10-3-3"/><path d="M3 14h14.5a3 3 0 11-3 3"/><path d="M3 19h6"/>',
+  umbrella:'<path d="M12 3v1.2"/><path d="M3 12.5a9 8.3 0 0118 0c-1.2-1.1-2.4-1.1-3.6 0-1.2-1.1-2.4-1.1-3.6 0-1.2-1.1-2.4-1.1-3.6 0-1.2-1.1-2.4-1.1-3.6 0-1.2-1.1-2.4-1.1-3.6 0z"/><path d="M12 12.5v6a2.2 2.2 0 01-4.4 0"/>',   /* rowicons-v2: weather-dependent */
   sliders:'<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/>',
   vibe:'<rect x="8.5" y="4" width="7" height="16" rx="2"/><path d="M5 9.5v5M2.5 11v2M19 9.5v5M21.5 11v2"/>',
   brhold:'<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>'
@@ -17042,6 +17044,11 @@ const pauseVeil = (on, act) => `<button type="button" class="sglpause tpause${on
 /* rtimer-v1 */ // the timer a task runs on day k: a roulette's rolled routine can have its own (else the task's)
 const taskTimerId = (t, k) => { if (t.pool && t.pool.length){ const p = pickFor(t, k || D.today), o = p && p.idx >= 0 ? t.pool[p.idx] : null; if (o && o.timer) return o.timer; } return t.timer; };
 /* rlink-v1 (Sean): a roulette's routines can each have a link; the rolled routine's wins, else the task's */
+/* rowicons-v1 (Sean, Dec 17): a row's small marks sit side by side in one group after the name, never in place of each other:
+   shared, weather-dependent (Outdoor: it can be rested for bad weather), notes, link */
+function rowIcons(o){ const m = [o.shared ? `<span class="slmark" aria-label="Shared">${svg('users',12,2.2)}</span>` : '', o.outdoor ? `<span class="notedot wxdot" aria-label="Weather-dependent">${svg('umbrella',12,2.2)}</span>` : '',
+  o.note ? `<span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : '', o.url ? `<span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''].filter(Boolean);
+  return m.length ? ` <span class="ticons">${m.join('')}</span>` : ''; }
 const taskUrl = (t, k) => { if (t.pool && t.pool.length){ const p = pickFor(t, k || D.today), o = p && p.idx >= 0 ? t.pool[p.idx] : null; if (o && o.url) return o.url; } return t.url; };
 const linkTimer = id => id && S.stopwatch && Array.isArray(S.stopwatch.timers) ? S.stopwatch.timers.find(x => x.id === id) || null : null;
 const tlenTag = id => { const tm = linkTimer(id); return tm ? `<span class="tlen"> · ${esc(stwFmtTotal(tm))}</span>` : ''; };   // timerlen-v1 (Sean): the linked timer's length beside the name
@@ -17316,7 +17323,7 @@ function taskRow(t, k){
   }
   return `<div class="trow ${isD?'done':''} ${rested?'rested':''} ${closed?'closed':''}" data-qm="t|${esc(t.id)}">
     <span class="ticon" style="background:${STATS[prim].c}">${tIcon(t, prim)}</span>
-    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${t.shared ? ` <span class="slmark" aria-label="Shared">${svg('users',12,2.2)}</span>` : ''}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${taskUrl(t, k) ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
+    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${rowIcons({shared: t.shared, outdoor: t.outdoor, note: t.note, url: taskUrl(t, k)})}</span>${isD ? '' : wk}
       <span class="tmeta">${isD ? `<span>Done${cad === 'week' ? ` · ${weekCount(t.id,k)} of ${effTarget(t,k)} this week` : ''}</span>` : `${stats.map(chipS).join('')}${weak ? `<span class="chip-weak">${weakX(D.today, !!(D.cur && D.cur.hunt)) === 2 ? '2×' : '+25%'} dmg</span>` : ''}<span>${esc(meta)}</span>`}</span>${rr}</div>
     ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(taskTimerId(t, k));   /* tasktimer-v1 */ // linked to a timer: the circle plays it
       return lt ? `<button class="check playc" data-tplay="t|${esc(t.id)}" aria-label="Start ${esc(lt.name)} for ${esc(name)}">${svg('playc',20,0)}</button>`
@@ -18797,7 +18804,7 @@ function sharedListHtml(SL){
     const meta = isD ? `Done ${it.done_d === D.today ? 'today' : fmt(it.done_d)}` : '';   // slsteps-v1: the steps bar below shows the count
     return `<div class="tditem ${plain ? 'plain' : 'pri-' + g} ${isD ? 'done' : ''}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="sl:${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${sp.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${sp.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
+      <button class="tbody slbtn" data-slitem="${esc(it.id)}" aria-haspopup="dialog" aria-label="${esc(it.name)}, edit"><span class="tname">${esc(it.name)}${rowIcons({outdoor: sp.outdoor, note: sp.note, url: sp.url})}</span>${meta ? `<span class="tmeta slmeta">${meta}</span>` : ''}</button>${faces(uids)}
       <button class="check round" data-sltodo="${esc(it.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(it.name)}" ${dis ? 'disabled' : ''}>${svg('check',18,2.8)}</button>${slStepsHtml(it, isD)}</div>`; };
   const inT = slTakes(SL, 'todo'), open = inT ? todos.filter(it => !it.done_by) : [], done = inT ? todos.filter(it => it.done_by && (!hide || it.done_d === D.today)) : [];
   const chips = `<div class="slsubs" role="tablist" aria-label="Lists in ${esc(SL.name)}">${subs.map(x => `<button role="tab" class="slsub ${x.id === cur.id ? 'on' : ''}" data-slsub="${esc(SL.id)}|${esc(x.id)}" aria-selected="${x.id === cur.id}">${esc(x.name)} <i>${SL.items.filter(it => it.kind === 'todo' && (it.sub || 'main') === x.id && !it.done_by).length}</i></button>`).join('')}${subs.length < 12 ? `<button class="slsub add" data-slsubnew="${esc(SL.id)}" aria-label="New list in ${esc(SL.name)}">${svg('plus',14,2.6)}</button>` : ''}<span class="slmems slsubmems" aria-label="On this list: ${esc(SL.members.map(m => m.name).join(', '))}">${SL.members.slice(0, 5).map(m => slFace(m, 26)).join('')}</span></div>`;
@@ -20960,7 +20967,7 @@ function renderEditor(){
     <div class="edcard">
       ${t.pool ? '' : edRow('t.stat', 'Assigned Stat', t.stats.map((k, i) => (i === 0 && t.stats.length > 1 ? '★ ' : '') + esc(STATS[k].name)).join(' · '), prim)}
       ${t.cad === 'week' ? '' : edRow('t.tod', 'Time of day', tod.label, tod.icon)}
-      ${t.cad === 'week' ? '' : edRow('t.outdoor', 'Weather', t.outdoor ? 'Outdoor' : 'Any weather', t.outdoor ? 'wind' : 'sun')}<!-- wxrest-v1 -->
+      ${t.cad === 'week' ? '' : edRow('t.outdoor', 'Weather', t.outdoor ? 'Outdoor' : 'Any weather', t.outdoor ? 'umbrella' : 'sun')}<!-- wxrest-v1 -->
       ${t.pool ? '' : edRow('t.timer', 'Timer', esc((linkTimer(t.timer) || {}).name || 'None'), 'timer')}<!-- tasktimer-v1; a roulette sets one per routine (rtimer-v1) -->
       ${edRow('t.repeat', 'Repeat', repeatLabel(t), 'reroll')}
       ${t.cad === 'week' ? (() => { const hb = !t.isNew && D.habits.lv[t.id]; return `<div class="edrow"><span>Habit level</span><span class="edval plain">${hb ? `${HABIT_LV[hb.lv].name} · ${hb.shown} pt${hb.shown === 1 ? '' : 's'}` : HABIT_LV[0].name}</span></div>`; })() : ''}
@@ -21227,7 +21234,7 @@ function pickOpts(key){
   if (ns === 't' && draft){ const t = draft;
     if (k === 'stat') return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, t.stats.includes(s2), s2, {sub: t.stats[0] === s2 && t.stats.length > 1 ? '★ Main' : ''}))};
     if (k === 'tod') return {title: 'Time of day', opts: TODS.map(g => pkOpt(g.k, g.label, (t.tod || 'any') === g.k, g.icon))};
-    if (k === 'outdoor') return {title: 'Weather', opts: [pkOpt('0', 'Any weather', !t.outdoor, 'sun', {sub: 'Indoors, or done rain or shine'}), pkOpt('1', 'Outdoor', !!t.outdoor, 'wind', {sub: 'On a bad-weather day, rest it from its menu. Free, and the streak holds.'})]};   /* wxrest-v1 */
+    if (k === 'outdoor') return {title: 'Weather', opts: [pkOpt('0', 'Any weather', !t.outdoor, 'sun', {sub: 'Indoors, or done rain or shine'}), pkOpt('1', 'Outdoor', !!t.outdoor, 'umbrella', {sub: 'On a bad-weather day, rest it from its menu. Free, and the streak holds.'})]};   /* wxrest-v1 */
     if (k === 'timer') return timerPick(t.timer);   /* tasktimer-v1 */
     if (k.slice(0, 7) === 'otimer~'){ const o = (t.pool || [])[+k.slice(7)]; return timerPick(o && o.timer); }   /* rtimer-v1 */
     if (k.slice(0, 6) === 'ostat~'){ const o = (t.pool || [])[+k.slice(6)]; if (!o) return null; return {title: 'Assigned Stat: pick 1 or 2, first is main', multi: true, opts: SK.map(s2 => pkOpt(s2, STATS[s2].name, o.stats.includes(s2), s2, {sub: o.stats[0] === s2 && o.stats.length > 1 ? '★ Main' : ''}))}; }   /* roptui-v1 */
