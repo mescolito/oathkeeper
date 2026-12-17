@@ -1791,7 +1791,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'bcc7037f1c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '5e3b9e4b10';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17286,7 +17286,7 @@ function taskRow(t, k){
   }
   return `<div class="trow ${isD?'done':''} ${rested?'rested':''} ${closed?'closed':''}" data-qm="t|${esc(t.id)}">
     <span class="ticon" style="background:${STATS[prim].c}">${tIcon(t, prim)}</span>
-    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${t.shared ? ` <span class="slmark" aria-label="Shared">${svg('users',12,2.2)}</span>` : ''}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${t.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
+    <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${t.shared ? ` <span class="slmark" aria-label="Shared">${svg('users',12,2.2)}</span>` : ''}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${t.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${taskUrl(t, k) ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span>${isD ? '' : wk}
       <span class="tmeta">${isD ? `<span>Done${cad === 'week' ? ` · ${weekCount(t.id,k)} of ${effTarget(t,k)} this week` : ''}</span>` : `${stats.map(chipS).join('')}${weak ? `<span class="chip-weak">${weakX(D.today, !!(D.cur && D.cur.hunt)) === 2 ? '2×' : '+25%'} dmg</span>` : ''}<span>${esc(meta)}</span>`}</span>${rr}</div>
     ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(taskTimerId(t, k));   /* tasktimer-v1 */ // linked to a timer: the circle plays it
       return lt ? `<button class="check playc" data-tplay="t|${esc(t.id)}" aria-label="Start ${esc(lt.name)} for ${esc(name)}">${svg('playc',20,0)}</button>`
