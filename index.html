@@ -1818,7 +1818,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '68fa5214d6';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '31704af415';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18253,7 +18253,8 @@ function stageSplash(kind){ if (tab !== 'focus' || spCur) return; const old = do
   document.body.appendChild(el);
   let iv = 0; const cv = el.querySelector('.splive'), t0 = performance.now();
   if (cv){ const paint = () => { try { if (heroOn()) drawHeroScene(cv, {lv: D.lv.level, motion: motionOK, bg: S.equip.bg}); else drawScene(cv, {bg: S.equip.bg, color: S.equip.color, hat: looks().hat, gear: looksGear(), stage: stage(D.lv.level), cls: petCls(), f: motionOK ? Math.floor((performance.now() - t0) / 100) : 0, motion: motionOK}); } catch(e){} }; paint(); if (motionOK) iv = setInterval(paint, 100); }
-  const cnt = el.querySelector('#stCount'); if (cnt) iv = setInterval(() => { const n = 3 - Math.floor((performance.now() - t0) / 1000); if (n >= 1 && cnt.textContent !== String(n)){ cnt.textContent = n; cnt.classList.remove('pop'); void cnt.offsetWidth; cnt.classList.add('pop'); } }, 50);
+  const tick = n => { try { sfxInit(); if (actx) metroTick(actx, actx.currentTime + 0.02, n !== 1, metroVolOf()); } catch(e){} };   /* warmsnd-v1: the count clicks in your metronome sound */
+  const cnt = el.querySelector('#stCount'); if (cnt){ tick(3); iv = setInterval(() => { const n = 3 - Math.floor((performance.now() - t0) / 1000); if (n >= 1 && cnt.textContent !== String(n)){ cnt.textContent = n; cnt.classList.remove('pop'); void cnt.offsetWidth; cnt.classList.add('pop'); tick(n); } }, 50); }
   requestAnimationFrame(() => el.classList.add('in', 'glow', 'show'));
   const close = () => { if (!el.isConnected) return; clearInterval(iv); el.classList.add('out'); setTimeout(() => el.remove(), 320); if (breathe){ render(); if (pomoWarm()) pomoWarmLoop(); } };
   setTimeout(close, breathe ? WARM_LEAD + 40 : 2200);   /* the first breath begins as it fades */ el.addEventListener('click', close); }
@@ -19873,12 +19874,19 @@ function updateFocusClock(){
   if (ring && r && !r.idle){ const circ = 2 * Math.PI * 42; ring.setAttribute('stroke-dashoffset', (circ * left / pomoTotal(r)).toFixed(2)); }
 }
 /* focus2-v1: the warm-up's own painter; frames come from the clock (animclock-v1), so it runs at the right speed anywhere */
-function pomoWarmPaint(){ const r = S.pomo.run, W = pomoWarm(r), wrap = document.querySelector('.pfocus .ringwrap'); if (!wrap) return;
+function pomoWarmPaint(){ pomoWarmCue(); const r = S.pomo.run, W = pomoWarm(r), wrap = document.querySelector('.pfocus .ringwrap'); if (!wrap) return;
   if (!W){ if (wrap.classList.contains('pwarm')) render(); return; }   // the warm-up just ended: draw the focus round
   const b = document.getElementById('pBreath'); if (b && motionOK) b.style.transform = `scale(${(0.62 + 0.38 * W.f).toFixed(3)})`;
   else if (b) b.style.transform = `scale(${W.step === 0 || W.step === 1 ? 1 : 0.62})`;
   const set = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
   set('pTitle', WARM_WORDS[W.step]); set('pSub', `Box breathing · round ${W.round + 1} of ${WARM_ROUNDS}`); set('pTime', mmss(W.left)); }
+/* warmsnd-v1 (Sean, Dec 17): the warm-up breathes with the Breathe page's Deep sound, one cue as each step begins */
+var pomoWarmKey = '';
+function pomoWarmCue(){ const r = S.pomo.run, W = pomoWarm(r); if (!W || r.pauseAt){ if (!W) pomoWarmKey = ''; return; }
+  const key = r.warmTs + ':' + W.round + ':' + W.step; if (key === pomoWarmKey) return; pomoWarmKey = key;
+  const left = (WARM_STEP - W.t % WARM_STEP) / 1000; if (left < 0.5) return;   // too late in the step to start a breath
+  try { sfxInit(); if (!breathGraph()) return; if (breathOut.gain.value < breathGainOf(breathCfg().vol) * 0.9) breathLevel(0.15);   /* the Breathe page fades its output to 0 when it ends; bring it back */
+    breathCue(['in', 'hold', 'out', 'hold2'][W.step], left, (W.t % WARM_STEP) / WARM_STEP, 'deep'); } catch(e){} }
 var pomoWarmRaf = false;
 function pomoWarmLoop(){ if (pomoWarmRaf) return; pomoWarmRaf = true;
   let last = 0; const tick = now => { const r = S.pomo.run; if (!pomoWarm(r) || r.pauseAt || tab !== 'focus'){ pomoWarmRaf = false; try { pomoWarmPaint(); } catch(e){} return; }
@@ -22579,16 +22587,16 @@ function onClick(e){
     const cue = {start:['start',[30,40,60]], pause:['pause',30], resume:['resume',30], stop:['stop',[60]], skip:['stop',[40]], plus1:['tick',15]}[a]; if (cue){ sfx(cue[0]); buzz(cue[1]); }
     if (a === 'start'){ if (r && !r.idle) return; lofiIdleUntil = 0; const c = S.pomo.cfg, warm = c.warm ? WARM_MS : 0, pose = c.sitStand ? poseNext() : null; if (pose) S.pomo.pose = pose;   // focus2-v1
       S.pomo.run = {phase:'focus', startTs: now + (warm ? WARM_LEAD + warm : 0), pausedMs: 0, pauseAt: null, n: r ? r.n : 0, mins: c.focus, ...(warm ? {warmTs: now + WARM_LEAD} : {}), ...(pose ? {pose} : {})}; }
-    else if (a === 'skipwarm'){ if (!r || !pomoWarm(r)) return; r.startTs = (r.pauseAt || now) - r.pausedMs; r.warmCued = true; sfx('start'); setTimeout(() => stageSplash('focus'), 60); }   // straight into the round
+    else if (a === 'skipwarm'){ if (!r || !pomoWarm(r)) return; try { breathHush(0.3); } catch(e){} r.startTs = (r.pauseAt || now) - r.pausedMs; r.warmCued = true; sfx('start'); setTimeout(() => stageSplash('focus'), 60); }   // straight into the round
     else if (a === 'pause'){ if (!r || r.idle || r.pauseAt) return; r.pauseAt = now; }
     else if (a === 'resume'){ if (!r || !r.pauseAt) return; r.pausedMs += now - r.pauseAt; r.pauseAt = null; }
     else if (a === 'restartset'){ if (r && !r.idle && r.phase === 'focus') return; lofiIdleUntil = 0; S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: 0, idle:true}; }   /* restartset-v1 (Sean, Dec 17): begin again at session 1 instead of mid-set */
     else if (a === 'plus1'){ if (!r || r.idle) return; r.extra = Math.min(60*60000, (r.extra || 0) + 60000); }
-    else if (a === 'stop'){ if (!r) return; lofiIdleUntil = 0; brkLinger = 0;   /* focus2-v1: Stop also works after a break ends while its music plays on */ S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.n, idle:true}; }   // stopbrk-v1 (Sean: Stop could switch to break music that then played on with Stop greyed out): Stop ends the music too
+    else if (a === 'stop'){ if (!r) return; lofiIdleUntil = 0; brkLinger = 0; if (pomoWarm(r)) try { breathHush(0.3); } catch(e){}   /* focus2-v1: Stop also works after a break ends while its music plays on */ S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.n, idle:true}; }   // stopbrk-v1 (Sean: Stop could switch to break music that then played on with Stop greyed out): Stop ends the music too
     else if (a === 'skip'){ if (!r || r.phase === 'focus') return; S.pomo.run = {phase:'focus', startTs:0, pausedMs:0, pauseAt:null, n: r.phase === 'long' ? 0 : r.n, idle:true}; }
     if (a === 'start' || a === 'resume') musicAsk();   /* onesound-v1 */ // starting the timer with music on stops Sleep
     if (a === 'start' || a === 'resume') lofiKeepPlay();   // pomonote-v1: keeps the timer alive outside the app even with music off, so its end can chime and notify
-    save(); render(); musicSync(); brkSync(); metroSync(); if (pomoWarm()) pomoWarmLoop(); if (a === 'start' && S.pomo.run.warmTs) stageSplash('breathe'); return; }
+    save(); render(); musicSync(); brkSync(); metroSync(); if (pomoWarm()) pomoWarmLoop(); if (a === 'start' && S.pomo.run.warmTs){ try { if (breathGraph()) breathLevel(0.1); } catch(e){} stageSplash('breathe'); } return; }   /* warmsnd-v1: the breath sound is ready before the first breath */
   if (el.dataset.pcfg){ const r = S.pomo.run; if (r && !r.idle) return; const [k, dv] = el.dataset.pcfg.split(':'); const lim = {focus:[5,90], short:[1,30], long:[5,60], every:[2,8]}[k]; if (!lim) return;
     S.pomo.cfg[k] = Math.max(lim[0], Math.min(lim[1], S.pomo.cfg[k] + (+dv))); save(); render(); return; }
   if ('testgold' in el.dataset && PREVIEW){ S.testGold.push({ts: Date.now(), g: 2000}); save(); render(); toast('Added 2000 test gold'); return; }
@@ -23356,6 +23364,7 @@ document.addEventListener('pointercancel', e => { if (sdrag && e.pointerId === s
 /* ---------- focus timer clock: finishes sessions even if you were on another tab or away ---------- */
 function pomoTick(){
   metroSync();   // metro-v1: starts or stops the tick as the round runs, pauses, warms up or ends
+  try { pomoWarmCue(); } catch(e){}   // warmsnd-v1: breath cues keep going off the Focus page
   if (S.pomo && S.pomo.water && S.pomo.cfg.water && !recoveryMode && typeof spCur !== 'undefined' && !spCur && !spQ.length) splashKick();   // water-v1, on any page
   { const r = S.pomo && S.pomo.run; if (r && !r.idle && r.warmTs && !r.warmCued && !r.pauseAt && !pomoWarm(r) && Date.now() >= r.startTs + r.pausedMs){ r.warmCued = true; sfx('start'); buzz([30, 40, 60]); save(true); if (tab === 'focus'){ render(); stageSplash('focus'); } } }   // focus2-v1: the warm-up hands over to the round
   let changed = false, guard = 0;
@@ -24610,10 +24619,10 @@ function brVerb(){ const c = breathCtx;
     for (let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/n, 2.3); }
     breathVerb = c.createConvolver(); breathVerb.buffer = b; const g = c.createGain(); g.gain.value = 0.55; breathVerb.connect(g); g.connect(breathOut); }
   return breathVerb; }
-function breathCue(k, secs, from){
+function breathCue(k, secs, from, tone){   /* warmsnd-v1: tone forces a sound (the Focus warm-up always uses Deep) */
   if (breathCtx !== actx){ breathGraph(); if (breathRun) try { breathScape(breathCfg().scape); } catch(e){} }   // breathshare-v1: the shared context was rebuilt; bring the soundscape back too
   try { if (breathCtx && breathCtx.state !== 'running' && breathCtx.state !== 'closed'){ const pr = breathCtx.resume(); if (pr && pr.catch) pr.catch(() => {}); } } catch(e){}
-  const c = breathCtx, kind = breathCfg().tone;
+  const c = breathCtx, kind = tone || breathCfg().tone;
   if (!c || c.state === 'closed' || kind === 'off' || secs < 0.25) return;
   const hold = k === 'hold' || k === 'hold2', up = k === 'in';
   if (kind === 'bowl') breathHush(0.15);   // the new styles ring across phase edges; bowl keeps its old manners
