@@ -1858,7 +1858,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '7c3edbea36';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ce4e7ad8a3';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17049,6 +17049,7 @@ const ICON = {
   HRT:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
   wave:'<path d="M3 14c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/><path d="M3 19c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/>',
   flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-3 2-4 2-7 1 1 2 2 3 4"/>',
+  skull:'<path d="M12 3a8 8 0 00-8 8c0 2.7 1.3 4.5 3 5.5V20a1 1 0 001 1h8a1 1 0 001-1v-3.5c1.7-1 3-2.8 3-5.5a8 8 0 00-8-8z"/><circle cx="9" cy="11.5" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="11.5" r="1.8" fill="currentColor" stroke="none"/><path d="M10.5 21v-2.5M13.5 21v-2.5"/>',   /* skull-v1 (Sean, Dec 20): the curse icon */
   leaf:'<path d="M5 19c0-9 6-14 14-14 0 8-5 14-14 14z"/><path d="M5 19l8-8"/>',
   sitpose:'<circle cx="10" cy="4.2" r="2"/><path d="M10 7.4v6.1h5.2V20"/><path d="M10 9.6l3.6 2"/><path d="M5.5 9v11"/><path d="M5.5 15.5h4"/>',   /* focus2-v1 */
   standpose:'<circle cx="12" cy="4.2" r="2"/><path d="M12 7.4v7"/><path d="M12 14.4l-2.6 6.1M12 14.4l2.6 6.1"/><path d="M8.6 11.6L12 8.8l3.4 2.8"/>',
@@ -17500,15 +17501,15 @@ function sirenNote(){
   if (!x || !x.drawn) return '';
   const flip = sirenFlip ? ' flip' : ''; sirenFlip = false;
   if (x.res === 'bless'){ const t = D.T[x.tid]; if (!t) return ''; return `<div class="mystery sirennote bless${flip}">${svg('star',18,2)} <span class="ntext"><b>Siren's blessing:</b> ${esc(t.name)} pays 2× until ${sun}.</span></div>`; }
-  if (x.kind === 'daily'){ const t = D.T[x.tid]; if (!t) return ''; return `<div class="mystery sirennote curse${flip}">${svg('flame',18,2)} <span class="ntext"><b>Siren's curse:</b> missing ${esc(t.name)} hits 2× until ${sun}.</span></div>`; }
+  if (x.kind === 'daily'){ const t = D.T[x.tid]; if (!t) return ''; return `<div class="mystery sirennote curse${flip}">${svg('skull',18,2)} <span class="ntext"><b>Siren's curse:</b> missing ${esc(t.name)} hits 2× until ${sun}.</span></div>`; }
   const L = S.todos.lists.find(l => l.id === x.lid), it = L && L.items.find(i => i.id === x.iid);
   if (!it) return '';
   if (it.doneOn) return `<div class="mystery sirennote bless">${svg('check',18,2.4)} <span class="ntext"><b>Curse broken.</b> You finished ${esc(it.text)}.</span></div>`;
-  return `<div class="mystery sirennote curse${flip}">${svg('flame',18,2)} <span class="ntext"><b>Siren's curse:</b> finish ${esc(it.text)} by ${sun}, or lose 15% HP and 10% gold.</span></div>`;
+  return `<div class="mystery sirennote curse${flip}">${svg('skull',18,2)} <span class="ntext"><b>Siren's curse:</b> finish ${esc(it.text)} by ${sun}, or lose 15% HP and 10% gold.</span></div>`;
 }
 const sirenTag = (kind, a, b) => { const x = (S.siren || []).filter(y => sirenLive(y, D.today) && (kind === 't' ? y.tid === a : y.kind === 'todo' && y.lid === a && y.iid === b)).pop(); if (!x) return '';   /* siren3-v1: any card in force (two can overlap across weeks) */
-  if (kind === 't' && x.tid === a) return x.res === 'bless' ? '<span class="sirtag">2×</span>' : `<span class="sirtag curse" aria-label="Cursed">${svg('flame',11,2.4)}</span>`;
-  if (kind === 'd' && x.kind === 'todo' && x.lid === a && x.iid === b) return `<span class="sirtag curse" aria-label="Cursed">${svg('flame',11,2.4)}</span>`;
+  if (kind === 't' && x.tid === a) return x.res === 'bless' ? '<span class="sirtag">2×</span>' : `<span class="sirtag curse" aria-label="Cursed">${svg('skull',12,2.2)}</span>`;
+  if (kind === 'd' && x.kind === 'todo' && x.lid === a && x.iid === b) return `<span class="sirtag curse" aria-label="Cursed">${svg('skull',12,2.2)}</span>`;
   return ''; };
 function skillNote(){
   if (!D.points) return '';
@@ -18252,7 +18253,7 @@ function splashVisit(x){
   const siren = x.kind === 'siren';
   if (siren ? !sirenPending() : !riffHere()){ spCur = null; return splashNext(); }
   const A = POP_RAMPS[popId()] || POP_RAMPS.blush, wk = weekKey(D.today), sun = spSunday(wk), off = sirenOffPrice(D.lv.level), hero = heroOn();
-  const rows = siren ? [[svg('star', 15, 2.2) + 'Blessing', '2× for 3 days', 'One of your tasks pays double XP and gold'], [svg('flame', 15, 2.2) + 'Curse', 'A task to face', 'For 3 days: a daily that hits 2× when missed, or a to-do to finish']]   /* siren3-v1 */
+  const rows = siren ? [[svg('star', 15, 2.2) + 'Blessing', '2× for 3 days', 'One of your tasks pays double XP and gold'], [svg('skull', 15, 2.2) + 'Curse', 'A task to face', 'For 3 days: a daily that hits 2× when missed, or a to-do to finish']]   /* siren3-v1 */
     : [[svg('music', 15, 2.2) + 'Songs', `${riffSongPrice()} G`, ''], hero ? [svg('sun', 15, 2.2) + 'Backgrounds & effects', `${riffLookPrice()} G`, ''] : [svg('sun', 15, 2.2) + 'Patterns & scenes', `${riffLookPrice()} G`, ''], hero ? [svg('sparkle', 15, 2.2) + 'Hair & eyes', `${LOOK_STYLE_PRICE}–${LOOK_HAIR_PRICE} G`, ''] : null];
   const el = document.createElement('div'); el.className = 'splash life visit ' + (siren ? 'sirensp' : 'riffsp'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', siren ? 'The Siren appears with a card. A blessing or a curse.' : 'Riff is in town today.');
