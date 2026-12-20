@@ -1853,7 +1853,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '3065cbd7e6';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '0cc45f4760';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3414,8 +3414,14 @@ const SIREN_ODDS = 1 / 7, SIREN_MUL = 2, SIREN_TODO_HP = 0.15, SIREN_TODO_G = 0.
 const sirenOf = wk => (S.siren || []).find(x => x.wk === wk) || null;
 // most weeks (about 6 in 7) she visits once, on a random day of that week
 function sirenDayOf(wk){ if (!S.sirenFrom || roll('sirenwk|' + wk) >= 1 - SIREN_ODDS) return null; const d = addDays(wk, hash('sirenday|' + wk) % 7); return d >= S.sirenFrom ? d : null; }
-const sirenBlessed = (tid, d, ts) => (S.siren || []).some(x => x.res === 'bless' && x.tid === tid && x.wk === weekKey(d) && ts >= x.drawn);
-const sirenCursed = (tid, d) => (S.siren || []).some(x => x.res === 'curse' && x.kind === 'daily' && x.tid === tid && x.wk === weekKey(d) && d >= todayKeyAt(x.drawn));
+/* siren3-v1 (Sean, Dec 20): a card drawn from Dec 20 lasts 3 days, the draw day and the next two (a Sunday curse left only hours, a Monday blessing a whole week).
+   Cards drawn before then keep the rest of their week, so history doesn't move. sirenEnd is the card's last day; a cursed to-do is due that night. */
+const SIREN3_FROM = '2026-12-20';
+const sirenEnd = x => { const d0 = todayKeyAt(x.drawn); return d0 >= SIREN3_FROM ? addDays(d0, 2) : addDays(x.wk, 6); };
+const sirenLive = (x, d) => !!x.drawn && d >= todayKeyAt(x.drawn) && d <= sirenEnd(x);
+const sirenNow = () => (S.siren || []).filter(x => sirenLive(x, D.today)).sort((a, b) => a.drawn - b.drawn).pop() || null;   // the card in force today
+const sirenBlessed = (tid, d, ts) => (S.siren || []).some(x => x.res === 'bless' && x.tid === tid && sirenLive(x, d) && ts >= x.drawn);
+const sirenCursed = (tid, d) => (S.siren || []).some(x => x.res === 'curse' && x.kind === 'daily' && x.tid === tid && sirenLive(x, d));
 const MOOD_BOOST = {great:1.2, good:1.15, meh:1, bad:1, awful:1};
 /* streakx-v1 */  // the daily streak grows the check-in bonus 10% a day, up to double at 10 days (Sean: reward logging in every day); earlier days keep what they paid
 const STREAK_BONUS_FROM = '2026-11-30', streakX = n => 1 + Math.min(Math.max(n || 0, 0), 10) / 10, xTxt = x => '×' + (+x.toFixed(1));
@@ -4050,9 +4056,9 @@ function derive(){
         if (hp <= 0) faint(d, C);
       }
     }
-    // end of the week: a to-do the Siren cursed that still isn't done costs 15% HP (never below 1) and 10% of your gold
-    if (d < today && !inn && d === addDays(weekKey(d), 6)) for (const x of (S.siren || [])){
-      if (x.res !== 'curse' || x.kind !== 'todo' || x.wk !== weekKey(d) || todayKeyAt(x.drawn) > d) continue;
+    // a to-do the Siren cursed that still isn't done on the card's last day (siren3-v1: 3 days; before Dec 20 the end of the week) costs 15% HP (never below 1) and 10% of your gold
+    if (d < today && !inn) for (const x of (S.siren || [])){
+      if (x.res !== 'curse' || x.kind !== 'todo' || !x.drawn || sirenEnd(x) !== d) continue;
       const L = S.todos.lists.find(l => l.id === x.lid), it = L && L.items.find(i => i.id === x.iid); if (!it || (it.doneOn && it.doneOn <= d)) continue;
       const Cs = combatOf(statLvNow(), lvlNow(), fxAt(endOf(d), d)), lose = Math.min(Math.ceil(Cs.maxHP * SIREN_TODO_HP), Math.max(0, hp - 1)); hp -= lose;
       const bal = Math.max(0, gold + chestG - staticSpent - dyn - lost), g = Math.min(bal, Math.max(25, Math.floor(bal * SIREN_TODO_G))); lost += g;
@@ -17287,14 +17293,16 @@ function fxListSheet(list, title, tap){
 }
 // the Siren's card while it is in force this week: a short pill in the vitals row (the streak chip's style; a curse the status chip's);
 // tap it, like a task, for the half sheet with what it does, when it ends and her note. Read-only: S.siren, the task, the to-do.
+// siren3-v1: the card's last day in words: tonight, tomorrow night, or the weekday (Sean: "by Sunday night" on a Sunday read like next week)
+function sirenBy(x){ const e = sirenEnd(x); if (e <= D.today) return 'tonight'; if (e === addDays(D.today, 1)) return 'tomorrow night';
+  const s3 = fmtDow(e).split(',')[0]; return (({Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday'})[s3] || s3) + ' night'; }
 function sirenCard(){
-  const wk = weekKey(D.today), x = sirenOf(wk); if (!x || !x.drawn) return null;
-  const s3 = fmtDow(addDays(wk, 6)).split(',')[0], day = ({Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday'})[s3] || s3;
-  const note = 'Her card is drawn. She watches until the week is out.';
-  if (x.res === 'bless'){ const t = D.T[x.tid]; if (!t) return null; return {bless: true, title: "Siren's blessing", what: `${t.name} pays 2×`, when: `Until ${day}`, note}; }
-  if (x.kind === 'daily'){ const t = D.T[x.tid]; if (!t) return null; return {bless: false, title: "Siren's curse", what: `Missing ${t.name} hits 2×`, when: `Until ${day}`, note}; }
+  const x = sirenNow(); if (!x || !x.drawn) return null;
+  const by = sirenBy(x), note = todayKeyAt(x.drawn) >= SIREN3_FROM ? 'Her card is drawn. She watches for three days.' : 'Her card is drawn. She watches until the week is out.';
+  if (x.res === 'bless'){ const t = D.T[x.tid]; if (!t) return null; return {bless: true, title: "Siren's blessing", what: `${t.name} pays 2×`, when: `Until ${by}`, note}; }
+  if (x.kind === 'daily'){ const t = D.T[x.tid]; if (!t) return null; return {bless: false, title: "Siren's curse", what: `Missing ${t.name} hits 2×`, when: `Until ${by}`, note}; }
   const L = S.todos.lists.find(l => l.id === x.lid), it = L && L.items.find(i => i.id === x.iid); if (!it || it.doneOn) return null;
-  return {bless: false, title: "Siren's curse", what: `Finish ${it.text}, or lose 15% HP and 10% gold`, when: `By ${day} night`, note};
+  return {bless: false, title: "Siren's curse", what: `Finish ${it.text}, or lose 15% HP and 10% gold`, when: `By ${by}`, note};
 }
 // what an effect pill does and how long it lasts, for its sheet   /* pills-v1 */
 function pillCard(key){
@@ -17478,7 +17486,7 @@ function timerRow(tm){
 let sirenFlip = false;
 const sirenPending = () => { const wk = weekKey(D.today), day = sirenDayOf(wk); return day && day <= D.today && !sirenOf(wk) ? wk : null; };
 function sirenNote(){
-  const wk = weekKey(D.today), x = sirenOf(wk), sun = fmtDow(addDays(wk, 6)).split(',')[0];
+  const x = sirenNow(), sun = x ? sirenBy(x) : '';   /* siren3-v1 */
   if (sirenPending()) return `<div class="mystery sirennote">${svg('flame',18,2)} <span class="ntext"><b>A siren appears with a card.</b> Draw it for a 50/50: a blessing or a curse.</span><span class="row" style="gap:6px;margin-left:26px"><button class="btn sm" data-siren="off" ${D.balance < sirenOffPrice(D.lv.level) ? 'disabled' : ''}>Wave her off · ${sirenOffPrice(D.lv.level)} G</button><button class="btn sm primary" data-siren="draw">Draw a card</button></span></div>`;
   if (!x || !x.drawn) return '';
   const flip = sirenFlip ? ' flip' : ''; sirenFlip = false;
@@ -17487,9 +17495,9 @@ function sirenNote(){
   const L = S.todos.lists.find(l => l.id === x.lid), it = L && L.items.find(i => i.id === x.iid);
   if (!it) return '';
   if (it.doneOn) return `<div class="mystery sirennote bless">${svg('check',18,2.4)} <span class="ntext"><b>Curse broken.</b> You finished ${esc(it.text)}.</span></div>`;
-  return `<div class="mystery sirennote curse${flip}">${svg('flame',18,2)} <span class="ntext"><b>Siren's curse:</b> finish ${esc(it.text)} by ${sun} night, or lose 15% HP and 10% gold.</span></div>`;
+  return `<div class="mystery sirennote curse${flip}">${svg('flame',18,2)} <span class="ntext"><b>Siren's curse:</b> finish ${esc(it.text)} by ${sun}, or lose 15% HP and 10% gold.</span></div>`;
 }
-const sirenTag = (kind, a, b) => { const x = sirenOf(weekKey(D.today)); if (!x || !x.drawn) return '';
+const sirenTag = (kind, a, b) => { const x = (S.siren || []).filter(y => sirenLive(y, D.today) && (kind === 't' ? y.tid === a : y.kind === 'todo' && y.lid === a && y.iid === b)).pop(); if (!x) return '';   /* siren3-v1: any card in force (two can overlap across weeks) */
   if (kind === 't' && x.tid === a) return x.res === 'bless' ? '<span class="sirtag">2×</span>' : `<span class="sirtag curse" aria-label="Cursed">${svg('flame',11,2.4)}</span>`;
   if (kind === 'd' && x.kind === 'todo' && x.lid === a && x.iid === b) return `<span class="sirtag curse" aria-label="Cursed">${svg('flame',11,2.4)}</span>`;
   return ''; };
@@ -18159,9 +18167,9 @@ function splashList(){
   if (D.slump && D.slump.on && recent(D.slump.from)) L.push({kind: 'slump', key: 'popslumpx', val: D.slump.from, ts: endOf(D.slump.from)});
   if (S.pomo && S.pomo.water && S.pomo.cfg.water) L.push({kind: 'water', key: 'popwater', val: String(S.pomo.water), ts: S.pomo.water});   // water-v1: never marked seen, it waits for its button
   /* visitsp-v1 (Sean, Dec 20): the Siren and Riff arrive with a splash, and the Siren's card gets its own reveal (blessed or cursed) */
-  { const wk = weekKey(D.today), sx = sirenOf(wk);
+  { const wk = weekKey(D.today), sx = sirenNow();
     if (sirenWaiting()) L.push({kind: 'siren', key: 'popsiren', val: wk, ts: endOf(D.today) - 3});
-    if (sx && sx.drawn && dayIdx(D.today) - dayIdx(todayKeyAt(sx.drawn)) <= 1 && sirenCard()) L.push({kind: 'sirres', key: 'popsirres', val: wk, ts: sx.drawn});
+    if (sx && sx.drawn && dayIdx(D.today) - dayIdx(todayKeyAt(sx.drawn)) <= 1 && sirenCard()) L.push({kind: 'sirres', key: 'popsirres', val: sx.wk, ts: sx.drawn});
     if (riffWaiting()) L.push({kind: 'riff', key: 'popriff', val: D.today, ts: endOf(D.today) - 2}); }
   const c = D.cur; if (c && c.status === 'now' && c.boss){ const at = c.hunt || c.party ? c.start : cycleStart(c.c); if (isDate(at)) L.push({kind: 'new', key: c.hunt || c.party ? 'popnewh' : 'popnew', val: at, f: c, ts: Infinity}); }
   return L.filter(x => !spSeen(x.key, x.val)).sort((a, b) => a.ts - b.ts);
@@ -18235,7 +18243,7 @@ function splashVisit(x){
   const siren = x.kind === 'siren';
   if (siren ? !sirenPending() : !riffHere()){ spCur = null; return splashNext(); }
   const A = POP_RAMPS[popId()] || POP_RAMPS.blush, wk = weekKey(D.today), sun = spSunday(wk), off = sirenOffPrice(D.lv.level), hero = heroOn();
-  const rows = siren ? [[svg('star', 15, 2.2) + 'Blessing', '2× all week', `One of your tasks pays double XP and gold until ${sun}`], [svg('flame', 15, 2.2) + 'Curse', 'A task to face', `A daily that hits 2× when missed, or a to-do to finish by ${sun} night`]]
+  const rows = siren ? [[svg('star', 15, 2.2) + 'Blessing', '2× for 3 days', 'One of your tasks pays double XP and gold'], [svg('flame', 15, 2.2) + 'Curse', 'A task to face', 'For 3 days: a daily that hits 2× when missed, or a to-do to finish']]   /* siren3-v1 */
     : [[svg('music', 15, 2.2) + 'Songs', `${riffSongPrice()} G`, ''], hero ? [svg('sun', 15, 2.2) + 'Backgrounds & effects', `${riffLookPrice()} G`, ''] : [svg('sun', 15, 2.2) + 'Patterns & scenes', `${riffLookPrice()} G`, ''], hero ? [svg('sparkle', 15, 2.2) + 'Hair & eyes', `${LOOK_STYLE_PRICE}–${LOOK_HAIR_PRICE} G`, ''] : null];
   const el = document.createElement('div'); el.className = 'splash life visit ' + (siren ? 'sirensp' : 'riffsp'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', siren ? 'The Siren appears with a card. A blessing or a curse.' : 'Riff is in town today.');
@@ -18293,10 +18301,11 @@ function drawSirenCard(cv, face, A){
 }
 function splashCard(x){
   const c = sirenCard(), sx = sirenOf(x.val); if (!c || !sx){ spCur = null; return splashNext(); }
-  const bless = !!c.bless, A = POP_RAMPS[popId()] || POP_RAMPS.blush, day = spSunday(x.val), name = sx.name || '';
-  const rows = bless ? [[svg('star', 15, 2.2) + 'Pays', '2× XP and gold', 'Every time you check it off'], [svg('moon', 15, 2.2) + 'Lasts', `Until ${day}`, '']]
-    : sx.kind === 'daily' ? [[svg('flame', 15, 2.2) + 'Missing it', 'Hits 2×', 'The boss hits twice as hard if you skip it'], [svg('moon', 15, 2.2) + 'Lasts', `Until ${day}`, '']]
-    : [[svg('check', 15, 2.2) + 'Finish it', `By ${day} night`, 'Finishing it breaks the curse'], [svg('heart', 15, 2.2) + 'Or lose', '15% HP, 10% gold', '']];
+  const bless = !!c.bless, A = POP_RAMPS[popId()] || POP_RAMPS.blush, by = sirenBy(sx), day = by, name = sx.name || '';   /* siren3-v1 */
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const rows = bless ? [[svg('star', 15, 2.2) + 'Pays', '2× XP and gold', 'Every time you check it off'], [svg('moon', 15, 2.2) + 'Lasts', `Until ${by}`, '']]
+    : sx.kind === 'daily' ? [[svg('flame', 15, 2.2) + 'Missing it', 'Hits 2×', 'The boss hits twice as hard if you skip it'], [svg('moon', 15, 2.2) + 'Lasts', `Until ${by}`, '']]
+    : [[svg('check', 15, 2.2) + 'Finish it', cap(by), 'Finishing it breaks the curse'], [svg('heart', 15, 2.2) + 'Or lose', '15% HP, 10% gold', '']];
   const el = document.createElement('div'); el.className = 'splash life sircard ' + (bless ? 'blessed' : 'cursed'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', bless ? `Blessed. ${name} pays double until ${day}.` : `Cursed. ${c.what}.`);
   el.style.setProperty('--spc', bless ? '#f2c14e' : '#ff6b7a'); el.style.setProperty('--spg', bless ? '#c99a2e' : '#8e1f3a');
