@@ -1860,7 +1860,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'abb445497d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '92bc1f8723';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17242,7 +17242,7 @@ const dismissed = k => dismissKeep(k, S.settings.dismissed[k]);
 const notice = (k, html) => `<div class="mystery">${svg('gift',18,2)} <span class="ntext">${html}</span><button class="nclose" data-dismiss="${k}" aria-label="Close">${svg('x',16,2.4)}</button></div>`;
 function vitals(compact){
   const lv = D.lv, C = D.C;
-  const pb = (cls, key, label, aria) => `<button class="${cls} chip-siren" data-pill="${key}" aria-haspopup="menu" aria-label="${esc(aria)}. Show details"><span class="cst">${label}</span></button>`;   /* pills-v1 */
+  const pb = (cls, key, label, aria, ico) => `<button class="${cls} chip-siren" data-pill="${key}" aria-haspopup="menu" aria-label="${esc(aria)}. Show details">${ico ? svg(ico, 12, 2.6) : ''}<span class="cst">${label}</span></button>`;   /* pills-v1; chipcompact-v1: an optional icon */
   const st = Object.keys(D.status).map(k => pb('chip-status', 'status:' + k, `${esc(STATUS[k].name)} · ${D.status[k].left}d`, STATUS[k].name)).join('');
   const nBoost = D.activeRunes.length + D.activeBuffs.length + (D.rallyNow ? 1 : 0);   /* fxgroup-v1 (Sean, Dec 12): two or more boosts fold into one chip that opens the list */
   const runes = nBoost >= 2 ? `<button class="chip-rune chip-siren" data-fxlist aria-haspopup="menu" aria-label="${nBoost} boosts. Show them all"><span class="cst">${nBoost} boosts</span>${svg('back',12,2.8).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button>` : D.activeRunes.map((r, i) => pb('chip-rune', 'rune:' + i, `${esc(runeName(RUNE_BY[r.id]))} · ${dayIdx(runeUntil(r)) - dayIdx(D.today) + 1}d`, runeName(RUNE_BY[r.id]))).join('')
@@ -17256,7 +17256,7 @@ function vitals(compact){
     <div class="vrow"><span class="vlbl">HP</span>${bar(100*D.hp/C.maxHP, 'var(--hpc)', 'vbar')}<span class="vnum"><b>${D.hp}</b>/${C.maxHP}</span></div>
     <div class="vrow"><span class="vlbl">XP</span>${bar(100*lv.into/lv.need, 'var(--yellow)', 'vbar')}<span class="vnum"><b>${lv.into}</b>/${lv.need}</span></div>
     <div class="vrow"><span class="vlbl">MP</span>${bar(100*D.mp/C.maxMP, 'var(--blue)', 'vbar')}<span class="vnum"><b>${D.mp}</b>/${C.maxMP}</span></div>
-    ${!compact && (st || haz || runes || D.streak || sp || D.streakBoost || D.berserk) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}-day streak`, `${D.streak}-day streak`) : ''}${D.berserk ? pb('chip-streak', 'berserk', 'Berserk Boost', 'Berserk Boost') : D.streakBoost ? pb('chip-streak', 'boost', 'Streak Boost', 'Streak Boost') : ''}${sp}${haz}${st}${runes}</div>` : ''}
+    ${!compact && (st || haz || runes || D.streak || sp || D.streakBoost || D.berserk) ? `<div class="chips small">${D.streak ? pb('chip-streak', 'streak', `${D.streak}`, `${D.streak}-day streak`, 'flame') : ''}${D.berserk ? pb('chip-streak', 'berserk', '3×', 'Berserk Boost', 'bolt') : D.streakBoost ? pb('chip-streak', 'boost', '1.5×', 'Streak Boost', 'bolt') : ''}${sp}${haz}${st}${runes}</div>` : ''}
   </section>`;
 }
 /* matestats-v2 (Sean, Dec 12: he has five boosts and a streak): every chip on your own HP card (streak, Streak or Berserk Boost, the Siren's
@@ -17348,7 +17348,7 @@ function heroChargeKind(){ const a = heroAuraKind(); if (a || !D) return a; try 
 function sirenPill(){
   const c = sirenCard(); if (!c) return '';
   sirenFlip = false;   // her note card no longer follows the draw: the pill and its sheet carry it
-  return `<button class="${c.bless ? 'chip-streak' : 'chip-status'} chip-siren" data-sirenpill aria-haspopup="menu" aria-label="${esc(c.title)}: ${esc(c.what)}, ${esc(c.when.toLowerCase())}. Show details"><span class="cst">${esc(c.title)}</span></button>`;
+  return `<button class="${c.bless ? 'chip-streak' : 'chip-status'} chip-siren" data-sirenpill aria-haspopup="menu" aria-label="${esc(c.title)}: ${esc(c.what)}, ${esc(c.when.toLowerCase())}. Show details">${svg(c.bless ? 'star' : 'skull', 12, 2.6)}<span class="cst">${c.bless ? 'Blessed' : 'Cursed'}</span></button>`;   /* chipcompact-v1 (Sean, Dec 20): streak, Streak Boost and the Siren's card shrink to icon chips so the row fits one line */
 }
 function taskRow(t, k){
   const isPool = !!(t.pool && t.pool.length);
