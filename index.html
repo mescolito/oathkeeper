@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Oathkeeper</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon-v5.png">
-<meta name="theme-color" content="#f6f1e6">
+<meta name="theme-color" content="#141312">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1001,6 +1001,11 @@ html[data-mode="dark"] .sneed{color:#f0a3ab}
 .skgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sktile{background:var(--card);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 0 var(--line);min-width:0}
 .sktile.ready{box-shadow:inset 0 0 0 2px var(--ink)}
+/* skoff-v1 (Sean, Dec 20): a skill that can't be used right now looks offline (hatched, dimmed, grey dot) but still taps open its menu */
+.sktile.off{background:repeating-linear-gradient(135deg,var(--card) 0 5px,var(--line) 5px 6px);box-shadow:inset 0 0 0 1px var(--line)}
+.sktile.off .skhead,.sktile.off .skmeta{opacity:.45}
+.sktile.off .kdot{filter:grayscale(1)}
+.sktile.off .skstat svg{vertical-align:-1px}
 /* skmenu-v1 */ button.sktile{font:inherit;color:inherit;text-align:left;border:0;width:100%;cursor:pointer;align-items:stretch;min-height:104px}
 .sktile .skstat{margin-top:auto;font-size:13px;color:var(--muted)}.sktile .skstat.on{color:var(--ink);font-weight:600}
 button.sprow{font:inherit;color:inherit;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;width:100%;cursor:pointer}
@@ -1853,7 +1858,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '1dc70db5d8';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7c3edbea36';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -1880,7 +1885,7 @@ function cleanEmoji(v){
 }
 const taskIconOk = v => typeof v === 'string' && (TASK_ICONS.includes(v) || (v.startsWith('e:') && v.length > 2 && cleanEmoji(v.slice(2)) === v.slice(2)));
 const STAT_COLORS = ['#f2d982','#b8c9ef','#eeb7d8','#a9b97c','#f4bf92','#c9b8f0','#9fd8cf','#e9a3a3'];
-function applySettings(){ const st = (S && S.settings) || {}; ROLLOVER_H = st.rollover || 0; try { document.documentElement.setAttribute('data-mode', st.theme === 'dark' ? 'dark' : 'light'); } catch(e){} }
+function applySettings(){ const st = (S && S.settings) || {}; ROLLOVER_H = st.rollover || 0; try { document.documentElement.setAttribute('data-mode', 'dark');   /* darkonly-v1 (Sean, Dec 20): light mode is gone */ } catch(e){} }
 function applyStatMeta(){ applySettings();
   const used = new Set();
   SK.forEach(k => {
@@ -3063,7 +3068,7 @@ function sanitize(s, created){
   out.legends = {}; if (obj(s.legends)) for (const [id, ts] of Object.entries(s.legends)) if ((LEGENDARY_GEAR.includes(id) || id === LEGENDARY_PET) && Number.isFinite(Number(ts))) out.legends[id] = Number(ts);
   out.faintLog = {}; if (obj(s.faintLog)) for (const [d, f] of Object.entries(s.faintLog)) if (isDate(d) && obj(f)) out.faintLog[d] = {loss: int(f.loss, 0, 1e9, 0)};
   if (obj(s.settings)){ const st = s.settings, col = obj(st.collapse) ? st.collapse : {}, dis = obj(st.dismissed) ? st.dismissed : {};
-    out.settings = {theme: st.theme === 'dark' ? 'dark' : 'light', sfx: st.sfx !== false, sfxLvl: st.sfxLvl != null ? int(st.sfxLvl, 0, 100, 100) : st.sfxVol != null ? Math.round(100 * Math.cbrt(int(st.sfxVol, 0, 100, 100) / 100)) : 100,   /* sfxtaper-v1: old linear sfxVol -> same loudness on the taper */ pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
+    out.settings = {theme: 'dark', sfx: st.sfx !== false, sfxLvl: st.sfxLvl != null ? int(st.sfxLvl, 0, 100, 100) : st.sfxVol != null ? Math.round(100 * Math.cbrt(int(st.sfxVol, 0, 100, 100) / 100)) : 100,   /* sfxtaper-v1: old linear sfxVol -> same loudness on the taper */ pop: ['blush', 'sea', 'mint', 'gold', 'lilac', 'coral'].includes(st.pop) ? st.pop : 'blush', rollover: int(st.rollover, 0, 5, 0), hideDone: !!st.hideDone, hideRest: !!st.hideRest,
       collapse: {vitals: !!col.vitals, boss: !!col.boss, bhp: !!col.bhp}, dismissed: {}};
     if (st.findable === false) out.settings.findable = false;   /* invites-v1 */
     if (st.hero === true || (s.needIntro === true && !introFor(s))) out.settings.hero = true;   /* nointro-v1: a played game that never finished the builder gets the hero it would have */
@@ -18587,10 +18592,10 @@ function skillCards(){
     const pick = targets && targets.length && !why ? `<select id="sel-${sk.id}" aria-label="Choose a task for ${esc(sk.name)}">${targets.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>` : '';
     const btn = skillSwap ? `<button class="btn sm" data-skswap="${esc(skillSwap)}|${esc(id)}">Swap for ${esc(SKILL_BY[skillSwap].name)}</button>`
       : `<button class="btn sm ${ok ? 'primary' : ''}" data-cast="${sk.id}" ${ok ? '' : 'disabled'}>${why ? esc(why) : st.ready ? `Use · ${st.cost} MP` : `${st.cost} MP`}</button>`;
-    tiles.push(`<button class="sktile ${ok ? 'ready' : ''}" data-skmenu="${sk.id}" aria-haspopup="menu">
+    tiles.push(`<button class="sktile ${ok ? 'ready' : 'off'}" data-skmenu="${sk.id}" aria-haspopup="menu">
       <span class="skhead"><span class="kdot ${sk.kind}" aria-label="${KIND_TXT[sk.kind]}"></span><b class="sname">${esc(sk.name)}</b></span>
       <span class="skmeta">${pipsOf(st.l)}${sk.power ? `<span class="small muted">${st.power} dmg</span>` : ''}</span>
-      <span class="skstat ${ok ? 'on' : ''}">${why ? esc(why) : st.ready ? `Ready · ${st.cost} MP` : `${st.cost} MP`}</span>
+      <span class="skstat ${ok ? 'on' : ''}">${ok ? '' : svg('x', 11, 2.5) + ' '}${why ? esc(why) : st.ready ? `Ready · ${st.cost} MP` : `${st.cost} MP`}</span>
     </button>`);   // skmenu-v1: tap for the half menu (what it does, Use, Swap, Take off)
   }
   return `<div class="skgrid" id="skgrid">${tiles.join('')}</div>
@@ -20110,7 +20115,6 @@ function renderSettings(){
   const ro = S.settings.rollover;
   return `${segHtml}
   <div class="sec-h"><h2>Appearance</h2></div>
-  <div class="card"><div class="seg wide" role="group" aria-label="Theme"><button data-theme="light" class="${S.settings.theme!=='dark'?'on':''}">Light</button><button data-theme="dark" class="${S.settings.theme==='dark'?'on':''}">Dark</button></div></div>
   <div class="card"><div class="pstep" style="margin:0"><span>Game sounds<br><span class="small muted">little chimes for checks, gold and battles · quiet during sessions</span></span><button class="ptog ${S.settings.sfx !== false ? 'on' : ''}" data-sfxtog aria-pressed="${S.settings.sfx !== false}">${S.settings.sfx !== false ? 'On' : 'Off'}</button></div>${S.settings.sfx !== false ? `<label class="brvol" style="margin-top:12px"><input type="range" id="sfxVol" min="0" max="100" step="5" value="${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}" aria-label="Game sounds volume"><output id="sfxVolOut">${S.settings.sfxLvl != null ? S.settings.sfxLvl : 100}%</output></label>` : ''}</div>
   <div class="card"><div class="small muted">Accent colour: in the Bag, under Style.</div></div>
   ${PAGES && sbUser ? `<div class="sec-h"><h2>Party</h2></div>
@@ -22648,7 +22652,6 @@ function onClick(e){
     if (HERO_HAIR_IDS.includes(v)) S.settings.heroHair = v; else delete S.settings.heroHair; save(); render(); return; }
   if (el.dataset.heroeyes){ const v = el.dataset.heroeyes; if (HERO_EYE_IDS.includes(v) && !styleOwned('eyes', v)){ toast(`Riff sells ${HERO_EYE_NAME[v]} · ${LOOK_STYLE_PRICE} G`); return; }   // looks-v1
     if (HERO_EYE_IDS.includes(v)) S.settings.heroEyes = v; else delete S.settings.heroEyes; save(); render(); return; }
-  if (el.dataset.theme){ S.settings.theme = el.dataset.theme === 'dark' ? 'dark' : 'light'; applySettings(); save(); render(); return; }
   if (el.dataset.rollover !== undefined && el.dataset.rollover !== ''){ const h = int(el.dataset.rollover, 0, 5, 0); if (rolloverLocked()){ toast('You can change this after 6 AM'); return; } if (h !== S.settings.rollover){ S.settings.rollover = h; applySettings(); save(); vday = 'today'; render(); toast(h ? `New days now start at ${h} AM` : 'New days now start at midnight'); } return; }
   if (el.dataset.sell){ const id = el.dataset.sell, it = GEAR_BY[id] || ITEM[id];
     if (!it || !(it.price > 0) || !S.owned.includes(id) || it.boss || it.legendary) return;
