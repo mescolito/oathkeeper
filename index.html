@@ -1870,6 +1870,30 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-tx:not(:focus):empty::before{content:""}
 .nt-tx i{font-style:italic}
 .nt-tx a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+/* notes-v7: text styles, colours and highlights (Notion's palette, tuned for the dark page) */
+.nt-tx b{font-weight:700}
+.nt-tx u{text-decoration:underline;text-underline-offset:2px}
+.nt-tx s{text-decoration:line-through}
+.nt-tx code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;background:rgba(241,238,228,.1);color:#f0939d;border-radius:5px;padding:1px 5px}
+.tc-gray{color:#9b9a97}.tc-brown{color:#c19a7f}.tc-orange{color:#e3a061}.tc-yellow{color:#e6c860}.tc-green{color:#73c08d}.tc-blue{color:#73aee6}.tc-purple{color:#b493e6}.tc-pink{color:#e88cbf}.tc-red{color:#ee7a72}
+.bg-gray{background:rgba(155,154,151,.25)}.bg-brown{background:rgba(160,110,80,.32)}.bg-orange{background:rgba(217,115,13,.3)}.bg-yellow{background:rgba(223,171,1,.3)}.bg-green{background:rgba(15,123,108,.35)}.bg-blue{background:rgba(11,110,153,.38)}.bg-purple{background:rgba(105,64,165,.38)}.bg-pink{background:rgba(173,26,114,.32)}.bg-red{background:rgba(224,62,62,.32)}
+.nt-tx span[class^="bg-"]{border-radius:4px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.nt-bar .nt-aa{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:18px;letter-spacing:-.02em}
+.nt-bar.fmton .nt-fmt{flex:1;display:flex;flex-direction:column;min-width:0}
+.nt-bar .nt-frow{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none}
+.nt-bar .nt-frow::-webkit-scrollbar{display:none}
+.nt-bar .nt-frow+.nt-frow{border-top:1px solid var(--line)}
+.nt-bar [data-ntf]{font-size:18px}
+.nt-bar .f-b{font-weight:800}.nt-bar .f-i{font-family:Georgia,serif;font-style:italic;font-weight:700}.nt-bar .f-u{text-decoration:underline;text-underline-offset:3px}.nt-bar .f-s{text-decoration:line-through}
+.nt-bar [data-ntf].on{background:var(--track);color:var(--pink)}
+.nt-bar .nt-swl{flex:none;width:44px;font-size:10px;font-weight:700;color:var(--muted);padding-left:8px;text-transform:uppercase;letter-spacing:.05em}
+.nt-bar .nt-swc,.nt-bar .nt-swb{width:31px;height:40px}
+.nt-bar .nt-swc{font-weight:700;font-size:17px}
+.nt-bar .nt-swb i{display:block;width:20px;height:20px;border-radius:6px;border:1px solid var(--line)}
+.nt-bar .nt-swb.none i{background:linear-gradient(135deg,transparent 44%,#a59f92 44%,#a59f92 56%,transparent 56%)}
+.nt-bar .nt-swc.sw-gray{color:#9b9a97}.nt-bar .nt-swc.sw-brown{color:#c19a7f}.nt-bar .nt-swc.sw-orange{color:#e3a061}.nt-bar .nt-swc.sw-yellow{color:#e6c860}.nt-bar .nt-swc.sw-green{color:#73c08d}.nt-bar .nt-swc.sw-blue{color:#73aee6}.nt-bar .nt-swc.sw-purple{color:#b493e6}.nt-bar .nt-swc.sw-pink{color:#e88cbf}.nt-bar .nt-swc.sw-red{color:#ee7a72}
+.nt-bar .nt-swb.sw-gray i{background:rgba(155,154,151,.25)}.nt-bar .nt-swb.sw-brown i{background:rgba(160,110,80,.32)}.nt-bar .nt-swb.sw-orange i{background:rgba(217,115,13,.3)}.nt-bar .nt-swb.sw-yellow i{background:rgba(223,171,1,.3)}.nt-bar .nt-swb.sw-green i{background:rgba(15,123,108,.35)}.nt-bar .nt-swb.sw-blue i{background:rgba(11,110,153,.38)}.nt-bar .nt-swb.sw-purple i{background:rgba(105,64,165,.38)}.nt-bar .nt-swb.sw-pink i{background:rgba(173,26,114,.32)}.nt-bar .nt-swb.sw-red i{background:rgba(224,62,62,.32)}
+.nt-bar [data-ntc].on{box-shadow:inset 0 0 0 2px var(--pink);border-radius:10px}
 .t-h1>.nt-tx,.t-h2>.nt-tx,.t-h3>.nt-tx{font-weight:700;letter-spacing:-.3px}
 .t-h1>.nt-tx:not(:focus):empty::before,.t-h2>.nt-tx:not(:focus):empty::before,.t-h3>.nt-tx:not(:focus):empty::before{content:attr(data-ph);color:#4a4640}
 .nt-row.t-h1{margin-top:18px}.t-h1>.nt-tx{font-size:28px;line-height:1.2}
@@ -1985,7 +2009,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '03c629b671';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '054c3ef536';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2790,15 +2814,29 @@ const str = (v, max, dflt = '') => typeof v === 'string' ? v.slice(0, max) : dfl
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
 /* brain-v1: Brain Games progress. tb = Tip of the Tongue band (0-3), el = Story Echo level (1-6), seen = words already shown, lost = missed words coming back, log = one line per game played */
 /* notes-v1 (Sean, Dec 21): the notes in the save. Lines keep only italics and http/mailto links; pages and lines are checked and capped. */
+/* notes-v7 (Sean, Dec 21: "bolding keeps resetting"): the cleaner keeps bold, underline, strikethrough, inline code and the colour and
+   highlight classes, as well as italics and links. Anything else is unwrapped. Saved markup only ever holds these tags and classes. */
+const NT_COLS = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
 function ntCleanInline(h){ const t = document.createElement('template'); t.innerHTML = String(h || '').slice(0, 40000);
   const e2 = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const walk = n => { let s = ''; for (const c of n.childNodes){ if (c.nodeType === 3) s += e2(c.data); else if (c.nodeType === 1){ const g = c.tagName, inner = walk(c);
-      if (!c.textContent && g !== 'BR') continue;   // empty italics or links (left behind by a split) go
-      if (g === 'I' || g === 'EM' || (c.style && c.style.fontStyle === 'italic')) s += '<i>' + inner + '</i>';
-      else if (g === 'A'){ const u = (c.getAttribute('href') || '').trim(); s += /^(https?:|mailto:)/i.test(u) ? '<a href="' + u.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '%3C') + '">' + inner + '</a>' : inner; }
-      else if (g === 'DIV' || g === 'P') s += (s ? ' ' : '') + inner; else if (g !== 'BR' && g !== 'SCRIPT' && g !== 'STYLE') s += inner; } }
+      if (!c.textContent && g !== 'BR') continue;   // empty wrappers (left behind by a split) go
+      if (g === 'BR' || g === 'SCRIPT' || g === 'STYLE') continue;
+      if (g === 'DIV' || g === 'P'){ s += (s ? ' ' : '') + inner; continue; }
+      if (g === 'A'){ const u = (c.getAttribute('href') || '').trim(); s += /^(https?:|mailto:)/i.test(u) ? '<a href="' + u.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '%3C') + '">' + inner + '</a>' : inner; continue; }
+      const st = c.style || {}, cls = (c.getAttribute && c.getAttribute('class')) || '', deco = String(st.textDecorationLine || st.textDecoration || ''), fw = String(st.fontWeight || '');
+      const tc = cls.match(/\btc-([a-z]+)\b/), bg = cls.match(/\bbg-([a-z]+)\b/);
+      let w = inner;
+      if (g === 'CODE') w = '<code>' + w + '</code>';
+      if (tc && NT_COLS.includes(tc[1])) w = '<span class="tc-' + tc[1] + '">' + w + '</span>';
+      if (bg && NT_COLS.includes(bg[1])) w = '<span class="bg-' + bg[1] + '">' + w + '</span>';
+      if (g === 'S' || g === 'STRIKE' || g === 'DEL' || /line-through/.test(deco)) w = '<s>' + w + '</s>';
+      if (g === 'U' || /underline/.test(deco)) w = '<u>' + w + '</u>';
+      if (g === 'I' || g === 'EM' || st.fontStyle === 'italic') w = '<i>' + w + '</i>';
+      if (g === 'B' || g === 'STRONG' || fw === 'bold' || +fw >= 600) w = '<b>' + w + '</b>';
+      s += w; } }
     return s; };
-  return walk(t.content).replace(/<\/i><i>/g, ''); }
+  return walk(t.content).replace(/<\/(i|b|u|s|code)><\1>/g, ''); }
 function cleanNotes(n){
   const T = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'div', 'page'], ok = v => typeof v === 'string' && /^[a-z0-9]{3,20}$/i.test(v), num = v => Number.isFinite(+v) ? +v : 0;
   const out = {at: num(n.at), top: [], open: {}, gone: {}, pages: {}}; let count = 0;
@@ -17614,6 +17652,7 @@ function ntKeyRest(e, t){
   const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const b = f.b;
   if (e.key === 'Tab'){ e.preventDefault(); const off = ntCaret(t); if (e.shiftKey ? ntOutdent(id) : ntIndent(id)){ ntTouch(); ntDraw(); ntFocus(id, off); } return; }
   if ((e.key === 'i' || e.key === 'I') && (e.metaKey || e.ctrlKey)){ e.preventDefault(); ntItalic(); return; }
+  if (/^[bu]$/i.test(e.key) && (e.metaKey || e.ctrlKey) && !e.shiftKey){ e.preventDefault(); try { document.execCommand('styleWithCSS', false, false); } catch(e2){} document.execCommand(/b/i.test(e.key) ? 'bold' : 'underline'); ntSaveFmt(t); return; }   /* notes-v7 */
   if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)){ e.preventDefault(); ntLinkSheet(); return; }
   if ((e.key === 'ArrowUp' && ntCaret(t) === 0) || (e.key === 'ArrowDown' && ntCaret(t) === t.textContent.length)){
     const fl = ntFlat().filter(x => !['div', 'page'].includes(x.type)), k = fl.indexOf(b), nx = fl[k + (e.key === 'ArrowUp' ? -1 : 1)];
@@ -17756,9 +17795,9 @@ function ntBarEl(){ let b = document.getElementById('ntBar'); if (b) return b;
   const I = (p, w = 2) => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   b.innerHTML = `<div class="nt-bin">
     <button data-ntb="add" aria-label="Add a block">${I('<path d="M12 5v14M5 12h14"/>', 2.3)}</button>
-    <button data-ntb="turn" aria-label="Turn into">${I('<path d="M4 18l4-11 4 11M5.5 14h5"/><path d="M15 18v-5.5a2.5 2.5 0 015 0V18M15 15h5"/>')}</button>
+    <button data-ntb="turn" aria-label="Turn into">${I('<path d="M20 11a8 8 0 00-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0014.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/>')}</button>
+    <button data-ntb="fmt" class="nt-aa" aria-label="Text style: bold, italic, colour">Aa</button>
     <span class="nt-sep"></span>
-    <button data-ntb="ital" class="nt-it" aria-label="Italic">I</button>
     <button data-ntb="link" aria-label="Link">${NT_LINK}</button>
     <span class="nt-sep"></span>
     <button data-ntb="out" aria-label="Outdent">${I('<path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/>')}</button>
@@ -17766,18 +17805,26 @@ function ntBarEl(){ let b = document.getElementById('ntBar'); if (b) return b;
     <button data-ntb="up" aria-label="Move up">${I('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button>
     <button data-ntb="down" aria-label="Move down">${I('<path d="M12 5v14M6 13l6 6 6-6"/>')}</button>
     <button data-ntb="del" aria-label="Delete line">${I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}</button></div>
+    <div class="nt-fmt" hidden><div class="nt-frow">
+      <button data-ntb="back" aria-label="Back to the tools">${I('<path d="M15 6l-6 6 6 6"/>', 2.3)}</button>
+      <button data-ntf="bold" class="f-b" aria-label="Bold">B</button><button data-ntf="italic" class="f-i" aria-label="Italic">I</button>
+      <button data-ntf="underline" class="f-u" aria-label="Underline">U</button><button data-ntf="strikeThrough" class="f-s" aria-label="Strikethrough">S</button>
+      <button data-ntf="code" class="f-c" aria-label="Code">${I('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>')}</button>
+      <button data-ntb="link" aria-label="Link">${NT_LINK}</button></div>
+      <div class="nt-frow nt-sw" aria-label="Text colour"><span class="nt-swl">Text</span>${['', ...NT_COLS].map(c => `<button data-ntc="tc:${c}" class="nt-swc ${c ? 'sw-' + c : ''}" aria-label="${c ? c + ' text' : 'Default text colour'}">A</button>`).join('')}</div>
+      <div class="nt-frow nt-sw" aria-label="Highlight"><span class="nt-swl">Mark</span>${['', ...NT_COLS].map(c => `<button data-ntc="bg:${c}" class="nt-swb ${c ? 'sw-' + c : 'none'}" aria-label="${c ? c + ' highlight' : 'No highlight'}"><i></i></button>`).join('')}</div></div>
     <button data-ntb="done" class="nt-done" aria-label="Done, hide the keyboard"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="2"/><path d="M7 8h.01M11 8h.01M15 8h.01M8 12h8M9 18l3 3 3-3"/></svg></button>`;
   document.body.appendChild(b);
   b.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });   // keep the caret (and the keyboard) where it is
   b.addEventListener('click', ntBarTap);
   return b; }
 const ntEditing = () => { const a = document.activeElement; return !!(a && (a === ntKeepEl || (a.classList && (a.classList.contains('nt-tx') || a.id === 'ntTitle')))); };
-function ntBarShow(){ const b = ntBarEl(), on = tab === 'notes' && !!ntView.page && testerOK() && ntEditing(); b.classList.toggle('on', on); document.body.classList.toggle('ntediting', on);   /* notes-v3: only while typing, as in Notion */ if (on){ ntBarSync(); ntPin(); [80, 260, 520].forEach(ms => setTimeout(ntPin, ms)); } }
+function ntBarShow(){ const b = ntBarEl(), on = tab === 'notes' && !!ntView.page && testerOK() && ntEditing(); if (!on) ntFmtMode(false); b.classList.toggle('on', on); document.body.classList.toggle('ntediting', on);   /* notes-v3: only while typing, as in Notion */ if (on){ ntBarSync(); ntPin(); [80, 260, 520].forEach(ms => setTimeout(ntPin, ms)); } }
 function ntBarSync(){ const b = document.getElementById('ntBar'); if (!b || !b.classList.contains('on')) return;
   const line = !!(ntCur && ntFind(ntCur)), ed = ntEditing() && line, s = getSelection(), sel = ed && s.rangeCount && !s.getRangeAt(0).collapsed;
   b.querySelectorAll('[data-ntb]').forEach(x => { const k = x.dataset.ntb; x.disabled = k === 'add' ? false : k === 'done' ? false : k === 'ital' || k === 'link' ? !ed : !line; });
   b.querySelector('[data-ntb="done"]').hidden = !ntEditing();
-  b.querySelector('[data-ntb="ital"]').style.color = sel ? 'var(--pink)' : ''; }
+  if (b.classList.contains('fmton')) ntFmtSync(b, ed);   /* notes-v7: the format panel shows what the selection already has */ }
 function ntPin(){ const b = document.getElementById('ntBar'); if (!b || !b.classList.contains('on')) return;
   const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight, kb = vv && innerHeight - vv.height > 80;
   b.classList.toggle('kbless', !kb); b.style.transform = `translateY(${Math.round(bottom - b.offsetHeight - 8)}px)`; }
@@ -17785,8 +17832,43 @@ const ntPinSoon = () => requestAnimationFrame(ntPin);
 if (window.visualViewport){ visualViewport.addEventListener('resize', ntPinSoon); visualViewport.addEventListener('scroll', ntPinSoon); }
 addEventListener('scroll', ntPinSoon, {passive: true}); addEventListener('resize', ntPinSoon);
 document.addEventListener('focusout', () => setTimeout(() => { if (tab === 'notes'){ ntBarShow(); ntBarSync(); } }, 0));
+/* notes-v7 (Sean): Aa holds the text styles (bold, italic, underline, strikethrough, code, text colour, highlight); the circling arrows
+   button turns the line into another kind of block. The panel replaces the tools on the bar, so the selection and keyboard stay put. */
+function ntFmtMode(on){ const b = document.getElementById('ntBar'); if (!b) return; b.classList.toggle('fmton', !!on); b.querySelector('.nt-bin').hidden = !!on; b.querySelector('.nt-fmt').hidden = !on; if (on) ntBarSync(); ntPinSoon(); }
+function ntSelIn(t){ const s = getSelection(); return s.rangeCount && t.contains(s.getRangeAt(0).commonAncestorContainer) ? s.getRangeAt(0) : null; }
+function ntUp(n, t, test){ for (; n && n !== t; n = n.parentNode) if (n.nodeType === 1 && test(n)) return n; return null; }
+function ntFmtSync(b, ed){ const t = ntCur && ntTx(ntCur), r = t && ntSelIn(t), a = r && (r.startContainer.nodeType === 1 && r.startContainer.childNodes[r.startOffset] || r.startContainer);
+  b.querySelectorAll('[data-ntf]').forEach(x => { const k = x.dataset.ntf; let on = false;
+    try { on = !!r && (k === 'code' ? !!ntUp(a, t, n => n.tagName === 'CODE') : document.queryCommandState(k)); } catch(e){}
+    x.classList.toggle('on', on); x.disabled = !ed; });
+  const tc = r && ntUp(a, t, n => /\btc-/.test(n.className || '')), bg = r && ntUp(a, t, n => /\bbg-/.test(n.className || ''));
+  const cur = (el, k) => el ? (el.className.match(new RegExp('\\b' + k + '-([a-z]+)')) || [])[1] || '' : '';
+  b.querySelectorAll('[data-ntc]').forEach(x => { const [k, c] = x.dataset.ntc.split(':'); x.classList.toggle('on', !!r && cur(k === 'tc' ? tc : bg, k) === c); x.disabled = !ed; }); }
+// wrap the selection (or, with nothing selected, the whole line) in a colour, a highlight or code; '' takes it off
+function ntWrap(kind, val){ const t = ntCur && ntTx(ntCur); if (!t) return; let r = ntSelIn(t); if (!r) return;
+  if (r.collapsed){ r = document.createRange(); r.selectNodeContents(t); }
+  const isK = n => n.nodeType === 1 && (kind === 'code' ? n.tagName === 'CODE' : new RegExp('\\b' + kind + '-').test(n.className || ''));
+  if (kind === 'code' && val && ntUp(r.startContainer, t, isK) && ntUp(r.endContainer, t, isK)) val = '';   // inside code already: take it off
+  const frag = r.extractContents(); frag.querySelectorAll('*').forEach(n => { if (isK(n)) n.replaceWith(...n.childNodes); });
+  // step out of any wrapper of the same kind around the spot, splitting it, so the new one isn't nested inside the old
+  let at = r.startContainer, off = r.startOffset, outer;
+  while ((outer = ntUp(at, t, isK))){ const tail = document.createRange(); tail.setStart(at, off); tail.setEnd(outer, outer.childNodes.length);
+    const rest = tail.extractContents(); outer.after(rest); const p = outer.parentNode; off = [...p.childNodes].indexOf(outer) + 1; at = p; }
+  let node = frag; if (val){ node = document.createElement(kind === 'code' ? 'code' : 'span'); if (kind !== 'code') node.className = kind + '-' + val; node.appendChild(frag); }
+  const first = node.nodeType === 11 ? node.firstChild : node, last = node.nodeType === 11 ? node.lastChild : node;
+  const ins = document.createRange(); ins.setStart(at, off); ins.collapse(true); ins.insertNode(node);
+  if (first && last){ const sel = getSelection(), nr = document.createRange(); nr.setStartBefore(first); nr.setEndAfter(last); sel.removeAllRanges(); sel.addRange(nr); }
+  ntSaveFmt(t); }
+function ntSaveFmt(t){ const f = ntFind(ntCur); if (f){ f.b.text = ntCleanInline(t.innerHTML); ntTouch(); } ntBarSync(); }
 function ntBarTap(e){
-  const x = e.target.closest('[data-ntb]'); if (!x || x.disabled) return; const a = x.dataset.ntb, id = ntCur, el = id && ntTx(id), off = el && ntEditing() ? ntCaret(el) : 'end';
+  const fx = e.target.closest('[data-ntf], [data-ntc]');
+  if (fx){ if (fx.disabled) return; const t = ntCur && ntTx(ntCur); if (!t) return;
+    if (fx.dataset.ntc){ const [k, c] = fx.dataset.ntc.split(':'); ntWrap(k, c); return; }
+    const k = fx.dataset.ntf; if (k === 'code'){ ntWrap('code', 'on'); return; }
+    if (!ntSelIn(t)) return; try { document.execCommand('styleWithCSS', false, false); } catch(e2){} document.execCommand(k); ntSaveFmt(t); return; }
+  const x = e.target.closest('[data-ntb]'); if (!x || x.disabled) return;
+  if (x.dataset.ntb === 'fmt'){ ntFmtMode(true); return; }
+  if (x.dataset.ntb === 'back'){ ntFmtMode(false); return; } const a = x.dataset.ntb, id = ntCur, el = id && ntTx(id), off = el && ntEditing() ? ntCaret(el) : 'end';
   if (a === 'add') return ntMenu('add');
   if (a === 'done'){ document.activeElement && document.activeElement.blur(); ntCur = null; ntMark(); return; }
   if (!id || !ntFind(id)) return;
