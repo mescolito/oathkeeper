@@ -1944,6 +1944,11 @@ body.ntediting .nav{display:none}
 .nt-addsec{display:flex;align-items:center;gap:8px;color:var(--muted)!important;font-weight:600;padding:8px 6px!important;min-height:44px}
 .nt-opt small{margin-left:auto;padding-left:10px;color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .nt-opt.red small{color:var(--muted)}
+
+/* notes-v5: the page's way back lives in the app header */
+.fpill.nthead{max-width:62vw;padding:10px 16px 10px 12px}
+.fpill.nthead span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nt-root[data-ntpage]:not([data-ntpage=""]) .nt-picon{margin-top:4px}
 </style>
 </head>
 <body>
@@ -1977,7 +1982,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '6d22dd813e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '59b86c1030';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17360,7 +17365,8 @@ function renderHeader(){
       <span class="goldpill" aria-label="${D.balance} gold"><i></i>${D.balance} G</span>`;
     return;
   }
-  if (tab === 'settings' || tab === 'stats' || tab === 'skills' || tab === 'riff' || tab === 'beasts' || tab === 'party' || tab === 'friends' || tab === 'notes'){
+  if (tab === 'notes'){ document.getElementById('top').innerHTML = ntHeader(); return; }   /* notes-v5 */
+  if (tab === 'settings' || tab === 'stats' || tab === 'skills' || tab === 'riff' || tab === 'beasts' || tab === 'party' || tab === 'friends'){
     document.getElementById('top').innerHTML = `<div class="row" style="gap:10px;align-items:center"><button class="iconbtn sm" data-back aria-label="Back to ${TITLES[prevTab] || 'Today'}">${svg('back',22,2.4)}</button><h1>${TITLES[tab]}</h1></div>
       ${tab === 'riff' ? `<span class="goldpill" aria-label="${D.balance} gold"><i></i>${D.balance} G</span>` : '<button class="btn ghost" data-back>Done</button>'}`;   // riffgold-v1 (Sean, Dec 13): Riff's stall shows your gold, like the shop
     return;
@@ -17477,8 +17483,7 @@ function renderNotes(){
     return `<div class="nt-root" data-ntpage=""><button class="nt-new" data-nta="newtop">${svg('plus', 20, 2.4)} New page</button>${h}
       <button class="nt-addsec" data-nta="newsec">${svg('plus', 18, 2.4)} New section</button></div>`; }
   const p = N.pages[ntView.page], par = p.parent && N.pages[p.parent];
-  return `<div class="nt-root" data-ntpage="${p.id}"><div class="nt-crumbs"><button class="nt-crumb" data-nto="${par ? par.id : ''}">${svg('back', 20, 2.4)}<span>${par ? esc(ntTitle(par)) : 'All notes'}</span></button>
-      <button class="nt-round" data-ntm="${p.id}" aria-label="Page options">${svg('dots', 20, 2.2)}</button></div>
+  return `<div class="nt-root" data-ntpage="${p.id}">
     <button class="nt-picon" data-nta="icon" aria-label="Page icon">${esc(p.icon || '📝')}</button>
     <div class="nt-ptitle" id="ntTitle" contenteditable="plaintext-only" role="textbox" aria-label="Page title">${esc(p.title)}</div>
     <div class="nt-ed" id="ntEd">${ntBlocks(p.blocks, 0)}<div class="nt-tail" data-nttail aria-hidden="true"></div></div></div>`; }
@@ -17493,7 +17498,7 @@ function ntDraw(keep){
   const v = document.getElementById('view'); if (!v || tab !== 'notes') return;
   const a = document.activeElement, fb = a && a.closest && a.closest('.nt-b'), fid = keep && fb && a.classList.contains('nt-tx') ? fb.dataset.id : null, off = fid ? ntCaret(a) : 0;
   if (ntEditing()) ntHold();
-  v.innerHTML = renderNotes(); ntBarShow(); if (fid) ntFocus(fid, off); }
+  v.innerHTML = renderNotes(); try { renderHeader(); } catch(e){} ntBarShow(); if (fid) ntFocus(fid, off); }
 function ntGo(id){ ntView.page = id || null; ntCur = null; const p = id && ntData().pages[id]; if (p){ p.seen = Date.now(); ntSoon(); } ntDraw(); scrollTo(0, 0); }
 const ntSoon = () => { clearTimeout(ntSaveT); ntSaveT = setTimeout(() => save(), 500); };
 function ntNewSec(name){ const N = ntData(), id = ntUid(), now = Date.now(); (N.secs = N.secs || []).push({id, name, at: now}); N.at = now; ntSoon(); return id; }
@@ -17635,7 +17640,7 @@ function ntSaveLine(){ const t = ntCur && ntTx(ntCur), f = ntCur && ntFind(ntCur
 
 /* ---------- taps ---------- */
 document.addEventListener('click', e => {
-  const root = e.target.closest && e.target.closest('.nt-root'); if (!root) return;
+  const root = e.target.closest && e.target.closest('.nt-root, .nthead'); if (!root) return;   /* notes-v5: the header's back and ⋯ too */
   const q = s => e.target.closest(s); let x;
   if (Date.now() - ntDragJust < 450){ e.preventDefault(); return; }
   if ((x = q('.nt-tx a'))){ e.preventDefault(); ntCur = x.closest('.nt-b').dataset.id; ntLinkSheet(x); return; }
@@ -17802,6 +17807,14 @@ function ntPageMenu(pid){
     else if (v === 'del') ntSheet(`<h3>Delete “${esc(ntTitle(p))}”?</h3><div class="nt-list"><button class="nt-opt red" data-nts="yes"><span class="nt-oi">${svg('trash', 20, 2)}</span>Delete</button><button class="nt-opt" data-nts="no"><span class="nt-oi">${svg('back', 20, 2)}</span>Keep it</button></div>`, w => {
       if (w !== 'yes') return; const back = ntView.page === pid ? p.parent : ntView.page; ntDelPage(pid); ntTouch(); ntGo(back && N.pages[back] ? back : null); }); }); }
 function ntEmoji(cb){ ntSheet(`<h3>Choose an icon</h3><div class="nt-emo">${NT_EMOJI.map(e => `<button data-nts="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`, cb); }
+
+/* notes-v5 (Sean: back, Done and All notes all did the same thing): one header. All notes shows the title and the menu, like Today, and the
+   bottom bar takes you elsewhere. A page shows one way back (to the page it sits in, or All notes) and the page's ⋯. */
+function ntHeader(){
+  const N = testerOK() ? ntData() : null, p = N && ntView.page && N.pages[ntView.page], par = p && p.parent && N.pages[p.parent];
+  return p
+    ? `<button class="fpill nthead" data-nto="${par ? par.id : ''}" aria-label="Back to ${par ? esc(ntTitle(par)) : 'All notes'}">${svg('back', 20, 2.4)}<span>${par ? esc(ntTitle(par)) : 'All notes'}</span></button><button class="iconbtn sm nthead" data-ntm="${p.id}" aria-label="Page options">${svg('dots', 20, 2.2)}</button>`
+    : `<div class="ttlblk"><h1>Notes</h1></div><div class="row" style="gap:8px"><button class="iconbtn sm" data-drawer aria-label="Menu" aria-haspopup="dialog">${svg('menu', 21, 2.2)}</button></div>`; }
 
 /* ---------- side menu: slides in from the right. Add a feature by adding a line to DRAWER_ITEMS ---------- */
 const DRAWER_ITEMS = [
