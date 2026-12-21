@@ -1900,6 +1900,20 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-row.t-h2{margin-top:12px}.t-h2>.nt-tx{font-size:22px;line-height:1.25}
 .nt-row.t-h3{margin-top:8px}.t-h3>.nt-tx{font-size:18px;line-height:1.3}
 .t-h1>.nt-mk,.t-h2>.nt-mk,.t-h3>.nt-mk{padding-top:8px}
+/* notes-v8: toggle headings take the heading sizes; the arrow sits on the first line */
+.t-th1>.nt-tx,.t-th2>.nt-tx,.t-th3>.nt-tx{font-weight:700;letter-spacing:-.3px}
+.nt-row.t-th1{margin-top:18px}.t-th1>.nt-tx{font-size:28px;line-height:1.2}.t-th1>.nt-mk{padding-top:5px}
+.nt-row.t-th2{margin-top:12px}.t-th2>.nt-tx{font-size:22px;line-height:1.25}.t-th2>.nt-mk{padding-top:3px}
+.nt-row.t-th3{margin-top:8px}.t-th3>.nt-tx{font-size:18px;line-height:1.3}.t-th3>.nt-mk{padding-top:1px}
+.t-th1>.nt-tx:not(:focus):empty::before,.t-th2>.nt-tx:not(:focus):empty::before,.t-th3>.nt-tx:not(:focus):empty::before{content:attr(data-ph);color:#4a4640}
+/* notes-v8: the stoic quote of the day */
+.nt-row.t-stoic{margin:8px 0}
+.nt-stoic{flex:1;margin:0;padding:14px 16px 13px;border-radius:16px;background:var(--card);border-left:3px solid var(--pink)}
+.nt-stoic .nt-sk{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.nt-stoic blockquote{margin:0;font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:21px;line-height:1.28;letter-spacing:-.01em;color:var(--ink)}
+.nt-stoic figcaption{margin-top:8px;font-size:13px;font-weight:600;color:var(--ink);opacity:.85}
+.nt-stoic figcaption span{font-weight:500;color:var(--muted)}
+.nt-opt .nt-oi{white-space:nowrap}
 .nt-ck{position:relative;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--muted)!important;display:grid;place-items:center;margin-top:calc(2px + .675em - 8px)}
 .nt-ck::after{content:'';position:absolute;inset:-12px}
 .nt-ck svg{width:11px;height:11px}
@@ -2009,7 +2023,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '054c3ef536';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a2160f010a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2838,10 +2852,10 @@ function ntCleanInline(h){ const t = document.createElement('template'); t.inner
     return s; };
   return walk(t.content).replace(/<\/(i|b|u|s|code)><\1>/g, ''); }
 function cleanNotes(n){
-  const T = ['text', 'h1', 'h2', 'h3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'div', 'page'], ok = v => typeof v === 'string' && /^[a-z0-9]{3,20}$/i.test(v), num = v => Number.isFinite(+v) ? +v : 0;
+  const T = ['text', 'h1', 'h2', 'h3', 'th1', 'th2', 'th3', 'bullet', 'number', 'todo', 'toggle', 'quote', 'callout', 'stoic', 'div', 'page'], ok = v => typeof v === 'string' && /^[a-z0-9]{3,20}$/i.test(v), num = v => Number.isFinite(+v) ? +v : 0;
   const out = {at: num(n.at), top: [], open: {}, gone: {}, pages: {}}; let count = 0;
   const blk = (b, d) => { if (!b || typeof b !== 'object' || !T.includes(b.type) || !ok(b.id) || d > 12 || ++count > 20000) return null;
-    const o = {id: b.id, type: b.type, text: b.type === 'div' || b.type === 'page' ? '' : ntCleanInline(b.text).slice(0, 20000), kids: Array.isArray(b.kids) ? b.kids.map(k => blk(k, d + 1)).filter(Boolean) : []};
+    const o = {id: b.id, type: b.type, text: b.type === 'div' || b.type === 'page' || b.type === 'stoic' ? '' : ntCleanInline(b.text).slice(0, 20000), kids: Array.isArray(b.kids) ? b.kids.map(k => blk(k, d + 1)).filter(Boolean) : []};
     if (b.type === 'todo' && b.done) o.done = true; if (b.fold) o.fold = true; if (b.type === 'callout') o.icon = String(b.icon || '💡').slice(0, 16);
     if (b.type === 'page'){ if (!ok(b.page)) return null; o.page = b.page; } return o; };
   if (n.pages && typeof n.pages === 'object') for (const [k, p] of Object.entries(n.pages)){ if (!ok(k) || !p || typeof p !== 'object' || Object.keys(out.pages).length >= 500) continue;
@@ -17423,8 +17437,51 @@ function renderHeader(){
    their grip (drag up, down, or to the right to nest) or by the arrows. Saved in S.notes, which syncs with the rest of the save. */
 const NT_TYPES = [['text', 'Text', 'T'], ['h1', 'Heading 1', 'H1'], ['h2', 'Heading 2', 'H2'], ['h3', 'Heading 3', 'H3'],
   ['bullet', 'Bulleted list', '•'], ['number', 'Numbered list', '1.'], ['todo', 'To-do list', '☐'], ['toggle', 'Toggle list', '▸'],
-  ['quote', 'Quote', '❝'], ['callout', 'Callout', '!'], ['div', 'Divider', '—'], ['page', 'Page', '▤']];
-const NT_PH = {text: "Type '/' for blocks", h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', bullet: 'List', number: 'List', todo: 'To-do', toggle: 'Toggle', quote: 'Quote', callout: 'Callout'};
+  ['th1', 'Toggle heading 1', '▸H1'], ['th2', 'Toggle heading 2', '▸H2'], ['th3', 'Toggle heading 3', '▸H3'],
+  ['quote', 'Quote', '❝'], ['callout', 'Callout', '!'], ['stoic', 'Stoic quote', '❦'], ['div', 'Divider', '—'], ['page', 'Page', '▤']];
+/* notes-v8 (Sean, Dec 21): toggle headings (a toggle whose line is a heading 1, 2 or 3), and a Stoic quote block that shows a short
+   line from Marcus Aurelius, Epictetus or Seneca, a different one each day (public-domain translations: Long; Long; Gummere) */
+const ntTogLike = t => t === 'toggle' || /^th[123]$/.test(t);
+const ntSolid = t => t === 'div' || t === 'page' || t === 'stoic';   // blocks with no text line to type in
+const NT_STOIC = [
+  ['Do not act as if thou wert going to live ten thousand years.', 'Marcus Aurelius', 'Meditations IV.17'],
+  ['Nothing, Lucilius, is ours, except time.', 'Seneca', 'Letters 1'],
+  ['Men are disturbed not by the things which happen, but by the opinions about the things.', 'Epictetus', 'Encheiridion 5'],
+  ['What is thy art? To be good.', 'Marcus Aurelius', 'Meditations XI.5'],
+  ['While we are postponing, life speeds by.', 'Seneca', 'Letters 1'],
+  ['It is circumstances (difficulties) which show what men are.', 'Epictetus', 'Discourses I.24'],
+  ['I do my duty: other things trouble me not.', 'Marcus Aurelius', 'Meditations VI.22'],
+  ["Lay hold of to-day's task, and you will not need to depend so much upon to-morrow's.", 'Seneca', 'Letters 1'],
+  ['Of things some are in our power, and others are not.', 'Epictetus', 'Encheiridion 1'],
+  ['To recover thy life is in thy power.', 'Marcus Aurelius', 'Meditations VII.2'],
+  ['A great pilot can sail even when his canvas is rent.', 'Seneca', 'Letters 30'],
+  ['You may fetter my leg, but my will not even Zeus himself can overpower.', 'Epictetus', 'Discourses I.1'],
+  ['No longer talk at all about the kind of man that a good man ought to be, but be such.', 'Marcus Aurelius', 'Meditations X.16'],
+  ['It is a rough road that leads to the heights of greatness.', 'Seneca', 'Letters 84'],
+  ['Never say about anything, I have lost it, but say I have restored it.', 'Epictetus', 'Encheiridion 11'],
+  ['Be thou erect, or be made erect.', 'Marcus Aurelius', 'Meditations VII.12'],
+  ['Who is everywhere is nowhere.', 'Seneca', 'Letters 2'],
+  ['Everything has two handles, the one by which it may be borne, the other by which it may not.', 'Epictetus', 'Encheiridion 43'],
+  ['Thou must turn to profit the present by the aid of reason and justice.', 'Marcus Aurelius', 'Meditations IV.26'],
+  ['It is not the man who has too little, but the man who craves more, that is poor.', 'Seneca', 'Letters 2'],
+  ['Nothing else can conquer will except the will itself.', 'Epictetus', 'Discourses I.29'],
+  ['Do not disturb thyself by thinking of the whole of thy life.', 'Marcus Aurelius', 'Meditations VIII.36'],
+  ['No man can have a peaceful life who thinks too much about lengthening it.', 'Seneca', 'Letters 4'],
+  ['You can be invincible, if you enter into no contest in which it is not in your power to conquer.', 'Epictetus', 'Encheiridion 19'],
+  ['Men exist for the sake of one another. Teach them then, or bear with them.', 'Marcus Aurelius', 'Meditations VIII.59'],
+  ['It is quality rather than quantity that matters.', 'Seneca', 'Letters 45'],
+  ['It is we who squeeze ourselves, who put ourselves in straits.', 'Epictetus', 'Discourses I.25'],
+  ['The universe is transformation: life is opinion.', 'Marcus Aurelius', 'Meditations IV.3'],
+  ['Do not hope without despair, or despair without hope.', 'Seneca', 'Letters 104'],
+  ['Keep by every means what is your own; do not desire what belongs to others.', 'Epictetus', 'Discourses I.25'],
+  ['Nothing will stand in the way of thy acting justly and soberly and considerately.', 'Marcus Aurelius', 'Meditations VIII.32'],
+  ['Think of thy last hour.', 'Marcus Aurelius', 'Meditations VII.29'],
+  ["Now that which does not make a man worse, how can it make a man's life worse?", 'Marcus Aurelius', 'Meditations II.11'],
+  ['Everything is only for a day, both that which remembers and that which is remembered.', 'Marcus Aurelius', 'Meditations IV.35'],
+  ['Have I done something for the general interest? Well then, I have had my reward.', 'Marcus Aurelius', 'Meditations XI.4']];
+// one quote a day, the same on every device; a stride of 11 walks all 35 before any repeats
+const ntStoic = () => { const n = NT_STOIC.length, k = dayIdx(D.today); return NT_STOIC[(((k * 11) % n) + n) % n]; };
+const NT_PH = {text: "Type '/' for blocks", h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', th1: 'Toggle heading 1', th2: 'Toggle heading 2', th3: 'Toggle heading 3', bullet: 'List', number: 'List', todo: 'To-do', toggle: 'Toggle', quote: 'Quote', callout: 'Callout'};
 const NT_LISTY = ['bullet', 'number', 'todo', 'toggle'];
 const NT_EMOJI = '📒 📝 🗒️ 📌 ⭐ 🔥 💡 ✅ 🏄 🌊 🏋️ 🥗 🍳 🧺 🧹 🛒 🗓️ ⏰ 🎯 🧠 💪 🐶 🏠 🌴 🚗 💰 📈 🎨 🖥️ 🎮 🎵 📚 ✈️ 🧪 🛠️ 🌙 ☕ 🍀 ❤️ 🗝️'.split(' ');
 const NT_MD = [[/^###\s/, 'h3'], [/^##\s/, 'h2'], [/^#\s/, 'h1'], [/^[-*+]\s/, 'bullet'], [/^(1|a|i)\.\s/, 'number'], [/^\[\]\s/, 'todo'], [/^>\s/, 'toggle'], [/^"\s/, 'quote']];
@@ -17449,7 +17506,7 @@ function ntTouch(){ const now = Date.now(), N = ntData(); N.at = now; const p = 
 function ntFind(id, list = ntP().blocks, parent = null){
   for (let i = 0; i < list.length; i++){ const b = list[i]; if (b.id === id) return {b, list, i, parent}; const r = ntFind(id, b.kids, b); if (r) return r; }
   return null; }
-const ntShown = b => !(b.type === 'toggle' || /^h[123]$/.test(b.type)) || !b.fold;
+const ntShown = b => !(ntTogLike(b.type) || /^h[123]$/.test(b.type)) || !b.fold;
 function ntFlat(list = ntP().blocks, out = []){ for (const b of list){ out.push(b); if (b.kids.length && ntShown(b)) ntFlat(b.kids, out); } return out; }
 const ntInSub = (b, id) => b.id === id || b.kids.some(k => ntInSub(k, id));
 const ntPlain = h => { const t = document.createElement('template'); t.innerHTML = h || ''; return t.content.textContent; };
@@ -17485,7 +17542,7 @@ function ntBlocks(list, d){
   let n = 0; const N = ntData();
   return list.map(b => {
     n = b.type === 'number' ? n + 1 : 0;
-    const fold = b.type === 'toggle' || (/^h[123]$/.test(b.type) && b.kids.length);
+    const fold = ntTogLike(b.type) || (/^h[123]$/.test(b.type) && b.kids.length);
     let mk = '';
     if (b.type === 'bullet') mk = `<span class="nt-mk" aria-hidden="true">${['•', '◦', '▪'][d % 3]}</span>`;
     else if (b.type === 'number') mk = `<span class="nt-mk num" aria-hidden="true">${ntNum(n, d)}</span>`;
@@ -17495,9 +17552,10 @@ function ntBlocks(list, d){
     else if (b.type === 'quote') mk = '<span class="nt-mk"></span>';
     let body;
     if (b.type === 'div') body = '<div class="nt-hr" role="separator"></div>';
+    else if (b.type === 'stoic'){ const q = ntStoic(); body = `<figure class="nt-stoic" aria-label="Stoic quote of the day"><span class="nt-sk">Today’s stoic</span><blockquote>${esc(q[0])}</blockquote><figcaption>${esc(q[1])} <span>· ${esc(q[2])}</span></figcaption></figure>`; }
     else if (b.type === 'page'){ const p = N.pages[b.page]; body = `<button class="nt-pg" data-nto="${esc(b.page)}"><span>${esc(p ? p.icon : '📝')}</span><span>${esc(p ? ntTitle(p) : 'Missing page')}</span></button>`; }
     else body = `<div class="nt-tx" contenteditable="false" spellcheck="true" data-ph="${NT_PH[b.type] || ''}" role="textbox" aria-label="${(NT_TYPES.find(t => t[0] === b.type) || [, 'Text'])[1]}">${b.text}${/\n$/.test(b.text) ? '<br>' : ''}</div>`;
-    const kids = b.kids.length ? ntBlocks(b.kids, d + 1) : (b.type === 'toggle' && !b.fold ? `<button class="nt-emptytg" data-ntin="${b.id}">Empty toggle. Tap to write inside.</button>` : '');
+    const kids = b.kids.length ? ntBlocks(b.kids, d + 1) : (ntTogLike(b.type) && !b.fold ? `<button class="nt-emptytg" data-ntin="${b.id}">Empty toggle. Tap to write inside.</button>` : '');
     return `<div class="nt-b" data-id="${b.id}"><div class="nt-row t-${b.type} ${b.done ? 'done' : ''} ${b.id === ntCur ? 'cur' : ''}">${mk}${body}</div>${kids ? `<div class="nt-kids ${fold && b.fold ? 'hidden' : ''}">${kids}</div>` : ''}</div>`;
   }).join(''); }
 function renderNotes(){
@@ -17557,7 +17615,7 @@ function ntMark(){ document.querySelectorAll('.nt-row.cur').forEach(r => r.class
 
 /* ---------- block edits ---------- */
 function ntAfter(id, nb, inside){ const f = ntFind(id); if (!f){ ntP().blocks.push(nb); return; } if (inside){ f.b.kids.unshift(nb); f.b.fold = false; } else f.list.splice(f.i + 1, 0, nb); }
-function ntIndent(id){ const f = ntFind(id); if (!f || f.i === 0) return false; const prev = f.list[f.i - 1]; if (prev.type === 'div' || prev.type === 'page') return false;
+function ntIndent(id){ const f = ntFind(id); if (!f || f.i === 0) return false; const prev = f.list[f.i - 1]; if (ntSolid(prev.type)) return false;
   f.list.splice(f.i, 1); prev.kids.push(f.b); prev.fold = false; return true; }
 function ntOutdent(id){ const f = ntFind(id); if (!f || !f.parent) return false; const pf = ntFind(f.parent.id);
   const after = f.list.splice(f.i + 1); f.list.splice(f.i, 1); f.b.kids.push(...after); pf.list.splice(pf.i + 1, 0, f.b); return true; }
@@ -17565,14 +17623,14 @@ function ntMove(id, dir){ const f = ntFind(id); if (!f) return; const j = f.i + 
 function ntTurn(id, type){
   const f = ntFind(id); if (!f) return; const b = f.b;
   if (type === 'page'){ const pid = ntNewPage(ntView.page), np = ntData().pages[pid]; np.title = ntPlain(b.text); np.blocks = b.kids.length ? b.kids : [ntB('text')]; b.type = 'page'; b.page = pid; b.text = ''; b.kids = []; ntTouch(); ntDraw(); return; }
-  if (type === 'div'){ b.type = 'div'; b.text = ''; const nx = ntB('text'); f.list.splice(f.i + 1, 0, nx); ntCur = nx.id; ntTouch(); ntDraw(); ntFocus(nx.id, 0); return; }
-  b.type = type; if (type !== 'todo') delete b.done; if (type === 'callout' && !b.icon) b.icon = '💡'; if (type === 'toggle') b.fold = false;
+  if (type === 'div' || type === 'stoic'){ b.type = type; b.text = ''; const nx = ntB('text'); f.list.splice(f.i + 1, 0, nx); ntCur = nx.id; ntTouch(); ntDraw(); ntFocus(nx.id, 0); return; }
+  b.type = type; if (type !== 'todo') delete b.done; if (type === 'callout' && !b.icon) b.icon = '💡'; if (ntTogLike(type)) b.fold = false;
   ntTouch(); ntDraw(); ntFocus(id); }
 function ntAdd(afterId, type, inside){
   if (type === 'page'){ const pid = ntNewPage(ntView.page), nb = ntB('page', '', [], {page: pid}); afterId ? ntAfter(afterId, nb, inside) : ntP().blocks.push(nb); ntTouch(); ntGo(pid); const t = document.getElementById('ntTitle'); if (t) ntPlace(t, 0); return; }
   const nb = ntB(type); if (type === 'callout') nb.icon = '💡';
   afterId ? ntAfter(afterId, nb, inside) : ntP().blocks.push(nb);
-  if (type === 'div'){ const nx = ntB('text'); ntAfter(nb.id, nx); ntCur = nx.id; ntTouch(); ntDraw(); ntFocus(nx.id, 0); return; }
+  if (type === 'div' || type === 'stoic'){ const nx = ntB('text'); ntAfter(nb.id, nx); ntCur = nx.id; ntTouch(); ntDraw(); ntFocus(nx.id, 0); return; }
   ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); }
 
 /* ---------- typing ---------- */
@@ -17633,7 +17691,7 @@ function ntEnter(t){
       const d = document.createElement('div'); d.appendChild(r.extractContents()); after = ntCleanInline(d.innerHTML); }
     b.text = ntCleanInline(t.innerHTML);
     // an open toggle (or a heading with lines under it) takes the new line inside it, as in Notion
-    const inside = !ntPlain(after) && ((b.type === 'toggle' && !b.fold) || (/^h[123]$/.test(b.type) && b.kids.length && !b.fold));
+    const inside = !ntPlain(after) && ((ntTogLike(b.type) && !b.fold) || (/^h[123]$/.test(b.type) && b.kids.length && !b.fold));
     const nb = ntB(inside ? 'text' : NT_LISTY.includes(b.type) ? b.type : 'text', after);
     if (inside){ b.kids.unshift(nb); b.fold = false; } else f.list.splice(f.i + 1, 0, nb);
     ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); } }
@@ -17644,7 +17702,7 @@ function ntBack(t){
     if (b.type !== 'text'){ ntTurn(id, 'text'); ntFocus(id, 0); return; }
     if (f.parent){ ntOutdent(id); ntTouch(); ntDraw(); ntFocus(id, 0); return; }
     const fl = ntFlat(), k = fl.indexOf(b), prev = fl[k - 1]; if (!prev) return;
-    if (prev.type === 'div'){ const pf = ntFind(prev.id); pf.list.splice(pf.i, 1); ntTouch(); ntDraw(); ntFocus(id, 0); return; }
+    if (prev.type === 'div' || prev.type === 'stoic'){ const pf = ntFind(prev.id); pf.list.splice(pf.i, 1); ntTouch(); ntDraw(); ntFocus(id, 0); return; }
     if (prev.type === 'page') return;
     const at = ntPlain(prev.text).length; prev.text = ntCleanInline(prev.text + b.text); f.list.splice(f.i, 1); prev.kids.push(...b.kids);
     ntCur = prev.id; ntTouch(); ntDraw(); ntFocus(prev.id, at); } }
@@ -17655,7 +17713,7 @@ function ntKeyRest(e, t){
   if (/^[bu]$/i.test(e.key) && (e.metaKey || e.ctrlKey) && !e.shiftKey){ e.preventDefault(); try { document.execCommand('styleWithCSS', false, false); } catch(e2){} document.execCommand(/b/i.test(e.key) ? 'bold' : 'underline'); ntSaveFmt(t); return; }   /* notes-v7 */
   if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)){ e.preventDefault(); ntLinkSheet(); return; }
   if ((e.key === 'ArrowUp' && ntCaret(t) === 0) || (e.key === 'ArrowDown' && ntCaret(t) === t.textContent.length)){
-    const fl = ntFlat().filter(x => !['div', 'page'].includes(x.type)), k = fl.indexOf(b), nx = fl[k + (e.key === 'ArrowUp' ? -1 : 1)];
+    const fl = ntFlat().filter(x => !ntSolid(x.type)), k = fl.indexOf(b), nx = fl[k + (e.key === 'ArrowUp' ? -1 : 1)];
     if (nx){ e.preventDefault(); ntFocus(nx.id, e.key === 'ArrowUp' ? 'end' : 0); } } }
 document.addEventListener('paste', e => {   // paste as plain text, so outside styles never come in
   const t = e.target; if (!t.closest || !t.closest('.nt-tx, #ntTitle')) return; e.preventDefault();
@@ -17757,10 +17815,10 @@ function ntDragAim(D2){
     const dy = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0;
     if (!best || dy < best.dy) best = {row, id, r, dy}; }
   let at = null;
-  if (best){ const {r, id, row} = best, tb = ntFind(id).b, mid = r.top + r.height / 2, left = (row.querySelector('.nt-tx, .nt-hr, .nt-pg') || row).getBoundingClientRect().left;
-    const canIn = !['div', 'page'].includes(tb.type);
+  if (best){ const {r, id, row} = best, tb = ntFind(id).b, mid = r.top + r.height / 2, left = (row.querySelector('.nt-tx, .nt-hr, .nt-pg, .nt-stoic') || row).getBoundingClientRect().left;
+    const canIn = !ntSolid(tb.type);
     if (e.clientY < mid) at = {id, how: 'before', y: r.top, x: left};
-    else if (canIn && (e.clientX - left > 36 || (tb.kids.length && ntShown(tb)) || (tb.type === 'toggle' && !tb.fold))) at = {id, how: 'inside', y: r.bottom, x: left + 26};
+    else if (canIn && (e.clientX - left > 36 || (tb.kids.length && ntShown(tb)) || (ntTogLike(tb.type) && !tb.fold))) at = {id, how: 'inside', y: r.bottom, x: left + 26};
     else at = {id, how: 'after', y: r.bottom, x: left}; }
   D2.at = at;
   if (at){ D2.line.style.display = 'block'; D2.line.style.left = at.x + 'px'; D2.line.style.width = Math.max(60, document.getElementById('ntEd').getBoundingClientRect().right - at.x) + 'px'; D2.line.style.top = (at.y - 1) + 'px'; }
@@ -17878,7 +17936,7 @@ function ntBarTap(e){
   else if (a === 'in' || a === 'out'){ if (a === 'in' ? ntIndent(id) : ntOutdent(id)){ ntTouch(); ntDraw(); ntFocus(id, off); } }
   else if (a === 'up' || a === 'down'){ ntMove(id, a === 'up' ? -1 : 1); ntTouch(); ntDraw(); ntFocus(id, off); }
   else if (a === 'del'){ const fl = ntFlat(), k = fl.findIndex(b => b.id === id), f = ntFind(id); f.list.splice(f.i, 1, ...f.b.kids); const nb = fl[k - 1] || fl[k + 1];
-    if (!ntP().blocks.length) ntP().blocks.push(ntB('text')); ntCur = null; ntTouch(); ntDraw(); if (nb && ntFind(nb.id) && !['div', 'page'].includes(nb.type)) ntFocus(nb.id); } }
+    if (!ntP().blocks.length) ntP().blocks.push(ntB('text')); ntCur = null; ntTouch(); ntDraw(); if (nb && ntFind(nb.id) && !ntSolid(nb.type)) ntFocus(nb.id); } }
 
 /* ---------- sheets ---------- */
 function ntSheet(html, cb){
@@ -17895,7 +17953,7 @@ function ntMenu(mode){
     k => { if (!id || !ntFind(id)) return ntAdd(null, k);
       const bb = ntFind(id).b;
       if (mode === 'turn' || (mode === 'slash' && !ntPlain(bb.text))) ntTurn(id, k);
-      else ntAdd(id, k, bb.type === 'toggle' && !bb.fold); }); }
+      else ntAdd(id, k, ntTogLike(bb.type) && !bb.fold); }); }
 function ntPageMenu(pid){
   const N = ntData(), p = N.pages[pid]; if (!p) return; const secs = N.secs || [], cur = secs.find(x => x.id === p.sec);
   ntSheet(`<h3>${esc(ntTitle(p))}</h3><div class="nt-list"><button class="nt-opt" data-nts="fav"><span class="nt-oi">${svg('star', 20, 2)}</span>${p.fav ? 'Remove from favorites' : 'Add to favorites'}</button>${p.parent ? '' : `<button class="nt-opt" data-nts="move"><span class="nt-oi">${svg('move', 20, 2)}</span>Move to section${cur ? `<small>${esc(cur.name)}</small>` : ''}</button>`}<button class="nt-opt" data-nts="icon"><span class="nt-oi">${svg('pencil', 20, 2)}</span>Change icon</button><button class="nt-opt red" data-nts="del"><span class="nt-oi">${svg('trash', 20, 2)}</span>Delete page${ntKids(pid).length ? ' and the pages inside' : ''}</button></div>`, v => {
