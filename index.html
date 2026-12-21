@@ -1860,10 +1860,9 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-ed{padding:0 0 0 22px;margin-left:-22px;min-height:40vh}
 .nt-b{position:relative}
 .nt-row{position:relative;display:flex;align-items:flex-start;gap:6px;padding:2px 0;border-radius:8px}
-.nt-row.cur{background:rgba(238,183,216,.06)}
-.nt-grip{position:absolute;left:-26px;top:2px;width:24px;height:30px;display:none;place-items:center;color:var(--muted);touch-action:none;border-radius:6px}
-.nt-row.cur .nt-grip{display:grid}
-@media (hover:hover){.nt-row:hover .nt-grip{display:grid}}
+.nt-row.cur{background:none}
+.nt-root{-webkit-touch-callout:none}
+.nt-tx[contenteditable="false"]{-webkit-user-select:none;user-select:none;cursor:text}
 .nt-mk{flex:none;width:24px;min-height:28px;display:flex;align-items:flex-start;justify-content:center;padding-top:3px;font-weight:600;user-select:none;-webkit-user-select:none}
 .nt-mk.num{justify-content:flex-end;padding-right:2px;font-variant-numeric:tabular-nums;width:auto;min-width:24px}
 .nt-tx{flex:1;outline:none!important;white-space:pre-wrap;word-break:break-word;min-height:28px;padding:2px 0;caret-color:var(--pink);-webkit-user-select:text;user-select:text}
@@ -1876,7 +1875,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-row.t-h1{margin-top:18px}.t-h1>.nt-tx{font-size:28px;line-height:1.2}
 .nt-row.t-h2{margin-top:12px}.t-h2>.nt-tx{font-size:22px;line-height:1.25}
 .nt-row.t-h3{margin-top:8px}.t-h3>.nt-tx{font-size:18px;line-height:1.3}
-.t-h1>.nt-mk,.t-h2>.nt-mk,.t-h3>.nt-mk{padding-top:8px}.t-h1>.nt-grip{top:8px}.t-h2>.nt-grip{top:5px}
+.t-h1>.nt-mk,.t-h2>.nt-mk,.t-h3>.nt-mk{padding-top:8px}
 .nt-ck{width:20px;height:20px;border-radius:6px;border:2px solid var(--muted)!important;display:grid;place-items:center;margin-top:3px}
 .nt-ck.on{background:var(--pink)!important;border-color:var(--pink)!important;color:#171614!important}
 .nt-row.done>.nt-tx{color:var(--muted);text-decoration:line-through}
@@ -1894,16 +1893,17 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-emptytg{display:block;color:#5d5850;font-size:15px;padding:4px 0 4px 30px;text-align:left;min-height:34px}
 .nt-tail{min-height:30vh;cursor:text}
 .nt-drop{position:fixed;height:3px;border-radius:2px;background:var(--blue);z-index:60;pointer-events:none;display:none}
-.nt-ghost{position:fixed;z-index:61;pointer-events:none;opacity:.85;background:var(--card);border:1px solid var(--track);border-radius:10px;padding:6px 10px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.nt-dragging .nt-row.src{opacity:.35}
-body.ntpage .nav{display:none}
-.nt-bar{position:fixed;left:0;right:0;top:0;z-index:40;background:#1b1917;border-top:1px solid var(--line);padding:4px 6px;display:none;will-change:transform}
+.nt-ghost{position:fixed!important;left:0;top:0;margin:0!important;z-index:61;pointer-events:none;opacity:.92;background:var(--card);border-radius:10px;padding:2px 6px!important;box-shadow:0 10px 28px rgba(0,0,0,.55);max-height:120px;overflow:hidden}
+.nt-dragging .nt-row.src{opacity:.3}
+.nt-dragging{-webkit-user-select:none;user-select:none}
+body.ntediting .nav{display:none}
+.nt-bar{position:fixed;left:8px;right:8px;top:0;z-index:40;background:#24221f;border:1px solid var(--track);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.45);padding:2px 4px;display:none;will-change:transform}   /* notes-v3: a floating bar on the keyboard, as in Notion */
 .nt-bar.on{display:flex;align-items:center}
-.nt-bar.kbless{padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+.nt-bar.kbless{margin-top:calc(-1 * env(safe-area-inset-bottom))}
 .nt-bar .nt-bin{flex:1;display:flex;overflow-x:auto;scrollbar-width:none;max-width:720px;margin:0 auto}
 .nt-bar .nt-bin::-webkit-scrollbar{display:none}
 .nt-bar [hidden]{display:none!important}
-.nt-bar button{flex:none;width:36px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);font:inherit;background:none;border:0;padding:0}
+.nt-bar button{flex:none;width:35px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);font:inherit;background:none;border:0;padding:0}
 .nt-bar button:active{background:#262420}
 .nt-bar button[disabled]{color:#4a4640}
 .nt-bar .nt-sep{width:1px;background:var(--line);margin:8px 1px;flex:none}
@@ -1961,7 +1961,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'cba720318b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '3f1dd09e1e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17358,7 +17358,7 @@ const NT_LISTY = ['bullet', 'number', 'todo', 'toggle'];
 const NT_EMOJI = '📒 📝 🗒️ 📌 ⭐ 🔥 💡 ✅ 🏄 🌊 🏋️ 🥗 🍳 🧺 🧹 🛒 🗓️ ⏰ 🎯 🧠 💪 🐶 🏠 🌴 🚗 💰 📈 🎨 🖥️ 🎮 🎵 📚 ✈️ 🧪 🛠️ 🌙 ☕ 🍀 ❤️ 🗝️'.split(' ');
 const NT_MD = [[/^###\s/, 'h3'], [/^##\s/, 'h2'], [/^#\s/, 'h1'], [/^[-*+]\s/, 'bullet'], [/^(1|a|i)\.\s/, 'number'], [/^\[\]\s/, 'todo'], [/^>\s/, 'toggle'], [/^"\s/, 'quote']];
 const NT_CAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4l10 8-10 8z"/></svg>';
-const NT_GRIP = '<svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg>';
+const NT_GRIP_UNUSED = '<svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg>';
 const NT_CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const NT_LINK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1-1"/></svg>';
 let ntView = {page: null}, ntCur = null, ntSaveT = 0, ntSheetCb = null, ntSheetOn = false, ntDrag = null, ntRange = null;
@@ -17368,7 +17368,7 @@ function ntSeed(){ const id = ntUid(), now = Date.now();
   return {at: now, top: [id], open: {}, gone: {}, pages: {[id]: {id, parent: null, icon: '📒', title: 'Getting started', at: now, blocks: [
     ntB('callout', 'Your notes. Delete this page whenever you like.', [], {icon: '💡'}),
     ntB('h2', 'Typing shortcuts', [ntB('bullet', '# , ## , ### for headings'), ntB('bullet', '- for a bullet, 1. for a numbered list, [] for a to-do'), ntB('bullet', '&gt; for a toggle, " for a quote, --- for a divider, / for every block')]),
-    ntB('toggle', 'Toggles hold anything', [ntB('text', 'Press Return at the end of an open toggle to write inside it, or drag a line here by its grip.')]),
+    ntB('toggle', 'Toggles hold anything', [ntB('text', 'Press Return at the end of an open toggle to write inside it, or hold any line and drag it here.')]),
     ntB('text', 'Select words, then tap <i>I</i> for italic or the link button to add a link.')]}}}; }
 const ntData = () => { if (!S.notes || typeof S.notes !== 'object' || !S.notes.pages) S.notes = ntSeed(); return S.notes; };
 const ntP = () => ntData().pages[ntView.page];
@@ -17392,7 +17392,7 @@ function ntDelPage(id){ const N = ntData();
 /* caret, in characters of the line's text */
 function ntCaret(el){ const s = getSelection(); if (!s.rangeCount || !el.contains(s.anchorNode)) return el.textContent.length;
   const r = s.getRangeAt(0).cloneRange(); r.selectNodeContents(el); r.setEnd(s.anchorNode, s.anchorOffset); return r.toString().length; }
-function ntPlace(el, off){ el.focus({preventScroll: true}); const s = getSelection(), r = document.createRange(); let left = off, done = false;
+function ntPlace(el, off){ if (el.classList.contains('nt-tx')) el.contentEditable = 'true'; el.focus({preventScroll: true}); const s = getSelection(), r = document.createRange(); let left = off, done = false;
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t;
   while ((t = w.nextNode())){ if (left <= t.length){ r.setStart(t, left); done = true; break; } left -= t.length; }
   if (!done){ r.selectNodeContents(el); r.collapse(false); } else r.collapse(true);
@@ -17425,9 +17425,9 @@ function ntBlocks(list, d){
     let body;
     if (b.type === 'div') body = '<div class="nt-hr" role="separator"></div>';
     else if (b.type === 'page'){ const p = N.pages[b.page]; body = `<button class="nt-pg" data-nto="${esc(b.page)}"><span>${esc(p ? p.icon : '📝')}</span><span>${esc(p ? ntTitle(p) : 'Missing page')}</span></button>`; }
-    else body = `<div class="nt-tx" contenteditable="true" spellcheck="true" data-ph="${NT_PH[b.type] || ''}" role="textbox" aria-label="${(NT_TYPES.find(t => t[0] === b.type) || [, 'Text'])[1]}">${b.text}</div>`;
+    else body = `<div class="nt-tx" contenteditable="false" spellcheck="true" data-ph="${NT_PH[b.type] || ''}" role="textbox" aria-label="${(NT_TYPES.find(t => t[0] === b.type) || [, 'Text'])[1]}">${b.text}</div>`;
     const kids = b.kids.length ? ntBlocks(b.kids, d + 1) : (b.type === 'toggle' && !b.fold ? `<button class="nt-emptytg" data-ntin="${b.id}">Empty toggle. Tap to write inside.</button>` : '');
-    return `<div class="nt-b" data-id="${b.id}"><div class="nt-row t-${b.type} ${b.done ? 'done' : ''} ${b.id === ntCur ? 'cur' : ''}"><button class="nt-grip" data-ntgrip="${b.id}" aria-label="Drag to move" tabindex="-1">${NT_GRIP}</button>${mk}${body}</div>${kids ? `<div class="nt-kids ${fold && b.fold ? 'hidden' : ''}">${kids}</div>` : ''}</div>`;
+    return `<div class="nt-b" data-id="${b.id}"><div class="nt-row t-${b.type} ${b.done ? 'done' : ''} ${b.id === ntCur ? 'cur' : ''}">${mk}${body}</div>${kids ? `<div class="nt-kids ${fold && b.fold ? 'hidden' : ''}">${kids}</div>` : ''}</div>`;
   }).join(''); }
 function renderNotes(){
   if (!testerOK()) return '<div class="nt-root"><p class="nt-empty">Notes are not available on this account yet.</p></div>';
@@ -17449,13 +17449,20 @@ function renderNotes(){
     <button class="nt-picon" data-nta="icon" aria-label="Page icon">${esc(p.icon || '📝')}</button>
     <div class="nt-ptitle" id="ntTitle" contenteditable="plaintext-only" role="textbox" aria-label="Page title">${esc(p.title)}</div>
     <div class="nt-ed" id="ntEd">${ntBlocks(p.blocks, 0)}<div class="nt-tail" data-nttail aria-hidden="true"></div></div></div>`; }
+// notes-v2: a hidden field holds the keyboard up while the lines are redrawn, so an iPhone doesn't drop it between lines
+let ntKeepEl = null;
+function ntHold(){ if (!ntKeepEl){ ntKeepEl = document.createElement('div'); ntKeepEl.contentEditable = 'true'; ntKeepEl.setAttribute('aria-hidden', 'true'); ntKeepEl.tabIndex = -1;
+    ntKeepEl.style.cssText = 'position:fixed;left:0;top:30%;width:1px;height:24px;opacity:0;font-size:16px;overflow:hidden;z-index:-1;caret-color:transparent'; document.body.appendChild(ntKeepEl); }
+  ntKeepEl.focus({preventScroll: true});
+  setTimeout(() => { if (document.activeElement === ntKeepEl) ntKeepEl.blur(); }, 0); }   // nobody took the focus back: let the keyboard go
 // redraw only the notes, keeping the caret where it was
 function ntDraw(keep){
   const v = document.getElementById('view'); if (!v || tab !== 'notes') return;
   const a = document.activeElement, fb = a && a.closest && a.closest('.nt-b'), fid = keep && fb && a.classList.contains('nt-tx') ? fb.dataset.id : null, off = fid ? ntCaret(a) : 0;
+  if (ntEditing()) ntHold();
   v.innerHTML = renderNotes(); ntBarShow(); if (fid) ntFocus(fid, off); }
 function ntGo(id){ ntView.page = id || null; ntCur = null; ntDraw(); scrollTo(0, 0); }
-function ntMark(){ document.querySelectorAll('.nt-row.cur').forEach(r => r.classList.remove('cur')); const r = ntCur && document.querySelector(`.nt-b[data-id="${ntCur}"] > .nt-row`); if (r) r.classList.add('cur'); ntBarShow(); }
+function ntMark(){ document.querySelectorAll('.nt-row.cur').forEach(r => r.classList.remove('cur')); const r = ntCur && ntEditing() && document.querySelector(`.nt-b[data-id="${ntCur}"] > .nt-row`); if (r) r.classList.add('cur'); ntBarShow(); }
 
 /* ---------- block edits ---------- */
 function ntAfter(id, nb, inside){ const f = ntFind(id); if (!f){ ntP().blocks.push(nb); return; } if (inside){ f.b.kids.unshift(nb); f.b.fold = false; } else f.list.splice(f.i + 1, 0, nb); }
@@ -17482,6 +17489,10 @@ document.addEventListener('input', e => {
   const t = e.target; if (!t.closest || !t.closest('.nt-root')) return;
   if (t.id === 'ntTitle'){ ntP().title = t.textContent.slice(0, 300); ntTouch(); return; }
   if (!t.classList.contains('nt-tx')) return;
+  if ((e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') && /<(div|p|br)\b/i.test(t.innerHTML)){   // a break slipped through: split there
+    const M = '\u2063', h = t.innerHTML.replace(/<br\s*\/?>/gi, M).replace(/<(div|p)\b[^>]*>/gi, M).replace(/<\/(div|p)>/gi, ''), k = h.indexOf(M);
+    const fb = ntFind(t.closest('.nt-b').dataset.id); if (fb && k >= 0){ const before = ntCleanInline(h.slice(0, k).split(M).join('')), after = ntCleanInline(h.slice(k + 1).split(M).join(''));
+      fb.b.text = before; const nb = ntB(NT_LISTY.includes(fb.b.type) ? fb.b.type : 'text', after); fb.list.splice(fb.i + 1, 0, nb); ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); return; } }
   if (t.textContent === '' && t.innerHTML !== '') t.innerHTML = '';
   const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const b = f.b;
   const plain = t.textContent.replace(/\u00a0/g, ' ');
@@ -17495,39 +17506,60 @@ document.addEventListener('keydown', e => {
   if (t.id === 'ntTitle' && e.key === 'Enter'){ e.preventDefault(); const p = ntP(), first = p.blocks[0];
     if (first && first.type === 'text' && !ntPlain(first.text)) ntFocus(first.id, 0); else { const nb = ntB('text'); p.blocks.unshift(nb); ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); } return; }
   if (!t.classList.contains('nt-tx')) return;
-  const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const b = f.b;
   const sel = getSelection(), collapsed = sel.rangeCount && sel.getRangeAt(0).collapsed;
-  if (e.key === 'Enter' && !e.shiftKey){
-    e.preventDefault(); b.text = ntCleanInline(t.innerHTML); const plain = t.textContent, off = ntCaret(t);
+  if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); ntKeyAt = performance.now(); ntEnter(t); return; }
+  if (e.key === 'Backspace' && collapsed && ntCaret(t) === 0){ e.preventDefault(); ntKeyAt = performance.now(); ntBack(t); return; }
+  ntKeyRest(e, t); });
+// notes-v2 (Sean: Return and delete did nothing on the iPhone): the phone keyboard often sends these as 'beforeinput' rather than as keys,
+// so both routes lead here; whichever comes first does the work and the other is ignored
+let ntKeyAt = 0;
+document.addEventListener('beforeinput', e => {
+  const t = e.target; if (!t.classList || !t.classList.contains('nt-tx')) return;
+  const brk = e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak', del = e.inputType === 'deleteContentBackward';
+  if (!brk && !del) return;
+  const sel = getSelection(), collapsed = sel.rangeCount && sel.getRangeAt(0).collapsed;
+  if (performance.now() - ntKeyAt < 120){ if (brk || (del && collapsed && ntCaret(t) === 0)) e.preventDefault(); return; }
+  if (brk){ e.preventDefault(); ntKeyAt = performance.now(); ntEnter(t); }
+  else if (collapsed && ntCaret(t) === 0){ e.preventDefault(); ntKeyAt = performance.now(); ntBack(t); } });
+function ntEnter(t){
+  const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const b = f.b, sel = getSelection();
+  { b.text = ntCleanInline(t.innerHTML); const plain = t.textContent, off = ntCaret(t);
     if (!plain && b.type !== 'text'){ if (f.parent && NT_LISTY.includes(b.type)){ ntOutdent(id); ntTouch(); ntDraw(); ntFocus(id, 0); } else ntTurn(id, 'text'); return; }
     if (off === 0 && plain){ f.list.splice(f.i, 0, ntB(NT_LISTY.includes(b.type) ? b.type : 'text')); ntTouch(); ntDraw(); ntFocus(id, 0); return; }   // Return at the start opens a line above
     // split the line at the caret, keeping italics and links on both halves
-    const r = document.createRange(), s = sel.getRangeAt(0); r.setStart(s.endContainer, s.endOffset); r.setEnd(t, t.childNodes.length);
-    const d = document.createElement('div'); d.appendChild(r.extractContents()); const after = ntCleanInline(d.innerHTML);
+    let after = '';
+    if (sel.rangeCount && t.contains(sel.getRangeAt(0).endContainer)){ const r = document.createRange(), s = sel.getRangeAt(0); r.setStart(s.endContainer, s.endOffset); r.setEnd(t, t.childNodes.length);
+      const d = document.createElement('div'); d.appendChild(r.extractContents()); after = ntCleanInline(d.innerHTML); }
     b.text = ntCleanInline(t.innerHTML);
     // an open toggle (or a heading with lines under it) takes the new line inside it, as in Notion
     const inside = !ntPlain(after) && ((b.type === 'toggle' && !b.fold) || (/^h[123]$/.test(b.type) && b.kids.length && !b.fold));
     const nb = ntB(inside ? 'text' : NT_LISTY.includes(b.type) ? b.type : 'text', after);
     if (inside){ b.kids.unshift(nb); b.fold = false; } else f.list.splice(f.i + 1, 0, nb);
-    ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); return; }
-  if (e.key === 'Backspace' && collapsed && ntCaret(t) === 0){
-    e.preventDefault(); b.text = ntCleanInline(t.innerHTML);
+    ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); } }
+// delete at the start of a line: a list line (or heading, quote...) turns into plain text; plain text steps out one level; at the outer level it joins the line above
+function ntBack(t){
+  const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const b = f.b;
+  { b.text = ntCleanInline(t.innerHTML);
     if (b.type !== 'text'){ ntTurn(id, 'text'); ntFocus(id, 0); return; }
     if (f.parent){ ntOutdent(id); ntTouch(); ntDraw(); ntFocus(id, 0); return; }
     const fl = ntFlat(), k = fl.indexOf(b), prev = fl[k - 1]; if (!prev) return;
     if (prev.type === 'div'){ const pf = ntFind(prev.id); pf.list.splice(pf.i, 1); ntTouch(); ntDraw(); ntFocus(id, 0); return; }
     if (prev.type === 'page') return;
     const at = ntPlain(prev.text).length; prev.text = ntCleanInline(prev.text + b.text); f.list.splice(f.i, 1); prev.kids.push(...b.kids);
-    ntCur = prev.id; ntTouch(); ntDraw(); ntFocus(prev.id, at); return; }
+    ntCur = prev.id; ntTouch(); ntDraw(); ntFocus(prev.id, at); } }
+function ntKeyRest(e, t){
+  const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const b = f.b;
   if (e.key === 'Tab'){ e.preventDefault(); const off = ntCaret(t); if (e.shiftKey ? ntOutdent(id) : ntIndent(id)){ ntTouch(); ntDraw(); ntFocus(id, off); } return; }
   if ((e.key === 'i' || e.key === 'I') && (e.metaKey || e.ctrlKey)){ e.preventDefault(); ntItalic(); return; }
   if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)){ e.preventDefault(); ntLinkSheet(); return; }
   if ((e.key === 'ArrowUp' && ntCaret(t) === 0) || (e.key === 'ArrowDown' && ntCaret(t) === t.textContent.length)){
     const fl = ntFlat().filter(x => !['div', 'page'].includes(x.type)), k = fl.indexOf(b), nx = fl[k + (e.key === 'ArrowUp' ? -1 : 1)];
-    if (nx){ e.preventDefault(); ntFocus(nx.id, e.key === 'ArrowUp' ? 'end' : 0); } } });
+    if (nx){ e.preventDefault(); ntFocus(nx.id, e.key === 'ArrowUp' ? 'end' : 0); } } }
 document.addEventListener('paste', e => {   // paste as plain text, so outside styles never come in
   const t = e.target; if (!t.closest || !t.closest('.nt-tx, #ntTitle')) return; e.preventDefault();
   const s = (e.clipboardData && e.clipboardData.getData('text/plain')) || ''; document.execCommand('insertText', false, s.replace(/\r?\n+/g, ' ')); });
+document.addEventListener('focusout', e => { const t = e.target; if (t.classList && t.classList.contains('nt-tx')) setTimeout(() => { if (document.activeElement !== t) t.contentEditable = 'false'; }, 0); });
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#ntEd') && !ntEditing()) e.preventDefault(); });
 document.addEventListener('focusin', e => { const t = e.target; if (!t.closest || !t.closest('.nt-root')) return;
   if (t.classList.contains('nt-tx')){ ntCur = t.closest('.nt-b').dataset.id; ntMark(); } else if (t.id === 'ntTitle'){ ntCur = null; ntMark(); } });
 document.addEventListener('selectionchange', () => { if (tab === 'notes') ntBarSync(); });
@@ -17560,8 +17592,15 @@ function ntSaveLine(){ const t = ntCur && ntTx(ntCur), f = ntCur && ntFind(ntCur
 document.addEventListener('click', e => {
   const root = e.target.closest && e.target.closest('.nt-root'); if (!root) return;
   const q = s => e.target.closest(s); let x;
+  if (Date.now() - ntDragJust < 450){ e.preventDefault(); return; }
   if ((x = q('.nt-tx a'))){ e.preventDefault(); ntCur = x.closest('.nt-b').dataset.id; ntLinkSheet(x); return; }
   if ((x = q('[data-nto]'))){ ntGo(x.dataset.nto); return; }
+  if ((x = q('.nt-tx')) && x.contentEditable !== 'true'){   // notes-v3: lines are read-only until tapped, like Notion (so a long press can lift them)
+    const pt = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+    x.contentEditable = 'true'; x.focus({preventScroll: true});
+    const sel = getSelection(); if (pt && x.contains(pt.startContainer)){ sel.removeAllRanges(); sel.addRange(pt); } else ntPlace(x, x.textContent.length);
+    return; }
+  if ((x = q('.nt-row')) && !q('button') && (x = x.querySelector(':scope > .nt-tx'))){ ntPlace(x, x.textContent.length); return; }
   if ((x = q('[data-ntf]'))){ const N = ntData(); N.open[x.dataset.ntf] = !N.open[x.dataset.ntf]; ntTouch(); ntDraw(); return; }
   if ((x = q('[data-ntm]'))){ ntPageMenu(x.dataset.ntm); return; }
   if ((x = q('[data-ntck]'))){ const f = ntFind(x.dataset.ntck); f.b.done = !f.b.done; ntTouch(); ntDraw(true); return; }
@@ -17576,20 +17615,31 @@ document.addEventListener('click', e => {
     if (last && last.type === 'text' && !ntPlain(last.text) && !last.kids.length) ntFocus(last.id); else ntAdd(null, 'text'); } });
 
 /* ---------- dragging a line by its grip: up or down to move it, to the right to tuck it under the line above the drop ---------- */
+function ntDragClean(){ document.querySelectorAll('.nt-ghost, .nt-drop').forEach(x => x.remove()); document.body.classList.remove('nt-dragging'); document.querySelectorAll('.nt-row.src').forEach(x => x.classList.remove('src')); }
+// notes-v3 (Sean: like Notion, no grip): hold a line for a moment and it lifts; carry it up or down, or to the right to tuck it under the
+// line above; a blue line shows where it lands. Moving the finger first is a scroll, not a drag. The line being typed in selects text instead.
+let ntPress = null, ntDragJust = 0;
 document.addEventListener('pointerdown', e => {
-  const g = e.target.closest && e.target.closest('[data-ntgrip]'); if (!g) return;
-  e.preventDefault(); const id = g.dataset.ntgrip, f = ntFind(id); if (!f) return;
-  const row = g.closest('.nt-row'), r = row.getBoundingClientRect();
-  const ghost = document.createElement('div'); ghost.className = 'nt-ghost'; ghost.textContent = (f.b.type === 'page' ? '▤ ' : '') + (ntPlain(f.b.text) || (NT_TYPES.find(t => t[0] === f.b.type) || [, 'Line'])[1]);
+  if (ntDrag) ntDragEnd(false); ntDragClean(); if (ntPress){ clearTimeout(ntPress.t); ntPress = null; }
+  const row = e.target.closest && e.target.closest('#ntEd .nt-row'); if (!row || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (e.target.closest('button:not(.nt-pg), a, input')) return;   // the checkbox, fold arrow and icons keep their taps
+  const tx = row.querySelector(':scope > .nt-tx'); if (tx && document.activeElement === tx) return;
+  ntPress = {id: row.parentNode.dataset.id, row, x: e.clientX, y: e.clientY, pid: e.pointerId, t: setTimeout(ntLift, 380)}; });
+function ntLift(){ const P0 = ntPress; ntPress = null; if (!P0 || !P0.row.isConnected || !ntFind(P0.id)) return;
+  const r = P0.row.getBoundingClientRect(), ghost = P0.row.cloneNode(true);
+  ghost.classList.add('nt-ghost'); ghost.classList.remove('cur'); ghost.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
+  ghost.style.width = r.width + 'px'; ghost.style.transform = `translate(${r.left}px, ${r.top - 4}px)`;
   const line = document.createElement('div'); line.className = 'nt-drop'; document.body.append(ghost, line);
-  document.body.classList.add('nt-dragging'); g.closest('.nt-b').querySelectorAll('.nt-row').forEach(x => x.classList.add('src'));
-  ntDrag = {id, ghost, line, dx: e.clientX - r.left, at: null, pid: e.pointerId, scroll: 0};
-  try { g.setPointerCapture(e.pointerId); } catch(er){}
-  ntDragMove(e); });
+  document.body.classList.add('nt-dragging'); P0.row.parentNode.querySelectorAll('.nt-row').forEach(x => x.classList.add('src'));
+  ntDrag = {id: P0.id, ghost, line, ox: P0.x - r.left, oy: P0.y - r.top, at: null, pid: P0.pid, scroll: 0, x: P0.x, y: P0.y, raf: 0};
+  try { if (navigator.vibrate) navigator.vibrate(8); } catch(e){}
+  ntDragAim(ntDrag); }
 function ntDragMove(e){
-  const D2 = ntDrag; if (!D2) return;
-  D2.ghost.style.left = Math.max(8, e.clientX - 20) + 'px'; D2.ghost.style.top = (e.clientY - 18) + 'px';
-  const src = ntFind(D2.id).b; let best = null;
+  const D2 = ntDrag; if (!D2) return; D2.x = e.clientX; D2.y = e.clientY;
+  D2.ghost.style.transform = `translate(${Math.round(e.clientX - D2.ox)}px, ${Math.round(e.clientY - D2.oy - 4)}px)`;   // the lifted line rides under the finger
+  if (!D2.raf) D2.raf = requestAnimationFrame(() => { D2.raf = 0; if (ntDrag === D2) ntDragAim(D2); }); }
+function ntDragAim(D2){
+  const e = {clientX: D2.x, clientY: D2.y}, sf = ntFind(D2.id); if (!sf) return; const src = sf.b; let best = null;
   for (const row of document.querySelectorAll('#ntEd .nt-row')){
     const b = row.parentNode, id = b.dataset.id; if (!id || ntInSub(src, id)) continue;
     if (b.closest('.nt-kids.hidden')) continue;
@@ -17608,19 +17658,26 @@ function ntDragMove(e){
   const vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + 60, bottom = (vv ? vv.offsetTop + vv.height : innerHeight) - 70;   // scroll near the edges
   D2.scroll = e.clientY < top ? -8 : e.clientY > bottom ? 8 : 0;
   if (D2.scroll && !D2.tick){ D2.tick = setInterval(() => { if (!ntDrag || !ntDrag.scroll){ clearInterval(D2.tick); D2.tick = 0; return; } scrollBy(0, ntDrag.scroll); }, 16); } }
-document.addEventListener('pointermove', e => { if (ntDrag){ e.preventDefault(); ntDragMove(e); } }, {passive: false});
+document.addEventListener('pointermove', e => {
+  if (ntPress && !ntDrag && e.pointerId === ntPress.pid && Math.hypot(e.clientX - ntPress.x, e.clientY - ntPress.y) > 8){ clearTimeout(ntPress.t); ntPress = null; return; }   // it's a scroll
+  if (ntDrag && e.pointerId === ntDrag.pid){ e.preventDefault(); ntDragMove(e); } }, {passive: false});
+document.addEventListener('touchmove', e => { if (ntDrag) e.preventDefault(); }, {passive: false});   // hold the page still while a line is carried
 function ntDragEnd(drop){
-  const D2 = ntDrag; if (!D2) return; ntDrag = null; clearInterval(D2.tick);
-  D2.ghost.remove(); D2.line.remove(); document.body.classList.remove('nt-dragging'); document.querySelectorAll('.nt-row.src').forEach(x => x.classList.remove('src'));
+  if (ntPress){ clearTimeout(ntPress.t); ntPress = null; }
+  const D2 = ntDrag; if (!D2) return; ntDrag = null; ntDragJust = Date.now(); clearInterval(D2.tick); cancelAnimationFrame(D2.raf); if (drop) ntDragAim(D2);
+  ntDragClean();
   const at = D2.at; if (!drop || !at || at.id === D2.id) return ntMark();
   const f = ntFind(D2.id); f.list.splice(f.i, 1);
   const t = ntFind(at.id); if (!t){ f.list.splice(f.i, 0, f.b); return; }
   if (at.how === 'before') t.list.splice(t.i, 0, f.b);
   else if (at.how === 'after') t.list.splice(t.i + 1, 0, f.b);
   else { t.b.kids.unshift(f.b); t.b.fold = false; }
-  ntCur = D2.id; ntTouch(); ntDraw(); const el = ntTx(D2.id); if (el && document.activeElement && document.activeElement.classList.contains('nt-tx')) ntFocus(D2.id); else ntMark(); }
-document.addEventListener('pointerup', () => ntDragEnd(true));
-document.addEventListener('pointercancel', () => ntDragEnd(false));
+  ntTouch(); ntDraw(); ntMark(); }
+addEventListener('pointerup', e => { if (ntPress){ clearTimeout(ntPress.t); ntPress = null; } if (ntDrag && e.pointerId === ntDrag.pid) ntDragEnd(true); }, true);
+addEventListener('pointercancel', () => ntDragEnd(false), true);
+addEventListener('touchend', e => { if (ntDrag && !e.touches.length) ntDragEnd(true); }, true);
+addEventListener('touchcancel', () => ntDragEnd(false), true);
+addEventListener('blur', () => ntDragEnd(false)); document.addEventListener('visibilitychange', () => ntDragEnd(false));
 
 /* ---------- the toolbar: on top of the keyboard, or at the bottom of the screen when there is none ---------- */
 function ntBarEl(){ let b = document.getElementById('ntBar'); if (b) return b;
@@ -17643,8 +17700,8 @@ function ntBarEl(){ let b = document.getElementById('ntBar'); if (b) return b;
   b.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });   // keep the caret (and the keyboard) where it is
   b.addEventListener('click', ntBarTap);
   return b; }
-const ntEditing = () => { const a = document.activeElement; return !!(a && a.classList && (a.classList.contains('nt-tx') || a.id === 'ntTitle')); };
-function ntBarShow(){ const b = ntBarEl(), on = tab === 'notes' && !!ntView.page && testerOK(); b.classList.toggle('on', on); document.body.classList.toggle('ntpage', on); if (on){ ntBarSync(); ntPin(); [80, 260, 520].forEach(ms => setTimeout(ntPin, ms)); } }
+const ntEditing = () => { const a = document.activeElement; return !!(a && (a === ntKeepEl || (a.classList && (a.classList.contains('nt-tx') || a.id === 'ntTitle')))); };
+function ntBarShow(){ const b = ntBarEl(), on = tab === 'notes' && !!ntView.page && testerOK() && ntEditing(); b.classList.toggle('on', on); document.body.classList.toggle('ntediting', on);   /* notes-v3: only while typing, as in Notion */ if (on){ ntBarSync(); ntPin(); [80, 260, 520].forEach(ms => setTimeout(ntPin, ms)); } }
 function ntBarSync(){ const b = document.getElementById('ntBar'); if (!b || !b.classList.contains('on')) return;
   const line = !!(ntCur && ntFind(ntCur)), ed = ntEditing() && line, s = getSelection(), sel = ed && s.rangeCount && !s.getRangeAt(0).collapsed;
   b.querySelectorAll('[data-ntb]').forEach(x => { const k = x.dataset.ntb; x.disabled = k === 'add' ? false : k === 'done' ? false : k === 'ital' || k === 'link' ? !ed : !line; });
@@ -17652,11 +17709,11 @@ function ntBarSync(){ const b = document.getElementById('ntBar'); if (!b || !b.c
   b.querySelector('[data-ntb="ital"]').style.color = sel ? 'var(--pink)' : ''; }
 function ntPin(){ const b = document.getElementById('ntBar'); if (!b || !b.classList.contains('on')) return;
   const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight, kb = vv && innerHeight - vv.height > 80;
-  b.classList.toggle('kbless', !kb); b.style.transform = `translateY(${Math.round(bottom - b.offsetHeight)}px)`; }
+  b.classList.toggle('kbless', !kb); b.style.transform = `translateY(${Math.round(bottom - b.offsetHeight - 8)}px)`; }
 const ntPinSoon = () => requestAnimationFrame(ntPin);
 if (window.visualViewport){ visualViewport.addEventListener('resize', ntPinSoon); visualViewport.addEventListener('scroll', ntPinSoon); }
 addEventListener('scroll', ntPinSoon, {passive: true}); addEventListener('resize', ntPinSoon);
-document.addEventListener('focusout', () => setTimeout(() => { if (tab === 'notes') ntBarSync(); }, 0));
+document.addEventListener('focusout', () => setTimeout(() => { if (tab === 'notes'){ ntBarShow(); ntBarSync(); } }, 0));
 function ntBarTap(e){
   const x = e.target.closest('[data-ntb]'); if (!x || x.disabled) return; const a = x.dataset.ntb, id = ntCur, el = id && ntTx(id), off = el && ntEditing() ? ntCaret(el) : 'end';
   if (a === 'add') return ntMenu('add');
