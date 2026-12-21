@@ -1855,7 +1855,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-crumb{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:15px;min-height:44px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nt-round{width:44px;height:44px;border-radius:50%;background:var(--card)!important;display:grid;place-items:center;flex:none}
 .nt-root .nt-picon{font-size:52px;line-height:1;margin:6px 0 16px;min-width:44px;min-height:44px;text-align:left}
-.nt-ptitle{font-size:32px;font-weight:700;letter-spacing:-.4px;line-height:1.15;margin:4px 0 14px;outline:none!important;word-break:break-word;caret-color:var(--pink)}
+.nt-ptitle{font-family:'Fraunces',Georgia,serif;font-size:34px;font-weight:500;letter-spacing:-.02em;line-height:1.12;margin:4px 0 14px;outline:none!important;word-break:break-word;caret-color:var(--pink)}
 .nt-ptitle:empty::before{content:"Untitled";color:var(--track)}
 .nt-ed{padding:0 0 0 22px;margin-left:-22px;min-height:40vh}
 .nt-b{position:relative}
@@ -1876,7 +1876,10 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-row.t-h2{margin-top:12px}.t-h2>.nt-tx{font-size:22px;line-height:1.25}
 .nt-row.t-h3{margin-top:8px}.t-h3>.nt-tx{font-size:18px;line-height:1.3}
 .t-h1>.nt-mk,.t-h2>.nt-mk,.t-h3>.nt-mk{padding-top:8px}
-.nt-ck{width:20px;height:20px;border-radius:6px;border:2px solid var(--muted)!important;display:grid;place-items:center;margin-top:3px}
+.nt-ck{position:relative;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--muted)!important;display:grid;place-items:center;margin-top:calc(2px + .675em - 8px)}
+.nt-ck::after{content:'';position:absolute;inset:-12px}
+.nt-ck svg{width:11px;height:11px}
+.t-todo>.nt-mk{padding-top:0}
 .nt-ck.on{background:var(--pink)!important;border-color:var(--pink)!important;color:#171614!important}
 .nt-row.done>.nt-tx{color:var(--muted);text-decoration:line-through}
 .nt-tg{width:28px;height:28px;display:grid;place-items:center;margin-top:-1px}
@@ -1982,7 +1985,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '59b86c1030';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '03c629b671';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -17455,7 +17458,7 @@ function ntBlocks(list, d){
     let body;
     if (b.type === 'div') body = '<div class="nt-hr" role="separator"></div>';
     else if (b.type === 'page'){ const p = N.pages[b.page]; body = `<button class="nt-pg" data-nto="${esc(b.page)}"><span>${esc(p ? p.icon : '📝')}</span><span>${esc(p ? ntTitle(p) : 'Missing page')}</span></button>`; }
-    else body = `<div class="nt-tx" contenteditable="false" spellcheck="true" data-ph="${NT_PH[b.type] || ''}" role="textbox" aria-label="${(NT_TYPES.find(t => t[0] === b.type) || [, 'Text'])[1]}">${b.text}</div>`;
+    else body = `<div class="nt-tx" contenteditable="false" spellcheck="true" data-ph="${NT_PH[b.type] || ''}" role="textbox" aria-label="${(NT_TYPES.find(t => t[0] === b.type) || [, 'Text'])[1]}">${b.text}${/\n$/.test(b.text) ? '<br>' : ''}</div>`;
     const kids = b.kids.length ? ntBlocks(b.kids, d + 1) : (b.type === 'toggle' && !b.fold ? `<button class="nt-emptytg" data-ntin="${b.id}">Empty toggle. Tap to write inside.</button>` : '');
     return `<div class="nt-b" data-id="${b.id}"><div class="nt-row t-${b.type} ${b.done ? 'done' : ''} ${b.id === ntCur ? 'cur' : ''}">${mk}${body}</div>${kids ? `<div class="nt-kids ${fold && b.fold ? 'hidden' : ''}">${kids}</div>` : ''}</div>`;
   }).join(''); }
@@ -17557,6 +17560,7 @@ document.addEventListener('keydown', e => {
     if (first && first.type === 'text' && !ntPlain(first.text)) ntFocus(first.id, 0); else { const nb = ntB('text'); p.blocks.unshift(nb); ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); } return; }
   if (!t.classList.contains('nt-tx')) return;
   const sel = getSelection(), collapsed = sel.rangeCount && sel.getRangeAt(0).collapsed;
+  if (e.key === 'Enter' && e.shiftKey && !e.isComposing){ e.preventDefault(); ntKeyAt = performance.now(); ntSoftBreak(t); return; }   /* notes-v6: Shift+Return breaks the line, it doesn't start a new one */
   if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); ntKeyAt = performance.now(); ntEnter(t); return; }
   if (e.key === 'Backspace' && collapsed && ntCaret(t) === 0){ e.preventDefault(); ntKeyAt = performance.now(); ntBack(t); return; }
   ntKeyRest(e, t); });
@@ -17571,6 +17575,15 @@ document.addEventListener('beforeinput', e => {
   if (performance.now() - ntKeyAt < 120){ if (brk || (del && collapsed && ntCaret(t) === 0)) e.preventDefault(); return; }
   if (brk){ e.preventDefault(); ntKeyAt = performance.now(); ntEnter(t); }
   else if (collapsed && ntCaret(t) === 0){ e.preventDefault(); ntKeyAt = performance.now(); ntBack(t); } });
+/* notes-v6 (Sean, Dec 21): Shift+Return puts a line break inside the line, kept in its text as a newline (the line is pre-wrap).
+   A break at the very end gets a placeholder <br> so the empty new line shows; it is never saved (ntCleanInline drops <br>). */
+function ntSoftBreak(t){ const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const sel = getSelection(); if (!sel.rangeCount) return;
+  const r = sel.getRangeAt(0); if (!t.contains(r.startContainer)) return; r.deleteContents();
+  const nl = document.createTextNode('\n'); r.insertNode(nl);
+  const rest = document.createRange(); rest.setStartAfter(nl); rest.setEnd(t, t.childNodes.length);
+  if (!rest.toString()){ t.querySelectorAll(':scope > br').forEach(x => x.remove()); t.appendChild(document.createElement('br')); }
+  const c = document.createRange(); c.setStartAfter(nl); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
+  f.b.text = ntCleanInline(t.innerHTML); ntTouch(); ntScrollIn(t); }
 function ntEnter(t){
   const id = t.closest('.nt-b').dataset.id, f = ntFind(id); if (!f) return; const b = f.b, sel = getSelection();
   { b.text = ntCleanInline(t.innerHTML); const plain = t.textContent, off = ntCaret(t);
@@ -17607,7 +17620,7 @@ function ntKeyRest(e, t){
     if (nx){ e.preventDefault(); ntFocus(nx.id, e.key === 'ArrowUp' ? 'end' : 0); } } }
 document.addEventListener('paste', e => {   // paste as plain text, so outside styles never come in
   const t = e.target; if (!t.closest || !t.closest('.nt-tx, #ntTitle')) return; e.preventDefault();
-  const s = (e.clipboardData && e.clipboardData.getData('text/plain')) || ''; document.execCommand('insertText', false, s.replace(/\r?\n+/g, ' ')); });
+  const s = (e.clipboardData && e.clipboardData.getData('text/plain')) || ''; document.execCommand('insertText', false, t.id === 'ntTitle' ? s.replace(/\r?\n+/g, ' ') : s.replace(/\r\n?/g, '\n')); });   /* notes-v6: lines keep pasted breaks */
 document.addEventListener('focusout', e => { const t = e.target; if (t.classList && t.classList.contains('nt-tx')) setTimeout(() => { if (document.activeElement !== t) t.contentEditable = 'false'; }, 0); });
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#ntEd') && !ntEditing()) e.preventDefault(); });
 document.addEventListener('focusin', e => { const t = e.target; if (!t.closest || !t.closest('.nt-root')) return;
@@ -17639,6 +17652,9 @@ function ntLinkSheet(a){
 function ntSaveLine(){ const t = ntCur && ntTx(ntCur), f = ntCur && ntFind(ntCur); if (t && f){ f.b.text = ntCleanInline(t.innerHTML); ntTouch(); } }
 
 /* ---------- taps ---------- */
+// notes-v6: the text position under a point (Safari and Chrome, then Firefox)
+function ntPointAt(x, y){ if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
+  if (document.caretPositionFromPoint){ const p = document.caretPositionFromPoint(x, y); if (!p) return null; const r = document.createRange(); r.setStart(p.offsetNode, p.offset); r.collapse(true); return r; } return null; }
 document.addEventListener('click', e => {
   const root = e.target.closest && e.target.closest('.nt-root, .nthead'); if (!root) return;   /* notes-v5: the header's back and ⋯ too */
   const q = s => e.target.closest(s); let x;
@@ -17646,10 +17662,11 @@ document.addEventListener('click', e => {
   if ((x = q('.nt-tx a'))){ e.preventDefault(); ntCur = x.closest('.nt-b').dataset.id; ntLinkSheet(x); return; }
   if ((x = q('[data-nto]'))){ ntGo(x.dataset.nto); return; }
   if ((x = q('.nt-tx')) && x.contentEditable !== 'true'){   // notes-v3: lines are read-only until tapped, like Notion (so a long press can lift them)
-    const pt = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
-    x.contentEditable = 'true'; x.focus({preventScroll: true});
+    x.contentEditable = 'true'; void x.offsetWidth;   /* notes-v6: make it editable (and selectable) first, then find the spot, or the caret jumped to the end */
+    const pt = ntPointAt(e.clientX, e.clientY); x.focus({preventScroll: true});
     const sel = getSelection(); if (pt && x.contains(pt.startContainer)){ sel.removeAllRanges(); sel.addRange(pt); } else ntPlace(x, x.textContent.length);
     return; }
+  if (q('.nt-tx')) return;   /* notes-v6 (Sean): a tap or a drag-select inside the line being typed in keeps its caret or highlight; it used to jump to the end */
   if ((x = q('.nt-row')) && !q('button') && (x = x.querySelector(':scope > .nt-tx'))){ ntPlace(x, x.textContent.length); return; }
   if ((x = q('[data-ntf]'))){ const N = ntData(); N.open[x.dataset.ntf] = !N.open[x.dataset.ntf]; ntTouch(); ntDraw(); return; }
   if ((x = q('[data-ntm]'))){ ntPageMenu(x.dataset.ntm); return; }
@@ -17677,6 +17694,7 @@ document.addEventListener('pointerdown', e => {
   const row = e.target.closest && e.target.closest('#ntEd .nt-row'); if (!row || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
   if (e.target.closest('button:not(.nt-pg), a, input')) return;   // the checkbox, fold arrow and icons keep their taps
   const tx = row.querySelector(':scope > .nt-tx'); if (tx && document.activeElement === tx) return;
+  if (e.pointerType === 'mouse' && tx && e.target.closest('.nt-tx') === tx){ tx.contentEditable = 'true'; return; }   /* notes-v6: a mouse selects text instead of lifting the line */
   ntPress = {id: row.parentNode.dataset.id, row, x: e.clientX, y: e.clientY, pid: e.pointerId, t: setTimeout(ntLift, 380)}; });
 function ntLift(){ const P0 = ntPress; ntPress = null; if (!P0 || !P0.row.isConnected || !ntFind(P0.id)) return;
   const r = P0.row.getBoundingClientRect(), ghost = P0.row.cloneNode(true);
