@@ -1867,7 +1867,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '4752e8fbff';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '87b4106027';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18230,6 +18230,7 @@ function splashNext(){
   if (nx.kind === 'water'){ const x = spCur = spQ.shift(); if (popCur) popClose(); return splashWater(x); }   // the prize pop-up comes before the next monster
   if (nx.kind === 'faint' || nx.kind === 'slump'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return splashLife(x); }
   if (nx.kind === 'hprop'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return splashHuntProp(x); }   /* huntsp-v1 */
+  if (nx.kind === 'hmine'){ const x = spCur = spQ.shift(); if (popCur) popClose(); return splashHuntMine(x); }   /* huntsp-v2 */
   if (nx.kind === 'siren' || nx.kind === 'riff' || nx.kind === 'sirres'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return x.kind === 'sirres' ? splashCard(x) : splashVisit(x); }   /* visitsp-v1 */
   const x = spCur = spQ.shift(), f = x.f, boss = f.boss, win = x.kind === 'win', A = POP_RAMPS[popId()] || POP_RAMPS.blush;
   spMark(x.key, x.val);
@@ -18281,19 +18282,20 @@ function splashHuntProp(x){
   const h = (HUNTS_LIST || []).find(y => y.id === x.val), H = h && HUNTS.find(y => y.id === h.kind);
   if (!h || !H || !['funding', 'open'].includes(h.status) || huntMine()){ spCur = null; return splashNext(); }
   const A = POP_RAMPS[popId()] || POP_RAMPS.blush, paid = Object.values(h.funds || {}).reduce((a, v) => a + (v | 0), 0), n = Object.keys(h.shares || {}).length, by = (h.names || {})[h.proposer] || 'Your party';
-  const rows = [[svg('users', 15, 2.2) + 'Posted by', esc(by), ''], [svg('star', 15, 2.2) + 'Tokens', paid >= h.cost ? 'Paid in full' : `${paid} of ${h.cost} paid`, ''], [svg('sword', 15, 2.2) + 'Heroes in', String(n), ''], [svg('calendar', 15, 2.2) + 'Length', `About ${H.days} days`, ''], ['<i class="spcoin"></i>Reward', `${HUNT_GOLD[H.tier]} G each`, '']];
+  const need = Math.max(0, h.cost - paid), give = Math.min(D.huntTokens.have || 0, need);   /* huntsp-v2: a hunt that still needs tokens asks you to chip in */
+  const rows = [[svg('users', 15, 2.2) + 'Posted by', esc(by), ''], [huntTokIco(15) + 'Tokens', need ? `${paid} of ${h.cost} · ${need} to go` : 'Paid in full', need ? `You have ${D.huntTokens.have || 0}` : ''], [svg('sword', 15, 2.2) + 'Heroes in', String(n), ''], [svg('calendar', 15, 2.2) + 'Length', `About ${H.days} days`, ''], ['<i class="spcoin"></i>Reward', `${HUNT_GOLD[H.tier]} G each`, '']];
   const el = document.createElement('div'); el.className = 'splash life visit huntsp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', `${by} posted a hunt: ${H.name}`);
   el.style.setProperty('--spc', A[3]); el.style.setProperty('--spg', A[2]);
-  el.innerHTML = `<span class="spk">A hunt is posted</span>
+  el.innerHTML = `<span class="spk">${need ? 'Your party needs tokens' : 'A hunt is posted'}</span>
     <div class="spart"><span class="spglow"></span><canvas class="splive" width="128" height="104"></canvas><canvas class="spsil" width="128" height="104"></canvas></div>
     <h2 class="spt">${esc(H.name)}</h2>${H.flavor ? `<p class="sps">${esc(popCut(H.flavor, 140))}</p>` : ''}
     ${spRows(rows)}
-    <button class="spok" type="button" data-v="join">Join the Hunt</button>
-    <div class="spbtns"><button class="spok2" type="button" data-v="later">Later</button></div>`;
+    ${give ? `<button class="spok" type="button" data-v="fund">Chip In ${give} ${give === 1 ? 'Token' : 'Tokens'}</button><div class="spbtns"><button class="spok2" type="button" data-v="join">Just Join</button><button class="spok2" type="button" data-v="later">Later</button></div>`
+      : `<button class="spok" type="button" data-v="join">Join the Hunt</button><div class="spbtns"><button class="spok2" type="button" data-v="later">Later</button></div>`}`;
   document.body.appendChild(el); document.body.classList.add('spon'); document.querySelectorAll('.app, .nav').forEach(q => q.inert = true);
   const live = el.querySelector('.splive'), sil = el.querySelector('.spsil'); let fr = 0;
-  const paint = () => { fr++; splashDraw(live, H, motionOK ? fr : 0, false); if (sil && sil.style.opacity !== '0'){ const g = sil.getContext('2d'); sil.width = live.width; sil.height = live.height; g.drawImage(live, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0a09'; g.fillRect(0, 0, sil.width, sil.height); g.globalCompositeOperation = 'source-over'; } };
+  const paint = () => { fr++; drawBounty(live, H, A); if (sil && sil.style.opacity !== '0'){   /* bounty-v1: the poster, not the monster */ const g = sil.getContext('2d'); sil.width = live.width; sil.height = live.height; g.drawImage(live, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0a09'; g.fillRect(0, 0, sil.width, sil.height); g.globalCompositeOperation = 'source-over'; } };
   paint(); if (motionOK) spIv = setInterval(paint, 100);
   const later = (ms, fn) => setTimeout(() => { if (spCur === x) fn(); }, motionOK ? ms : 0);
   requestAnimationFrame(() => el.classList.add('in'));
@@ -18301,10 +18303,119 @@ function splashHuntProp(x){
   later(1250, () => el.classList.add('show')); later(1800, () => el.classList.add('tap'));
   if (!motionOK){ sil.style.opacity = '0'; el.classList.add('in', 'glow', 'show', 'tap'); }
   el.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const v = b.dataset.v;
-    spShut(el, x, () => { if (v === 'join') huntJoin(h.id).then(() => { toast('You joined the hunt'); render(); }).catch(er => { toast(huntErrTxt(String(er && er.message || er))); render(); }); }); }));
+    spShut(el, x, () => { const err = er => { toast(huntErrTxt(String(er && er.message || er))); render(); };
+      if (v === 'join') huntJoin(h.id).then(() => { toast('You joined the hunt'); render(); }).catch(err);
+      else if (v === 'fund') huntFund(h.id, give).then(() => huntJoin(h.id)).then(() => { toast(`Chipped in ${give} and joined`); render(); }).catch(err); }); }));
   setTimeout(() => { const b = el.querySelector('.spok'); if (b) b.focus(); }, 60);
   el.addEventListener('keydown', e => { if (e.key === 'Escape') spShut(el, x); });
 }
+/* bounty-v1 (Sean, Dec 20): before a hunt starts, its splashes show a torn, battered bounty poster instead of the monster: aged paper with
+   ragged edges and a ripped corner, nailed at the top, BOUNTY across the head, an ink sketch of the monster, the reward, and a wax seal in
+   your pop colour. 128 x 104 pixels, drawn once per monster and accent. */
+const BOUNTY_FONT = {A:'01110100011000111111100011000110001',B:'11110100011000111110100011000111110',D:'11110100011000110001100011000111110',E:'11111100001000011110100001000011111',G:'01110100011000010111100011000101111',N:'10001110011010110011100011000110001',O:'01110100011000110001100011000101110',R:'11110100011000111110101001001010001',S:'01111100001000001110000010000111110',T:'11111001000010000100001000010000100',U:'10001100011000110001100011000101110',W:'10001100011000110101101011101110001',Y:'10001100010101000100001000010000100',
+  '0':'01110100011001110101110011000101110','1':'00100011000010000100001000010001110','2':'01110100010000100010001000100011111','3':'11110000010000101110000010000111110','4':'00010001100101010010111110001000010','5':'11111100001111000001000011000101110','6':'00110010001000011110100011000101110','7':'11111000010001000100010000100001000','8':'01110100011000101110100011000101110','9':'01110100011000101111000010001001100',' ':'00000000000000000000000000000000000'};
+const BOUNTY_TILE = new Map();
+function drawBounty(cv, H, A){
+  const W = 128, Ht = 104, key = H.id + '|' + A.join(','); if (cv.width !== W || cv.height !== Ht){ cv.width = W; cv.height = Ht; }
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  let tile = BOUNTY_TILE.get(key);
+  if (!tile){
+    tile = document.createElement('canvas'); tile.width = W; tile.height = Ht; const t = tile.getContext('2d');
+    let sd = 0; for (const ch of H.id) sd = (sd * 31 + ch.charCodeAt(0)) >>> 0; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const PAPER = '#e4d6b3', MID = '#c9b68a', DARK = '#9c8556', BURN = '#6e5a3a', INK = '#2b2019', SH = 'rgba(0,0,0,.55)';
+    const x0 = 28, x1 = 100, y0 = 5, y1 = 102;
+    // ragged edges: each row's left/right and each column's top/bottom wobble; a torn bottom-right corner and a bite out of the left side
+    const L = [], R = [], T = [], B = [];
+    for (let y = 0; y < Ht; y++){ L[y] = x0 + (rnd() < .35 ? 1 : 0) + (rnd() < .12 ? 1 : 0); R[y] = x1 - (rnd() < .35 ? 1 : 0) - (rnd() < .12 ? 1 : 0); }
+    for (let x = 0; x < W; x++){ T[x] = y0 + (rnd() < .35 ? 1 : 0) + (rnd() < .1 ? 1 : 0); B[x] = y1 - (rnd() < .4 ? 1 : 0) - (rnd() < .15 ? 2 : 0); }
+    const inside = (x, y) => { if (y < T[x] || y > B[x] || x < L[y] || x > R[y]) return false;
+      if ((x1 - x) + (y1 - y) < 12 + ((x * 7 + y * 3) % 3)) return false;                       // the torn corner
+      const by = 66, d = Math.abs(y - by); if (x - x0 < 5 - d * .55 + ((y * 5) % 2)) return false;   // a bite out of the left edge
+      return true; };
+    const edge = (x, y) => !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+    const edge2 = (x, y) => !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2) || !inside(x, y + 2);
+    const px = (c, x, y) => { t.fillStyle = c; t.fillRect(x, y, 1, 1); };
+    // shadow on the board, then the paper
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++) if (inside(x - 2, y - 2) && !inside(x, y)) px(SH, x, y);
+    const blots = [[44, 30, 7], [83, 80, 9], [70, 18, 5]].map(([bx, by, r]) => [bx + Math.round(rnd() * 6 - 3), by + Math.round(rnd() * 6 - 3), r]);
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++){ if (!inside(x, y)) continue;
+      let c = PAPER;
+      for (const [bx, by, r] of blots){ const d = Math.hypot(x - bx, y - by); if (d < r && (d < r * .55 || (x + y) % 2 === 0)) c = MID; }
+      if (rnd() < .05) c = MID;
+      if (edge2(x, y) && (x + y) % 2 === 0) c = MID;
+      if (edge(x, y)) c = rnd() < .5 ? DARK : BURN;
+      if (y === 57 && !edge(x, y)) c = (x % 3 === 0) ? DARK : MID;                                // the fold
+      if (y === 58 && !edge(x, y) && c === PAPER) c = '#efe4c6';
+      px(c, x, y); }
+    // the nail and the little tear around it
+    px(DARK, 63, 9); px(DARK, 65, 9); px(MID, 64, 12);
+    t.fillStyle = '#3a3330'; t.fillRect(63, 7, 3, 3); px('#8d847c', 63, 7); px('#1a1614', 65, 9);
+    // lettering
+    const word = (s, cx, y, col) => { const w = s.length * 6 - 1; let x = Math.round(cx - w / 2);
+      for (const ch of s){ const gph = BOUNTY_FONT[ch] || BOUNTY_FONT[' ']; for (let i = 0; i < 35; i++) if (gph[i] === '1') px(col, x + i % 5, y + Math.floor(i / 5)); x += 6; } };
+    word('BOUNTY', 64, 15, INK);
+    for (let x = 40; x <= 88; x++){ if (inside(x, 24) && x % 7 !== 3) px(INK, x, 24); if (inside(x, 26) && (x * 3) % 11 !== 1) px(DARK, x, 26); }
+    // the monster as an ink sketch: its tile shrunk into a box, inked in two tones, with a hatched frame
+    const src = document.createElement('canvas'); src.width = 128; src.height = 104; try { splashDraw(src, H, 0, false); } catch(e){}
+    const SW = src.width, SHh = src.height, sd2 = src.getContext('2d').getImageData(0, 0, SW, SHh).data, bg = new Set();
+    for (let y = 0; y < SHh; y++) for (let x = 0; x < SW; x++) if (x < 3 || y < 3 || x >= SW - 3 || y >= SHh - 3){ const i = (y * SW + x) * 4; if (sd2[i + 3] > 0) bg.add(sd2[i] + ',' + sd2[i + 1] + ',' + sd2[i + 2]); }   // the tile's own backdrop colours
+    const on = (x, y) => { const i = (y * SW + x) * 4; return sd2[i + 3] > 60 && !bg.has(sd2[i] + ',' + sd2[i + 1] + ',' + sd2[i + 2]); };
+    const bw = 48, bh = 28, bx0 = 40, by0 = 28; let mx0 = SW, my0 = SHh, mx1 = 0, my1 = 0;
+    for (let y = 0; y < SHh; y++) for (let x = 0; x < SW; x++) if (on(x, y)){ mx0 = Math.min(mx0, x); my0 = Math.min(my0, y); mx1 = Math.max(mx1, x); my1 = Math.max(my1, y); }
+    if (mx1 > mx0){ const sc = Math.min(bw / (mx1 - mx0 + 1), bh / (my1 - my0 + 1)), ox = bx0 + (bw - (mx1 - mx0 + 1) * sc) / 2, oy = by0 + (bh - (my1 - my0 + 1) * sc) / 2;
+      for (let Y = by0; Y < by0 + bh; Y++) for (let X = bx0; X < bx0 + bw; X++){ if (!inside(X, Y)) continue;
+        const sx = Math.floor(mx0 + (X - ox) / sc), sy = Math.floor(my0 + (Y - oy) / sc); if (sx < mx0 || sy < my0 || sx > mx1 || sy > my1 || !on(sx, sy)) continue;
+        const i = (sy * SW + sx) * 4, lum = (sd2[i] + sd2[i + 1] + sd2[i + 2]) / 3;
+        px(lum < 60 ? INK : lum < 130 ? ((X + Y) % 2 ? INK : DARK) : lum < 200 ? ((X + Y) % 2 ? DARK : MID) : MID, X, Y); } }
+    for (let x = bx0 - 2; x <= bx0 + bw + 1; x++){ if (inside(x, by0 - 2) && x % 2) px(DARK, x, by0 - 2); if (inside(x, by0 + bh + 1) && x % 2 === 0) px(DARK, x, by0 + bh + 1); }
+    // reward line
+    word('REWARD', 64, 61, INK);
+    const gold = String(HUNT_GOLD[H.tier] || ''), gw = gold.length * 6 + 7; word(gold, 64 - 4, 71, INK);
+    const cx = Math.round(64 - gw / 2 + gold.length * 6 + 4), cy = 74; t.fillStyle = '#c99a2e'; t.fillRect(cx - 2, cy - 3, 5, 7); t.fillRect(cx - 3, cy - 2, 7, 5); px('#f0cf6a', cx - 1, cy - 2); px('#8a6a1e', cx + 2, cy + 2);
+    // tally of days
+    word((H.days || '') + ' DAYS', 64, 81, INK);
+    // wax seal in the pop colour
+    const sx = 43, sy = 93; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++){ const r = Math.hypot(x, y) + ((x * 3 + y * 5) % 3) * .25; if (r > 6.2 || !inside(sx + x, sy + y)) continue;
+      px(r > 5 ? A[1] : r < 2.2 ? A[3] : ((x + y) % 2 ? A[2] : A[1]), sx + x, sy + y); }
+    px(A[3], sx - 2, sy - 3); px(A[0] || '#2a1820', sx + 1, sy + 1); px(A[0] || '#2a1820', sx + 2, sy);
+    BOUNTY_TILE.set(key, tile);
+  }
+  g.clearRect(0, 0, W, Ht); g.drawImage(tile, 0, 0);
+}
+/* huntsp-v2 (Sean, Dec 20): posting a hunt yourself gets a splash too: paid in full (it starts once another hero joins and you tap Start)
+   or asking the party to chip in (how many tokens are still to go). Plays right after the post goes through. */
+function splashHuntMine(x){
+  const h = x.h, H = h && HUNTS.find(y => y.id === h.kind); if (!H){ spCur = null; return splashNext(); }
+  const A = POP_RAMPS[popId()] || POP_RAMPS.blush, paid = Object.values(h.funds || {}).reduce((a, v) => a + (v | 0), 0), need = Math.max(0, h.cost - paid), mineIn = !!(h.shares || {})[sbUser && sbUser.id], mp = (h.funds || {})[sbUser && sbUser.id] | 0;
+  const rows = [[huntTokIco(15) + 'Tokens', need ? `${paid} of ${h.cost} · ${need} to go` : 'Paid in full', need ? (mp ? `You put in ${mp}. Your party chips in the rest on the Party Board.` : 'Your party chips in on the Party Board.') : ''],
+    [svg('sword', 15, 2.2) + 'Heroes in', mineIn ? '1 · you' : 'None yet', mineIn ? '' : `You need Lv ${HUNT_LV[H.tier]} to fight it, so you're not in it.`],
+    [svg('fwd', 15, 2.2) + 'Next', need ? 'Tokens, then heroes' : 'One more hero', need ? 'Once it\u2019s paid for and a second hero joins, you can start it.' : 'When a second hero joins, tap Start on the Party Board.'],
+    ['<i class="spcoin"></i>Reward', `${HUNT_GOLD[H.tier]} G each`, '']];
+  const el = document.createElement('div'); el.className = 'splash life visit huntsp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', `You posted a hunt: ${H.name}`);
+  el.style.setProperty('--spc', A[3]); el.style.setProperty('--spg', A[2]);
+  el.innerHTML = `<span class="spk">${need ? 'You asked the party' : 'You posted a hunt'}</span>
+    <div class="spart"><span class="spglow"></span><canvas class="splive" width="128" height="104"></canvas></div>
+    <h2 class="spt">${esc(H.name)}</h2><p class="sps">${need ? 'It\u2019s on the Party Board. Everyone gets a splash to chip in.' : 'It\u2019s on the Party Board, paid for. Everyone gets a splash to join.'}</p>
+    ${spRows(rows)}
+    <button class="spok" type="button" data-v="ok">Done</button>
+    <div class="spbtns"><button class="spok2" type="button" data-v="board">See the Party Board</button></div>`;
+  document.body.appendChild(el); document.body.classList.add('spon'); document.querySelectorAll('.app, .nav').forEach(q => q.inert = true);
+  const live = el.querySelector('.splive'); let fr = 0;
+  const paint = () => { fr++; drawBounty(live, H, A); };   // bounty-v1: the poster, not the monster
+  paint(); if (motionOK) spIv = setInterval(paint, 100);
+  const later = (ms, fn) => setTimeout(() => { if (spCur === x) fn(); }, motionOK ? ms : 0);
+  requestAnimationFrame(() => el.classList.add('in'));
+  later(300, () => { el.classList.add('glow'); starburst(el.querySelector('.spart').getBoundingClientRect(), false); }); later(700, () => el.classList.add('show')); later(1200, () => el.classList.add('tap'));
+  if (!motionOK) el.classList.add('in', 'glow', 'show', 'tap');
+  el.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const v = b.dataset.v;
+    spShut(el, x, () => { if (v === 'board'){ tab = 'friends'; partyTab = 'hunts'; render(); window.scrollTo(0, 0); } }); }));
+  setTimeout(() => { const b = el.querySelector('.spok'); if (b) b.focus(); }, 60);
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') spShut(el, x); });
+}
+// huntsp-v2: after a post goes through, show its splash (from the refreshed list); false if it can't, so the caller can toast instead
+function huntMineSplash(r){ const id = r && r.hunt && r.hunt.id; const h = id != null && (HUNTS_LIST || []).find(y => String(y.id) === String(id)); if (!h || !HUNTS.some(y => y.id === h.kind)) return false;
+  spQ.unshift({kind: 'hmine', key: 'pophmine', val: String(h.id), h, ts: 0}); if (!spCur) splashNext(); return true; }
 function splashVisit(x){
   const siren = x.kind === 'siren';
   if (siren ? !sirenPending() : !riffHere()){ spCur = null; return splashNext(); }
@@ -22597,9 +22708,9 @@ function onClick(e){
   if (el.dataset.hcard){ qmCtx = {kind: 'hcard', key: el.dataset.hcard}; renderQuick(); return; }
   if (el.dataset.hbuy){ qmCtx = {kind: 'hbuy', key: el.dataset.hbuy}; renderQuick(); return; }
   if (el.dataset.hask){ qmCtx = {kind: 'hask', key: el.dataset.hask}; renderQuick(); return; }
-  if (el.dataset.hbuygo){ const [k, how] = el.dataset.hbuygo.split('|'); closeQuick(); try { const id = huntBuy(k); if (how === 'post') huntPost(id).then(() => { toast('Bought and posted'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); else { toast('Saved to Your hunts'); render(); } } catch(e){ toast(huntErrTxt(String(e && e.message || e))); } return; }
-  if (el.dataset.hpost){ huntPost(el.dataset.hpost).then(() => { toast('Posted to the party'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
-  if (el.dataset.hpropgo){ const [k, n] = el.dataset.hpropgo.split('|'); closeQuick(); huntPropose(k, +n).then(() => { partyTab = 'hunts'; toast('Hunt proposed'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
+  if (el.dataset.hbuygo){ const [k, how] = el.dataset.hbuygo.split('|'); closeQuick(); try { const id = huntBuy(k); if (how === 'post') huntPost(id).then(r => { render(); if (!huntMineSplash(r)) toast('Bought and posted'); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); else { toast('Saved to Your hunts'); render(); } } catch(e){ toast(huntErrTxt(String(e && e.message || e))); } return; }
+  if (el.dataset.hpost){ huntPost(el.dataset.hpost).then(r => { render(); if (!huntMineSplash(r)) toast('Posted to the party'); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
+  if (el.dataset.hpropgo){ const [k, n] = el.dataset.hpropgo.split('|'); closeQuick(); huntPropose(k, +n).then(r => { partyTab = 'hunts'; render(); if (!huntMineSplash(r)) toast('Hunt proposed'); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.hfund){ const [id, n] = el.dataset.hfund.split('|'); if (qmCtx) closeQuick(); huntFund(id, +n).then(r => { toast(r && r.funded ? `Chipped in ${r.funded}` : 'It’s already paid for'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.hjoin){ huntJoin(el.dataset.hjoin).then(() => { toast('You joined the hunt'); render(); }).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
   if (el.dataset.hleave){ huntLeave(el.dataset.hleave).then(() => render()).catch(e => { toast(huntErrTxt(String(e && e.message || e))); render(); }); return; }
