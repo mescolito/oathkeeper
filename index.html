@@ -1854,7 +1854,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .nt-crumbs{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
 .nt-crumb{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:15px;min-height:44px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nt-round{width:44px;height:44px;border-radius:50%;background:var(--card)!important;display:grid;place-items:center;flex:none}
-.nt-root .nt-picon{font-size:52px;line-height:1;margin:6px 0 2px;min-width:44px;min-height:44px;text-align:left}
+.nt-root .nt-picon{font-size:52px;line-height:1;margin:6px 0 16px;min-width:44px;min-height:44px;text-align:left}
 .nt-ptitle{font-size:32px;font-weight:700;letter-spacing:-.4px;line-height:1.15;margin:4px 0 14px;outline:none!important;word-break:break-word;caret-color:var(--pink)}
 .nt-ptitle:empty::before{content:"Untitled";color:var(--track)}
 .nt-ed{padding:0 0 0 22px;margin-left:-22px;min-height:40vh}
@@ -1916,18 +1916,34 @@ body.ntediting .nav{display:none}
 .nt-sheet button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .nt-sheet .nt-grab{width:38px;height:4px;border-radius:2px;background:var(--track);margin:2px auto 10px}
 .nt-sheet h3{margin:0 4px 10px;font-size:13px;font-weight:600;color:var(--muted)}
-.nt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
-.nt-opt{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px!important;border-radius:14px;background:var(--card)!important;text-align:left;font-weight:500;width:100%}
-.nt-opt.sel{background:#262420!important}
-.nt-opt .nt-oi{width:26px;display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:14px;flex:none}
-.nt-opt.red{color:#f0939d}
-.nt-list{display:flex;flex-direction:column;gap:6px}
+.nt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px}
+/* notes-v4 (Sean): menu rows match the app's side menu: no fill, line icons, a tint only when pressed */
+.nt-opt{display:flex;align-items:center;gap:14px;min-height:48px;padding:13px 12px!important;border-radius:14px;background:none!important;text-align:left;font-size:16px;font-weight:500;width:100%}
+.nt-opt:active{background:var(--track)!important}
+.nt-opt.sel{background:var(--track)!important}
+.nt-opt .nt-oi{width:22px;display:grid;place-items:center;color:var(--ink);opacity:.85;font-weight:700;font-size:15px;flex:none}
+.nt-opt.red,.nt-opt.red .nt-oi{color:#f0939d}
+.nt-list{display:flex;flex-direction:column;gap:2px}
 .nt-emo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 .nt-emo button{height:44px;font-size:24px;border-radius:10px}
 .nt-field{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
 .nt-field span{font-size:13px;color:var(--muted);font-weight:600;margin-left:4px}
 .nt-field input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
 .nt-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:999px;background:var(--ink)!important;color:var(--bg)!important;font-weight:700;margin-top:4px}
+
+/* notes-v4: list sections, like the Claude chat list */
+.nt-root>.nt-new{margin:0 0 18px}
+.nt-sec{margin:0 0 14px}
+.nt-sec .nt-tree{margin:0}
+.nt-shead{display:flex;align-items:center;min-height:36px;margin:0 0 4px}
+.nt-sbtn{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 6px!important;font-size:13px!important;font-weight:600;color:var(--muted)!important;text-align:left}
+.nt-sbtn svg{width:10px;height:10px;transform:rotate(90deg);transition:transform .15s}
+.nt-sbtn.shut svg{transform:none}
+.nt-shead .nt-tmore{height:36px}
+.nt-sempty{color:var(--muted);font-size:14px;padding:10px 12px;margin:0}
+.nt-addsec{display:flex;align-items:center;gap:8px;color:var(--muted)!important;font-weight:600;padding:8px 6px!important;min-height:44px}
+.nt-opt small{margin-left:auto;padding-left:10px;color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.nt-opt.red small{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1961,7 +1977,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '3f1dd09e1e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '6d22dd813e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2783,22 +2799,30 @@ function cleanNotes(n){
     if (b.type === 'todo' && b.done) o.done = true; if (b.fold) o.fold = true; if (b.type === 'callout') o.icon = String(b.icon || '💡').slice(0, 16);
     if (b.type === 'page'){ if (!ok(b.page)) return null; o.page = b.page; } return o; };
   if (n.pages && typeof n.pages === 'object') for (const [k, p] of Object.entries(n.pages)){ if (!ok(k) || !p || typeof p !== 'object' || Object.keys(out.pages).length >= 500) continue;
-    out.pages[k] = {id: k, parent: ok(p.parent) && p.parent !== k ? p.parent : null, icon: String(p.icon || '📝').slice(0, 16), title: String(p.title || '').slice(0, 300), at: num(p.at), blocks: Array.isArray(p.blocks) ? p.blocks.map(b => blk(b, 0)).filter(Boolean) : []}; }
+    out.pages[k] = {id: k, parent: ok(p.parent) && p.parent !== k ? p.parent : null, icon: String(p.icon || '📝').slice(0, 16), title: String(p.title || '').slice(0, 300), at: num(p.at), blocks: Array.isArray(p.blocks) ? p.blocks.map(b => blk(b, 0)).filter(Boolean) : []};
+    if (num(p.fav)) out.pages[k].fav = num(p.fav); if (num(p.seen)) out.pages[k].seen = num(p.seen); if (ok(p.sec)) out.pages[k].sec = p.sec; }   /* notes-v4: favorites, recents, sections */
   for (const p of Object.values(out.pages)){ let q = p, k = 0; while (q && q.parent && k++ < 60) q = out.pages[q.parent]; if (!p.parent || !out.pages[p.parent] || k >= 60) p.parent = p.parent && out.pages[p.parent] && k < 60 ? p.parent : null; }   // no loops, no missing parents
   out.top = (Array.isArray(n.top) ? n.top : []).filter((k, i, a) => out.pages[k] && !out.pages[k].parent && a.indexOf(k) === i);
   for (const p of Object.values(out.pages)) if (!p.parent && !out.top.includes(p.id)) out.top.push(p.id);
   if (n.open && typeof n.open === 'object') for (const k of Object.keys(n.open)) if (out.pages[k] && n.open[k]) out.open[k] = true;
   if (n.gone && typeof n.gone === 'object') Object.entries(n.gone).filter(([k, t]) => ok(k) && num(t)).sort((x, y) => y[1] - x[1]).slice(0, 300).forEach(([k, t]) => { out.gone[k] = +t; delete out.pages[k]; });
+  const seen2 = {}; out.secs = (Array.isArray(n.secs) ? n.secs : []).filter(x => x && ok(x.id) && !seen2[x.id] && (seen2[x.id] = 1) && !(out.gone[x.id] >= num(x.at))).slice(0, 30).map(x => ({id: x.id, name: String(x.name || 'Section').slice(0, 40) || 'Section', at: num(x.at)}));
+  for (const p of Object.values(out.pages)) if (p.sec && (p.parent || !out.secs.some(x => x.id === p.sec))) delete p.sec;
+  out.hide = {}; if (n.hide && typeof n.hide === 'object') for (const k of Object.keys(n.hide)) if (n.hide[k] && (ok(k) || ['fav', 'rec', 'other'].includes(k))) out.hide[k] = true;
   return out; }
 // two devices' notes: each page keeps its newest version; a page deleted after its last edit stays deleted
 function mergeNotes(a, b){ if (!a) return b; if (!b) return a;
   const out = {at: Math.max(a.at || 0, b.at || 0), top: [], open: {...(b.open || {}), ...(a.open || {})}, gone: {...(b.gone || {})}, pages: {}};
   for (const [k, t] of Object.entries(a.gone || {})) out.gone[k] = Math.max(out.gone[k] || 0, t);
-  for (const src of [a, b]) for (const p of Object.values(src.pages || {})){ const have = out.pages[p.id]; if (!have || (p.at || 0) > (have.at || 0)) out.pages[p.id] = p; }
+  for (const src of [a, b]) for (const p of Object.values(src.pages || {})){ const have = out.pages[p.id]; if (!have || (p.at || 0) > (have.at || 0)) out.pages[p.id] = have && have.seen > (p.seen || 0) ? {...p, seen: have.seen} : p; else if ((p.seen || 0) > (have.seen || 0)) out.pages[p.id] = {...have, seen: p.seen}; }
   for (const [k, t] of Object.entries(out.gone)) if (out.pages[k] && (out.pages[k].at || 0) <= t) delete out.pages[k];
   const newer = (a.at || 0) >= (b.at || 0) ? a : b, older = newer === a ? b : a;
   for (const id of [...(newer.top || []), ...(older.top || [])]) if (out.pages[id] && !out.pages[id].parent && !out.top.includes(id)) out.top.push(id);
   for (const p of Object.values(out.pages)){ if (p.parent && !out.pages[p.parent]) p.parent = null; if (!p.parent && !out.top.includes(p.id)) out.top.push(p.id); }
+  const ss = {}; for (const src of [newer, older]) for (const x of (src.secs || [])){ const h2 = ss[x.id]; if (!h2 || (x.at || 0) > (h2.at || 0)) ss[x.id] = x; }
+  out.secs = []; for (const src of [newer, older]) for (const x of (src.secs || [])) if (!out.secs.some(y => y.id === x.id) && !(out.gone[x.id] >= (ss[x.id].at || 0))) out.secs.push(ss[x.id]);
+  for (const p of Object.values(out.pages)) if (p.sec && (p.parent || !out.secs.some(x => x.id === p.sec))){ out.pages[p.id] = {...p}; delete out.pages[p.id].sec; }
+  out.hide = {...(newer.hide || {})};
   return out; }
 function cleanBrain(b){ const W = /^[a-z]{2,14}$/, A = v => Array.isArray(v) ? v : [];
   return {tb: int(b.tb, 0, 3, 0), el: int(b.el, 1, 6, 1), ml: int(b.ml, 1, 10, 1), mb: int(b.mb, 0, 36000, 0), nb: b.nb ? 1 : 0,
@@ -17434,15 +17458,24 @@ function renderNotes(){
   const N = ntData();
   document.body.classList.toggle('ntpage', !!ntView.page);
   if (ntView.page && !N.pages[ntView.page]) ntView.page = null;
-  if (!ntView.page){
-    const row = p => { const kids = ntKids(p.id), open = !!N.open[p.id];
+  if (!ntView.page){   /* notes-v4 (Sean): like the Claude chat list: Favorites, Recents, his own sections, then everything else */
+    const H = N.hide || {}, secs = N.secs || [];
+    const row = (p, flat) => { const kids = flat ? [] : ntKids(p.id), open = !!N.open[p.id];
       return `<div><div class="nt-trow"><button class="nt-tcar ${kids.length ? '' : 'none'} ${open ? 'open' : ''}" data-ntf="${p.id}" aria-label="${open ? 'Hide' : 'Show'} pages inside">${NT_CAR}</button>
         <button class="nt-topen" data-nto="${p.id}"><span class="nt-ic">${esc(p.icon || '📝')}</span><b>${esc(ntTitle(p))}</b>${kids.length ? `<small>${kids.length}</small>` : ''}</button>
         <button class="nt-tmore" data-ntm="${p.id}" aria-label="Page options">${svg('dots', 20, 2.2)}</button></div>
-        ${kids.length && open ? `<div class="nt-tkids">${kids.map(row).join('')}</div>` : ''}</div>`; };
-    const tops = N.top.map(id => N.pages[id]).filter(Boolean);
-    return `<div class="nt-root" data-ntpage="">${tops.length ? `<div class="nt-tree">${tops.map(row).join('')}</div>` : '<p class="nt-empty">No pages yet.</p>'}
-      <button class="nt-new" data-nta="newtop">${svg('plus', 20, 2.4)} New page</button></div>`; }
+        ${kids.length && open ? `<div class="nt-tkids">${kids.map(k => row(k)).join('')}</div>` : ''}</div>`; };
+    const group = (key, label, body, more) => `<section class="nt-sec"><div class="nt-shead"><button class="nt-sbtn ${H[key] ? 'shut' : ''}" data-nth="${key}" aria-expanded="${!H[key]}">${NT_CAR}<span>${esc(label)}</span></button>${more ? `<button class="nt-tmore" data-ntsec="${key}" aria-label="Section options">${svg('dots', 20, 2.2)}</button>` : ''}</div>${H[key] ? '' : `<div class="nt-tree">${body}</div>`}</section>`;
+    const all = Object.values(N.pages), tops = N.top.map(id => N.pages[id]).filter(Boolean), has = id => secs.some(x => x.id === id);
+    const favs = all.filter(p => p.fav).sort((x, y) => x.fav - y.fav), recs = all.filter(p => p.seen && !p.fav).sort((x, y) => y.seen - x.seen).slice(0, 5);
+    const rest = tops.filter(p => !has(p.sec));
+    let h = '';
+    if (favs.length) h += group('fav', 'Favorites', favs.map(p => row(p, true)).join(''));
+    if (recs.length) h += group('rec', 'Recents', recs.map(p => row(p, true)).join(''));
+    for (const x of secs){ const ps = tops.filter(p => p.sec === x.id); h += group(x.id, x.name, ps.length ? ps.map(p => row(p)).join('') : '<p class="nt-sempty">Nothing here yet. Use a page\'s ⋯ menu to move it in.</p>', true); }
+    if (rest.length || !secs.length) h += group('other', secs.length ? 'Other pages' : 'Pages', rest.length ? rest.map(p => row(p)).join('') : '<p class="nt-sempty">No pages yet.</p>');
+    return `<div class="nt-root" data-ntpage=""><button class="nt-new" data-nta="newtop">${svg('plus', 20, 2.4)} New page</button>${h}
+      <button class="nt-addsec" data-nta="newsec">${svg('plus', 18, 2.4)} New section</button></div>`; }
   const p = N.pages[ntView.page], par = p.parent && N.pages[p.parent];
   return `<div class="nt-root" data-ntpage="${p.id}"><div class="nt-crumbs"><button class="nt-crumb" data-nto="${par ? par.id : ''}">${svg('back', 20, 2.4)}<span>${par ? esc(ntTitle(par)) : 'All notes'}</span></button>
       <button class="nt-round" data-ntm="${p.id}" aria-label="Page options">${svg('dots', 20, 2.2)}</button></div>
@@ -17461,7 +17494,19 @@ function ntDraw(keep){
   const a = document.activeElement, fb = a && a.closest && a.closest('.nt-b'), fid = keep && fb && a.classList.contains('nt-tx') ? fb.dataset.id : null, off = fid ? ntCaret(a) : 0;
   if (ntEditing()) ntHold();
   v.innerHTML = renderNotes(); ntBarShow(); if (fid) ntFocus(fid, off); }
-function ntGo(id){ ntView.page = id || null; ntCur = null; ntDraw(); scrollTo(0, 0); }
+function ntGo(id){ ntView.page = id || null; ntCur = null; const p = id && ntData().pages[id]; if (p){ p.seen = Date.now(); ntSoon(); } ntDraw(); scrollTo(0, 0); }
+const ntSoon = () => { clearTimeout(ntSaveT); ntSaveT = setTimeout(() => save(), 500); };
+function ntNewSec(name){ const N = ntData(), id = ntUid(), now = Date.now(); (N.secs = N.secs || []).push({id, name, at: now}); N.at = now; ntSoon(); return id; }
+function ntSetSec(pid, sid){ const N = ntData(), p = N.pages[pid]; if (!p || p.parent) return; if (sid) p.sec = sid; else delete p.sec; p.at = N.at = Date.now(); ntSoon(); }
+function ntNameSheet(title, val, cb){
+  ntSheet(`<h3>${esc(title)}</h3><form id="ntNameF"><label class="nt-field"><span>Name</span><input id="ntNameI" value="${esc(val)}" maxlength="40" placeholder="Projects" autocomplete="off"></label><button class="nt-go" type="submit">Save</button></form>`);
+  const f = document.getElementById('ntNameF'); setTimeout(() => { const i = document.getElementById('ntNameI'); if (i){ i.focus(); i.select(); } }, 60);
+  f.addEventListener('submit', e => { e.preventDefault(); const v = document.getElementById('ntNameI').value.trim().slice(0, 40); ntShut(); if (v) cb(v); }); }
+function ntSecMenu(sid){ const N = ntData(), x = (N.secs || []).find(y => y.id === sid); if (!x) return;
+  ntSheet(`<h3>${esc(x.name)}</h3><div class="nt-list"><button class="nt-opt" data-nts="new"><span class="nt-oi">${svg('plus', 20, 2)}</span>New page here</button><button class="nt-opt" data-nts="ren"><span class="nt-oi">${svg('pencil', 20, 2)}</span>Rename section</button><button class="nt-opt red" data-nts="del"><span class="nt-oi">${svg('trash', 20, 2)}</span>Delete section<small>keeps its pages</small></button></div>`, v => {
+    if (v === 'new'){ const id = ntNewPage(null); N.pages[id].sec = sid; ntTouch(); ntGo(id); const t = document.getElementById('ntTitle'); if (t) ntPlace(t, 0); }
+    else if (v === 'ren') ntNameSheet('Rename section', x.name, nm => { x.name = nm; x.at = N.at = Date.now(); ntSoon(); ntDraw(); });
+    else if (v === 'del'){ const now = Date.now(); N.secs = N.secs.filter(y => y.id !== sid); N.gone[sid] = now; for (const p of Object.values(N.pages)) if (p.sec === sid){ delete p.sec; p.at = now; } N.at = now; ntSoon(); ntDraw(); } }); }
 function ntMark(){ document.querySelectorAll('.nt-row.cur').forEach(r => r.classList.remove('cur')); const r = ntCur && ntEditing() && document.querySelector(`.nt-b[data-id="${ntCur}"] > .nt-row`); if (r) r.classList.add('cur'); ntBarShow(); }
 
 /* ---------- block edits ---------- */
@@ -17573,7 +17618,7 @@ function ntLinkSheet(a){
   a = a || ntSelLink(); const words = a ? a.textContent : ntRange ? ntRange.toString() : '';
   ntSheet(`<h3>${a ? 'Edit link' : 'Add a link'}</h3><form id="ntLinkF"><label class="nt-field"><span>Text</span><input id="ntLinkT" value="${esc(words)}" placeholder="What the link says" autocomplete="off"></label>
     <label class="nt-field"><span>Link</span><input id="ntLinkU" value="${esc(a ? a.getAttribute('href') : '')}" placeholder="example.com" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
-    <button class="nt-go" type="submit">${a ? 'Save link' : 'Add link'}</button></form>${a ? `<div class="nt-list" style="margin-top:8px"><button class="nt-opt" data-nts="open"><span class="nt-oi">${svg('extlink', 16, 2.2)}</span>Open link</button><button class="nt-opt red" data-nts="unlink"><span class="nt-oi">✕</span>Remove link</button></div>` : ''}`,
+    <button class="nt-go" type="submit">${a ? 'Save link' : 'Add link'}</button></form>${a ? `<div class="nt-list" style="margin-top:8px"><button class="nt-opt" data-nts="open"><span class="nt-oi">${svg('extlink', 20, 2)}</span>Open link</button><button class="nt-opt red" data-nts="unlink"><span class="nt-oi">${svg('x', 20, 2)}</span>Remove link</button></div>` : ''}`,
     v => { if (v === 'open'){ try { window.open(a.href, '_blank', 'noopener'); } catch(e){} }
       else if (v === 'unlink'){ a.replaceWith(...a.childNodes); ntSaveLine(); } });
   const f = document.getElementById('ntLinkF'); setTimeout(() => { const u = document.getElementById(words ? 'ntLinkU' : 'ntLinkT'); if (u) u.focus(); }, 60);
@@ -17603,11 +17648,14 @@ document.addEventListener('click', e => {
   if ((x = q('.nt-row')) && !q('button') && (x = x.querySelector(':scope > .nt-tx'))){ ntPlace(x, x.textContent.length); return; }
   if ((x = q('[data-ntf]'))){ const N = ntData(); N.open[x.dataset.ntf] = !N.open[x.dataset.ntf]; ntTouch(); ntDraw(); return; }
   if ((x = q('[data-ntm]'))){ ntPageMenu(x.dataset.ntm); return; }
+  if ((x = q('[data-ntsec]'))){ ntSecMenu(x.dataset.ntsec); return; }
+  if ((x = q('[data-nth]'))){ const N = ntData(), k = x.dataset.nth; N.hide = N.hide || {}; if (N.hide[k]) delete N.hide[k]; else N.hide[k] = true; ntSoon(); ntDraw(); return; }
   if ((x = q('[data-ntck]'))){ const f = ntFind(x.dataset.ntck); f.b.done = !f.b.done; ntTouch(); ntDraw(true); return; }
   if ((x = q('[data-nttg]'))){ const f = ntFind(x.dataset.nttg); f.b.fold = !f.b.fold; ntTouch(); ntDraw(true); return; }
   if ((x = q('[data-ntin]'))){ const f = ntFind(x.dataset.ntin), nb = ntB('text'); f.b.kids.push(nb); ntCur = nb.id; ntTouch(); ntDraw(); ntFocus(nb.id, 0); return; }
   if ((x = q('[data-ntci]'))){ const id = x.dataset.ntci; ntEmoji(em => { const f = ntFind(id); if (f){ f.b.icon = em; ntTouch(); ntDraw(); } }); return; }
   if ((x = q('[data-nta]'))){ const a = x.dataset.nta;
+    if (a === 'newsec'){ ntNameSheet('New section', '', nm => { ntNewSec(nm); ntDraw(); }); return; }
     if (a === 'newtop'){ const id = ntNewPage(null); ntTouch(); ntGo(id); const t = document.getElementById('ntTitle'); if (t) ntPlace(t, 0); }
     else if (a === 'icon') ntEmoji(em => { ntP().icon = em; ntTouch(); ntDraw(); });
     return; }
@@ -17744,11 +17792,14 @@ function ntMenu(mode){
       if (mode === 'turn' || (mode === 'slash' && !ntPlain(bb.text))) ntTurn(id, k);
       else ntAdd(id, k, bb.type === 'toggle' && !bb.fold); }); }
 function ntPageMenu(pid){
-  const N = ntData(), p = N.pages[pid]; if (!p) return;
-  ntSheet(`<h3>${esc(ntTitle(p))}</h3><div class="nt-list"><button class="nt-opt" data-nts="sub"><span class="nt-oi">+</span>Add a page inside</button><button class="nt-opt" data-nts="icon"><span class="nt-oi">☺</span>Change icon</button><button class="nt-opt red" data-nts="del"><span class="nt-oi">✕</span>Delete page${ntKids(pid).length ? ' and the pages inside' : ''}</button></div>`, v => {
-    if (v === 'sub'){ const id = ntNewPage(pid); N.pages[pid].blocks.push(ntB('page', '', [], {page: id})); N.open[pid] = true; N.pages[pid].at = Date.now(); ntTouch(); ntGo(id); const t = document.getElementById('ntTitle'); if (t) ntPlace(t, 0); }
+  const N = ntData(), p = N.pages[pid]; if (!p) return; const secs = N.secs || [], cur = secs.find(x => x.id === p.sec);
+  ntSheet(`<h3>${esc(ntTitle(p))}</h3><div class="nt-list"><button class="nt-opt" data-nts="fav"><span class="nt-oi">${svg('star', 20, 2)}</span>${p.fav ? 'Remove from favorites' : 'Add to favorites'}</button>${p.parent ? '' : `<button class="nt-opt" data-nts="move"><span class="nt-oi">${svg('move', 20, 2)}</span>Move to section${cur ? `<small>${esc(cur.name)}</small>` : ''}</button>`}<button class="nt-opt" data-nts="icon"><span class="nt-oi">${svg('pencil', 20, 2)}</span>Change icon</button><button class="nt-opt red" data-nts="del"><span class="nt-oi">${svg('trash', 20, 2)}</span>Delete page${ntKids(pid).length ? ' and the pages inside' : ''}</button></div>`, v => {
+    if (v === 'fav'){ if (p.fav) delete p.fav; else p.fav = Date.now(); p.at = N.at = Date.now(); ntSoon(); ntDraw(); }
+    else if (v === 'move') ntSheet(`<h3>Move “${esc(ntTitle(p))}” to</h3><div class="nt-list">${secs.map(x => `<button class="nt-opt ${p.sec === x.id ? 'sel' : ''}" data-nts="${x.id}"><span class="nt-oi">${svg('list', 20, 2)}</span>${esc(x.name)}</button>`).join('')}<button class="nt-opt ${cur ? '' : 'sel'}" data-nts="none"><span class="nt-oi">${svg('note', 20, 2)}</span>Other pages</button><button class="nt-opt" data-nts="new"><span class="nt-oi">${svg('plus', 20, 2)}</span>New section</button></div>`, w => {
+      if (w === 'new') ntNameSheet('New section', '', nm => { ntSetSec(pid, ntNewSec(nm)); ntDraw(); });
+      else { ntSetSec(pid, w === 'none' ? null : w); ntDraw(); } });
     else if (v === 'icon') ntEmoji(em => { N.pages[pid].icon = em; N.pages[pid].at = Date.now(); ntTouch(); ntDraw(); });
-    else if (v === 'del') ntSheet(`<h3>Delete “${esc(ntTitle(p))}”?</h3><div class="nt-list"><button class="nt-opt red" data-nts="yes"><span class="nt-oi">✕</span>Delete</button><button class="nt-opt" data-nts="no"><span class="nt-oi">↩</span>Keep it</button></div>`, w => {
+    else if (v === 'del') ntSheet(`<h3>Delete “${esc(ntTitle(p))}”?</h3><div class="nt-list"><button class="nt-opt red" data-nts="yes"><span class="nt-oi">${svg('trash', 20, 2)}</span>Delete</button><button class="nt-opt" data-nts="no"><span class="nt-oi">${svg('back', 20, 2)}</span>Keep it</button></div>`, w => {
       if (w !== 'yes') return; const back = ntView.page === pid ? p.parent : ntView.page; ntDelPage(pid); ntTouch(); ntGo(back && N.pages[back] ? back : null); }); }); }
 function ntEmoji(cb){ ntSheet(`<h3>Choose an icon</h3><div class="nt-emo">${NT_EMOJI.map(e => `<button data-nts="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`, cb); }
 
