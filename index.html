@@ -1867,7 +1867,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '87b4106027';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '283acaa04a';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -18309,7 +18309,7 @@ function splashHuntProp(x){
   setTimeout(() => { const b = el.querySelector('.spok'); if (b) b.focus(); }, 60);
   el.addEventListener('keydown', e => { if (e.key === 'Escape') spShut(el, x); });
 }
-/* bounty-v1 (Sean, Dec 20): before a hunt starts, its splashes show a torn, battered bounty poster instead of the monster: aged paper with
+/* bounty-v1 (Sean, Dec 20; v2 crops tighter and inks light sprites darker): before a hunt starts, its splashes show a torn, battered bounty poster instead of the monster: aged paper with
    ragged edges and a ripped corner, nailed at the top, BOUNTY across the head, an ink sketch of the monster, the reward, and a wax seal in
    your pop colour. 128 x 104 pixels, drawn once per monster and accent. */
 const BOUNTY_FONT = {A:'01110100011000111111100011000110001',B:'11110100011000111110100011000111110',D:'11110100011000110001100011000111110',E:'11111100001000011110100001000011111',G:'01110100011000010111100011000101111',N:'10001110011010110011100011000110001',O:'01110100011000110001100011000101110',R:'11110100011000111110101001001010001',S:'01111100001000001110000010000111110',T:'11111001000010000100001000010000100',U:'10001100011000110001100011000101110',W:'10001100011000110101101011101110001',Y:'10001100010101000100001000010000100',
@@ -18330,22 +18330,22 @@ function drawBounty(cv, H, A){
     for (let x = 0; x < W; x++){ T[x] = y0 + (rnd() < .35 ? 1 : 0) + (rnd() < .1 ? 1 : 0); B[x] = y1 - (rnd() < .4 ? 1 : 0) - (rnd() < .15 ? 2 : 0); }
     const inside = (x, y) => { if (y < T[x] || y > B[x] || x < L[y] || x > R[y]) return false;
       if ((x1 - x) + (y1 - y) < 12 + ((x * 7 + y * 3) % 3)) return false;                       // the torn corner
-      const by = 66, d = Math.abs(y - by); if (x - x0 < 5 - d * .55 + ((y * 5) % 2)) return false;   // a bite out of the left edge
+      const by = 79, d = Math.abs(y - by); if (x - x0 < 5 - d * .55 + ((y * 5) % 2)) return false;   // a bite out of the left edge
       return true; };
     const edge = (x, y) => !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
     const edge2 = (x, y) => !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2) || !inside(x, y + 2);
     const px = (c, x, y) => { t.fillStyle = c; t.fillRect(x, y, 1, 1); };
     // shadow on the board, then the paper
     for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++) if (inside(x - 2, y - 2) && !inside(x, y)) px(SH, x, y);
-    const blots = [[44, 30, 7], [83, 80, 9], [70, 18, 5]].map(([bx, by, r]) => [bx + Math.round(rnd() * 6 - 3), by + Math.round(rnd() * 6 - 3), r]);
+    const blots = [[42, 66, 6], [84, 92, 8], [88, 30, 5]].map(([bx, by, r]) => [bx + Math.round(rnd() * 6 - 3), by + Math.round(rnd() * 6 - 3), r]);
     for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++){ if (!inside(x, y)) continue;
       let c = PAPER;
       for (const [bx, by, r] of blots){ const d = Math.hypot(x - bx, y - by); if (d < r && (d < r * .55 || (x + y) % 2 === 0)) c = MID; }
       if (rnd() < .05) c = MID;
       if (edge2(x, y) && (x + y) % 2 === 0) c = MID;
       if (edge(x, y)) c = rnd() < .5 ? DARK : BURN;
-      if (y === 57 && !edge(x, y)) c = (x % 3 === 0) ? DARK : MID;                                // the fold
-      if (y === 58 && !edge(x, y) && c === PAPER) c = '#efe4c6';
+      if (y === 72 && !edge(x, y)) c = (x % 3 === 0) ? DARK : MID;                                // the fold
+      if (y === 73 && !edge(x, y) && c === PAPER) c = '#efe4c6';
       px(c, x, y); }
     // the nail and the little tear around it
     px(DARK, 63, 9); px(DARK, 65, 9); px(MID, 64, 12);
@@ -18353,29 +18353,43 @@ function drawBounty(cv, H, A){
     // lettering
     const word = (s, cx, y, col) => { const w = s.length * 6 - 1; let x = Math.round(cx - w / 2);
       for (const ch of s){ const gph = BOUNTY_FONT[ch] || BOUNTY_FONT[' ']; for (let i = 0; i < 35; i++) if (gph[i] === '1') px(col, x + i % 5, y + Math.floor(i / 5)); x += 6; } };
-    word('BOUNTY', 64, 15, INK);
-    for (let x = 40; x <= 88; x++){ if (inside(x, 24) && x % 7 !== 3) px(INK, x, 24); if (inside(x, 26) && (x * 3) % 11 !== 1) px(DARK, x, 26); }
+    word('BOUNTY', 66, 12, INK);
+    for (let x = 46; x <= 90; x++){ if (inside(x, 21) && x % 7 !== 3) px(INK, x, 21); if (inside(x, 23) && (x * 3) % 11 !== 1) px(DARK, x, 23); }
     // the monster as an ink sketch: its tile shrunk into a box, inked in two tones, with a hatched frame
     const src = document.createElement('canvas'); src.width = 128; src.height = 104; try { splashDraw(src, H, 0, false); } catch(e){}
     const SW = src.width, SHh = src.height, sd2 = src.getContext('2d').getImageData(0, 0, SW, SHh).data, bg = new Set();
-    for (let y = 0; y < SHh; y++) for (let x = 0; x < SW; x++) if (x < 3 || y < 3 || x >= SW - 3 || y >= SHh - 3){ const i = (y * SW + x) * 4; if (sd2[i + 3] > 0) bg.add(sd2[i] + ',' + sd2[i + 1] + ',' + sd2[i + 2]); }   // the tile's own backdrop colours
+    let rim = 0, rimOn = 0; for (let y = 0; y < SHh; y++) for (let x = 0; x < SW; x++) if (x < 3 || y < 3 || x >= SW - 3 || y >= SHh - 3){ rim++; if (sd2[(y * SW + x) * 4 + 3] > 0) rimOn++; }
+    if (rimOn > rim * .6) for (let y = 0; y < SHh; y++) for (let x = 0; x < SW; x++) if (x < 3 || y < 3 || x >= SW - 3 || y >= SHh - 3){ const i = (y * SW + x) * 4; if (sd2[i + 3] > 0) bg.add(sd2[i] + ',' + sd2[i + 1] + ',' + sd2[i + 2]); }   // only an opaque backdrop counts as backdrop (bounty-v2: a web touching the edges doesn't)
     const on = (x, y) => { const i = (y * SW + x) * 4; return sd2[i + 3] > 60 && !bg.has(sd2[i] + ',' + sd2[i + 1] + ',' + sd2[i + 2]); };
-    const bw = 48, bh = 28, bx0 = 40, by0 = 28; let mx0 = SW, my0 = SHh, mx1 = 0, my1 = 0;
-    for (let y = 0; y < SHh; y++) for (let x = 0; x < SW; x++) if (on(x, y)){ mx0 = Math.min(mx0, x); my0 = Math.min(my0, y); mx1 = Math.max(mx1, x); my1 = Math.max(my1, y); }
-    if (mx1 > mx0){ const sc = Math.min(bw / (mx1 - mx0 + 1), bh / (my1 - my0 + 1)), ox = bx0 + (bw - (mx1 - mx0 + 1) * sc) / 2, oy = by0 + (bh - (my1 - my0 + 1) * sc) / 2;
-      for (let Y = by0; Y < by0 + bh; Y++) for (let X = bx0; X < bx0 + bw; X++){ if (!inside(X, Y)) continue;
-        const sx = Math.floor(mx0 + (X - ox) / sc), sy = Math.floor(my0 + (Y - oy) / sc); if (sx < mx0 || sy < my0 || sx > mx1 || sy > my1 || !on(sx, sy)) continue;
-        const i = (sy * SW + sx) * 4, lum = (sd2[i] + sd2[i + 1] + sd2[i + 2]) / 3;
-        px(lum < 60 ? INK : lum < 130 ? ((X + Y) % 2 ? INK : DARK) : lum < 200 ? ((X + Y) % 2 ? DARK : MID) : MID, X, Y); } }
+    // bounty-v2: crop to where most of the monster is (stray sparks don't widen the box), then draw it like an ink sketch: an outline,
+    // inner lines where the art changes tone, and diagonal hatching for its shadows, measured against the monster's own darkest and lightest
+    const bw = 58, bh = 41, bx0 = 35, by0 = 29, xs = [], ys = [], ls = [];
+    for (let y = 0; y < SHh; y++) for (let x = 0; x < SW; x++) if (on(x, y)){ const i = (y * SW + x) * 4; xs.push(x); ys.push(y); ls.push((sd2[i] + sd2[i + 1] + sd2[i + 2]) / 3); }
+    if (xs.length > 8){ const q = (a, p) => { const b = a.slice().sort((m, n) => m - n); return b[Math.min(b.length - 1, Math.max(0, Math.floor(p * (b.length - 1))))]; };
+      const mx0 = q(xs, .015), mx1 = q(xs, .985), my0 = q(ys, .015), my1 = q(ys, .985), lo = q(ls, .05), hi = Math.max(lo + 1, q(ls, .95));
+      const sc = Math.min(bw / (mx1 - mx0 + 1), bh / (my1 - my0 + 1)), gw2 = Math.round((mx1 - mx0 + 1) * sc), gh2 = Math.round((my1 - my0 + 1) * sc), ox = bx0 + Math.round((bw - gw2) / 2), oy = by0 + Math.round((bh - gh2) / 2);
+      const cov = new Float32Array(gw2 * gh2), val = new Float32Array(gw2 * gh2);
+      for (let gy = 0; gy < gh2; gy++) for (let gx = 0; gx < gw2; gx++){   // each sketch pixel averages the sprite pixels under it
+        const sx0 = mx0 + gx / sc, sy0 = my0 + gy / sc, sx1 = mx0 + (gx + 1) / sc, sy1 = my0 + (gy + 1) / sc; let n = 0, k = 0, l = 0;
+        for (let yy = Math.floor(sy0); yy < Math.ceil(sy1); yy++) for (let xx = Math.floor(sx0); xx < Math.ceil(sx1); xx++){ if (xx < 0 || yy < 0 || xx >= SW || yy >= SHh) continue; n++;
+          if (on(xx, yy)){ const i = (yy * SW + xx) * 4; k++; l += (sd2[i] + sd2[i + 1] + sd2[i + 2]) / 3; } }
+        cov[gy * gw2 + gx] = n ? k / n : 0; val[gy * gw2 + gx] = k ? Math.min(1, Math.max(0, (l / k - lo) / (hi - lo))) : 1; }
+      const isOn = (gx, gy) => gx >= 0 && gy >= 0 && gx < gw2 && gy < gh2 && cov[gy * gw2 + gx] > .35, V = (gx, gy) => val[gy * gw2 + gx];
+      for (let gy = 0; gy < gh2; gy++) for (let gx = 0; gx < gw2; gx++){ if (!isOn(gx, gy)) continue; const X = ox + gx, Y = oy + gy; if (!inside(X, Y)) continue;
+        const v = V(gx, gy), rimP = !isOn(gx - 1, gy) || !isOn(gx + 1, gy) || !isOn(gx, gy - 1) || !isOn(gx, gy + 1);
+        const line = (isOn(gx + 1, gy) && V(gx + 1, gy) - v > .28) || (isOn(gx, gy + 1) && V(gx, gy + 1) - v > .28) || (isOn(gx - 1, gy) && V(gx - 1, gy) - v > .28) || (isOn(gx, gy - 1) && V(gx, gy - 1) - v > .28);
+        if (rimP || line || v < .12) px(INK, X, Y);
+        else if (v < .4){ if ((X - Y + 99) % 2 === 0) px(INK, X, Y); else px(BURN, X, Y); }
+        else if (v < .65){ if ((X - Y + 99) % 3 === 0) px(BURN, X, Y); }
+        else if (v < .85){ if ((X - Y + 99) % 4 === 0) px(DARK, X, Y); } } }
     for (let x = bx0 - 2; x <= bx0 + bw + 1; x++){ if (inside(x, by0 - 2) && x % 2) px(DARK, x, by0 - 2); if (inside(x, by0 + bh + 1) && x % 2 === 0) px(DARK, x, by0 + bh + 1); }
     // reward line
-    word('REWARD', 64, 61, INK);
-    const gold = String(HUNT_GOLD[H.tier] || ''), gw = gold.length * 6 + 7; word(gold, 64 - 4, 71, INK);
-    const cx = Math.round(64 - gw / 2 + gold.length * 6 + 4), cy = 74; t.fillStyle = '#c99a2e'; t.fillRect(cx - 2, cy - 3, 5, 7); t.fillRect(cx - 3, cy - 2, 7, 5); px('#f0cf6a', cx - 1, cy - 2); px('#8a6a1e', cx + 2, cy + 2);
+    const gold = String(HUNT_GOLD[H.tier] || ''), gw = gold.length * 6 + 7; word(gold, 64 - 4, 77, INK);
+    const cx = Math.round(64 - gw / 2 + gold.length * 6 + 4), cy = 80; t.fillStyle = '#c99a2e'; t.fillRect(cx - 2, cy - 3, 5, 7); t.fillRect(cx - 3, cy - 2, 7, 5); px('#f0cf6a', cx - 1, cy - 2); px('#8a6a1e', cx + 2, cy + 2);
     // tally of days
-    word((H.days || '') + ' DAYS', 64, 81, INK);
+    word((H.days || '') + ' DAYS', 64, 88, INK);
     // wax seal in the pop colour
-    const sx = 43, sy = 93; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++){ const r = Math.hypot(x, y) + ((x * 3 + y * 5) % 3) * .25; if (r > 6.2 || !inside(sx + x, sy + y)) continue;
+    const sx = 37, sy = 15; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++){ const r = Math.hypot(x, y) + ((x * 3 + y * 5) % 3) * .25; if (r > 6.2 || !inside(sx + x, sy + y)) continue;
       px(r > 5 ? A[1] : r < 2.2 ? A[3] : ((x + y) % 2 ? A[2] : A[1]), sx + x, sy + y); }
     px(A[3], sx - 2, sy - 3); px(A[0] || '#2a1820', sx + 1, sy + 1); px(A[0] || '#2a1820', sx + 2, sy);
     BOUNTY_TILE.set(key, tile);
