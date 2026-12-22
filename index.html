@@ -2024,7 +2024,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'd3ebd1e3ac';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7e08658b00';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16610,7 +16610,7 @@ if (typeof window !== 'undefined') window.FX3 = FX3;
 // Under a floating mask: no head, no neck, and an empty collar where the neck came out. It is a ring seen a little from above, always centred
 // under the mask: a dark back rim, a black hollow, and a lighter front lip in the armor's own trim, so you look into it. It is sunk into the
 // armor (its ends always land on the figure, never on the backdrop), and its width follows the armor's own neckline.
-const CX3 = 63.5;
+const CX3 = 63.5, BARE3 = {broad: [''], soft: ['', 'wetsuit', 'kelpcloak', 'phantom', 'silkwraps', 'tiderobe', 'plate', 'ghostsilk', 'mirage']};   // what leaves the shoulders bare round the neck, per body
 function neck3(d, front, build){
   const soft = build === 'soft', W = 128, G = heroPal(popId(), false), lum = c => c ? Math.max(c & 255, (c >> 8) & 255, (c >> 16) & 255) : 0;
   let sc = 0; for (let y = 31; y <= 35; y++) for (let x = 60; x <= 67; x++) if (lum(d[y * W + x]) > 40) sc++; const scarf = sc > 14;
@@ -16620,6 +16620,8 @@ function neck3(d, front, build){
   const cy = top + (soft ? 0 : scarf ? 2 : 3), ry = 1.6;
   // clear the head, the neck and anything of them left above the ring
   for (let y = 10; y < cy; y++) for (let x = scarf ? 48 : 54; x <= (scarf ? 80 : 73); x++){ const q = y * W + x; if (y < 36 || Math.abs(x - CX3) <= hw + 1.5 || lum(d[q]) < 24 && Math.abs(x - CX3) < hw + 3) d[q] = 0; }
+  // bare shoulders have no collar to be empty: there the neck just ends in a clean, closed shoulder line
+  if (BARE3[soft ? 'soft' : 'broad'].includes(heroArm() || '')){ const y1 = cy - (soft ? 0 : 1); for (let x = 63 - hw - 2; x <= 64 + hw + 2; x++) for (let y = y1 - (Math.abs(x - CX3) < hw - 1 ? 1 : 0); y <= y1 + 6; y++){ const q = y * W + x; if (!d[q] && (y > y1 || Math.abs(x - CX3) < hw + 1)) d[q] = INK3; } return; }
   const ring = [], hole = []; for (let x = 63 - hw; x <= 64 + hw; x++){ const u = Math.sqrt(Math.max(0, 1 - ((x - CX3) / (hw + (soft ? 0.9 : 0.3))) ** 2)), a = Math.round(cy - u * ry + 0.6), b = Math.round(cy + u * ry + 0.4), end = x === 63 - hw || x === 64 + hw;
     if (end){ for (let y = a; y <= b; y++) ring.push([y * W + x, 12]); continue; } for (let y = a; y <= b; y++) hole.push(y * W + x); ring.push([(a - 1) * W + x, 11]); ring.push([(b + 1) * W + x, 0]); }
   // the lip takes the tone of the armor just below it, a step lighter; on bare black skin it stays dim
