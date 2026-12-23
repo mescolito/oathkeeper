@@ -2024,7 +2024,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'c0bdc24dd4';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7d35fff74c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -5225,7 +5225,7 @@ function partyNotices(){
   if (evs.some(e => PN_KINDS[e.kind] === 'hunts')){ huntAt = 0; huntRefresh(true); }
   if (evs.some(e => PN_KINDS[e.kind] === 'members')) partyRefresh(true);
   const onChat = typeof tab !== 'undefined' && tab === 'party' && typeof partyTabNow === 'function' && partyTabNow() === 'chat' && !document.hidden;
-  const PN_TEXT = {hpropose: (n, d) => `${n} posted a bounty: ${huntNm(d.kind)}`, hopen: (n, d) => `${huntNm(d.kind)} is paid for. Tap to join.`, hjoin: (n, d) => `${n} joined the hunt for ${huntNm(d.kind)}`,
+  const PN_TEXT = {hpropose: (n, d) => `${n} posted a bounty: ${huntNm(d.kind)}`, hopen: (n, d) => { const h = (HUNTS_LIST || []).find(y => y.id === d.hunt), mine = h && h.proposer === me, isIn = h && (h.shares || {})[me]; return `${huntNm(d.kind)} is paid for. ${mine ? (Object.keys(h.shares || {}).length >= 2 ? 'Tap to start it.' : 'It needs one more hero.') : isIn ? 'It can start soon.' : 'Tap to join.'}`; }, hjoin: (n, d) => `${n} joined the hunt for ${huntNm(d.kind)}`,
     hstart: (n, d) => `The hunt for ${huntNm(d.kind)} has begun`, hwin: (n, d) => `The party beat ${huntNm(d.kind)}!`, hcancel: (n, d) => `${n} called off ${huntNm(d.kind)}. Tokens refunded.`};
   const props = new Set(evs.filter(e => e.kind === 'hpropose').map(e => (e.data || {}).hunt));   // a bounty posted already paid sends both: keep one
   const notes = evs.filter(e => !(e.kind === 'hopen' && props.has((e.data || {}).hunt))).map(e => { const nm = e.name || 'A party-mate', d = e.data || {}, f = PN_TEXT[e.kind] || (typeof CHAT_EV !== 'undefined' && CHAT_EV[e.kind]);
@@ -19278,6 +19278,7 @@ function splashList(){
     if (sx && sx.drawn && dayIdx(D.today) - dayIdx(todayKeyAt(sx.drawn)) <= 1 && sirenCard()) L.push({kind: 'sirres', key: 'popsirres', val: sx.wk, ts: sx.drawn});
     if (riffWaiting()) L.push({kind: 'riff', key: 'popriff', val: D.today, ts: endOf(D.today) - 2}); }
   if (PAGES && PARTY && sbUser && !huntMine()) for (const h of HUNTS_LIST || []) if (['funding', 'open'].includes(h.status) && h.proposer !== sbUser.id && !(h.shares || {})[sbUser.id] && huntLvOk(h.kind) && HUNTS.some(y => y.id === h.kind)) L.push({kind: 'hprop', key: 'pophprop', val: String(h.id), ts: endOf(D.today) - 4});   /* huntsp-v1 */
+  for (const h of huntsReady()) L.push({kind: 'hready', key: 'pophready', val: String(h.id), ts: endOf(D.today) - 5});   /* hready-v1 */
   const c = D.cur; if (c && c.status === 'now' && c.boss){ const at = c.hunt || c.party ? c.start : cycleStart(c.c); if (isDate(at)) L.push({kind: 'new', key: c.hunt || c.party ? 'popnewh' : 'popnew', val: at, f: c, ts: Infinity}); }
   return L.filter(x => !spSeen(x.key, x.val)).sort((a, b) => a.ts - b.ts);
 }
@@ -19303,6 +19304,7 @@ function splashNext(){
   if (nx.kind === 'water'){ const x = spCur = spQ.shift(); if (popCur) popClose(); return splashWater(x); }   // the prize pop-up comes before the next monster
   if (nx.kind === 'faint' || nx.kind === 'slump'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return splashLife(x); }
   if (nx.kind === 'hprop'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return splashHuntProp(x); }   /* huntsp-v1 */
+  if (nx.kind === 'hready'){ const x = spCur = spQ.shift(); if (popCur) popClose(); return splashHuntReady(x); }   /* hready-v1 */
   if (nx.kind === 'hmine'){ const x = spCur = spQ.shift(); if (popCur) popClose(); return splashHuntMine(x); }   /* huntsp-v2 */
   if (nx.kind === 'siren' || nx.kind === 'riff' || nx.kind === 'sirres'){ const x = spCur = spQ.shift(); spMark(x.key, x.val); if (popCur) popClose(); return x.kind === 'sirres' ? splashCard(x) : splashVisit(x); }   /* visitsp-v1 */
   const x = spCur = spQ.shift(), f = x.f, boss = f.boss, win = x.kind === 'win', A = POP_RAMPS[popId()] || POP_RAMPS.blush;
@@ -19497,6 +19499,34 @@ function splashHuntMine(x){
   if (!motionOK) el.classList.add('in', 'glow', 'show', 'tap');
   el.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const v = b.dataset.v;
     spShut(el, x, () => { if (v === 'board'){ tab = 'friends'; partyTab = 'hunts'; render(); window.scrollTo(0, 0); } }); }));
+  setTimeout(() => { const b = el.querySelector('.spok'); if (b) b.focus(); }, 60);
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') spShut(el, x); });
+}
+/* hready-v1 (Sean, Dec 23: a friend paid the last tokens on a hunt Sean posted and nothing said it could start): your own hunt, paid for with a
+   second hero in, gets a splash once per hunt, and a Waiting-on-you card on Today until you start it. */
+const huntsReady = () => PAGES && PARTY && sbUser ? (HUNTS_LIST || []).filter(h => h.status === 'open' && h.proposer === sbUser.id && Object.keys(h.shares || {}).length >= 2 && HUNTS.some(y => y.id === h.kind)) : [];
+function splashHuntReady(x){
+  const h = huntsReady().find(y => String(y.id) === x.val), H = h && HUNTS.find(y => y.id === h.kind); if (!H){ spCur = null; return splashNext(); }
+  spMark(x.key, x.val);
+  const A = POP_RAMPS[popId()] || POP_RAMPS.blush, us = Object.keys(h.shares || {}), who = [...(us.includes(sbUser.id) ? ['You'] : []), ...us.filter(u => u !== sbUser.id).map(u => (h.names || {})[u] || 'a friend')];
+  const rows = [[huntTokIco(15) + 'Tokens', 'Paid in full', ''], [svg('users', 15, 2.2) + 'Heroes in', String(us.length), who.join(', ')], [svg('calendar', 15, 2.2) + 'Length', `About ${H.days} days`, ''], ['<i class="spcoin"></i>Reward', `${HUNT_GOLD[H.tier]} G each`, '']];
+  const el = document.createElement('div'); el.className = 'splash life visit huntsp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', `Your hunt is ready to start: ${H.name}`);
+  el.style.setProperty('--spc', A[3]); el.style.setProperty('--spg', A[2]);
+  el.innerHTML = `<span class="spk">Your hunt is ready</span>
+    <div class="spart"><span class="spglow"></span><canvas class="splive" width="128" height="104"></canvas></div>
+    <h2 class="spt">${esc(H.name)}</h2><p class="sps">It’s paid for and your party is in. You posted it, so you start it.</p>
+    ${spRows(rows)}
+    <button class="spok" type="button" data-v="start">Start the Hunt</button><div class="spbtns"><button class="spok2" type="button" data-v="later">Later</button></div>`;
+  document.body.appendChild(el); document.body.classList.add('spon'); document.querySelectorAll('.app, .nav').forEach(q => q.inert = true);
+  const live = el.querySelector('.splive'); const paint = () => drawBounty(live, H, A);
+  paint(); if (motionOK) spIv = setInterval(paint, 100);
+  const later = (ms, fn) => setTimeout(() => { if (spCur === x) fn(); }, motionOK ? ms : 0);
+  requestAnimationFrame(() => el.classList.add('in'));
+  later(300, () => { el.classList.add('glow'); starburst(el.querySelector('.spart').getBoundingClientRect(), false); }); later(700, () => el.classList.add('show')); later(1200, () => el.classList.add('tap'));
+  if (!motionOK) el.classList.add('in', 'glow', 'show', 'tap');
+  el.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (!el.classList.contains('tap')) return; const v = b.dataset.v;
+    spShut(el, x, () => { if (v === 'start') huntStart(h.id).then(() => { toast('The hunt is on'); render(); }).catch(er => { toast(huntErrTxt(String(er && er.message || er))); render(); }); }); }));
   setTimeout(() => { const b = el.querySelector('.spok'); if (b) b.focus(); }, 60);
   el.addEventListener('keydown', e => { if (e.key === 'Escape') spShut(el, x); });
 }
@@ -20194,6 +20224,8 @@ function waitList(){
   }
   if (!PARTY) for (const i of PARTY_INV || []) out.push({key: 'pi:' + i.id, bg: 'var(--pink)', look: i.look, ico: 'users', k: 'Party', m: `<b>${esc(i.from)}</b> invited you to the party <b>${esc(i.party)}</b>`,
     yes: `data-invyes="${esc(i.id)}"${i.count >= PARTY_MAX ? ' disabled' : ''}`, yt: i.count >= PARTY_MAX ? 'Full' : 'Join', no: `data-invno="${esc(i.id)}"`});
+  for (const h of huntsReady()){ const H = HUNTS.find(x => x.id === h.kind), key = 'hr:' + h.id, dk = key + '@' + D.today; if (dis.includes(dk)) continue;   /* hready-v1: back the next day until it's started or called off */
+    out.push({key, bg: 'var(--gold)', tok: true, k: 'Hunt ready', m: `<b>${esc(H.name)}</b> is paid for. ${Object.keys(h.shares).length} heroes are in`, yes: `data-hstart="${esc(h.id)}"`, yt: 'Start hunt', no: `data-wbno="${dk}"`, nt: 'Dismiss'}); }
   if (PARTY && sbUser && !huntMine()) for (const h of HUNTS_LIST || []){
     if (!['funding', 'open'].includes(h.status) || (h.shares || {})[sbUser.id] || !huntLvOk(h.kind)) continue;
     const H = HUNTS.find(x => x.id === h.kind), key = 'hu:' + h.id, dk = key + '@' + D.today; if (!H || dis.includes(dk)) continue;   // Sean: a dismissed hunt comes back the next day as a reminder, until joined or gone
