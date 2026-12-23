@@ -2024,7 +2024,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '5511462382';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'e4c6442ffc';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2216,7 +2216,10 @@ const growAt = (it, L) => { let f = it.grow[0][1]; for (const [l, x] of it.grow)
 const growNext = (it, L) => (it.grow.find(([l]) => l > L) || [0])[0];
 const SET_KEEP = '2026-12-23';   // wins up to this day also keep the boss's old hat; later wins give only the set piece
 // the piece a win gives: one you don't have yet, fixed by the save and the fight, so every device and every replay agrees. A piece added to a set later has a from day, so older wins never change
-function setPick(boss, c, have, on){ const left = boss.set.filter(p => (!p.from || (on && on >= p.from)) && !have.has(p.id)); return left.length ? left[hash('set|' + boss.id + '|' + c + '|' + S.created) % left.length].id : ''; }
+function setPick(boss, c, have, on){ const left = boss.set.filter(p => (!p.from || (on && on >= p.from)) && !have.has(p.id)); return left.length ? (on && on >= SET_ROLL2 && left.find(p => (S.seenDrops || []).includes(p.id)) || left[on && on >= SET_ROLL2 ? setRoll('set|' + boss.id + '|' + c, left.length) : hash('set|' + boss.id + '|' + c + '|' + S.created) % left.length]).id : ''; }   // a piece you've already been shown stays yours
+// seasonset-v2 (Sean, Dec 22): wins from this day on roll among every piece you don't have, the pet included. The roll is seeded by the moment your save
+// was made, so it differs from player to player and reloading can't change it. Earlier wins keep the piece they paid
+const SET_ROLL2 = '2026-12-23', setRoll = (k, n) => (hash(k + '|' + S.createdTs) >>> 8) % n;
 // Armor used to cut boss healing; kept so days before combat keep the result they had.
 const LEGACY_WARD = {vest:.3, guards:.5, plate:.75};
 // Runes used to be permanent gear; kept here only so old history keeps the boosts it earned.
@@ -2382,7 +2385,7 @@ const TODOCAP2_FROM = '2026-12-12', TODO_NEW_CAP = 10;
 const MP_PER_TASK = 10, SKILL_MAX = 5, TODO_CAP = 5, TODO_LISTS = 50, TODO_OPEN = 300;
 // skills you can use in battle: up to SKILL_SLOTS equipped at once; equipping one costs SKILL_EQ_FEE gold (taking one off is free)
 const SKILL_SLOTS = 4, SKILL_EQ_FEE = 50;
-const HFX_MASKS = ['pyre', 'frost', 'storm', 'tide'], HFX_IDS = ['pyre', 'cape', 'veins', 'scroll', 'blades', 'frost', 'storm', 'tide', 'wyrm', 'wings', 'eclipse', 'sigil', 'chains'];   // riff-fx-v1: up here because the save cleaner reads it
+const HFX_MASKS = ['pyre', 'frost', 'storm', 'tide'], HFX_IDS = ['pyre', 'cape', 'veins', 'scroll', 'blades', 'frost', 'storm', 'tide', 'wyrm', 'wings', 'eclipse', 'sigil', 'chains', 'krampus'], HFX_PETS = ['krampus'];   // pets are prizes, not sold: they stand beside the hero and never change the hero. riff-fx-v1: up here because the save cleaner reads it
 const TWIST_IDS = ['single', 'enraged', 'warded', 'mending'];   // twists-v1: up here because the save cleaner reads it
 const TIDE_TOP = 399;   // tides-v1: the highest tide (the plaque's numerals run out there); up here because the save cleaner reads it
 /* The Slump: 3 days in a row with nothing finished (Inn days don't count) and an amoeba glues itself to your pet.
@@ -2518,7 +2521,7 @@ const TITAN = TITANS[0];
 const SEASONAL = [
   {id:'pumpkin',  name:'The Pumpkin Wraith', when:'10-31', weak:['MOB','HRT'], shape:'pumpkin', atk:8, seasonal:true, beaten:'The scarecrow topples off its broom, its grin gone dark. The chores got done after all.', flavor:'A Halloween haunt that feeds on skipped chores.', drop:'jackhat'},
   {id:'gobbler',  name:'The Gobbler',        when:'thanks', weak:['STA','MGT'], shape:'turkey',  atk:8, seasonal:true, beaten:'It flops over in a fan of dull blades. You trained right through the second helping.', flavor:'Thanksgiving glutton. Out-train the second helping.', drop:'pilgrim'},
-  {id:'krampus',  name:'Krampus',            when:'12-25', weak:['ARM','HRT'], shape:'krampus', atk:9, seasonal:true, beaten:'It slumps under its basket, bell silent. A lump of coal for him this year.', flavor:'Christmas shadow that punishes the slackers.', drop:'santa', set:[{id:'kr_bell'}, {id:'kr_helm'}]},
+  {id:'krampus',  name:'Krampus',            when:'12-25', weak:['ARM','HRT'], shape:'krampus', atk:9, seasonal:true, beaten:'It slumps under its basket, bell silent. A lump of coal for him this year.', flavor:'Christmas shadow that punishes the slackers.', drop:'santa', set:[{id:'kr_bell'}, {id:'kr_helm'}, {id:'fx_krampus', from:'2026-12-23'}]},
   {id:'fathertime', name:'Father Time',      when:'01-01', weak:SK.slice(),   shape:'hourglass', atk:9, seasonal:true, beaten:'He sinks down in his arch, the sand stopped. Your resolutions made it past January.', flavor:'New Year’s keeper of broken resolutions.', drop:'party'},
   {id:'heartbreak', name:'The Heartbreaker', when:'02-14', weak:['MOB','STA'], shape:'heart',   atk:8, seasonal:true, beaten:'Both halves fall still, crosshairs dark. You showed up for yourself.', flavor:'Valentine’s menace. Show up for yourself.', drop:'heartband'}
 ];
@@ -2691,6 +2694,7 @@ const ITEMS = [
   {id:'fx_eclipse', kind:'hfx', eff:'eclipse', name:'Eclipse', price:1500, note:'A black sun behind your head, its edge streaming light.'},
   {id:'fx_sigil', kind:'hfx', eff:'sigil', name:'Rune Circle', price:1500, note:'A circle of runes turns under your feet, in place of the glow.'},
   {id:'fx_chains', kind:'hfx', eff:'chains', name:'Oathchains', price:1500, note:'Glowing chains wind around you.'},
+  {id:'fx_krampus', kind:'hfx', eff:'krampus', name:'Little Krampus', boss:'krampus', note:'A small Krampus who stands beside you, his bell on his basket.'},   /* seasonset-v2: a prize, never sold */
   {id:'axo',     kind:'color',name:'Classic',price:0},
   {id:'cosmic',  kind:'color',name:'Celestial', legendary:true},
   {id:'hydracrown', kind:'hat', name:'Hydra Crown',  boss:'hydra',     style:'war',  fx:{st:{MGT:4, HRT:3}}},
@@ -3163,7 +3167,7 @@ function sanitize(s, created){
   { const v = obj(s.equip) ? s.equip.hbg : null; if (typeof v === 'string' && ITEM[v] && ITEM[v].kind === 'hbg' && out.owned.includes(v)) out.equip.hbg = v; }   /* backgrounds-v1 */ // the hero's background: only if owned; absent = none
   if (obj(s.equip) && s.equip.hood === true) out.equip.hood = true;   /* hood-v1 */ // Road-Worn Tunic's Hoodie toggle
   if (obj(s.equip) && s.equip.hatacc === true) out.equip.hatacc = true;   /* hatacc-v1 */ // the Witchfire Hat in the accent colour
-  { const f = obj(s.equip) && obj(s.equip.fx) ? s.equip.fx : null, o = {}; if (f) for (const k of HFX_IDS) if ((f[k] === 'fire' || f[k] === 'pop') && out.owned.includes('fx_' + k) && !(HFX_MASKS.includes(k) && HFX_MASKS.some(m => o[m]))) o[k] = f[k]; if (Object.keys(o).length) out.equip.fx = o; }   /* riff-fx-v1 */ // the hero's effects: only owned ones, each 'fire' or 'pop'; absent = off
+  { const f = obj(s.equip) && obj(s.equip.fx) ? s.equip.fx : null, o = {}; if (f) for (const k of HFX_IDS) if ((f[k] === 'fire' || f[k] === 'pop') && (HFX_PETS.includes(k) || out.owned.includes('fx_' + k)) && !(HFX_MASKS.includes(k) && HFX_MASKS.some(m => o[m]))) o[k] = f[k]; if (Object.keys(o).length) out.equip.fx = o; }   /* riff-fx-v1 */ // the hero's effects: only owned ones, each 'fire' or 'pop'; absent = off
   out.gear = {weapon:null, offhand:null, armor:null};
   const legacyRune = obj(s.gear) && LEGACY_RUNES[s.gear.rune] ? s.gear.rune : null;
   for (const sl of Object.keys(out.gear)){ const v = obj(s.gear) ? s.gear[sl] : null; if (v != null && gearSlotOk(v, sl)) out.gear[sl] = v; }
@@ -3657,7 +3661,7 @@ function combatOf(statLv, level, fx){
 }
 // seasonset-v1: a boss's prize in words. A boss with a set: the piece this fight gave, or the pieces you could still win
 const prizeOf = id => ITEM[id] || GEAR_BY[id] || null;
-const setLeft = bs => bs.set.filter(p => !D.drops.has(p.id)).map(p => prizeOf(p.id).name);
+const setLeft = bs => bs.set.filter(p => !D.drops.has(p.id) && !(p.from && D.today < p.from)).map(p => prizeOf(p.id).name);
 const dropName = (bs, f) => bs.set ? (f && f.setPz ? prizeOf(f.setPz).name : 'you own its whole set') : [(ITEM[bs.drop] || GEAR_BY[bs.drop] || {}).name, bs.drop2 && (GEAR_BY[bs.drop2] || ITEM[bs.drop2] || {}).name].filter(Boolean).join(' and ') || 'a prize';
 const roll = key => (hash(key) % 10000) / 10000;
 /* The Siren: about once a week she shows up with a card. Draw it (your choice) for a 50/50: a blessing doubles one daily or
@@ -15857,7 +15861,7 @@ const heroArtHand = a => (GEAR_BY[a] || {}).slot === 'offhand' ? 'offhand' : 'we
 const heroHeld = slot => { const id = heroItem0(slot) || ((S && S.gear && looks()) || {})[slot]; return heroArtId(id); };
 const heroItem = slot => { if (HERO.force) return heroArtId(HERO.force[slot]) || ''; const a = heroHeld(slot); return a && heroArtHand(a) === slot ? a : ''; };
 const heroSwaps = () => { if (HERO.force) return []; const out = []; for (const sl of ['weapon', 'offhand']){ const a = heroHeld(sl); if (a && heroArtHand(a) !== sl) out.push(a); } return out; };   // katar2h-v1: a katar is a pair, a blade in each hand
-const heroKit = () => !!(HERO.forceKit || hfxAny() || heroArm() || heroItem('weapon') || heroItem('offhand') || heroHat() || heroSwaps().length);   // openhands-v1: forceKit, swaps   // a hat, like armour, puts the hero on the level-12 body
+const heroKit = () => !!(HERO.forceKit || hfxDress() || heroArm() || heroItem('weapon') || heroItem('offhand') || heroHat() || heroSwaps().length);   // openhands-v1: forceKit, swaps   // a hat, like armour, puts the hero on the level-12 body
 const heroB64 = s => { const bin = atob(s), n = bin.length, buf = new Uint8Array(n); for (let i = 0; i < n; i++) buf[i] = bin.charCodeAt(i); return buf; };
 // the armour codec (HERO_ARMOUR's format) for the no-armour base frames
 function heroDecodeBase(b64, ref){
@@ -16204,8 +16208,10 @@ function heroAura(g, o, ox, oy){
 // and Emberveins (light that runs out through the armour's pale trim, holds, and draws back). Each burns in fire colours or in the pop colour.
 // Any of them puts the hero on the level-12 body, like a hat or armour, so the head and shoulders are always where the art expects them.
 const HFX_FIRE = ['#7a1f26', '#cf3f3a', '#e08a24', '#ffc76c', '#fdf7e6'];
-const hfxMode = k => { if (HERO.forceFx) return HERO.forceFx[k] || ''; const e = S && S.equip && S.equip.fx; return e && (e[k] === 'fire' || e[k] === 'pop') && S.owned && S.owned.includes('fx_' + k) ? e[k] : ''; };
+const hfxHas = k => !!(S && S.owned && S.owned.includes('fx_' + k)) || !!(HFX_PETS.includes(k) && D && D.drops && D.drops.has('fx_' + k));   // seasonset-v2: a pet is owned by winning it
+const hfxMode = k => { if (HERO.forceFx) return HERO.forceFx[k] || ''; const e = S && S.equip && S.equip.fx; return e && (e[k] === 'fire' || e[k] === 'pop') && hfxHas(k) ? e[k] : ''; };
 const hfxAny = () => HFX_IDS.some(k => hfxMode(k));
+const hfxDress = () => HFX_IDS.some(k => !HFX_PETS.includes(k) && hfxMode(k));   // the ones worn on the body
 const hfxSig = () => HFX_IDS.map(k => hfxMode(k)).join('|');
 const hfxMask = () => HFX_MASKS.find(k => hfxMode(k)) || '';   // riff-fx3-v1: the one mask you wear, if any (one at a time)
 const hfxBare = () => !!(hfxMode('cape') || hfxMode('wyrm'));   // the armor's own cloak comes off under the Ember Cape and the Spirit Wyrm
@@ -16463,7 +16469,7 @@ function hfx2Layers(o){
 // Spirit Wyrm, Emberwings, Eclipse, Rune Circle and Oathchains. Each fills a back layer (drawn before the hero, in heroCape) and a front layer
 // (laid on the figure in hfxApply) for one tick. R is a five-tone ramp; the three masks burn in their own element's colours instead of fire.
 const NAT3 = {frost: ['#1c3550', '#3d7ea6', '#7fc4e0', '#c4ecf7', '#f7feff'], storm: ['#1b1a3c', '#3d3c7e', '#7473cc', '#c0c4fa', '#ffffff'], tide: ['#0d3340', '#14697a', '#2ba6a6', '#86dccb', '#effdf6']};
-const HFX3_IDS = ['eclipse', 'wings', 'chains', 'sigil', 'wyrm', 'frost', 'storm', 'tide'], HFX3 = {key: '', back: null, front: null, cv: null};
+const HFX3_IDS = ['eclipse', 'wings', 'chains', 'sigil', 'wyrm', 'frost', 'storm', 'tide', 'krampus'], HFX3 = {key: '', back: null, front: null, cv: null};
 const TAU3 = 2 * Math.PI;
 const P3 = (L, x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < 128 && y >= 0 && y < 128) L[y * 128 + x] = c; };
 const RN3 = n => { let h = (n * 374761393 + 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -16576,6 +16582,9 @@ const FX3 = {
     for (let t = 1; t < 26; t++){ const q = ba - t * 0.035; P3(back, cx + (r + 1.5) * Math.cos(q), cy + (r + 1.5) * Math.sin(q), R[t < 13 ? 4 : 3]); }
   },
   // a turning rune circle underfoot, in place of the glow at the feet, with sparks rising from it
+  // Little Krampus (seasonset-v2): 80 baked frames of a 48 x 60 patch, each kept as what changed since the one before
+  krampus(k, R, b, back, front){
+    const F = petFrames('krampus')[HERO.loop40 ? k * 2 % 80 : k % 80]; for (let i = 0; i < F.length; i++) if (F[i]) front[(60 + (i / 48 | 0)) * 128 + 80 + i % 48] = F[i] > 10 ? R[F[i] - 11] : PET_GREY[F[i] - 1]; },
   sigil(k, R, b, back, front){
     const N = 120, cy = 114, ring = (Y, rx, ry, c, dens, lay) => { const n = Math.ceil(rx * 7); for (let i = 0; i < n; i++){ const a = TAU3 * i / n; const z = Math.sin(a); if (dens && !dens(a)) continue; P3(z > 0 ? front : back, 64 + rx * Math.cos(a), Y + ry * z, z > 0 ? c : lay != null ? lay : c); } };
     const G = [['#.#', '.#.', '#.#', '#..'], ['##.', '.##', '##.', '.#.'], ['.#.', '#.#', '..#', '.#.'], ['#..', '###', '..#', '.##'], ['.##', '#..', '.#.', '##.'], ['#.#', '###', '#..', '#..']];
@@ -16673,6 +16682,14 @@ function neck3(d, front, build){
   const lipT = n < 6 ? 11 : sum / n > 78 ? 14 : 13;
   for (const [q, c] of ring){ d[q] = G[c || lipT]; front[q] = 0; } for (const q of hole){ d[q] = INK3; front[q] = 0; }
 }
+const PET_GREY = ['#0b0a0a', '#1b1918', '#252220', '#332f2b', '#443f3a', '#5c5345', '#6f685f', '#8e867b', '#b5ada1', '#d9d2c6'].map(hfxABGR), PET_CACHE = {}, PET_ART = {krampus: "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"};
+// runs of one byte: low 5 bits the tone (0 = as the frame before, 31 = clear), high 3 the length less one (7 = more follows, 7 bits a byte)
+function petFrames(id){
+  if (PET_CACHE[id]) return PET_CACHE[id]; const B = heroB64(PET_ART[id]), N = 48 * 60, out = []; let cur = new Uint8Array(N), at = 0;
+  for (let p = 0; p < B.length;){ const v = B[p] & 31; let n = B[p++] >> 5; if (n === 7){ let s = 0, c; do { c = B[p++]; n += (c & 127) << s; s += 7; } while (c & 128); }
+    for (n++; n--;){ if (v) cur[at] = v === 31 ? 0 : v; if (++at === N){ out.push(cur); cur = cur.slice(); at = 0; } } }
+  return PET_CACHE[id] = out;
+}
 const hfx3On = () => { const mk = hfxMask(); return HFX3_IDS.map(k => HFX_MASKS.includes(k) && k !== mk ? '' : hfxMode(k)); };
 function hfx3Layers(o){
   const on = hfx3On(); if (!on.some(Boolean)) return null;
@@ -16692,7 +16709,7 @@ function hfx3Under(d, fr, L3, mk){
 // a still of the hero wearing one effect in fire colours, for Riff's tiles and the Bag
 function drawHeroFxPreview(cv, eff){
   const N = 128; if (cv.width !== N){ cv.width = N; cv.height = N; } const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N); g.drawImage(heroPanel(), 0, 0);
-  const f0 = HERO.forceFx, o = {lv: D.lv.level, motion: false, state: ''}; HERO.forceFx = eff === '*' ? Object.fromEntries(HFX_IDS.map(k => [k, hfxMode(k)]).filter(x => x[1])) : {[eff]: 'fire'};   // fxslot-v1: '*' = every effect you have on, in its own colours
+  const f0 = HERO.forceFx, o = {lv: D.lv.level, motion: false, state: ''}; HERO.forceFx = eff === '*' ? Object.fromEntries(HFX_IDS.map(k => [k, hfxMode(k)]).filter(x => x[1])) : {[eff]: HFX_PETS.includes(eff) ? 'pop' : 'fire'};   // fxslot-v1: '*' = every effect you have on, in its own colours
   /* fxthumb-v2 (Sean, Dec 13: on his iPhone each effect tile showed the next tile's effect): heroFig hands back one shared canvas that the next
      tile redraws, and Safari can draw a canvas into another later than asked, so it picked up the next figure. The figure's pixels are now
      copied out at once, so each tile keeps its own. (Same cause as the mate-card colour swap fixed in matescene-v2.) */
@@ -20488,7 +20505,7 @@ function renderRiff(){
     return {key: 'r:' + it.id, art: `<canvas class="icon" width="36" height="36" data-herothumb="${kind}:${it.look}" data-up="8" data-left="4" aria-hidden="true"></canvas>`, name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : free ? 'Free' : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${kind === 'hair' ? 'Hair style' : 'Eye style'}. Wear it from the Bag, under Style.</span>`], btn: own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>${free ? 'Take it · Free' : `Buy · ${it.price} G`}</button>`}}; }));
   // riff-fx-v1: the three effects, every visit, at their own price; the tile shows the hero wearing it
-  const effects = () => tileGrid(riffPick(ITEMS.filter(i => i.kind === 'hfx' && !riffHad('look', i.id)), 'hfx').map(it => {   /* riffstock-v1: 3 each visit, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
+  const effects = () => tileGrid(riffPick(ITEMS.filter(i => i.kind === 'hfx' && !i.boss && !riffHad('look', i.id)), 'hfx').map(it => {   /* riffstock-v1: 3 each visit, from the ones you don't own */ const own = S.owned.includes(it.id), on = own && !!hfxMode(it.eff), aff = D.balance >= it.price;
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. ${hfxWord(it.eff)} colours or your accent: pick in your Bag, under Looks.</span>`], btn: `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + (own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`)}}; }));
   /* riffstock-v2 (Sean, Dec 13): nothing you already own comes back; a section with nothing left is left out, and if he has nothing for you at all, he says so */
@@ -20789,7 +20806,7 @@ function openTryBg(id){
 /* riff-fx-v1: Try on for one of Riff's effects: your hero, as dressed, wearing it on your own background; Fire or Accent; Buy from here */
 function openTryFx(id, mode){
   const el = document.getElementById('award'), it = ITEM[id]; if (!el || !it) return; const own = S.owned.includes(id), m = mode === 'pop' ? 'pop' : 'fire'; TRYON = {};
-  const cur = {}; for (const k of HFX_IDS){ const e = S.equip.fx && S.equip.fx[k]; if ((e === 'fire' || e === 'pop') && S.owned.includes('fx_' + k)) cur[k] = e; }   // what you already wear stays on
+  const cur = {}; for (const k of HFX_IDS){ const e = S.equip.fx && S.equip.fx[k]; if ((e === 'fire' || e === 'pop') && hfxHas(k)) cur[k] = e; }   // what you already wear stays on
   HERO.forceFx = {...hfxOnlyMask(cur, it.eff), [it.eff]: m};
   const buy = own ? '<span class="ownedtag">Owned</span>' : `<button class="btn gold" data-buy="${id}" data-fxm="${m}" data-tryoff ${D.balance >= it.price ? '' : 'disabled'}>Buy · ${it.price} G</button>`;   // bought in the colour you were trying
   const sw = (v, l) => `<button data-tryfx="${id}:${v}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}">${l}</button>`;
@@ -21034,7 +21051,7 @@ function showAward(){
     <span class="kick">${it.legendary ? 'Legendary drop!' : 'New prize'}</span>${itemArt(it)}
     <b class="awn">${esc(it.name)}</b>
     <p class="how">${it.legendary ? (() => { const src = (S.timerLog || []).find(x => x.leg === id), tm = src && (S.timers || []).find(t => t.id === src.tid); return tm ? `A super rare find for reaching your ${esc(tm.name)} goal.` : 'A super rare find from a focus session.'; })() : boss ? `You earned this by beating ${esc(boss.name)}.` : 'You earned this.'} ${it.gear || it.grow ? esc(gearText(it)) : 'It’s in your inventory now.'}</p>
-    <div class="row" style="gap:8px;justify-content:center"><button class="btn" data-awardok="${id}">Nice</button><button class="btn primary" data-awardequip="${id}">${it.gear ? 'Equip it' : 'Wear it'}</button></div></div>`;
+    <div class="row" style="gap:8px;justify-content:center"><button class="btn" data-awardok="${id}">Nice</button><button class="btn primary" data-awardequip="${id}">${it.gear ? 'Equip it' : it.kind === 'hfx' ? 'Bring him along' : 'Wear it'}</button></div></div>`;
   el.hidden = false; drawIcons(el);
   document.querySelectorAll('.app, .nav').forEach(n => n.inert = true);
 }
@@ -23945,7 +23962,7 @@ function onClick(e){
   if ('chestdone' in el.dataset){ const aw = document.getElementById('award'); aw.hidden = true; aw.innerHTML = ''; document.querySelectorAll('.app, .nav').forEach(n => n.inert = false); render(); showAward(); return; }
   if (el.dataset.awardok || el.dataset.awardequip){ const id = el.dataset.awardok || el.dataset.awardequip; if (!isDrop(id)) return;
     if (!S.seenDrops.includes(id)) S.seenDrops.push(id);
-    if (el.dataset.awardequip && D.drops.has(id)){ gs('equip'); const g = GEAR_BY[id]; if (g){ if (meetsReq(g, D.statLv)){ S.gear[g.slot] = id; S.gearLog.push({ts:Date.now(), slot:g.slot, id}); } else toast(`Needs ${reqText(g)} to equip`); } else if (ITEM[id]){ if (ITEM[id].kind === 'hat') setHat(id); else S.equip[ITEM[id].kind] = id; } }
+    if (el.dataset.awardequip && D.drops.has(id)){ gs('equip'); const g = GEAR_BY[id]; if (g){ if (meetsReq(g, D.statLv)){ S.gear[g.slot] = id; S.gearLog.push({ts:Date.now(), slot:g.slot, id}); } else toast(`Needs ${reqText(g)} to equip`); } else if (ITEM[id]){ if (ITEM[id].kind === 'hat') setHat(id); else if (ITEM[id].kind === 'hfx') S.equip.fx = {...(S.equip.fx || {}), [ITEM[id].eff]: 'pop'}; else S.equip[ITEM[id].kind] = id; } }
     const aw = document.getElementById('award'); aw.hidden = true; aw.innerHTML = '';
     if (document.getElementById('sheet').hidden) document.querySelectorAll('.app, .nav').forEach(n => n.inert = false);
     save(); render(); return; }
@@ -24116,7 +24133,7 @@ function onClick(e){
   if (el.dataset.tryfx){ const [id, m] = el.dataset.tryfx.split(':'); if (ITEM[id] && ITEM[id].kind === 'hfx') openTryFx(id, m); return; }   /* riff-fx-v1 */ // Try on: Fire or Accent
   if ('hatacc' in el.dataset){ if (S.equip.hatacc) delete S.equip.hatacc; else S.equip.hatacc = true; save(); render(); return; }   /* hatacc-v1 */ // the Witchfire Hat in the accent colour
   if ('hood' in el.dataset){ if (S.equip.hood) delete S.equip.hood; else S.equip.hood = true; save(); render(); return; }   /* hood-v1 */ // Road-Worn Tunic's Hoodie toggle
-  if ('fxuse' in el.dataset){ const [k, m] = el.dataset.fxuse.split(':'); if (!HFX_IDS.includes(k) || !S.owned.includes('fx_' + k)) return; const f = {...(S.equip.fx || {})}; if (m === 'fire' || m === 'pop') hfxOnlyMask(f, k)[k] = m; else delete f[k]; if (Object.keys(f).length) S.equip.fx = f; else delete S.equip.fx; save(); render(); if (qmCtx && qmCtx.kind === 'fxpick') renderQuick(); return; }   /* riff-fx-v1 */ // an effect: fire colours, the accent, or off
+  if ('fxuse' in el.dataset){ const [k, m] = el.dataset.fxuse.split(':'); if (!HFX_IDS.includes(k) || !hfxHas(k)) return; const f = {...(S.equip.fx || {})}; if (m === 'fire' || m === 'pop') hfxOnlyMask(f, k)[k] = m; else delete f[k]; if (Object.keys(f).length) S.equip.fx = f; else delete S.equip.fx; save(); render(); if (qmCtx && qmCtx.kind === 'fxpick') renderQuick(); return; }   /* riff-fx-v1 */ // an effect: fire colours, the accent, or off
   if (el.dataset.fxpick){ qmCtx = {kind: 'fxpick'}; renderQuick(); return; }   /* fxslot-v1 */
   if (el.dataset.bgpick){ openBgPick(); return; }   /* backgrounds-v1 */ // the Outfit panel's Background slot
   if ('bgpickoff' in el.dataset){ closeBgPick(); render(); return; }
