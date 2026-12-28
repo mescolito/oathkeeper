@@ -2023,7 +2023,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'cf88c36b28';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1fdb5963e0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3498,6 +3498,27 @@ function normalize(s){
   }
   return out;
 }
+/* gemboot-v1: the save is read right below, and sanitize checks gems, so this list has to come first */
+const GEM_WORD = {one: 'Soul Gem', short: 'Gem'}, GEM_PRICE = 400, GEM_RARE = 3000, GEM_SWAP = {g: 50, hp: .10, mp: .20}, GEM_PAY = {rare: .20, reg: .03}, GEM_SLOTS = ['gw0', 'gw1', 'gw2', 'ga0', 'ga1', 'ga2'];
+const GEMS = [
+  {id: 'gem_sloth',      name: 'Iron Sloth',     fx: {st: {MGT: 3}}},
+  {id: 'gem_kraken',     name: 'Couch Kraken',   fx: {st: {STA: 3}}},
+  {id: 'gem_hunch',      name: 'Hunch',          fx: {st: {MOB: 3}}},
+  {id: 'gem_golem',      name: 'Laundry Golem',  fx: {st: {HRT: 3}}},
+  {id: 'gem_gremlin',    name: 'Knee Gremlin',   fx: {st: {ARM: 3}}},
+  {id: 'gem_undertow',   name: 'Undertow',       fx: {all: .04}},
+  {id: 'gem_deadweight', name: 'Dead Weight',    fx: {crit: .04}},
+  {id: 'gem_wraith',     name: 'Riptide Wraith', fx: {dodge: .04}},
+  {id: 'gem_colossus',   name: 'Fog Colossus',   fx: {def: .04}},
+  {id: 'gem_doldrums',   name: 'Doldrums',       fx: {mpMax: 10}},
+  {id: 'gem_hydra',      name: 'Hydra',          rare: true, fx: {st: {MGT: 8}, crit: .06}},
+  {id: 'gem_burnout',    name: 'Burnout',        rare: true, fx: {st: {STA: 8}, all: .06}},
+  {id: 'gem_maw',        name: 'Maw',            rare: true, fx: {st: {MOB: 8}, dodge: .06}},
+  {id: 'gem_think',      name: 'Overthinker',    rare: true, fx: {st: {HRT: 8}, mpMax: 15}},
+  {id: 'gem_pileup',     name: 'Pile-Up',        rare: true, fx: {st: {ARM: 8}, def: .06}},
+  {id: 'gem_leviathan',  name: 'Leviathan',      rare: true, price: 5000, fx: {all: .12, st: {MGT: 5, STA: 5, MOB: 5, ARM: 5, HRT: 5}}}
+].map(q => ({price: q.rare ? GEM_RARE : GEM_PRICE, ...q, kind: 'gem', name: q.name + ' ' + GEM_WORD.short}));
+const GEM_BY = Object.assign(Object.create(null), Object.fromEntries(GEMS.map(q => [q.id, q])));
 var migratedNow = false, recoveryMode = false, recoveryReason = '';
 let hadLocal = false, localStripped = false, localKnew = null;
 let S = (() => {
@@ -3603,26 +3624,6 @@ const thruDay = to => { const n = dayIdx(to) - dayIdx(D.today); return n <= 0 ? 
    to fill, replacing a gem costs HP, MP and gold) */ // Slots belong to where you wear the piece (gw0-2 main-hand weapon, ga0-2 armor), so gems move with you for free when you change gear.
 // A gem in a slot the new piece hasn't got keeps its place and waits. Taking one out costs the same as replacing it, or it would be a way round the cost. Every change is an event in gearLog, so
 // past days keep their numbers. GEM_PAY: share of XP and gold still paid between bosses, on top of a trait's; without it a strong gem ends fights sooner and LOWERS XP. A gem is yours while S.buys (kind 'gem') holds more of it than S.sells
-const GEM_WORD = {one: 'Soul Gem', short: 'Gem'}, GEM_PRICE = 400, GEM_RARE = 3000, GEM_SWAP = {g: 50, hp: .10, mp: .20}, GEM_PAY = {rare: .20, reg: .03}, GEM_SLOTS = ['gw0', 'gw1', 'gw2', 'ga0', 'ga1', 'ga2'];
-const GEMS = [
-  {id: 'gem_sloth',      name: 'Iron Sloth',     fx: {st: {MGT: 3}}},
-  {id: 'gem_kraken',     name: 'Couch Kraken',   fx: {st: {STA: 3}}},
-  {id: 'gem_hunch',      name: 'Hunch',          fx: {st: {MOB: 3}}},
-  {id: 'gem_golem',      name: 'Laundry Golem',  fx: {st: {HRT: 3}}},
-  {id: 'gem_gremlin',    name: 'Knee Gremlin',   fx: {st: {ARM: 3}}},
-  {id: 'gem_undertow',   name: 'Undertow',       fx: {all: .04}},
-  {id: 'gem_deadweight', name: 'Dead Weight',    fx: {crit: .04}},
-  {id: 'gem_wraith',     name: 'Riptide Wraith', fx: {dodge: .04}},
-  {id: 'gem_colossus',   name: 'Fog Colossus',   fx: {def: .04}},
-  {id: 'gem_doldrums',   name: 'Doldrums',       fx: {mpMax: 10}},
-  {id: 'gem_hydra',      name: 'Hydra',          rare: true, fx: {st: {MGT: 8}, crit: .06}},
-  {id: 'gem_burnout',    name: 'Burnout',        rare: true, fx: {st: {STA: 8}, all: .06}},
-  {id: 'gem_maw',        name: 'Maw',            rare: true, fx: {st: {MOB: 8}, dodge: .06}},
-  {id: 'gem_think',      name: 'Overthinker',    rare: true, fx: {st: {HRT: 8}, mpMax: 15}},
-  {id: 'gem_pileup',     name: 'Pile-Up',        rare: true, fx: {st: {ARM: 8}, def: .06}},
-  {id: 'gem_leviathan',  name: 'Leviathan',      rare: true, price: 5000, fx: {all: .12, st: {MGT: 5, STA: 5, MOB: 5, ARM: 5, HRT: 5}}}
-].map(q => ({price: q.rare ? GEM_RARE : GEM_PRICE, ...q, kind: 'gem', name: q.name + ' ' + GEM_WORD.short}));
-const GEM_BY = Object.assign(Object.create(null), Object.fromEntries(GEMS.map(q => [q.id, q])));
 // how many slots a piece has: none on starter gear, 1 Early, 2 Mid, 3 from Late up; prizes and legendaries by your level
 const gemSlotsOf = it => !it || it.tier === 'novice' ? 0 : [1, 2, 3, 3, 3][traitIx(it)];
 const gemOpen = g => GEM_SLOTS.filter(sl => +sl[2] < gemSlotsOf(GEAR_BY[g[sl[1] === 'w' ? 'weapon' : 'armor']]));
