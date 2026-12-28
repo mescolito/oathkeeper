@@ -1405,6 +1405,11 @@ html[data-mode="dark"] .qmcard{background:#242220;box-shadow:0 -6px 40px rgba(0,
 .qmsec{border-top:1px solid var(--line);padding:12px 0;font-size:14px;line-height:1.45;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-height:30vh;overflow-y:auto}
 .qmsec .qmnotetxt{color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 .qmsec .pill{font-size:11px}
+.qmsec .trn{color:var(--ink)}
+/* gems-v1 */ .gemr{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:-4px 0;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.gemr canvas{width:32px;height:32px;image-rendering:pixelated;flex:none}.gemr svg{margin-left:auto;color:var(--muted);flex:none}.gemr i{width:22px;height:22px;margin:0 5px;box-sizing:border-box;border:2px dashed var(--muted);opacity:.6;transform:rotate(45deg) scale(.8);border-radius:4px;flex:none}.gopen{color:var(--muted)}
+.gpill{display:inline-flex;align-items:center;gap:5px}.gpill i{width:7px;height:7px;box-sizing:border-box;border:1.5px solid currentColor;transform:rotate(45deg)}.gpill i:last-of-type{margin-right:3px}
+.gemsheet .qmsec{max-height:none}.gpk{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%}.gpk canvas{width:44px;height:44px;border-radius:12px;background:#141312;image-rendering:pixelated}.gpk b{display:block;font-size:15px}.gpk .rk{font-size:12px;font-weight:700;color:var(--muted);margin-left:6px}
+.gpips{display:flex;height:18px;align-items:center;justify-content:center}.gpips canvas{width:18px;height:18px;image-rendering:pixelated}.gpips i{width:8px;height:8px;margin:0 5px;box-sizing:border-box;border:1.5px solid var(--muted);transform:rotate(45deg)}
 /* the small print lives in the tap menu now, so rows stay clean */
 .trow .tbody > .tmeta,.tditem .tbody > .tmeta{display:none}
 .qmpair{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 14px;padding:4px 0}.qmpair .qmitem:first-child{padding-left:0}.qmpair .qmitem:last-child{justify-content:flex-end;text-align:right;padding-right:0}   /* listmove-v1 */
@@ -2018,7 +2023,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '11b091771e';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'cf88c36b28';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3217,7 +3222,7 @@ function sanitize(s, created){
   for (const sl of ['weapon','offhand','armor']){ const v = obj(s.outfit) ? s.outfit[sl] : null; if (v != null && gearSlotOk(v, sl)) out.outfit[sl] = v; }
   { const v = obj(s.outfit) ? s.outfit.hat : null; if (v != null && ITEM[v] && ITEM[v].kind === 'hat') out.outfit.hat = v; }
   if (typeof s.outfitOn === 'boolean') out.outfitOn = s.outfitOn; else if ('outfitOn' in s) out.outfitOn = undefined;   /* outfit2-v1 */ // the Outfit switch (absent = on if the outfit holds anything)
-  out.gearLog = (Array.isArray(s.gearLog) ? s.gearLog : []).filter(e => obj(e) && (e.slot === 'rune' ? (e.id === null || LEGACY_RUNES[e.id]) : e.slot === 'lrune' ? (e.id === null || LRUNE_BY[e.id]) : e.slot === 'hat' ? (e.id === null || (ITEM[e.id] && ITEM[e.id].kind === 'hat')) : (e.slot in out.gear && (e.id === null || gearSlotOk(e.id, e.slot))))).map(e => ({ts: num(e.ts, 0), slot: e.slot, id: e.id}));
+  out.gearLog = (Array.isArray(s.gearLog) ? s.gearLog : []).filter(e => obj(e) && (e.slot === 'rune' ? (e.id === null || LEGACY_RUNES[e.id]) : e.slot === 'lrune' ? (e.id === null || LRUNE_BY[e.id]) : GEM_SLOTS.includes(e.slot) ? (e.id === null || !!GEM_BY[e.id]) : e.slot === 'hat' ? (e.id === null || (ITEM[e.id] && ITEM[e.id].kind === 'hat')) : (e.slot in out.gear && (e.id === null || gearSlotOk(e.id, e.slot))))).map(e => ({ts: num(e.ts, 0), slot: e.slot, id: e.id}));
   if (legacyRune && !out.gearLog.some(e => e.slot === 'rune' && e.id === null && e.ts >= Date.now() - 1000)) out.gearLog.push({ts: Date.now(), slot: 'rune', id: null});
   out.skills = {}; if (obj(s.skills)) for (const k of Object.keys(s.skills)) if (SKILL_BY[k]){ const l = int(s.skills[k], 0, SKILL_MAX, 0); if (l) out.skills[k] = l; }
   if (Array.isArray(s.skillEq)) out.skillEq = Array.from(new Set(s.skillEq.filter(id => typeof id === 'string' && SKILL_BY[id] && out.skills[id]))).slice(0, SKILL_SLOTS);
@@ -3225,7 +3230,7 @@ function sanitize(s, created){
   out.skillLog = (Array.isArray(s.skillLog) ? s.skillLog : []).filter(u => obj(u) && SKILL_BY[u.id]).map(u => { const o = {id: u.id, ts: num(u.ts, 0), date: isDate(u.date) ? u.date : null}; if (u.dmg != null) o.dmg = int(u.dmg, 0, 5000, 0); if (u.cost != null) o.cost = int(u.cost, 0, 1000, 0); if (typeof u.task === 'string') o.task = u.task.slice(0,40); if (Array.isArray(u.tasks)) o.tasks = u.tasks.filter(x => typeof x === 'string').slice(0, 5).map(x => x.slice(0, 40)); if (u.heal != null) o.heal = Math.max(0, Math.min(1, num(u.heal, 0)));   /* relieflv-v1 */ if (u.psn) o.psn = 1; if (u.cure) o.cure = 1; if (typeof u.tgt === 'string' && /^[\w-]{1,40}$/.test(u.tgt)) o.tgt = u.tgt;   /* classes-v1: Mend on a party-mate */ if (obj(u.rally)) o.rally = {n: int(u.rally.n, 0, 10, 0), b: int(u.rally.b, 0, 100, 0)};   /* skills2-v1 */
     if (SKILL_BY[u.id].kind === 'buff' && obj(u.buff) && obj(u.buff.st)){ const st = {}; for (const k of SK) if (u.buff.st[k] != null) st[k] = int(u.buff.st[k], 0, 20, 0); o.buff = {st, days: int(u.buff.days, 1, 7, 2)}; }
     return o; });
-  out.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => obj(b) && (b.kind === 'reroll' || b.kind === 'skilleq' || b.kind === 'weather' || b.kind === 'weatherbuy' || b.kind === 'weatheruse' || b.kind === 'sirenoff' || b.kind === 'song' || b.kind === 'push' || (b.kind === 'look' && ITEM[b.id]) || (b.kind === 'gear' && GEAR_BY[b.id]))).map(b => { const o = {kind: b.kind, id: str(b.id, 40), ts: num(b.ts, 0), g: int(b.g, 0, 100000, 0)}; if (isDate(b.date)) o.date = b.date; return o; });
+  out.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => obj(b) && (b.kind === 'reroll' || b.kind === 'skilleq' || (b.kind === 'gem' && GEM_BY[b.id]) || b.kind === 'gemswap' || b.kind === 'weather' || b.kind === 'weatherbuy' || b.kind === 'weatheruse' || b.kind === 'sirenoff' || b.kind === 'song' || b.kind === 'push' || (b.kind === 'look' && ITEM[b.id]) || (b.kind === 'gear' && GEAR_BY[b.id]))).map(b => { const o = {kind: b.kind, id: str(b.id, 40), ts: num(b.ts, 0), g: int(b.g, 0, 100000, 0)}; if (isDate(b.date)) o.date = b.date; if (b.kind === 'gemswap'){ o.hp = int(b.hp, 0, 100000, 0); o.mp = int(b.mp, 0, 100000, 0); } return o; });
   /* skills2-v1 */ // Second Wind (now Assassin) and Sanctuary (now Warrior) changed class on Dec 4: every point in them comes back once, and a slot
   // they were in is emptied with its 50 G fee paid back. A level counts as learned again only if it was learned after the change (skillUnlock is
   // stamped then), so a copy from an older build can't bring the old levels back. The fee refund is a 0 G skill-slot record with a fixed stamp
@@ -3385,7 +3390,7 @@ function sanitize(s, created){
   if (!styleOwned('hair', out.settings.heroHair, out.owned)) delete out.settings.heroHair;
   if (!styleOwned('eyes', out.settings.heroEyes, out.owned)) delete out.settings.heroEyes;
   // gear and looks sold back to the shop: you keep half the price; the purchase still counts as spent
-  out.sells = (Array.isArray(s.sells) ? s.sells : []).filter(x => obj(x) && typeof x.id === 'string' && (GEAR_BY[x.id] || ITEM[x.id]) && isDate(x.date)).map(x => ({id: x.id, ts: num(x.ts, 0), date: x.date, cost: int(x.cost, 0, 100000, 0), g: int(x.g, 0, 50000, 0)}));
+  out.sells = (Array.isArray(s.sells) ? s.sells : []).filter(x => obj(x) && typeof x.id === 'string' && (GEAR_BY[x.id] || ITEM[x.id] || GEM_BY[x.id]) && isDate(x.date)).map(x => ({id: x.id, ts: num(x.ts, 0), date: x.date, cost: int(x.cost, 0, 100000, 0), g: int(x.g, 0, 50000, 0)}));
   out.results = {};
   if (obj(s.results)) for (const [c, r] of Object.entries(s.results)){ if (!/^-?\d+$/.test(c) || !obj(r) || !(ALL_BOSSES.some(b => b.id === r.boss))) continue;
     out.results[c] = {...(r.party === 1 ? {party: 1} : {}), boss: r.boss, hp: int(r.hp,1,100000,650), rem: int(r.rem,0,100000,0), heal: int(r.heal,0,100000,0), dmg: int(r.dmg,0,1000000,0), hits: byId(r.hits, x => int(x,0,1000000,0)), status: r.status === 'won' ? 'won' : 'lost', wonOn: isDate(r.wonOn) ? r.wonOn : null, ...(Number.isFinite(Number(r.wonTs)) && Number(r.wonTs) > 0 ? {wonTs: Number(r.wonTs)} : {}), ...(SEASONAL.some(b => b.set && b.set.some(p => p.id === r.setPz)) ? {setPz: r.setPz} : {}), ...(int(r.tide, 1, TIDE_TOP, 1) > 1 ? {tide: int(r.tide, 1, TIDE_TOP, 1)} : {}), ...(TWIST_IDS.includes(r.twist) ? {twist: r.twist} : {}), ...(r.twist === 'single' && typeof r.tw === 'string' && STATS[r.tw] ? {tw: r.tw} : {}), ...(r.twist === 'enraged' && Array.isArray(r.en) ? {en: r.en.filter(isDate).slice(0, 31)} : {})}; }
@@ -3580,10 +3585,57 @@ function legScaled(it, f, ts){
   if (!it.legendary || ts == null || ts < balTs() || !f.st) return f;
   const L = LEG_LVL_FN ? LEG_LVL_FN() : 1, m = Math.min(4, 1 + (L - 1) / 30);
   return {...f, st: Object.fromEntries(Object.entries(f.st).map(([k, v]) => [k, Math.round(v * m)]))}; }
+/* traits-v1 (Sean, Dec 28): every weapon keeps its stats and gains its class's trait, in the main hand only. 2+ pieces of that class on (the weapon counts)
+   gives the full number, otherwise the part one; both grow at every tier (Sean: "what makes me want to buy the next level up"), and a prize weapon's with your
+   level. Counts from TRAIT_TS, so nothing earlier changes. spoils = share of XP and gold tasks and to-dos still pay between bosses, if you also beat the boss
+   with it on: a better weapon ends fights sooner, which used to cost XP. Warriors get it from the first tier, the other classes (sp) from Mid; watch = extra days on a
+   Streak Boost; quickn = to-dos a day that pay double and hit for half a task; spellpay = skills a day that pay SPELL_XP and SPELL_G. */
+const TRAIT_TS = 1798498007000, SPELL_XP = 10, SPELL_G = 8, QUICK_HIT = 0.5;
+const nOf = (n, one, many) => n === 1 ? one : many;
+const TRAITS = {
+  war:   {k: 'spoils',   name: 'Spoils',      full: [.2, .8, 1, 1.15, 1.3], part: [.1, .4, .5, .6, .7], num: n => Math.round(n * 100) + '%', text: n => `${Math.round(n * 100)}% XP and gold between bosses`},
+  guard: {k: 'watch',    name: 'Long Watch',  full: [2, 3, 4, 5, 6], part: [1, 1, 2, 2, 3], sp: [0, .5, .6, .7, .8], spPart: [0, .25, .3, .35, .4], num: n => '+' + n, text: n => `+${n} ${nOf(n, 'day', 'days')} on Streak Boosts`},
+  rogue: {k: 'quickn',   name: 'Quick Hands', full: [2, 3, 4, 5, 6], part: [1, 1, 2, 2, 3], sp: [0, .6, .7, .8, .9], spPart: [0, .3, .35, .4, .45], num: n => String(n), text: n => `${n} ${nOf(n, 'to-do', 'to-dos')} a day ${nOf(n, 'pays 2× and hits', 'pay 2× and hit')}`},
+  cast:  {k: 'spellpay', name: 'Spellcraft',  full: [2, 3, 4, 5, 6], part: [1, 1, 2, 2, 3], sp: [0, .6, .8, .95, 1.1], spPart: [0, .3, .4, .45, .55], num: n => String(n), text: n => `${n} ${nOf(n, 'skill', 'skills')} a day ${nOf(n, 'pays', 'pay')} ${SPELL_XP} XP, ${SPELL_G} G`}
+};
+const thruDay = to => { const n = dayIdx(to) - dayIdx(D.today); return n <= 0 ? 'tonight' : n === 1 ? 'tomorrow' : parseKey(to).toLocaleDateString('en-US', {weekday: 'long'}); };
+/* gems-v1 (Sean, Dec 28: slots like Ragnarok cards, more of them on higher tiers, no trade-offs; bought in the shop, rare ones from Riff for much more; an empty slot is free
+   to fill, replacing a gem costs HP, MP and gold) */ // Slots belong to where you wear the piece (gw0-2 main-hand weapon, ga0-2 armor), so gems move with you for free when you change gear.
+// A gem in a slot the new piece hasn't got keeps its place and waits. Taking one out costs the same as replacing it, or it would be a way round the cost. Every change is an event in gearLog, so
+// past days keep their numbers. GEM_PAY: share of XP and gold still paid between bosses, on top of a trait's; without it a strong gem ends fights sooner and LOWERS XP. A gem is yours while S.buys (kind 'gem') holds more of it than S.sells
+const GEM_WORD = {one: 'Soul Gem', short: 'Gem'}, GEM_PRICE = 400, GEM_RARE = 3000, GEM_SWAP = {g: 50, hp: .10, mp: .20}, GEM_PAY = {rare: .20, reg: .03}, GEM_SLOTS = ['gw0', 'gw1', 'gw2', 'ga0', 'ga1', 'ga2'];
+const GEMS = [
+  {id: 'gem_sloth',      name: 'Iron Sloth',     fx: {st: {MGT: 3}}},
+  {id: 'gem_kraken',     name: 'Couch Kraken',   fx: {st: {STA: 3}}},
+  {id: 'gem_hunch',      name: 'Hunch',          fx: {st: {MOB: 3}}},
+  {id: 'gem_golem',      name: 'Laundry Golem',  fx: {st: {HRT: 3}}},
+  {id: 'gem_gremlin',    name: 'Knee Gremlin',   fx: {st: {ARM: 3}}},
+  {id: 'gem_undertow',   name: 'Undertow',       fx: {all: .04}},
+  {id: 'gem_deadweight', name: 'Dead Weight',    fx: {crit: .04}},
+  {id: 'gem_wraith',     name: 'Riptide Wraith', fx: {dodge: .04}},
+  {id: 'gem_colossus',   name: 'Fog Colossus',   fx: {def: .04}},
+  {id: 'gem_doldrums',   name: 'Doldrums',       fx: {mpMax: 10}},
+  {id: 'gem_hydra',      name: 'Hydra',          rare: true, fx: {st: {MGT: 8}, crit: .06}},
+  {id: 'gem_burnout',    name: 'Burnout',        rare: true, fx: {st: {STA: 8}, all: .06}},
+  {id: 'gem_maw',        name: 'Maw',            rare: true, fx: {st: {MOB: 8}, dodge: .06}},
+  {id: 'gem_think',      name: 'Overthinker',    rare: true, fx: {st: {HRT: 8}, mpMax: 15}},
+  {id: 'gem_pileup',     name: 'Pile-Up',        rare: true, fx: {st: {ARM: 8}, def: .06}},
+  {id: 'gem_leviathan',  name: 'Leviathan',      rare: true, price: 5000, fx: {all: .12, st: {MGT: 5, STA: 5, MOB: 5, ARM: 5, HRT: 5}}}
+].map(q => ({price: q.rare ? GEM_RARE : GEM_PRICE, ...q, kind: 'gem', name: q.name + ' ' + GEM_WORD.short}));
+const GEM_BY = Object.assign(Object.create(null), Object.fromEntries(GEMS.map(q => [q.id, q])));
+// how many slots a piece has: none on starter gear, 1 Early, 2 Mid, 3 from Late up; prizes and legendaries by your level
+const gemSlotsOf = it => !it || it.tier === 'novice' ? 0 : [1, 2, 3, 3, 3][traitIx(it)];
+const gemOpen = g => GEM_SLOTS.filter(sl => +sl[2] < gemSlotsOf(GEAR_BY[g[sl[1] === 'w' ? 'weapon' : 'armor']]));
+// the gems at work in this gear: one of each, in slots the gear really has
+function gemsIn(g){ const seen = new Set(), out = []; for (const sl of gemOpen(g)){ const q = GEM_BY[g[sl]]; if (q && !seen.has(q.id)){ seen.add(q.id); out.push({sl, id: q.id}); } } return out; }
+const gemLogNow = () => { const g = gearAt(Date.now()); return Object.fromEntries(GEM_SLOTS.map(sl => [sl, g[sl] || null])); };
+const traitOf = it => it && it.slot === 'weapon' && TRAITS[it.style] || null;
+const traitIx = it => it.tier ? Math.max(0, TIER_BY[it.tier].i - 1) : (L => L >= 80 ? 4 : L >= 45 ? 3 : L >= 30 ? 2 : L >= 15 ? 1 : 0)(LEG_LVL_FN ? LEG_LVL_FN() : 1);
 function fxOf(g, runes, buffs, ts){
-  const fx = {flat:0, all:0, pct:{}, sxp:{}, st:{}, gold:0, xp:0, crit:0, def:0, dodge:0, mpMax:0, antiheal:0, spell:0, mpTask:0, toll:0, ward:0, echo:0, hush:0, sure:0, critMp:0, opener:0, dawn:0, feast:0, grudge:0};
+  const fx = {flat:0, all:0, pct:{}, sxp:{}, st:{}, gold:0, xp:0, crit:0, def:0, dodge:0, mpMax:0, antiheal:0, spell:0, mpTask:0, toll:0, ward:0, echo:0, hush:0, sure:0, critMp:0, opener:0, dawn:0, feast:0, grudge:0, spoils:0, watch:0, quickn:0, spellpay:0};
   const lean = {};
   for (const [sl, id] of Object.entries(g)){ if (id == null) continue; const it = GEAR_BY[id] || LEGACY_RUNES[id] || LRUNE_BY[id] || (ITEM[id] && ITEM[id].kind === 'hat' && ITEM[id]); if (it && it.fx){ const f = legScaled(it, fxPick(it, ts), ts); addFx(fx, sl === 'offhand' && GEAR_BY[id] && GEAR_BY[id].slot === 'weapon' ? halfFx(f) : f); } /* openhands-v1: a weapon in the off hand gives half */ if (it && it.style && (GEAR_BY[id] || ITEM[id])) lean[it.style] = (lean[it.style] || 0) + 1; }
+  if (ts != null && ts >= TRAIT_TS){ const w = GEAR_BY[g.weapon], t = traitOf(w); if (t){ const i = traitIx(w), set = lean[w.style] >= 2; fx[t.k] = (set ? t.full : t.part)[i]; if (t.sp) fx.spoils = (set ? t.sp : t.spPart)[i]; } }   // traits-v1
   // the build lean (2+ pieces of one style, no tie) unlocks the Guardian and Rogue perks, from the balance pass on
   if (S.balRev && ts != null && ts >= S.balRev){ const b = Object.entries(lean).sort((x, y) => y[1] - x[1]); if (b.length && b[0][1] >= 2 && !(b[1] && b[1][1] === b[0][1])) fx.lean = b[0][0]; }
   if (ts != null && ts >= balTs()){ fx.bal = true;   // bal3-v1
@@ -3591,6 +3643,7 @@ function fxOf(g, runes, buffs, ts){
     const b = Object.entries(lean).filter(([k]) => BRANCH_STYLES.includes(k)).sort((x, y) => y[1] - x[1]);
     if (b.length === 2 && b[0][1] === 2 && b[1][1] === 2 && Object.keys(lean).length === 2){ fx.all += 0.10; fx.pair = [b[0][0], b[1][0]]; }   // Hybrid (was called Master of None); classes-v1: its pair, for the hunt auras
     else if (ts >= RESPEC_TS && !(b.length && b[0][1] >= 2)) fx.all += 0.10; }   // skills2-v1: Master of None (no class: core skills only) gets +10% damage from Dec 4
+  for (const q of gemsIn(g)){ addFx(fx, GEM_BY[q.id].fx); fx.spoils += GEM_BY[q.id].rare ? GEM_PAY.rare : GEM_PAY.reg; }   // gems-v1
   for (const r of (runes || [])){ const rr = RUNE_BY[r.id]; if (rr) addFx(fx, rr.fx); }
   for (const u of (buffs || [])) addFx(fx, u.buff);
   return fx;
@@ -4134,6 +4187,8 @@ function derive(){
       dmg: Math.min(AURA_CAP.dmg, AURA.war * auraSum(all, 'war') + WARCRY_PARTY * wc), guard: Math.min(AURA_CAP.guard, AURA.guard * auraSum(all, 'guard')),
       shadow: Math.min(AURA_CAP.rogue, AURA.rogue * auraSum(all, 'rogue')), well: AURA.cast * auraSum(mates.map(m => m.x.c || ''), 'cast'),
       crit: mates.some(m => m.x.ex || m.xp.ex) ? EXPOSE_CRIT : 0, arm: mates.reduce((a, m) => a + (m.x.bw || 0) + (m.xp.bw || 0), 0), taunt: tn[0] || null}; };
+  let quickD = '', quickN = 0, spellD = '', spellN = 0;   // traits-v1: today's Quick Hands to-dos and Spellcraft skills so far
+  const spoilsOf = (F, fx) => { const ts = F.frozen ? F.frozen.wonTs : F.wonTs; if (!ts) return 0; if (F.spAt == null) F.spAt = fxAt(ts, todayKeyAt(ts)).spoils; return Math.min(F.spAt, fx.spoils); };
   let rampD = '', rampN = 0, wellD = '', wellAcc = 0; const rampage = {}, pheal = {};   // classes-v1: Rampage's count and Wellspring's part-MP, per day
   for (let d = start; d <= today; d = addDays(d,1)){
     const c = cycleOf(d);
@@ -4191,7 +4246,7 @@ function derive(){
       if (checked) return; checked = true; if (!live || innAtD(d, ts)) return;
       // a check-in earlier on a day you then spent at the Inn still carries the streak
       streak = lastCheck && lastCheck >= prevActiveD(d) ? streak + 1 : 1; lastCheck = d;
-      if (d >= STREAK_BOOST_FROM && streak % STREAK_BOOST_EVERY === 0) sBoost = {from: d, to: addDays(d, STREAK_BOOST_DAYS - 1), n: streak, ts: ts || 0};   /* streakboost-v1 */
+      if (d >= STREAK_BOOST_FROM && streak % STREAK_BOOST_EVERY === 0) sBoost = {from: d, to: addDays(d, STREAK_BOOST_DAYS - 1 + (fx.watch || 0)), n: streak, ts: ts || 0};   /* streakboost-v1 */
       const h = hash('mystery|' + d);
       const sx = d >= STREAK_BONUS_FROM ? streakX(streak) : 1, sxr = sx > 1 ? {x: sx, n: streak} : {};   /* streakx-v1 */
       if (h % 2){ const v = Math.round((10 + (h >>> 4) % 31) * sx); xp += v; mystery[d] = {xp: v, ...sxr}; lvUp(fx); } else { const v = Math.round((5 + (h >>> 4) % 21) * sx); gold += v; mystery[d] = {gold: v, ...sxr}; }
@@ -4209,6 +4264,7 @@ function derive(){
         const bzOn = berserk && d >= berserk.from && d <= berserk.to && e.ts >= berserk.ts;   /* berserk-v1 */ // overrides the Siren's blessing and a Streak Boost
         const sirX = bzOn ? BERSERK_MUL : (sirenBlessed(e.tid, d, e.ts) ? SIREN_MUL : 1) * sbX, hv = pushHalf(t, d);   // hv: a pushed daily is worth half on its new day
         const spX = sn && sn.sp > 1 ? 1 / sn.sp : 1;   /* shared-lists-v2: a shared daily done together pays its share */
+        const sp0 = lull && fx.spoils ? spoilsOf(F, fx) : 0; if (sp0){ xp += Math.round(r.xp * (1 + fx.xp) * boost * sirX * hv * spX * sp0); gold += Math.round(r.gold * (1 + fx.gold) * boost * sirX * hv * spX * sp0); }   // traits-v1
         if (!lull){ xp += Math.round(r.xp * (1 + fx.xp) * boost * sirX * hv * spX); gold += Math.round(r.gold * (1 + fx.gold) * boost * sirX * hv * spX); }
         const sl = statLvNow(); C = combatOf(sl, lvlNow(), fx);
         const foe = bossAlive() ? F.boss : miniLive(e.ts) ? mini.m : null;
@@ -4248,11 +4304,17 @@ function derive(){
       } else if (e.k === 'todo'){
         // only to-dos added on an earlier day pay out, and at most TODO_CAP a day
         if (smog && smogOn(d) && e.it.createdOn && e.it.createdOn < d) smog--;
-        if (lullAt(F, e.ts) && !miniLive(e.ts)){ giveKey(d, 'td|' + e.it.id, e.ts); checkIn(fx, e.ts); continue; }
+        if (lullAt(F, e.ts) && !miniLive(e.ts)){ giveKey(d, 'td|' + e.it.id, e.ts);
+          const s0 = fx.spoils ? spoilsOf(F, fx) : 0, isNew = !!(e.it.createdOn && e.it.createdOn >= d); if (s0 && !(isNew && rewardedTodos >= TODO_NEW_CAP)){ if (isNew) rewardedTodos++; todoPaid.add(e.it.id); const s1 = s0 / (e.it.sp > 1 ? e.it.sp : 1); xp += Math.round(8 * (1 + fx.xp) * boost * s1); gold += Math.round(6 * (1 + fx.gold) * boost * s1); lvUp(fx); }   // traits-v1
+          checkIn(fx, e.ts); continue; }
         if (d >= TODOCAP2_FROM){ if (e.it.createdOn && e.it.createdOn >= d){ if (rewardedTodos >= TODO_NEW_CAP) continue; rewardedTodos++; } }   // todocap-v2: only same-day to-dos count, 10 a day
         else { if ((e.it.createdOn && e.it.createdOn >= d) || rewardedTodos >= TODO_CAP) continue; rewardedTodos++; } todoPaid.add(e.it.id); if (F.hunt && F.boss.mech) huntMechTodo(F, d);   // hunts-v3
         { const sp = e.it.sp > 1 ? 1 / e.it.sp : 1;   /* shared-lists-v1: done together, split evenly */
-        xp += Math.round(8 * (1 + fx.xp) * boost * sp); gold += Math.round(6 * (1 + fx.gold) * boost * sp); }
+        if (quickD !== d){ quickD = d; quickN = 0; } const qk = fx.quickn && quickN < fx.quickn ? 2 : 1; if (qk > 1) quickN++;   // traits-v1
+        xp += Math.round(8 * (1 + fx.xp) * boost * sp * qk); gold += Math.round(6 * (1 + fx.gold) * boost * sp * qk);
+        const qf = qk > 1 && live && !innAtD(d, e.ts) ? bossAlive() ? F.boss : miniLive(e.ts) ? mini.m : null : null;
+        if (qf){ const sq = statLvNow(), Cq = combatOf(sq, lvlNow(), fx), n = Math.round((10 + 2 * (sq.MOB + (fx.st.MOB || 0)) + Cq.atk + (fx.flat || 0)) * (qf.weak.includes('MOB') ? weakX(d, qf === F.boss && !!F.hunt) : 1) * (1 + fx.all) * boost * QUICK_HIT * sp * (statusOn('para', d) ? 0.5 : 1));
+          if (qf === F.boss) hitBoss(F, d, 'quick', n, e.ts); else hitMini('quick', n, d, e.ts); } }
         C = combatOf(statLvNow(), lvlNow(), fx); mp = Math.min(C.maxMP, mp + (d >= MP_FROM ? MP_TODO_NEW : MP_TODO_OLD));
         lvUp(fx);
         checkIn(fx, e.ts);
@@ -4260,6 +4322,7 @@ function derive(){
         const cost = e.u.cost != null ? e.u.cost : (SKILL_BY[e.u.id] ? SKILL_BY[e.u.id].cost(1) : 0);
         if (mp < cost) castDeficit++;
         mp = Math.max(0, mp - cost);
+        if (spellD !== d){ spellD = d; spellN = 0; } if (fx.spellpay && spellN < fx.spellpay){ spellN++; xp += Math.round(SPELL_XP * boost); gold += Math.round(SPELL_G * boost); lvUp(fx); }   // traits-v1
         if (e.u.dmg && bossAlive() && !innAtD(d, e.ts)) hitBoss(F, d, 'skill:' + e.u.id, e.u.dmg, e.ts);
         else if (e.u.dmg && miniLive(e.ts) && !innAtD(d, e.ts) && hitMini('skill:' + e.u.id, e.u.dmg, d, e.ts)) lvUp(fx);
         if (e.u.heal && !e.u.tgt){ C = combatOf(statLvNow(), lvlNow(), fx); hp = Math.min(C.maxHP, hp + Math.round(C.maxHP * e.u.heal)); }   // relieflv-v1: Sanctuary's heal (and Mend, Restoration, Vigor)
@@ -4276,7 +4339,7 @@ function derive(){
         if (id === 'pot_remedy' || (id === 'pot_elixir' && !spent)) status.para = null;
         if (id === 'pot_elixir' && !spent){ hp = C.maxHP; mp = C.maxMP; }
       } else if (e.k === 'rune'){ dyn += e.r.g || 0; }
-      else if (e.k === 'buy'){ if (e.b.kind !== 'push' || pushPaid(e.b)) dyn += e.b.g || 0; if (e.b.kind === 'skilleq' && typeof e.b.id === 'string' && e.b.id.slice(0, 7) === 'refund:') gold += SKILL_EQ_FEE;   /* skills2-v1 */ if (e.b.kind === 'weather' || e.b.kind === 'weatheruse') smog = 0; }
+      else if (e.k === 'buy'){ if (e.b.kind !== 'push' || pushPaid(e.b)) dyn += e.b.g || 0; if (e.b.kind === 'skilleq' && typeof e.b.id === 'string' && e.b.id.slice(0, 7) === 'refund:') gold += SKILL_EQ_FEE;   /* skills2-v1 */ if (e.b.kind === 'weather' || e.b.kind === 'weatheruse') smog = 0; if (e.b.kind === 'gemswap'){ hp = Math.max(1, hp - (e.b.hp || 0)); mp = Math.max(0, mp - (e.b.mp || 0)); } }
       else if (e.k === 'sell'){ dyn += e.x.cost; gold += e.x.g; }
       else if (e.k === 'tlog'){ if (e.x.kind === 'reset'){ dyn += e.x.cost || 0; hp = Math.max(1, hp - (e.x.hp || 0)); } else { xp += e.x.xp || 0; gold += e.x.g || 0; lvUp(fx); } }
     }
@@ -4445,7 +4508,7 @@ function derive(){
   const ritesWon = new Set(fights.filter(x => x.boss.rite && x.status === 'won').map(x => x.boss.id));
   if (!fights.length || fights[fights.length-1].c !== cycleOf(today)){ const boss = riteFor(lvlNow(), ritesWon, cycleOf(today)) || bossFor(cycleOf(today), lvlNow()), lastF = fights[fights.length-1], carry = boss.rite && lastF && lastF.boss.id === boss.id && lastF.rem > 0, bhp = carry ? lastF.hp : bossHp(boss, lvlNow(), cycleOf(today)); fights.push({c:cycleOf(today), boss, start:cycleStart(cycleOf(today)), end:addDays(cycleStart(cycleOf(today)),CYCLE-1), hp:bhp, rem: carry ? lastF.rem : bhp, heal:0, dmg:0, hits:{}, status:'now', wonOn:null}); }
   const lv = levelInfo(xp), statLv = statLvNow();
-  const fxNow = fxOf({...S.gear, hat: S.equip.hat}, runesAt(nowMs, today), buffsAt(nowMs, today), nowMs);
+  const fxNow = fxOf({...S.gear, hat: S.equip.hat, ...gemLogNow()}, runesAt(nowMs, today), buffsAt(nowMs, today), nowMs);
   for (const h of habitFxAt(nowMs)) addFx(fxNow, h.fx);
   const C = combatOf(statLv, lv.level, fxNow);
   hp = clamp(hp == null ? C.maxHP : hp, 0, C.maxHP); mp = clamp(mp == null ? Math.round(C.maxMP/2) : mp, 0, C.maxMP);
@@ -4507,7 +4570,7 @@ function derive(){
     const wkNow = weekKey(today), shWeek = Math.min(SHARD_WEEK_CAP, perWk[wkNow] || 0);
     const spent = (S.huntSpend || []).reduce((a, x) => a + x.n, 0);
     return {earned, spent, have: Math.max(0, earned - spent), log, shards: k % SHARD_PER_TOKEN, shWeek}; })();
-  return {outDay, foeAvg: foeAvg(), tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, rampage, pheal, matePend, ratioT: ratio(today), ratioY: ratio(yest), fights, cur, drops, lastEcho: echoLog[yest] || null, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
+  return {quickLeft: Math.max(0, (fxNow.quickn || 0) - (quickD === today ? quickN : 0)), spellLeft: Math.max(0, (fxNow.spellpay || 0) - (spellD === today ? spellN : 0)), outDay, foeAvg: foeAvg(), tide: tideInfo, mini: miniNow, minis: miniList, newMinis, ranToday: (S.runs || []).some(r => r.d === today), sirenLog, smog: {pts: smog, log: smogLog, last: smogLog[yest] || null, on: smogOn(today), price: weatherPrice(levelInfo(xp).level), clear: weatherClearPrice(levelInfo(xp).level, smog), owned: weatherOwned}, slump: {on: !!slump, from: slump ? slump.from : null, back: slump ? slump.back : 0, emptyRun, bites: slumpBites, taken: slumpTaken, todayActive: actDay.has(today)}, newSlump, habits: HAB, nextRite, ritesWon, pomo: pomoInfo, inn: innNowD(), newInnEnds, innPaid: (() => { const o = innNowD(); return o && (o.paid || o.from) < today ? o : null; })(), innSpent, innFee: innFee(levelInfo(xp).level, today), statBonus: fxNow.st, bag, newDrops, newResults, newFaints, newLegends: pomoInfo.rolls.filter(r => !r.kept), todoPaid, partial, altar: {keys: keysAll.filter(k => !(S.altarUsed || {})[k.key]).map(k => k.key), all: new Set(keysAll.map(k => k.key)), got: altarInfo.got, wins: altarInfo.wins, won: altarInfo.won}, freezeBefore, points, skills, readyCount, weakLv, today, yest, xp, lv, gold, spent, lost, balance: Math.max(0, gold - spent - lost),   /* nonneg-v1 (Sean, Dec 9): gold never shows or spends below 0 */ stat, statLv, fx: fxNow, C, hp, mp, status: statusNow, attacks, lastAttack: attacks[yest] || null, faints, lastFaint: faints.length ? faints[faints.length-1] : null, mood: face, moodKey: moodToday, statusText, streak: lastCheck && lastCheck >= prevActiveD(today) ? streak : 0, checkedToday: lastCheck === today, streakBoost: sBoost && today >= sBoost.from && today <= sBoost.to ? sBoost : null, berserk: berserk && today >= berserk.from && today <= berserk.to ? berserk : null, perfRun, mystery, tokens, perfectWeeks, huntTokens, hunts, huntNow, soloCur, castDeficit, rampage, pheal, matePend, ratioT: ratio(today), ratioY: ratio(yest), fights, cur, drops, lastEcho: echoLog[yest] || null, psnLog, lastPsn: psnLog[yest] || null, bossPsn: cur && cur.status === 'now' && cur.psn && cur.psn >= today ? {until: cur.psn, left: dayIdx(cur.psn) - dayIdx(today) + 1} : null, rallyNow: rally && rally.d === today && rally.n > 0 ? rally : null, weeks, T, activeRunes: runesAt(nowMs, today), activeBuffs: buffsAt(nowMs, today)};
 }
 
 /* ---------- persistence ---------- */
@@ -7299,7 +7362,69 @@ function drawGearIcon(canvas, id){
   const sc = Math.max(1, Math.floor(Math.min(W, H) / n)); g.imageSmoothingEnabled = false;
   g.drawImage(im, Math.floor((W - n * sc) / 2), Math.floor((H - n * sc) / 2), n * sc, n * sc); return true;
 }
+/* gemart-v5: dark cut glass, lit from inside, with no marks on it (marks made them look like runes). Same 32 px grid at double size, icon palette and top-left light as the runes and potions. No gold (legendaries only) */
+const GEM_C = {0: '#0b0a0a', 1: '#1b1918', 2: '#252220', 3: '#332f2b', 4: '#433e39', 5: '#58524b', 6: '#645e56', 7: '#8e867b', 8: '#b5ada1'};
+const gemMix = (a, b, t) => { const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), p = h(a), q = h(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const gemIn = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++){ const [a, b] = p[i], [d, e] = p[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) r = !r; } return r; };
+function gemPad(){ const G = Array.from({length: 32}, () => Array(32).fill('')); const F = {G,
+  f(p, c){ for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (gemIn(p, x + .5, y + .5)) G[y][x] = c; },
+  l(c, x, y, n, d){ for (let i = 0; i < n; i++) G[y + (d ? i : 0)][x + (d ? 0 : i)] = c; },
+  line(c, x0, y0, x1, y1){ const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) G[Math.round(y0 + (y1 - y0) * i / n)][Math.round(x0 + (x1 - x0) * i / n)] = c; },
+  // the rim of whatever has been drawn so far: light top left, dark bottom right
+  rim(l = '8', m = '6', d = '1', only){ const on = G.map(r => r.map(c => !!c)), at = (x, y) => !!(on[y] && on[y][x]); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (at(x, y) && (!only || only.includes(G[y][x]))){ const L = !at(x - 1, y), T = !at(x, y - 1), R = !at(x + 1, y), B = !at(x, y + 1); if ((T || L) && !R && !B) G[y][x] = l; else if (T || L) G[y][x] = m; else if (R || B) G[y][x] = d; } },
+  p(c, ...q){ for (const [x, y] of q) G[y][x] = c; },
+  out(cv, A){ const C = {...GEM_C, a: gemMix(A[0], '#0b0a0a', .6), b: A[0], c: A[1], d: A[2], e: A[3]}, g = cv.getContext('2d'); cv.width = cv.height = 64; const at = (x, y) => !!(G[y] && G[y][x]); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++){ const c = G[y][x] || (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x - 1, y - 1) ? '0' : ''); if (c){ g.fillStyle = C[c]; g.fillRect(x * 2, y * 2, 2, 2); } } }}; return F; }
+const shard = (F, x, top, w, bot, hot, lean = 0) => { const m = x + lean, k = top + w * 1.3, cx = x - w * .15; F.f([[m, top], [x - w, k], [x - w * .8, bot], [cx, bot], [cx + lean * .4, k + 2]], hot > 1 ? '3' : '2'); F.f([[m, top], [cx + lean * .4, k + 2], [cx, bot], [x + w * .8, bot], [x + w, k]], '1');
+  const h = bot - k; F.f([[x - w, bot - h * .55], [cx, bot - h * .35], [cx, bot], [x - w * .8, bot]], 'a'); F.f([[cx, bot - h * .35], [x + w, bot - h * .7], [x + w * .8, bot], [cx, bot]], 'b'); F.f([[cx, bot - h * .2], [x + w, bot - h * .42], [x + w * .8, bot], [cx, bot]], 'c'); if (hot > 1) F.f([[cx, bot - h * .1], [x + w * .9, bot - h * .2], [x + w * .8, bot], [cx, bot]], 'd'); };
+// a cut stone: facets from the outline o to the table (ts of its size), coloured by the way they face; the light inside gathers towards d and breaks on the back facets
+const gemCut = (F, o, ts, d = [.45, .9], hot = 0, rim) => { const n = o.length, cx = o.reduce((a, q) => a + q[0], 0) / n, cy = o.reduce((a, q) => a + q[1], 0) / n, t = o.map(([x, y]) => [cx + (x - cx) * ts, cy + (y - cy) * ts]), R = Math.max(...t.map(([x, y]) => (x - cx) * d[0] + (y - cy) * d[1]));
+  for (let i = 0; i < n; i++){ const a = o[i], b = o[(i + 1) % n], k = Math.round(Math.atan2((a[1] + b[1]) / 2 - cy, (a[0] + b[0]) / 2 - cx) / Math.PI * 4 + 8) % 8; F.f([a, b, t[(i + 1) % n], t[i]], '1aba2542'[k]); }
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (gemIn(t, x + .5, y + .5)){ const X = x + .5 - cx, Y = y + .5 - cy, g = Math.floor((Math.atan2(Y, X) / Math.PI + 1) * n / 2 + .5) % 2, v = (X * d[0] + Y * d[1]) / R + (g ? .16 : -.12) + hot; F.G[y][x] = v > .95 ? 'd' : v > .68 ? 'c' : v > .38 ? 'b' : v > .12 ? 'a' : g && v < -.3 ? '2' : '1'; }
+  const T = (x, y) => gemIn(t, x + .5, y + .5); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (T(x, y)){ if (!T(x, y - 1) && Y0(y, cy)) F.G[y][x] = '7'; else if (!T(x - 1, y) && Y0(y, cy)) F.G[y][x] = '6'; else if (!T(x, y + 1) || (!T(x + 1, y) && !Y0(y, cy))) F.G[y][x] = F.G[y][x] === 'c' || F.G[y][x] === 'd' ? 'd' : 'b'; }
+  if (rim) F.rim(...rim); }, Y0 = (y, c) => y < c;
+const gemHashI = n => (n * 7 + (n * n) % 5) % 11;
+const GEM_ART = {
+  gem_sloth(F){ const o = [[10, 4], [22, 4], [28, 10], [28, 22], [22, 28], [10, 28], [4, 22], [4, 10]], t = [[12, 9], [20, 9], [23, 12], [23, 20], [20, 23], [12, 23], [9, 20], [9, 12]]; ['4', '2', '1', 'a', 'b', 'a', '2', '5'].forEach((c, i) => F.f([o[i], o[(i + 1) % 8], t[(i + 1) % 8], t[i]], c)); F.f(t, '1'); F.f([[23, 12], [23, 20], [20, 23], [12, 23], [16, 18]], 'a'); F.f([[23, 15], [23, 20], [20, 23], [15, 23], [18, 19]], 'b'); F.f([[23, 18], [23, 20], [20, 23], [18, 23], [20, 20]], 'c');
+    F.line('7', 12, 9, 19, 9); F.line('6', 9, 12, 12, 9); F.line('6', 9, 12, 9, 19); F.line('c', 13, 23, 20, 23); F.line('b', 23, 13, 23, 20); F.f([[12, 17], [18, 10], [20, 10], [12, 19]], '3'); F.p('8', [12, 13], [13, 12], [12, 12], [14, 11], [13, 11]); F.p('e', [12, 11]); F.p('d', [21, 21], [20, 26], [21, 26]); F.rim(); F.p('', [27, 9], [26, 8], [27, 10], [25, 7], [26, 9]); F.p('7', [25, 9], [26, 10]); F.p('6', [24, 11], [24, 12]); F.p('0', [6, 24], [7, 24], [8, 23], [8, 22]); },
+  gem_undertow(F){ const T = [[8, 5], [24, 5]], G = [[2, 12], [10, 12], [22, 12], [30, 12]], P = [16, 30]; F.f([[8, 5], [2, 12], [10, 12]], '5'); F.f([[8, 5], [16, 5], [10, 12]], '3'); F.f([[16, 5], [10, 12], [22, 12]], '1'); F.f([[16, 5], [24, 5], [22, 12]], '2'); F.f([[24, 5], [30, 12], [22, 12]], 'a'); F.f([G[0], G[1], P], '3'); F.f([G[1], [16, 12], P], '1'); F.f([[16, 12], G[2], P], 'a'); F.f([G[2], G[3], P], 'b'); F.f([[13, 19], [16, 17], [20, 18], [16, 30]], 'b'); F.f([[15, 23], [17, 21], [22, 20], [16, 30]], 'c'); F.f([[15.4, 26], [19, 24], [16, 30]], 'd');
+    F.line('7', 3, 12, 9, 12); F.line('6', 10, 12, 21, 12); F.line('b', 22, 12, 28, 12); F.line('6', 8, 6, 10, 11); F.line('4', 15, 6, 11, 11); F.line('4', 10, 13, 14, 23); F.line('c', 22, 13, 18, 23); F.p('8', [7, 9], [6, 10], [7, 10], [11, 7], [12, 7]); F.p('e', [6, 9]); F.p('d', [25, 13], [24, 14]); F.rim(); F.p('', [25, 6], [24, 5], [23, 5], [26, 7], [25, 7]); F.p('7', [22, 6], [23, 6], [24, 7]); F.p('0', [6, 16], [7, 16], [8, 15], [8, 14], [9, 17]); },
+  gem_hydra(F){ shard(F, 7, 9, 5, 27, 1, -3); shard(F, 25, 8, 5, 27, 1, 3); shard(F, 16, 1, 7, 30, 2); F.line('6', 15, 11, 15, 24); F.line('4', 6, 17, 6, 23); F.line('4', 24, 16, 24, 22); F.p('8', [11, 11], [11, 12], [11, 13], [12, 9], [12, 10]); F.p('e', [12, 11], [19, 27]); F.rim(); F.p('', [21, 9], [22, 10], [20, 8], [21, 8], [22, 9]); F.p('7', [19, 8], [20, 9], [21, 10]); F.p('0', [18, 13], [18, 14], [17, 15], [17, 16], [18, 17], [4, 21], [5, 21], [5, 20]); },
+  gem_kraken(F){ gemCut(F, [[15, 2], [18, 2], [23, 9], [27, 17], [26, 24], [20, 29], [12, 29], [6, 24], [5, 17], [9, 9]], .62, [.2, 1]); F.rim(); F.p('8', [11, 12], [10, 13], [12, 11], [10, 14]); F.p('e', [11, 13], [17, 24]); F.p('', [26, 23], [26, 22], [25, 24], [26, 21], [25, 25]); F.p('d', [25, 22], [25, 23], [24, 24]); F.p('0', [20, 7], [20, 8], [19, 9], [19, 10], [20, 11], [7, 23], [8, 23], [8, 22]); },
+  gem_hunch(F){ F.f([[4, 29], [5, 16], [10, 7], [19, 2], [27, 6], [21, 11], [19, 18], [21, 29]], '1'); F.f([[4, 29], [5, 16], [10, 7], [19, 2], [13, 11], [11, 19], [11, 29]], '3'); F.f([[10, 7], [19, 2], [27, 6], [14, 10]], '5'); F.f([[19, 5], [27, 6], [21, 11], [15, 10]], '2'); F.f([[11, 22], [19, 17], [21, 29], [11, 29]], 'a'); F.f([[4, 23], [11, 25], [11, 29], [4, 29]], 'a'); F.f([[11, 25], [20, 21], [21, 29], [11, 29]], 'b'); F.f([[11, 27], [20, 24], [21, 29], [11, 29]], 'c'); F.f([[13, 28], [20, 26.5], [20, 29], [13, 29]], 'd'); F.f([[22, 21], [28, 17], [29, 29], [21, 29]], '1'); F.f([[21, 26], [29, 23], [29, 29], [21, 29]], 'b'); F.f([[23, 28], [29, 26], [29, 29], [23, 29]], 'c'); F.f([[20, 23], [22, 20], [22, 29], [20, 29]], '2');
+    F.line('7', 13, 11, 11, 18); F.line('6', 11, 19, 11, 24); F.line('6', 14, 10, 20, 8); F.rim(); F.p('8', [8, 13], [8, 14], [7, 15], [7, 16]); F.p('e', [9, 12], [17, 27]); F.p('0', [16, 12], [16, 13], [15, 14], [15, 15], [16, 16], [16, 17], [6, 24], [7, 24], [7, 23]); F.p('', [4, 21], [5, 18], [5, 19], [4, 20], [5, 20]); F.p('7', [6, 18], [6, 19], [5, 21]); },
+  gem_golem(F){ gemCut(F, [[6, 4], [26, 4], [28, 6], [28, 26], [26, 28], [6, 28], [4, 26], [4, 6]], .86, [.6, .8], -.12); gemCut(F, [[8, 7], [24, 7], [25, 8], [25, 24], [24, 25], [8, 25], [7, 24], [7, 8]], .62, [.6, .8]); F.f([[7, 7], [25, 7], [22, 10], [10, 10]], '3'); F.f([[7, 7], [10, 10], [10, 22], [7, 25]], '4'); F.f([[25, 7], [25, 25], [22, 22], [22, 10]], 'a'); F.f([[7, 25], [10, 22], [22, 22], [25, 25]], 'b'); F.line('6', 7, 7, 23, 7); F.line('6', 7, 8, 7, 23); F.line('c', 9, 24, 24, 24); F.line('7', 10, 10, 20, 10); F.line('6', 10, 11, 10, 20); F.line('c', 11, 22, 21, 22); F.rim(); F.p('8', [12, 12], [13, 12], [12, 13], [14, 12], [12, 14]); F.p('e', [12, 12], [21, 21]); F.p('d', [23, 24], [24, 23], [24, 24]);
+    F.p('', [27, 5], [26, 4], [27, 6], [26, 5], [25, 4]); F.p('7', [25, 5], [26, 6]); F.p('0', [24, 6], [24, 7], [23, 8], [23, 9], [22, 10], [5, 22], [6, 22], [6, 21], [7, 20]); },
+  gem_gremlin(F){ gemCut(F, [[17, 1], [23, 8], [28, 16], [22, 23], [15, 31], [9, 23], [4, 15], [10, 8]], .5, [.3, 1], .06); F.line('6', 10, 9, 12, 12); F.line('4', 5, 15, 9, 15); F.line('b', 19, 19, 21, 22); F.line('a', 21, 16, 26, 16); F.rim(); F.p('8', [9, 11], [8, 12], [10, 10]); F.p('e', [9, 12], [15, 22]); F.p('d', [15, 27], [15, 28], [16, 27]); F.p('', [24, 9], [25, 10], [24, 10], [25, 11], [26, 12], [25, 12], [24, 11], [23, 9], [26, 13]); F.p('7', [23, 10], [23, 11], [24, 12]); F.p('6', [25, 13]); F.p('', [7, 21], [8, 22], [7, 20], [8, 21]); F.p('0', [9, 20], [10, 20], [10, 19], [21, 13], [20, 13]); },
+  gem_deadweight(F){ gemCut(F, [[11, 4], [21, 4], [25, 13], [29, 24], [26, 29], [6, 29], [3, 24], [7, 13]], .6, [.15, 1], .08); F.line('6', 11, 5, 13, 9); F.line('4', 4, 23, 8, 21); F.line('b', 23, 22, 27, 24); F.rim(); F.p('8', [12, 12], [12, 13], [11, 14]); F.p('e', [12, 11], [18, 23]); F.p('d', [14, 27], [15, 27], [16, 27], [17, 27]); F.p('', [3, 25], [3, 24], [4, 26], [4, 27], [5, 28], [4, 25]); F.p('7', [5, 26], [5, 27], [5, 25]); F.p('0', [22, 9], [21, 9], [21, 10], [20, 11], [20, 12], [21, 13], [24, 27], [24, 26]); },
+  gem_wraith(F){ F.f([[16, 1], [7, 10], [4, 16], [16, 16]], '3'); F.f([[16, 1], [25, 10], [28, 16], [16, 16]], '1'); F.f([[4, 16], [7, 22], [16, 31], [16, 16]], 'a'); F.f([[28, 16], [25, 22], [16, 31], [16, 16]], 'b'); F.f([[16, 1], [12, 8], [16, 8]], '5'); F.f([[16, 22], [21, 23], [16, 31]], 'c'); F.f([[16, 5], [21, 11], [23, 16], [21, 21], [16, 27], [11, 21], [9, 16], [11, 11]], '1'); F.f([[16, 7], [19, 12], [20, 16], [19, 20], [16, 26], [13, 20], [12, 16], [13, 12]], 'a'); F.f([[16, 10], [18, 13], [18.6, 16.5], [18, 20], [16, 25], [14, 20], [13.4, 16.5], [14, 13]], 'b'); F.f([[16, 13], [17.5, 17], [16, 23], [14.5, 17]], 'c'); F.f([[16, 16], [17, 18], [16, 22], [15, 18]], 'd');
+    F.line('6', 11, 11, 15, 6); F.line('6', 9, 15, 10, 12); F.line('c', 21, 21, 17, 25); F.rim(); F.p('8', [9, 11], [8, 12], [10, 10]); F.p('e', [8, 13], [15, 18]); F.p('', [22, 7], [23, 8], [23, 9], [22, 8], [24, 9]); F.p('7', [21, 8], [22, 9], [23, 10]); F.p('0', [22, 11], [23, 12], [23, 13], [24, 14], [9, 24], [10, 24], [10, 23]); },
+  gem_colossus(F){ gemCut(F, [[16, 2], [28, 12], [24, 28], [8, 28], [4, 12]], .66, [0, 1], -.4); F.l('a', 10, 15, 12); F.l('b', 11, 16, 9); F.l('a', 11, 18, 11); F.l('b', 11, 19, 10); F.l('c', 14, 19, 5); F.l('b', 12, 21, 9); F.l('c', 12, 22, 9); F.l('d', 14, 22, 5); F.l('a', 12, 20, 8); F.line('6', 5, 12, 8, 14); F.line('6', 16, 3, 16, 6); F.line('b', 21, 24, 23, 27); F.rim(); F.p('8', [12, 11], [11, 12], [13, 10]); F.p('e', [12, 12], [15, 22]); F.p('d', [15, 26], [16, 26], [17, 26]); F.p('', [27, 13], [27, 12], [26, 11], [26, 14], [27, 14], [27, 11], [26, 12]); F.p('7', [25, 12], [25, 13]); F.p('0', [24, 14], [24, 15], [23, 16], [23, 17], [9, 26], [9, 25], [10, 24]); },
+  gem_doldrums(F){ gemCut(F, [[9, 6], [23, 6], [30, 13], [30, 19], [23, 26], [9, 26], [2, 19], [2, 13]], .66, [0, 1], -.5); F.f([[7, 17], [25, 17], [21, 22], [11, 22]], 'b'); F.f([[11, 17], [22, 17], [19, 20], [13, 20]], 'c'); F.line('d', 8, 17, 23, 17); F.l('e', 13, 17, 5); F.l('d', 14, 19, 4); F.line('6', 3, 13, 7, 14); F.line('6', 9, 7, 11, 9); F.line('c', 12, 22, 20, 22); F.rim(); F.p('8', [10, 12], [11, 12], [9, 13], [12, 12]); F.p('e', [10, 13]); F.p('d', [14, 24], [15, 24], [16, 24]); F.p('', [8, 25], [7, 24], [8, 24], [9, 25], [10, 25], [6, 23]); F.p('6', [9, 24], [10, 24], [7, 23]); F.p('0', [21, 7], [21, 8], [22, 9], [22, 10], [21, 11], [26, 20], [25, 20]); },
+  // rare: a cut stone that ran so hot it's melting away from below
+  gem_burnout(F){ const o = [[9, 2], [23, 2], [29, 8], [29, 16], [3, 16], [3, 8]], t = [[11, 6], [21, 6], [25, 10], [25, 16], [7, 16], [7, 10]]; ['4', '2', '1', '1', '3', '5'].forEach((c, k) => F.f([o[k], o[(k + 1) % 6], t[(k + 1) % 6], t[k]], c)); F.f(t, '1'); F.f([[7, 13], [12, 11], [16, 13], [21, 10], [25, 12], [25, 17], [7, 17]], 'a'); F.f([[3, 13], [7, 15], [25, 15], [29, 13], [29, 19], [3, 19]], 'a'); F.f([[8, 16], [12, 14], [17, 15], [22, 13], [24, 16], [24, 19], [8, 19]], 'b');
+    for (const [x, w, y] of [[3, 5, 24], [9, 4, 21], [13, 6, 30], [20, 3, 22], [24, 5, 27]]){ for (let Y = 16; Y <= y; Y++){ const e = Y === y ? 1 : 0, n = Y > y - 4 && Y < y ? 0 : Y > 19 && w > 4 ? 1 : 0; for (let X = x + e + (n ? 1 : 0); X < x + w - e; X++) F.G[Y][X] = X === x + e + (n ? 1 : 0) ? 'b' : X >= x + w - 1 - e ? 'a' : Y > y - 4 ? 'd' : 'c'; } F.p('e', [x + (w >> 1), y - 2]); if (w > 3) F.p('e', [x + (w >> 1), y - 3]); }
+    F.l('c', 10, 18, 3); F.l('c', 19, 17, 5); F.l('d', 14, 17, 4); F.l('d', 14, 18, 4); F.l('c', 13, 16, 6); F.line('7', 11, 6, 20, 6); F.line('6', 7, 10, 10, 7); F.line('6', 7, 11, 7, 13); F.rim('8', '6', '1', '12345'); F.p('8', [10, 9], [11, 9], [10, 10], [12, 9]); F.p('e', [10, 8]); F.p('', [27, 6], [28, 7], [26, 5], [27, 5], [28, 6]); F.p('7', [26, 6], [27, 7]); F.p('0', [22, 3], [22, 4], [21, 5], [21, 7], [20, 8], [4, 11], [5, 11], [5, 12]); },
+  // rare: a ring of glass fangs shut on a slit of light
+  gem_maw(F){ const q = (r, a) => [16 + Math.cos(a) * r, 16 + Math.sin(a) * r]; for (let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2 - Math.PI / 2 + .31, k = i === 2 ? 12.6 : 16.2, y = Math.sin(a); F.f([q(k, a + .1), q(11, a + .34), q(8, a)], y > .3 ? 'b' : '1'); F.f([q(k, a + .1), q(8, a), q(11, a - .34)], y > .3 ? 'a' : y < -.2 ? '4' : '3'); } F.rim('8', '6', '1', '134'); gemCut(F, [...Array(10)].map((_, i) => q(11.4, i / 10 * Math.PI * 2)), .76, [.2, 1], -.5);
+    F.f([[7, 16], [12, 11.5], [20, 11.5], [25, 16], [20, 21], [12, 21]], 'a'); F.f([[8, 16.5], [13, 13], [19, 13], [24, 16.5], [19, 20], [13, 20]], 'b'); F.f([[10, 16.5], [14, 14], [18, 14], [22, 16.5], [18, 19], [14, 19]], 'c'); F.f([[12, 16.5], [15, 15], [17, 15], [20, 16.5], [17, 18], [15, 18]], 'd'); F.l('0', 16, 12, 9, 1); F.l('0', 15, 14, 5, 1);
+    for (const [x, y, v] of [[11, 9, 1], [14, 8, 1], [18, 8, 1], [21, 9, 1], [11, 23, -1], [14, 24, -1], [18, 24, -1], [21, 23, -1]]) F.p(v > 0 ? '8' : 'd', [x, y], [x, y + v]); F.p('e', [12, 15], [8, 10]); F.p('8', [8, 11], [9, 10], [7, 12]); F.p('0', [24, 20], [24, 21], [23, 22], [23, 23]); },
+  // rare: a geode cracked open, crowded with crystals all the way in
+  gem_think(F){ const P = [[10, 2], [15, 4], [21, 2], [27, 6], [30, 13], [29, 21], [24, 28], [17, 30], [9, 28], [3, 22], [2, 14], [4, 6]], S = (k, a = 0) => P.map(([x, y]) => [16 + (x - 16) * k, 16.5 + (y - 16.5) * k + a]); P.forEach((a, k) => { const b = P[(k + 1) % 12], m = Math.round(Math.atan2((a[1] + b[1]) / 2 - 16, (a[0] + b[0]) / 2 - 16) / Math.PI * 4 + 8) % 8; F.f([a, b, [16, 16.5]], '22123454'[m]); }); F.rim(); F.f(S(.79), '7'); F.f(S(.79, .8), '2'); F.f(S(.73), '0');
+    for (const [n, r0, r1, c, d, w] of [[10, 11, 5.4, 'a', 'b', .3], [7, 10.4, 3.4, 'b', 'c', .27]]) for (let i = 0; i < n; i++){ const a = (i + (n === 7 ? .3 : 0)) / n * Math.PI * 2, L = r1 + (gemHashI(i + n) % 3), q = (r, d) => [16 + Math.cos(a + d) * r, 16.5 + Math.sin(a + d) * r]; F.f([q(r0, -w), q(L, 0), q(r0, 0)], c); F.f([q(r0, w), q(L, 0), q(r0, 0)], d); }
+    F.f([[16, 13], [19, 16.5], [16, 20], [13, 16.5]], 'c'); F.f([[16, 14], [18, 16.5], [16, 19], [14, 16.5]], 'd'); F.p('e', [15, 16], [16, 16], [15, 15]); for (const [x, y] of [[9, 12], [22, 11], [10, 22], [21, 23], [15, 8]]) F.p('d', [x, y]); F.p('e', [8, 11], [21, 22]);
+    F.line('0', 15, 4, 16, 7); F.p('0', [27, 19], [26, 19], [26, 20], [25, 21], [5, 9], [5, 10], [6, 11], [12, 27], [12, 28]); F.p('5', [5, 19], [4, 16], [22, 4]); F.p('', [29, 21], [28, 22], [29, 20], [28, 23], [28, 21]); F.p('7', [10, 4], [5, 7]); },
+  // rare: thin slabs of glass stacked too high, light caught between them
+  gem_pileup(F){ const slab = (x, y, w, k, h) => { const T = 3, H = h || 4; F.f([[x + 4, y], [x + w + k, y], [x + w - 4 + k, y + T], [x, y + T]], '3'); F.f([[x + 4, y], [x + w * .55, y], [x + w * .4, y + T], [x, y + T]], '5'); F.f([[x, y + T], [x + w - 4 + k, y + T], [x + w - 4 + k, y + T + H], [x, y + T + H]], '1'); F.f([[x + w - 4 + k, y + T], [x + w + k, y], [x + w + k, y + H], [x + w - 4 + k, y + T + H]], 'a'); F.f([[x + w * .35, y + T + H], [x + w * .6, y + T + 1], [x + w - 4 + k, y + T], [x + w - 4 + k, y + T + H]], 'b'); F.f([[x + w * .55, y + T + H], [x + w * .72, y + T + 1], [x + w - 4 + k, y + T + 1], [x + w - 4 + k, y + T + H]], 'c');
+      F.line('8', x + 4, y, x + (w * .6 | 0), y); F.line('6', x + (w * .6 | 0), y, x + w + k - 1, y); F.line('7', x, y + T, x + (w * .5 | 0), y + T); F.line('d', x + (w * .6 | 0), y + T, x + w - 5 + k, y + T); F.line('6', x, y + T, x, y + T + H - 1); F.p('e', [x + w - 6 + k, y + T + H - 1]); }, gap = (x, y, n) => { F.l('0', x, y, n); };
+    slab(2, 23, 27, 0, 5); gap(2, 23, 26); slab(5, 16, 25, 0, 4); gap(5, 16, 23); slab(1, 9, 24, 0, 4); gap(3, 9, 20); slab(7, 1, 20, 0, 5); F.p('8', [9, 6], [10, 6], [9, 7], [3, 14], [7, 21]); F.p('e', [9, 5], [3, 13]);
+    F.p('0', [14, 4], [14, 5], [13, 6], [13, 7], [18, 26], [18, 27], [17, 28], [17, 29], [10, 12], [10, 13], [11, 14]); F.p('', [2, 30], [2, 29], [3, 30], [29, 16], [29, 17], [28, 16]); F.p('7', [3, 29], [4, 30]); },
+  gem_leviathan(F){ F.f([[16, 1], [24, 8], [28, 17], [24, 26], [16, 31], [8, 26], [4, 17], [8, 8]], '1'); F.f([[16, 1], [8, 8], [12, 12]], '5'); F.f([[16, 1], [12, 12], [20, 12]], '2'); F.f([[16, 1], [20, 12], [24, 8]], '1'); F.f([[8, 8], [4, 17], [10, 18], [12, 12]], '3'); F.f([[24, 8], [28, 17], [22, 18], [20, 12]], '2'); F.f([[12, 12], [20, 12], [22, 18], [10, 18]], '0');
+    F.f([[4, 17], [10, 18], [13, 25], [8, 26]], 'b'); F.f([[10, 18], [22, 18], [19, 25], [13, 25]], 'c'); F.f([[22, 18], [28, 17], [24, 26], [19, 25]], 'b'); F.f([[8, 26], [13, 25], [16, 31]], 'a'); F.f([[13, 25], [19, 25], [16, 31]], 'b'); F.f([[19, 25], [24, 26], [16, 31]], 'a'); F.f([[15, 18], [22, 18], [20, 23]], 'd'); F.line('d', 5, 17, 9, 18); F.line('e', 10, 18, 15, 17); F.line('d', 16, 17, 21, 18); F.line('c', 22, 18, 26, 17); F.p('e', [12, 17], [13, 17], [18, 16], [19, 17]); F.p('d', [17, 16], [12, 21], [13, 21]); F.p('b', [14, 14], [18, 13]); F.p('c', [15, 15]);
+    F.line('7', 12, 12, 19, 12); F.line('6', 8, 9, 11, 12); F.line('5', 11, 13, 10, 17); F.line('6', 15, 3, 12, 11); F.p('8', [8, 11], [8, 12], [7, 13], [12, 6]); F.p('e', [8, 10]); F.rim('8', '6', 'a'); F.p('0', [21, 9], [20, 10], [21, 11], [21, 12], [22, 13], [22, 14]); F.p('', [24, 8], [23, 7], [24, 9], [25, 10], [23, 8]); F.p('7', [22, 7], [22, 8], [24, 10]); }
+};
+function drawGem(cv, id){ const q = GEM_ART[id]; if (!q) return; const F = gemPad(); q(F); F.out(cv, POP_RAMPS[popId()]); }
 function drawIcon(canvas, kind, id){
+  if (kind === 'gem'){ drawGem(canvas, id); return; }   // gems-v1
   if ((kind === 'weapon' || kind === 'armor' || kind === 'hat' || ((kind === 'rune' || kind === 'lrune') && canvas.width >= ICONHD_N)) && drawGearIcon(canvas, id)) return;   // gear-icons-v1; icons3-hd-v1: runes too
   const sid = kind === 'weather' ? 'weather' : id;
   if ((kind === 'weather' || kind === 'potion' || kind === 'rune' || kind === 'lrune') && SHADE_ART[sid]){   // shaded art, on the same near-black plate as every other icon
@@ -18491,7 +18616,7 @@ function pillCard(key){
     const left = dayIdx(b.to) - dayIdx(D.today);
     return {title: 'Berserk Boost', what: 'Dailies and habits pay 3× XP, gold and stat growth', when: left <= 0 ? 'Ends tonight' : left === 1 ? 'Through tomorrow' : `${left + 1} days left`, note: `For ${b.n} perfect days in a row. Overrides the Siren's blessing and Streak Boost while it lasts.`}; }
   if (t === 'boost'){ const b = D.streakBoost; if (!b) return null;   /* streakboost-v1 */
-    return {title: 'Streak Boost', what: 'Dailies and habits pay 1.5× XP, gold and stat growth', when: b.to === D.today ? 'Ends tonight' : 'Through tomorrow', note: `For your ${b.n}-day streak. Every ${STREAK_BOOST_EVERY} days in a row earns another.`}; }
+    return {title: 'Streak Boost', what: 'Dailies and habits pay 1.5× XP, gold and stat growth', when: b.to === D.today ? 'Ends tonight' : 'Through ' + thruDay(b.to), note: `For your ${b.n}-day streak. Every ${STREAK_BOOST_EVERY} days in a row earns another.`}; }
   if (t === 'status'){ const s = STATUS[a], v = D.status[a]; if (!s || !v) return null; const cure = s.cure && POTION_BY[s.cure];
     return {title: s.name, what: s.text, when: left(v.left), note: cure ? `${cure.name} cures it.` : ''}; }
   if (t === 'smog'){ const sm = D.smog; if (!sm || !sm.pts || D.inn) return null; const h = smogHit(sm.pts, D.C, D.hp, D.mp, D.today);
@@ -18830,7 +18955,7 @@ function todayPopList(){
   if (D.lastFaint && D.lastFaint.d === D.yest) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: 'You fainted', sub: `${a ? a.boss : f.boss.name} knocked you out. You lost ${D.lastFaint.loss} G and woke at half HP.`, go: 'battle'});
   else if (a && a.dmg > 0 && !D.inn && !a.party) add('popnight', today, {icon: 'flame', kicker: 'Last night', title: `${a.boss} hit you for ${a.dmg} HP`, sub: `${a.missed} missed${a.dodged ? `, ${a.dodged} dodged` : ''}${a.sp ? ` · it used ${SPECIAL_NAME[a.sp.stat]}` : ''}${a.status ? ` · you're ${STATUS[a.status].name.toLowerCase()}` : ''}.`, go: 'battle'});
   const bk = D.berserk; if (bk) add('popberserk', bk.from, {icon: 'flame', kicker: `${bk.n} perfect days`, title: 'Berserk Boost', sub: 'Dailies and habits pay 3× for 3 days. It overrides the Siren and Streak Boost.', go: ''});   /* berserk-v1 */
-  const sb = D.streakBoost; if (sb && !bk) add('popboost', sb.from, {icon: 'star', kicker: `${sb.n}-day streak`, title: 'Streak Boost', sub: 'Dailies and habits pay 1.5× XP, gold and stat growth through tomorrow.', go: ''});   /* streakboost-v1 */
+  const sb = D.streakBoost; if (sb && !bk) add('popboost', sb.from, {icon: 'star', kicker: `${sb.n}-day streak`, title: 'Streak Boost', sub: 'Dailies and habits pay 1.5× XP, gold and stat growth through ' + thruDay(sb.to) + '.', go: ''});   /* streakboost-v1 */
   const myst = D.mystery[today]; if (myst) add('myst', today, {icon: 'gift', kicker: 'Daily check-in', title: `+${myst.xp ? myst.xp + ' XP' : myst.gold + ' G'}`, sub: myst.x ? `${myst.n}-day streak: ${xTxt(myst.x)}` : 'A bonus for showing up today.', go: ''});   /* streakx-v1 */
   const sl = D.slump; if (sl && !D.inn){ if (sl.on) add('popslump', today, {icon: 'moon', kicker: 'The Slump', title: 'A Slump has hold of you', sub: `Finish something ${SLUMP_BACK} days in a row to lose it.`, go: 'battle'});
     else if (sl.emptyRun >= SLUMP_DAYS - 1 && !sl.todayActive) add('popslump', today, {icon: 'moon', kicker: 'Careful', title: `${sl.emptyRun} days with nothing finished`, sub: 'Finish one thing today or a Slump attaches tonight.', go: 'battle'}); }
@@ -20121,7 +20246,7 @@ function renderBattleMain(){
     ${tideOf(f) > 1 ? kvr('Tide', pfNum(f.tide), '', kvChips([['HP', tideX(TIDE_HP, f.tide)], ['Attack', tideX(TIDE_ATK, f.tide)], ['Healing', tideX(TIDE_HEAL, f.tide)], ['Gold', tideX(TIDE_GOLD, f.tide)]])) : ''}
     ${f.hunt ? '' : kvr('Reward', `${bossReward(b, f.tide)} G`, b.set ? (f.setPz ? `Dropped ${esc(prizeOf(f.setPz).name)}.` : setLeft(b).length ? `Drops ${setLeft(b).length > 1 ? 'one of these: ' : ''}${esc(setLeft(b).join(', '))}.` : 'You own its whole set.') : `Drops ${esc((ITEM[b.drop] || GEAR_BY[b.drop] || {name:'?'}).name)}${b.drop2 ? ' and ' + esc((GEAR_BY[b.drop2]||ITEM[b.drop2]||{name:''}).name) : ''}.`)}
   </div>
-  ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id.startsWith('party:') ? {name: (D.cur.party && D.cur.party.names[id.slice(6)]) || 'A party-mate'} : id === 'counter' ? {name:'Counterattacks'} : id === 'poison' ? {name:'Poison'} : id === 'echo' ? {name:'Midnight echo'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
+  ${hits.length ? `<div class="sec-h"><h2>Top hits</h2></div><div class="list">${hits.map(([id,d]) => { const sk = id.startsWith('skill:') ? SKILL_BY[id.slice(6)] : id.startsWith('party:') ? {name: (D.cur.party && D.cur.party.names[id.slice(6)]) || 'A party-mate'} : id === 'counter' ? {name:'Counterattacks'} : id === 'poison' ? {name:'Poison'} : id === 'quick' ? {name:'Quick Hands'} : id === 'echo' ? {name:'Midnight echo'} : null; const t = D.T[id]; const s0 = t ? statsFor(t, D.today)[0] : null;
     return `<div class="tl"><span class="chip-s" style="background:${sk ? 'var(--blue)' : STATS[s0||'MGT'].c}">${sk ? 'SKILL' : esc(STATS[s0||'MGT'].abbr)}</span><span>${esc(sk ? sk.name : (t||{name:id}).name)}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">${d}</span></div>`; }).join('')}</div>` : ''}
   <div class="sec-h"><h2>Boss calendar</h2><span class="muted small">new boss every 2 weeks</span></div>
   <div class="list">${upcoming.map(u => `<div class="tl"><span class="pill ${u.boss.rite ? 'rite' : u.boss.titan||u.boss.seasonal?'now':'next'}">${tag(u.boss)}</span><span>${esc(u.boss.name)}${!u.boss.rite && holiHeld(u.c, D.lv.level) ? `<br><span class="small muted">${esc(holiHeld(u.c, D.lv.level).name)} from Lv ${HOLI_LV}</span>` : ''}</span><span class="small muted">${fmt(u.start)}</span></div>`).join('')}</div>
@@ -20451,7 +20576,7 @@ function renderTodoBody(){
   if (L && L.kind === 'plain') return `${tabs}${newList}${plainList(L, vis)}`;
   if (!L) return `${tabs}${newList || `<p class="how">No lists yet. Tap + to make one.</p>`}`;
   const itemRow = it => { const isD = !!it.doneOn, canUndo = isD && it.doneOn === D.today, g = priOf(it);
-    const meta = isD ? `Done ${it.doneOn === D.today ? 'today' : fmt(it.doneOn)}${D.todoPaid.has(it.id) ? '' : ' · no bonus'}` : it.createdOn === D.today && todoLeft <= 0 ? 'Today’s 10 bonuses for new to-dos are used; it pays from tomorrow' : '+8 XP, +6 G';
+    const meta = isD ? `Done ${it.doneOn === D.today ? 'today' : fmt(it.doneOn)}${D.todoPaid.has(it.id) ? '' : ' · no bonus'}` : it.createdOn === D.today && todoLeft <= 0 ? 'Today’s 10 bonuses for new to-dos are used; it pays from tomorrow' : D.quickLeft && !inLull() ? '+16 XP, +12 G' : '+8 XP, +6 G';
     return `<div class="tditem pri-${g} ${isD ? 'done' : ''}" data-item="${esc(it.id)}" data-qm="d|${esc(L.id)}|${esc(it.id)}">
       <span class="tdgrip pri-${g}" ${isD ? '' : `data-drag="${esc(it.id)}"`} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="tbody"><span class="tname">${esc(it.text)}${tlenTag(it.timer)}${sirenTag('d', L.id, it.id)}${it.note ? ` <span class="notedot" aria-label="Has notes">${svg('note',12,2.2)}</span>` : ''}${it.url ? ` <span class="notedot linkdot" aria-label="Has a link">${svg('extlink',12,2.2)}</span>` : ''}</span><span class="tmeta">${meta}${todoEdit && !isD && !(it.steps && it.steps.length) && !clOpen.has('td:' + it.id) ? `<button class="addsteps" data-clopen="td:${esc(it.id)}">+ Steps</button>` : ''}</span></span>
@@ -20523,7 +20648,7 @@ function tileGrid(list){
     return `<button class="tile ${x.cls || ''}" ${x.detail ? `data-itemopen="${x.key}" aria-haspopup="menu"` : 'disabled'}>${x.art}<b>${x.name}</b>${x.foot ? `<span class="tfoot">${x.foot}</span>` : ''}</button>`; }).join('')}</div>`;
 }
 /* ---------- shop ---------- */
-const SHOP_CATS = [['all','All'],['weapon','Hands'],['armor','Armor'],['rune','Runes'],['potion','Potions'],['hat','Hats']];
+const SHOP_CATS = [['all','All'],['weapon','Hands'],['armor','Armor'],['rune','Runes'],['gem','Gems'],['potion','Potions'],['hat','Hats']];
 function shopItems(){
   // boss and quest prizes are never sold; they arrive in a pop-up when you earn them
   const gear = GEAR.filter(g => !g.boss && !g.legendary && !g.pair && (!g.retired || S.owned.includes(g.id))).map(g => ({...g, name: gearName(g), text: gearText(g) + handTxt(g), kind:g.slot === 'offhand' ? 'weapon' : g.slot, gear:true}));
@@ -20567,9 +20692,9 @@ function riffPick(list, tag, n = 3){
 }
 const fmtShort = d => parseKey(d).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
 function riffShopCard(){
-  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells songs, backgrounds, effects, hair and eyes.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
+  if (riffHere()) return `<div class="mystery riffnote">${svg('music',18,2)} <span class="ntext"><b>Riff is here today.</b> He sells rare gems, songs, backgrounds, effects, hair and eyes.</span><button class="btn sm primary" data-tab="riff" style="margin-left:26px">Visit Riff</button></div>`;
   const nx = riffDay(D.today) ? riffNext(addDays(D.today, 1)) : riffNext(D.today);
-  return `<div class="card riffcard">${svg('music',18,2)}<span>Songs, backgrounds, hair and eyes come from Riff. Next visit ${fmtShort(nx)}, if you’re in a good mood.</span></div>`;
+  return `<div class="card riffcard">${svg('music',18,2)}<span>Rare gems, songs, backgrounds, hair and eyes come from Riff. Next visit ${fmtShort(nx)}, if you’re in a good mood.</span></div>`;
 }
 function renderRiff(){
   const here = riffHere();
@@ -20596,7 +20721,8 @@ function renderRiff(){
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. ${hfxWord(it.eff)} colours or your accent: pick in your Bag, under Looks.</span>`], btn: `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + (own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`)}}; }));
   /* riffstock-v2 (Sean, Dec 13): nothing you already own comes back; a section with nothing left is left out, and if he has nothing for you at all, he says so */
-  const secs = [['Songs', songs], ['Backgrounds', looks('hbg')], ['Effects', effects()], ['Hair', styles('hair')], ['Eyes', styles('eyes')]].filter(([, h]) => h.includes('<button class="tile '));
+  const gems = tileGrid(riffPick(GEMS.filter(q => q.rare && (!gemOwn(q.id) || S.buys.some(b => b.kind === 'gem' && b.id === q.id && b.date === D.today))), 'gem', 2).map(q => gemTile(q, 'r:')));   // gems-v1: two rare gems a visit
+  const secs = [['Rare Gems', gems], ['Songs', songs], ['Backgrounds', looks('hbg')], ['Effects', effects()], ['Hair', styles('hair')], ['Eyes', styles('eyes')]].filter(([, h]) => h.includes('<button class="tile '));
   return `${hero}
     ${secs.length ? secs.map(([t, h]) => `<h3 class="riffh">${t}</h3>${h}`).join('') : `<p class="muted" style="margin:18px 4px">You own everything Riff has. He’ll bring new things another time.</p>`}
     <div class="bdiv riffdiv"></div><p class="riffleft">${svg('timer', 15, 2.2)} Riff packs up in <b id="riffLeft">${riffLeftTxt()}</b></p>`;   /* backgrounds-v1 */
@@ -20628,8 +20754,9 @@ function renderShop(){
     const have = (it.potion || it.rune) && D.bag[it.id] || 0, own = s.owned && !it.potion && !it.rune;
     return {key: 's:' + it.id, art: itemArt(it), name: esc(it.name) + (have ? ` (${have})` : ''), cls: `${s.eq ? 'eq' : ''} ${own ? 'owned' : ''} ${lockd ? 'locked' : ''}`,
       foot: own ? (s.eq ? 'Equipped' : 'Owned') : `${it.price} G`,
-      detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${own ? `<span class="tagtier">${s.eq ? 'Equipped' : 'Owned'}</span>` : ''}${have ? `<span class="tagtier">${have} in bag</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${esc(it.text)}${(it.req || it.lvl) && !s.owned && !s.eq ? ` · needs ${reqText(it)}` : ''}</span>`, it.gear || it.kind === 'hat' ? gearCmpHtml(it) : ''], btn}};
+      detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${it.gear ? gemPill(it) : ''}${own ? `<span class="tagtier">${s.eq ? 'Equipped' : 'Owned'}</span>` : ''}${have ? `<span class="tagtier">${have} in bag</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${esc(it.text)}${it.gear ? traitHtml(it) : ''}</span>`, it.gear ? gemRows(it) : '', it.gear || it.kind === 'hat' ? gearCmpHtml(it) : ''], btn}};
   });
+  if ((shopCat === 'all' || shopCat === 'gem') && shopStyle === 'all' && shopTier === 'all') cards.push(...GEMS.filter(q => !q.rare && !(shopAfford && (gemOwn(q.id) || D.balance < q.price))).map(q => gemTile(q, 's:')));   // gems-v1
   // the Weather Machine is a shop item like any other: it sits with the potions
   const sm = D.smog;
   if (sm && (shopCat === 'all' || shopCat === 'potion') && shopStyle === 'all' && shopTier === 'all' && !(shopAfford && (sm.owned || D.balance < sm.price))){
@@ -20671,7 +20798,7 @@ const sellBtn = (it, eq) => S.owned.includes(it.id) && it.price > 0 && !it.boss 
 let invTab = 'potion';   // bagorder-v1 (Sean, Dec 16): potions are the first set in the Bag
 let eqPane = 'gear';   // which panel the bag equips to: 'gear' (stats) or 'outfit' (looks only); bagstyle-v1: 'style' = hair, eyes, accent
 const EQ_PANES = ['gear', 'outfit', 'style'];
-const INV_TABS = [['potion','Potions'],['gear','Gear'],['rune','Runes'],['looks','Looks']];   /* hatsgear-v1 (Sean, Dec 16): hats carry stats, so they live in Gear, after the weapons, off hands and armour */
+const INV_TABS = [['potion','Potions'],['gear','Gear'],['rune','Runes'],['gem','Gems'],['looks','Looks']];   /* hatsgear-v1 (Sean, Dec 16): hats carry stats, so they live in Gear, after the weapons, off hands and armour */
 const GEAR_SLOT_ORDER = ['weapon', 'offhand', 'armor'];
 function renderInventory(){
   if (!INV_TABS.some(([v]) => v === invTab)) invTab = 'gear';   // hatsgear-v1
@@ -20681,10 +20808,10 @@ function renderInventory(){
   const hat = S.equip.hat && ITEM[S.equip.hat];
   const runes = D.activeRunes.map(r => RUNE_BY[r.id] && {...RUNE_BY[r.id], name: runeName(RUNE_BY[r.id]), kind:'rune', left: dayIdx(runeUntil(r)) - dayIdx(D.today) + 1});
   const eqHtml = `<div class="slotgrid">
-    ${slot('Main hand', g('weapon'), g('weapon') && `data-equipgear="${S.gear.weapon}"`, '⚔')}
+    ${slot('Main hand', g('weapon'), g('weapon') && `data-equipgear="${S.gear.weapon}"`, '⚔', gemPips('w'))}
     ${(GEAR_BY[S.gear.weapon] || {}).hands === 2 ? `<button class="slot locked2h" disabled aria-label="Off hand: used by your two-handed weapon"><span class="slotart">${itemArt(g('weapon'), true)}</span><span class="slotl">Off hand</span><span class="slotn">Two-handed</span></button>`
       : slot('Off hand', g('offhand'), g('offhand') && `data-equipgear="${S.gear.offhand}"`, '⛨', (GEAR_BY[S.gear.weapon] || {}).dual && !S.gear.offhand ? 'Blade only' : '')}
-    ${slot('Armor', g('armor'), g('armor') && `data-equipgear="${S.gear.armor}"`, '▣')}
+    ${slot('Armor', g('armor'), g('armor') && `data-equipgear="${S.gear.armor}"`, '▣', gemPips('a'))}
     ${slot('Helmet', hat, hat && `data-equip="${hat.id}"`, '◠')}
   </div>
   <div class="slotgrid four">${[0,1,2].map(i => runes[i] ? slot(`Rune ${i+1}`, runes[i], null, '', `${runes[i].left}d left`) : slot(`Rune ${i+1}`, null, null, '◇')).join('')}${(() => { const lr = LRUNE_BY[gearAt(Date.now()).lrune];
@@ -20703,7 +20830,7 @@ function renderInventory(){
   let list = '', pre = '';
   const tiles = [];
   const row = (it, sub, btn, n, eq, lab = 'Equipped') => { tiles.push({key: 'i:' + it.id, art: itemArt(it), name: esc(it.name) + (n ? ` (${n})` : ''), cls: eq ? 'eq' : '', foot: eq ? lab : '',
-    detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${eq ? `<span class="tagtier">${lab}</span>` : ''}${n ? `<span class="tagtier">${n} in bag</span>` : ''}`, `<span class="qmnotetxt">${sub}</span>`, (GEAR_BY[it.id] || it.kind === 'hat') && !it.potion && !it.rune ? gearCmpHtml(GEAR_BY[it.id] ? {...GEAR_BY[it.id], gear: true} : it) : ''], btn}}); return ''; };
+    detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${GEAR_BY[it.id] && !OUT ? gemPill(GEAR_BY[it.id]) : ''}${eq ? `<span class="tagtier">${lab}</span>` : ''}${n ? `<span class="tagtier">${n} in bag</span>` : ''}`, `<span class="qmnotetxt">${sub}${GEAR_BY[it.id] && !/Looks only/.test(sub) ? traitHtml(it) : ''}</span>`, GEAR_BY[it.id] && !OUT ? gemRows(GEAR_BY[it.id]) : '', (GEAR_BY[it.id] || it.kind === 'hat') && !it.potion && !it.rune ? gearCmpHtml(GEAR_BY[it.id] ? {...GEAR_BY[it.id], gear: true} : it) : ''], btn}}); return ''; };
   const lookRows = kinds => ITEMS.filter(i => kinds.includes(i.kind) && owns(i.id)).map(i => { const eq = S.equip[i.kind] === i.id; const what = i.kind === 'hat' ? 'Helmet' : i.kind === 'bg' ? 'Scene' : 'Pattern';
       if (OUT && i.kind === 'hat'){ const on = (S.outfit || {}).hat === i.id; return row(i, `${what} · Looks only`, `<button class="btn ${on ? 'ghost' : 'primary'} sm" data-outfit="${i.id}">${on ? 'Take off' : 'Wear'}</button>` + (i.id === 'wizard' ? `<button class="btn ${S.equip.hatacc ? 'primary' : 'ghost'} sm" data-hatacc aria-pressed="${!!S.equip.hatacc}">Accent ${S.equip.hatacc ? 'on' : 'off'}</button>` : '') + sellBtn(i, eq), 0, on, 'In outfit'); }
       return row(i, `${what}${i.fx ? ' · ' + esc(i.grow ? gearText(i) : fxText(i.fx)) : ''}${i.boss ? ' · prize' : i.season ? ` · ${esc(i.when)}` : ''}`, (i.kind === 'hat' ? `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equip="${i.id}">${eq ? 'Take off' : 'Wear'}</button>` + (i.id === 'wizard' ? `<button class="btn ${S.equip.hatacc ? 'primary' : 'ghost'} sm" data-hatacc aria-pressed="${!!S.equip.hatacc}">Accent ${S.equip.hatacc ? 'on' : 'off'}</button>` : '') : `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equip="${i.id}" ${eq ? 'disabled' : ''}>${eq ? 'In use' : 'Use'}</button>`) + sellBtn(i, eq), 0, eq); }).join('');   /* hatsgear-v1: hat rows are drawn in the Gear tab */
@@ -20722,6 +20849,9 @@ function renderInventory(){
       const hood = x.id === 'hoodie' && heroBuild() === 'soft' ? `<button class="btn ${S.equip.hood ? 'primary' : 'ghost'} sm" data-hood aria-pressed="${!!S.equip.hood}">Hoodie ${S.equip.hood ? 'on' : 'off'}</button>` : '';   /* hood-v1 */
       return row(it, `${esc(SLOTS[x.slot])}${handTxt(x)} · ${esc(gearText(x))}${x.boss ? ' · prize' : ''}`, (block ? `<button class="btn sm" disabled>${(GEAR_BY[S.gear.weapon] || {}).hands === 2 ? 'Hands full' : 'Blades only'}</button>` : ok || eq ? `<button class="btn ${eq ? 'ghost' : 'primary'} sm" data-equipgear="${x.id}">${eq ? 'Take off' : 'Equip'}</button>` : `<button class="btn sm" disabled>Needs ${reqText({req: x.req})}</button>`) + hood + sellBtn(x, eq), 0, eq); }).join('');
     const hatRows = lookRows(['hat']); list += hatRows; if (!mine.length && !ITEMS.some(i => i.kind === 'hat' && owns(i.id))) list = `<p class="how">No gear yet.</p>`;
+  } else if (invTab === 'gem'){   // gems-v1
+    const mine = GEMS.filter(q => gemOwn(q.id)); tiles.push(...mine.map(q => gemTile(q, 'g:', true)));
+    if (!mine.length) list = `<p class="how">No gems yet. The shop sells them, and Riff has rare ones.</p>`;
   } else if (invTab === 'potion'){
     const mine = POTIONS.filter(p => D.bag[p.id]);
     list = mine.map(p => { const ps = potionState(p); return row({...p, kind:'potion'}, esc(p.text), `<button class="btn gold sm" data-usepot="${p.id}" ${ps.ok ? '' : 'disabled'}>${ps.ok ? 'Drink' : esc(ps.why)}</button>`, D.bag[p.id]); }).join('');
@@ -20742,7 +20872,7 @@ function renderInventory(){
       row(it, 'Effect · Looks only', b('fire', hfxWord(it.eff)) + b('pop', 'Accent') + b('', 'Off'), 0, !!cur, cur === 'pop' ? 'Accent' : hfxWord(it.eff)); }
     if (!hbgs.length && !hfxs.length) list = `<p class="how">Nothing here yet.</p>`;
   }
-  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length + ITEMS.filter(i => i.kind === 'hat' && owns(i.id)).length : (v === 'looks' ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
+  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gem' ? GEMS.filter(q => gemOwn(q.id)).length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length + ITEMS.filter(i => i.kind === 'hat' && owns(i.id)).length : (v === 'looks' ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
   <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div><div class="eqpage">${heroStyleCard()}</div></div></section>
   <section class="invbag"><div class="invhead"><h2 class="eyebrow">${OUT && invTab === 'gear' ? 'Bag · equips to Outfit' : 'Bag'}</h2>${D.huntTokens ? `<button class="htokpill" data-gohunts aria-label="${D.huntTokens.have} hunt tokens, open the Bounty Board">${huntTokIco(14)}<b>${D.huntTokens.have}</b><span>hunt token${D.huntTokens.have === 1 ? '' : 's'}${D.huntTokens.shards ? ` · ${D.huntTokens.shards} of ${SHARD_PER_TOKEN} shards` : ''}</span></button>` : ''}</div>
@@ -21133,7 +21263,7 @@ function showAward(){
   el.innerHTML = `<div class="awardin" role="dialog" aria-modal="true" aria-label="New prize">
     <span class="kick">${it.legendary ? 'Legendary drop!' : 'New prize'}</span>${itemArt(it)}
     <b class="awn">${esc(it.name)}</b>
-    <p class="how">${it.legendary ? (() => { const src = (S.timerLog || []).find(x => x.leg === id), tm = src && (S.timers || []).find(t => t.id === src.tid); return tm ? `A super rare find for reaching your ${esc(tm.name)} goal.` : 'A super rare find from a focus session.'; })() : boss ? `You earned this by beating ${esc(boss.name)}.` : 'You earned this.'} ${it.gear || it.grow ? esc(gearText(it)) : 'It’s in your inventory now.'}</p>
+    <p class="how">${it.legendary ? (() => { const src = (S.timerLog || []).find(x => x.leg === id), tm = src && (S.timers || []).find(t => t.id === src.tid); return tm ? `A super rare find for reaching your ${esc(tm.name)} goal.` : 'A super rare find from a focus session.'; })() : boss ? `You earned this by beating ${esc(boss.name)}.` : 'You earned this.'} ${it.gear || it.grow ? esc(gearText(it)) + (traitText(it) ? ' · ' + esc(traitText(it)) : '') : 'It’s in your inventory now.'}</p>
     <div class="row" style="gap:8px;justify-content:center"><button class="btn" data-awardok="${id}">Nice</button><button class="btn primary" data-awardequip="${id}">${it.gear ? 'Equip it' : it.kind === 'hfx' ? (['krampus', 'fathertime'].includes(it.eff) ? 'Bring him along' : 'Bring it along') : 'Wear it'}</button></div></div>`;
   el.hidden = false; drawIcons(el);
   document.querySelectorAll('.app, .nav').forEach(n => n.inert = true);
@@ -21980,9 +22110,42 @@ setInterval(() => { if (recoveryMode || !D) return; let nd; try { nd = derive();
 
 /* gearcmp-v1 */ /* the item menu's Compare switch — what wearing this would do to your stats, against what you wear now */
 let cmpOn = false;   // off by default (compact); stays where you leave it until the app reloads
+// traits-v1: the trait in one line, with what it would give you right now, and what a full set would add
+function traitText(it){ const w = GEAR_BY[it.id], t = traitOf(w); if (!t) return '';
+  const i = traitIx(w), full = t.full[i], sf = t.sp ? t.sp[i] : 0, pc = v => Math.round(v * 100) + '%', f = fxOf({...S.gear, hat: S.equip.hat, weapon: it.id, ...(S.gear.offhand && offhandBlock(it.id, S.gear.offhand) ? {offhand: null} : {})}, [], [], Math.max(Date.now(), TRAIT_TS)), n = f[t.k], part = n < full || f.spoils < sf;
+  return t.name + ': ' + t.text(n) + (sf ? ` · ${pc(f.spoils)} pay between bosses` : '') + (part ? ` (2 pieces: ${t.num(full)}${sf ? ', ' + pc(sf) : ''})` : ''); }
+const traitHtml = it => { const x = traitText(it), i = x.indexOf(':'); return x ? `\n<b class="trn">${x.slice(0, i)}</b>${esc(x.slice(i))}` : ''; };
+/* gems-v1: owning, the slot rows on a worn piece, the picker, the shop and bag tiles */
+const gemOwn = id => (S.buys || []).filter(b => b.kind === 'gem' && b.id === id).length > (S.sells || []).filter(x => x.id === id).length;
+const gemTxt = q => { const f = q.fx, v = f.st && Object.values(f.st), every = v && v.length === SK.length; return (fxText(every ? {...f, st: {}} : f) + (every ? ` · +${v[0]} to every stat` : '') + ` · +${Math.round((q.rare ? GEM_PAY.rare : GEM_PAY.reg) * 100)}% pay between bosses`).replace(' chance', '').replace(' damage on every hit', ' hit damage'); };
+const gemArt = id => `<canvas class="icon" width="64" height="64" data-icon="gem:${id}" aria-hidden="true"></canvas>`;
+const gemSet = () => { const seen = new Set(), l = gemLogNow(); return GEM_SLOTS.filter(sl => GEM_BY[l[sl]] && !seen.has(l[sl]) && seen.add(l[sl])).map(sl => ({sl, id: l[sl]})); };   // every gem that has a place, waiting ones too
+const gemWhere = sl => (sl[1] === 'w' ? 'In weapon' : 'In armor') + (gemOpen(S.gear).includes(sl) ? '' : ', waiting');
+const gemCost = () => ({g: GEM_SWAP.g, hp: Math.ceil(D.C.maxHP * GEM_SWAP.hp), mp: Math.ceil(D.C.maxMP * GEM_SWAP.mp)});
+const gemCostTxt = c => `${c.g} G, ${c.hp} HP and ${c.mp} MP`;
+const gemCan = () => { const c = gemCost(); return D.balance >= c.g && D.hp > c.hp && D.mp >= c.mp; };   // never your last HP
+const gemPill = it => { const n = it.slot === 'weapon' || it.slot === 'armor' ? gemSlotsOf(it) : 0; return n && S.gear.weapon !== it.id && S.gear.armor !== it.id ? `<span class="tagtier gpill">${'<i></i>'.repeat(n)}${n} ${nOf(n, 'slot', 'slots')}</span>` : ''; };
+function gemRows(it){ const w = S.gear.weapon === it.id ? 'w' : S.gear.armor === it.id ? 'a' : ''; if (!w) return ''; const set = gemSet();
+  return gemOpen(S.gear).filter(sl => sl[1] === w).map(sl => { const x = set.find(v => v.sl === sl), q = x && GEM_BY[x.id];
+    return `<button class="gemr" data-gempick="${sl}" aria-label="${q ? `${esc(q.name)}, tap to change` : 'Empty gem slot, tap to fill'}">${q ? `${gemArt(q.id)}<span>${esc(gemTxt(q))}</span>` : '<i></i><span class="gopen">Empty slot</span>'}${svg('fwd', 15, 2.4)}</button>`; }).join(''); }
+const gemPips = w => { const set = gemSet(), o = gemOpen(S.gear).filter(sl => sl[1] === w); return o.length ? `<span class="gpips" aria-hidden="true">${o.map(sl => { const x = set.find(v => v.sl === sl); return x ? gemArt(x.id) : '<i></i>'; }).join('')}</span>` : ''; };
+let gemArm = '';   // the swap or take-out tapped once
+function gemSheet(){ const sl = qmCtx.key; if (!gemOpen(S.gear).includes(sl)) return ''; const set = gemSet(), cur = set.find(v => v.sl === sl), own = GEMS.filter(q => gemOwn(q.id) && !set.some(v => v.id === q.id)).sort((a, b) => !!b.rare - !!a.rare), can = gemCan();
+  const line = (q, btn) => `<div class="qmsec"><span class="gpk">${gemArt(q.id)}<span><b>${esc(q.name)}</b><span>${esc(gemTxt(q))}</span></span>${btn}</span></div>`, sure = k => gemArm === k;
+  return `<div class="qmhead">${cur ? 'Change' : 'Choose'} a ${GEM_WORD.one}</div><div class="qmsecs gemsheet">${cur ? `<div class="qmsec"><span class="qmnotetxt">Swapping or taking out a gem costs ${gemCostTxt(gemCost())}.${can ? '' : ' You don’t have enough right now.'}</span></div>${line(GEM_BY[cur.id], `<button class="btn sm ${sure('out|' + sl) ? 'gold' : ''}" data-gemout="${sl}" ${can ? '' : 'disabled'}>${sure('out|' + sl) ? 'Tap again' : 'Take out'}</button>`)}` : ''}${own.map(q => line(q, `<button class="btn sm ${cur && !sure(sl + '|' + q.id) ? '' : 'gold'}" data-gemset="${sl}|${q.id}" ${!cur || can ? '' : 'disabled'}>${!cur ? 'Put in' : sure(sl + '|' + q.id) ? 'Tap again' : 'Swap'}</button>`)).join('')}${own.length ? '' : `<div class="qmsec"><span class="qmnotetxt">No ${cur || set.length ? 'other ' : ''}gems in your bag.</span></div>`}</div>${own.length ? '' : `<button class="qmitem" data-gemshop="1">${svg('bag', 19, 2)}<span>See gems in the shop</span></button>`}`; }
+const gemPay = id => { const c = gemCost(); S.buys.push({kind: 'gemswap', id, ts: Date.now(), g: c.g, date: D.today, hp: c.hp, mp: c.mp}); };
+// free into an empty slot; into a filled one it replaces what's there, for the cost
+function gemPut(sl, id){ const set = gemSet(), cur = set.find(v => v.sl === sl); if (!GEM_BY[id] || !gemOwn(id) || !gemOpen(S.gear).includes(sl) || set.some(v => v.id === id) || (cur && !gemCan())) return false;
+  if (cur) gemPay(id); S.gearLog.push({ts: Date.now(), slot: sl, id}); return true; }
+function gemOut(sl){ const x = gemSet().find(v => v.sl === sl); if (!x || !gemCan()) return null; gemPay(x.id); S.gearLog.push({ts: Date.now(), slot: sl, id: null}); return x; }
+function gemTile(q, key, bag){ const own = gemOwn(q.id), at = own && gemSet().find(v => v.id === q.id), open = gemOpen(S.gear), set = gemSet(), aff = D.balance >= q.price, half = Math.floor(q.price / 2);
+  const put = (w, l) => { const sl = open.find(o => o[1] === w && !set.some(v => v.sl === o)); return sl ? `<button class="btn gold" data-gemset="${sl}|${q.id}">Put in ${l}</button>` : open.some(o => o[1] === w) ? `<button class="btn" disabled>${l === 'weapon' ? 'Weapon' : 'Armor'} slots are full</button>` : ''; };
+  const btn = !own ? `<button class="btn gold" data-gembuy="${q.id}" ${aff ? '' : 'disabled'}>Buy · ${q.price} G</button>` : at ? (bag ? `<button class="btn" data-gemout="${at.sl}" ${gemCan() ? '' : 'disabled'}>${gemArm === 'out|' + at.sl ? 'Tap again to take out' : `Take out · ${gemCostTxt(gemCost())}`}</button>` : '') : (bag ? put('w', 'weapon') + put('a', 'armor') : '') + `<button class="btn sm sellbtn" data-sell="${q.id}">${sellArm === q.id ? 'Tap again to sell' : `Sell · ${half} G`}</button>`;
+  return {key: key + q.id, art: gemArt(q.id), name: esc(q.name), cls: `${at && bag ? 'eq' : ''} ${own && !bag ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: at ? gemWhere(at.sl) : own ? (bag ? (q.rare ? 'Rare' : '') : 'Owned') : `${q.price} G`,
+    detail: {title: q.name, secs: [`<span class="tagtier">${q.rare ? 'Rare ' + GEM_WORD.one : GEM_WORD.one}</span>${at ? `<span class="tagtier">${gemWhere(at.sl)}</span>` : own ? '<span class="tagtier">In your bag</span>' : ''}`, `<span class="qmnotetxt">${esc(gemTxt(q))}</span>`], btn}}; }
 function gearCmpRows(it){
   const slot = it.kind === 'hat' ? 'hat' : it.slot; if (!slot) return null;
-  const g0 = {...S.gear, hat: S.equip.hat}; if (g0[slot] === it.id || (oneHand(it) && handOf(g0, it.id))) return {eq: true};   // openhands-v1
+  const g0 = {...S.gear, hat: S.equip.hat, ...gemLogNow()}; if (g0[slot] === it.id || (oneHand(it) && handOf(g0, it.id))) return {eq: true};   // openhands-v1
   const g1 = {...g0, [slot]: it.id}, off = []; let main = null;
   if (slot === 'offhand' && offhandBlock(g0.weapon, it.id)){   /* cmp2h-v1 */ // your weapon can't hold it: compare it with a main-hand weapon that can
     const fit = id => GEAR_BY[id] && GEAR_BY[id].slot === 'weapon' && !offhandBlock(id, it.id);
@@ -22000,9 +22163,12 @@ function gearCmpRows(it){
   for (const k of SK) add(STATS[k].name, e0[k], e1[k]);
   add('Max HP', C0.maxHP, C1.maxHP); add('Max MP', C0.maxMP, C1.maxMP);
   add('Crit', pc(C0.crit), pc(C1.crit), '%'); add('Dodge', pc(C0.dodge), pc(C1.dodge), '%'); add('Block', pc(C0.def), pc(C1.def), '%');
-  add('Hit damage', pc(f0.all), pc(f1.all), '%'); add('Bonus damage per task', f0.flat, f1.flat);   // bonus-v1: the flat damage some gear adds to every task (Sean: call it a bonus) add('Skill damage', pc(f0.spell), pc(f1.spell), '%');
+  add('Hit damage', pc(f0.all), pc(f1.all), '%'); add('Bonus damage per task', f0.flat, f1.flat);   // bonus-v1: the flat damage some gear adds to every task (Sean: call it a bonus)
+  add('Skill damage', pc(f0.spell), pc(f1.spell), '%');
   for (const k of SK) add(`${STATS[k].name} task damage`, pc(f0.pct[k] || 0), pc(f1.pct[k] || 0), '%');
   add('MP per task', f0.mpTask, f1.mpTask); add('Gold', pc(f0.gold), pc(f1.gold), '%'); add('Level XP', pc(f0.xp), pc(f1.xp), '%');
+  if (slot !== 'hat') add('Gem slots', gemOpen(g0).length, gemOpen(g1).length);   // gems-v1
+  add('Pay between bosses', pc(f0.spoils), pc(f1.spoils), '%'); add('Long Watch days', f0.watch, f1.watch); add('Quick Hands to-dos', f0.quickn, f1.quickn); add('Spellcraft skills', f0.spellpay, f1.spellpay);   // traits-v1
   add('Boss healing cut', pc(Math.min(1, f0.antiheal)), pc(Math.min(1, f1.antiheal)), '%');
   const cur = g0[slot] && (GEAR_BY[g0[slot]] || ITEM[g0[slot]]);
   if (main) return {rows, vs: (GEAR_BY[g0.weapon] || {}).name, off, main};   // cmp2h-v1
@@ -22281,7 +22447,7 @@ function toggle(id, el){
     jumpUntil = Date.now() + 700; if (dd > 0) hurtUntil = Date.now() + 500;
   }
   if (after.berserk && !before.berserk) toast(`${after.berserk.n} perfect days! Berserk Boost: dailies and habits pay 3× for 3 days.`);   /* berserk-v1 */
-  else if (after.streakBoost && !before.streakBoost) toast(`${after.streakBoost.n}-day streak! Streak Boost: dailies and habits pay 1.5× through tomorrow.`);   /* streakboost-v1 */
+  else if (after.streakBoost && !before.streakBoost) toast(`${after.streakBoost.n}-day streak! Streak Boost: dailies and habits pay 1.5× through ${thruDay(after.streakBoost.to)}.`);   /* streakboost-v1 */
   else if (after.lv.level > before.lv.level){ gs('levelup'); toast(stage(after.lv.level) > stage(before.lv.level) ? `Level ${after.lv.level}! ${S.petName} evolved.` : `Level ${after.lv.level}!`); }
   else if (after.cur.status === 'won' && before.cur.status === 'now'){ gs('bossWin'); toast(`${after.cur.boss.name} defeated! +${bossReward(after.cur.boss, after.cur.tide)} G and ${dropName(after.cur.boss, after.cur)}`); }
   else if (mWon){ gs('bossWin'); toast(mWon); }
@@ -22340,6 +22506,7 @@ function cast(id, el){
     if (id === 'resto' && D.cur.hunt && D.cur.status === 'now' && D.today >= CLASS_FROM) msg += ' · your party heals half as much';
     if (id === 'resto'){ use.cure = 1; const c = [D.status.poison && 'poison', D.status.para && 'freezing'].filter(Boolean); if (c.length) msg += ` · cured ${c.join(' and ')}`; } }
   if (sk.kind === 'rally'){ if ((D.cur.status !== 'now' && !D.mini) || D.inn) return; use.rally = {n: RALLY_N(st.l), b: RALLY_B(st.l)}; msg = `Rally: your next ${use.rally.n} tasks today hit for +${use.rally.b}`; }
+  if (D.spellLeft) msg += ` · +${Math.round(SPELL_XP * (MOOD_BOOST[D.moodKey] || 1))} XP, +${Math.round(SPELL_G * (MOOD_BOOST[D.moodKey] || 1))} G`;   // traits-v1
   // backstop: replay the day with this cast and refuse it if MP would run short anywhere
   S.skillLog.push(use); const chk = derive(); S.skillLog.pop();
   if (chk.castDeficit > D.castDeficit){ toast('Not enough MP'); return; }
@@ -22539,7 +22706,7 @@ function renderQuick(){
   else if (qmCtx.kind === 'i'){ const x = tileInfo[qmCtx.key]; if (!x || !x.detail){ qmCtx = null; qm.hidden = true; return; }
     // the item's own buttons (buy, sell, equip…) become menu lines; they keep their data so the usual handlers run
     const tmp = document.createElement('div'); tmp.innerHTML = x.detail.btn || '';
-    const ic = b => b.dataset.hask ? 'users' : b.dataset.hbuy ? 'bag' : b.dataset.songprev || b.dataset.listen ? 'music' : b.dataset.sell ? 'send' : b.dataset.buy || b.dataset.buygear || b.dataset.bagbuy || b.dataset.songbuy || 'weatherbuy' in b.dataset ? 'bag' : /take off/i.test(b.textContent) ? 'x' : b.dataset.usepot || b.dataset.userune ? 'bolt' : 'check';
+    const ic = b => b.dataset.hask ? 'users' : b.dataset.hbuy ? 'bag' : b.dataset.songprev || b.dataset.listen ? 'music' : b.dataset.sell ? 'send' : b.dataset.gembuy || b.dataset.buy || b.dataset.buygear || b.dataset.bagbuy || b.dataset.songbuy || 'weatherbuy' in b.dataset ? 'bag' : /take (off|out)/i.test(b.textContent) ? 'x' : b.dataset.usepot || b.dataset.userune ? 'bolt' : 'check';
     const acts = [...tmp.querySelectorAll('button')].map(b => { b.className = 'qmitem' + (b.dataset.sell ? ' danger' : ''); b.setAttribute('role', 'menuitem'); b.innerHTML = svg(ic(b), 19, 2) + `<span>${esc(b.textContent.trim())}</span>`; return b.outerHTML; }).join('');
     const secs = x.detail.secs.filter(Boolean);
     html = `<div class="qmhead">${esc(x.detail.title)}</div>` + (secs.length ? `<div class="qmsecs">${secs.map(v => `<div class="qmsec">${v}</div>`).join('')}</div>` : '') + acts; }
@@ -22561,6 +22728,7 @@ function renderQuick(){
   else if (qmCtx.kind === 'sk' || qmCtx.kind === 'skslot'){ html = skillQuickHtml(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* skmenu-v1 */
   else if (qmCtx.kind === 'slsec'){ html = slSecSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* slsecs-v1 */
   else if (qmCtx.kind === 'lmvshare'){ html = lmvShareSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* slmove-v1 */
+  else if (qmCtx.kind === 'gempick'){ html = gemSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* gems-v1 */
   else if (qmCtx.kind === 'fxpick'){ html = fxPickSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* fxslot-v1 */
   else if (qmCtx.kind === 'frmenu'){ html = frMenuSheet(); if (!html){ qmCtx = null; qm.hidden = true; return; } }   /* friends-v2 */
   else if (qmCtx.kind === 'bossfx'){ const f = D.cur, b = f && f.boss; if (!b){ qmCtx = null; qm.hidden = true; return; } html = fxListSheet(bossFx(f, b), `${b.name}’s weak spots and effects`, false); }   /* bosschips-v1 */
@@ -22589,6 +22757,7 @@ function renderQuick(){
       + (todoDeletable(L, it) ? item('del', 'trash', qmCtx.del ? 'Tap again to delete' : (plain ? 'Delete item' : 'Delete to-do'), 'danger') : ''); }
   card.innerHTML = `<div class="qmgrab" aria-hidden="true"></div>${html}`;
   if (qmCtx.kind === 'fxpick') try { drawIcons(card); } catch(e){}
+  card.querySelectorAll('canvas[data-icon^="gem:"]').forEach(c => drawGem(c, c.dataset.icon.slice(4)));   // gems-v1
   clearTimeout(qmHideT); qm.classList.remove('closing'); qm.hidden = false;
   qmStage(qmCtx && qmCtx.kind === 'i' && tileInfo[qmCtx.key] && tileInfo[qmCtx.key].detail ? tileInfo[qmCtx.key].detail.stage : null);
 }
@@ -23824,7 +23993,7 @@ function qaToDraft(name, c = qaCtx){ const d = {id: 't' + Date.now().toString(36
   return d;
 }
 /* ---------- events ---------- */
-document.addEventListener('click', e => { try { const inItem = qmCtx && qmCtx.kind === 'i' && e.target.closest && e.target.closest('#qmcard .qmitem'); onClick(e); if (inItem && qmCtx && qmCtx.kind === 'i'){ if (sellArm && tileInfo[qmCtx.key]) renderQuick(); else closeQuick(); } } catch(err){ console.error(err); enterRecovery(String(err && err.message || err)); showRecovery(); } });
+document.addEventListener('click', e => { try { const inItem = qmCtx && qmCtx.kind === 'i' && e.target.closest && e.target.closest('#qmcard .qmitem'); onClick(e); if (inItem && qmCtx && qmCtx.kind === 'i'){ if ((sellArm || gemArm) && tileInfo[qmCtx.key]) renderQuick(); else closeQuick(); } } catch(err){ console.error(err); enterRecovery(String(err && err.message || err)); showRecovery(); } });
 function onClick(e){
   // tapping a task or to-do anywhere but its buttons opens its quick menu
   if (!e.target.closest('button, input, select, textarea, a, form, .tdgrip, .sgrip, .cl') && e.target.closest('[data-qm]') && !recoveryMode){ const q = e.target.closest('[data-qm]'); openQuick(q.dataset.qm, q); return; }
@@ -23933,6 +24102,7 @@ function onClick(e){
   if ('weatheruse' in el.dataset){ const sm = D.smog; if (!sm || !sm.owned || !sm.pts) return;
     S.buys.push({kind: 'weatheruse', id: 'weather', ts: Date.now(), g: 0, date: D.today}); save(); render(); toast('The Weather Machine cleared the air.'); return; }
   if (weatherArm){ weatherArm = false; render(); }
+  if (gemArm && !el.dataset.gemset && !el.dataset.gemout) gemArm = '';   // gems-v1
   if (sellArm && !el.dataset.sell){ sellArm = null; if (!Object.keys(el.dataset).length){ render(); return; } }
   if (recoveryMode){
     if ('reload' in el.dataset){ location.reload(); return; }
@@ -23955,6 +24125,8 @@ function onClick(e){
   if (el.dataset.heroeyes){ const v = el.dataset.heroeyes; if (HERO_EYE_IDS.includes(v) && !styleOwned('eyes', v)){ toast(`Riff sells ${HERO_EYE_NAME[v]} · ${LOOK_STYLE_PRICE} G`); return; }   // looks-v1
     if (HERO_EYE_IDS.includes(v)) S.settings.heroEyes = v; else delete S.settings.heroEyes; save(); render(); return; }
   if (el.dataset.rollover !== undefined && el.dataset.rollover !== ''){ const h = int(el.dataset.rollover, 0, 5, 0); if (rolloverLocked()){ toast('You can change this after 6 AM'); return; } if (h !== S.settings.rollover){ S.settings.rollover = h; applySettings(); save(); vday = 'today'; render(); toast(h ? `New days now start at ${h} AM` : 'New days now start at midnight'); } return; }
+  if (el.dataset.sell && GEM_BY[el.dataset.sell]){ const q = GEM_BY[el.dataset.sell]; if (!gemOwn(q.id) || gemSet().some(v => v.id === q.id)) return; if (sellArm !== q.id){ sellArm = q.id; render(); if (qmCtx) renderQuick(); return; }
+    sellArm = null; S.sells.push({id: q.id, ts: Date.now(), date: D.today, cost: 0, g: Math.floor(q.price / 2)}); closeQuick(); save(); render(); gs('sell'); toast(`Sold the ${q.name} for ${Math.floor(q.price / 2)} G`); return; }
   if (el.dataset.sell){ const id = el.dataset.sell, it = GEAR_BY[id] || ITEM[id];
     if (!it || !(it.price > 0) || !S.owned.includes(id) || it.boss || it.legendary) return;
     if (sellArm !== id){ sellArm = id; render(); return; }
@@ -24207,6 +24379,14 @@ function onClick(e){
     if (statDraft.c !== b.c) m.c = statDraft.c; if (statDraft.icon !== statEdit) m.icon = statDraft.icon;
     if (Object.keys(m).length) S.statMeta[statEdit] = m; else delete S.statMeta[statEdit];
     applyStatMeta(); const nmShown = STATS[statEdit].name; statEdit = null; statDraft = null; save(); render(); renderSheet(); toast(`${nmShown} updated`); return; }
+  if (el.dataset.gempick){ gemArm = ''; qmCtx = {kind: 'gempick', key: el.dataset.gempick}; renderQuick(); return; }   // gems-v1
+  if (el.dataset.gemshop){ closeQuick(); shopCat = 'gem'; shopStyle = shopTier = 'all'; tab = 'shop'; render(); return; }
+  if (el.dataset.gembuy){ const q = GEM_BY[el.dataset.gembuy]; if (!q || gemOwn(q.id) || D.balance < q.price || (q.rare && !riffHere())) return;
+    S.buys.push({kind: 'gem', id: q.id, ts: Date.now(), g: q.price, date: D.today}); closeQuick(); save(); render(); gs('buy'); toast(`Bought the ${q.name}. Put it in a slot from your Bag.`); return; }
+  if (el.dataset.gemset){ const k = el.dataset.gemset, [sl, id] = k.split('|'); if (gemSet().some(v => v.sl === sl) && gemArm !== k){ gemArm = k; renderQuick(); return; }
+    gemArm = ''; if (!gemPut(sl, id)) return; closeQuick(); save(); render(); gs('equip'); toast(`${GEM_BY[id].name} is in your ${sl[1] === 'w' ? 'weapon' : 'armor'}`); return; }
+  if (el.dataset.gemout){ const k = 'out|' + el.dataset.gemout; if (gemArm !== k){ gemArm = k; render(); renderQuick(); return; }
+    gemArm = ''; const x = gemOut(el.dataset.gemout); if (!x) return; closeQuick(); save(); render(); gs('unequip'); toast(`${GEM_BY[x.id].name} is back in your bag`); return; }
   if (el.dataset.itemopen){ ofSyncPane(); if (tileInfo[el.dataset.itemopen]){ qmCtx = {kind: 'i', key: el.dataset.itemopen}; renderQuick(); } return; }
   if (el.dataset.cat){ shopCat = el.dataset.cat; render(); return; }
   if (el.dataset.shoptog){ if (el.dataset.shoptog === 'mylv') shopMyLv = !shopMyLv; else shopAfford = !shopAfford; render(); return; }
