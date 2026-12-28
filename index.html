@@ -2024,7 +2024,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '4a1f2baaeb';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '701f057bc1';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3159,6 +3159,7 @@ function sanitize(s, created){
   out.created = isDate(s.created) ? s.created : created;
   out.createdTs = num(s.createdTs, Date.now());
   out.updated = num(s.updated, 0);
+  if (obj(s.chg)){ const c = {}, cut = Date.now() - 30 * 864e5; for (const [k, v] of Object.entries(s.chg)) if (/^(skills|skillEq|equip:[a-z]{1,12}|step:\d{4}-\d\d-\d\d:.{1,60})$/i.test(k) && num(v, 0) > 0 && (k.slice(0, 5) !== 'step:' || num(v, 0) > cut)) c[k] = num(v, 0); if (Object.keys(c).length) out.chg = c; }   /* syncnewest-v1 */
   out.mig = int(s.mig, 0, 99, 0);
   if (Array.isArray(s.tasks)) out.tasks = s.tasks.filter(t => obj(t) && typeof t.id === 'string' && t.id && !PROTO_KEYS.has(t.id) && typeof t.name === 'string').slice(0, 200).map(t => {
     const o = {id: t.id.slice(0,40), name: t.name.slice(0,40), stats: statList(t.stats), cad: t.cad === 'week' ? 'week' : 'day', created: isDate(t.created) ? t.created : out.created};
@@ -3232,6 +3233,8 @@ function sanitize(s, created){
     delete out.skills[id];
     if (Array.isArray(out.skillEq) && out.skillEq.includes(id)){ out.skillEq = out.skillEq.filter(x => x !== id);
       if (!out.buys.some(b => b.kind === 'skilleq' && b.id === 'refund:' + id + ':2')) out.buys.push({kind: 'skilleq', id: 'refund:' + id + ':2', ts: RESPEC2_TS, g: 0, date: RESPEC2_DATE}); } }
+  /* syncnewest-v1 */ // Dec 28: a sync undid an equipped skill and its 50 G fee was paid again; that one second fee comes back, once
+  if (out.buys.some(b => b.kind === 'skilleq' && b.ts === 1798464157104) && !out.buys.some(b => b.id === 'refund:lighten:sync')) out.buys.push({kind: 'skilleq', id: 'refund:lighten:sync', ts: 1798464157105, g: 0, date: '2026-12-28'});
   // pushed dailies (only there once one was pushed): known task, real dates, a later day within reach, one per task and day
   if ('pushes' in s){ const ids = new Set((out.tasks || [...DEFAULT_TASKS, ...ROULETTES]).map(t => t.id));
     out.pushes = (Array.isArray(s.pushes) ? s.pushes : []).filter(p => obj(p) && typeof p.id === 'string' && ids.has(p.id) && isDate(p.from) && isDate(p.to) && p.to > p.from && dayIdx(p.to) - dayIdx(p.from) <= 800)
@@ -4540,10 +4543,38 @@ function todoStamp(){
   if (relMoved(P.tasks, cur.tasks)) S.taskOrd = now;
   todoSeen = cur;
 }
+/* syncnewest-v1 (Sean, Dec 28: a stat point, an equipped skill, an effect and a ticked step went back overnight). A copy left open on another
+   device made a save of its own (a notice marked seen, a shared daily mirrored in), and that old copy then counted as the newest.
+   save('app') is for those: it still syncs, but it's only 1 ms newer than this copy was, so anything you did elsewhere since wins.
+   S.chg notes when you last changed your skills, equipped skills, each thing in S.equip and each daily's ticked steps; mergeSaves keeps the later one. */
+let chgSeen = null, chgSeenFor = null;
+function chgLook(){ const m = new Map(); if (!S) return m; m.set('skills', JSON.stringify(Object.entries(S.skills || {}).sort())); m.set('skillEq', JSON.stringify(S.skillEq || null));
+  for (const [k, v] of Object.entries(S.equip || {})) if (v != null) m.set('equip:' + k, JSON.stringify(v));
+  for (const [d, o] of Object.entries(S.checks || {})) for (const [id, v] of Object.entries(o || {})) m.set('step:' + d + ':' + id, JSON.stringify(v));
+  return m; }
+function chgSnap(){ if (chgSeenFor !== S){ chgSeen = chgLook(); chgSeenFor = S; } }
+function chgStamp(mine){
+  if (!S) return; if (chgSeenFor !== S || !chgSeen){ chgSnap(); return; }
+  const cur = chgLook(), now = Date.now();
+  if (mine) for (const k of new Set([...cur.keys(), ...chgSeen.keys()])) if (cur.get(k) !== chgSeen.get(k)) (S.chg || (S.chg = {}))[k] = now;
+  chgSeen = cur;
+}
+// out starts as the newer save's copy; wherever the older save (o) holds the later change of yours, that one goes in
+function mergeChg(out, o){
+  const A = out.chg || {}, B = o.chg || {}, C = {...A};
+  for (const [k, t] of Object.entries(B)){ if (!(t > (A[k] || 0))) continue; C[k] = t;
+    const put = (h, id, v) => { if (v == null) delete h[id]; else h[id] = clone(v); };
+    if (k === 'skills') out.skills = clone(o.skills || {}); else if (k === 'skillEq') put(out, 'skillEq', o.skillEq);
+    else if (k.startsWith('equip:')) put(out.equip || (out.equip = {}), k.slice(6), (o.equip || {})[k.slice(6)]);
+    else if (k.startsWith('step:')){ const d = k.slice(5, 15), id = k.slice(16), c = out.checks || (out.checks = {}); put(c[d] || (c[d] = {}), id, ((o.checks || {})[d] || {})[id]); if (!Object.keys(c[d]).length) delete c[d]; } }
+  if (Object.keys(C).length) out.chg = C;
+}
 function save(auto){
   if (typeof recoveryMode !== 'undefined' && recoveryMode) return;
   try { todoStamp(); } catch(e){}
-  if (!auto){ S.updated = Date.now(); if (PAGES) syncMeta({dirty: true}); }
+  try { chgStamp(!auto); } catch(e){}
+  if (auto === 'app'){ S.updated = (S.updated || 0) + 1; if (PAGES) syncMeta({dirty: true}); }
+  else if (!auto){ S.updated = Date.now(); if (PAGES) syncMeta({dirty: true}); }
   try { lsSaveS(); } catch(e){}
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
 }
@@ -4645,6 +4676,9 @@ function mergeSaves(a, b){
   const [nw, od] = (a.updated || 0) >= (b.updated || 0) ? [a, b] : [b, a];
   const out = clone(nw), o = clone(od);
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  // syncnewest-v1: steps you cleared later than the older save ticked them stay cleared through the union below
+  if (isObj(o.checks) && isObj(out.chg)) for (const [k, t] of Object.entries(out.chg)) if (k.startsWith('step:') && t >= ((o.chg || {})[k] || 0)){ const d = k.slice(5, 15), id = k.slice(16); if (o.checks[d] && !((out.checks || {})[d] || {})[id]) delete o.checks[d][id]; }
+  mergeChg(out, o);
   for (const k of ['log','pickLog','snap','firstTs','picks','waives','slCover','rerolls','lightens','wkTg','wkBn','checks','stepLog']){
     if (!isObj(o[k])) continue; if (!isObj(out[k])) out[k] = {};
     for (const [d, m] of Object.entries(o[k])){ if (!isObj(m)) continue; if (!isObj(out[k][d])) out[k][d] = {}; for (const [id, v] of Object.entries(m)) if (!(id in out[k][d])) out[k][d][id] = v; }
@@ -5180,7 +5214,7 @@ function slistMirror(){
   const A = S.todos.lists.find(x => x.id === SL_REWARD);
   if (A){ const keep = A.items.filter(x => { const it = byId.get(x.id); return x.doneOn !== D.today || !it || slistMine(it); }); if (keep.length !== A.items.length){ A.items = keep; ch = true; } }
   if (slistClaimsMirror()) ch = true;
-  if (ch) save();
+  if (ch) save('app');   // syncnewest-v1
 }
 /* shared-lists-v2: a shared daily is claimed once a day for the whole list. Mirror each claim from the last two days into this save:
    yours (or one you were part of) is a check-off with its share of the reward, anyone else's covers the daily so you don't miss it. */
@@ -5199,7 +5233,7 @@ function slistClaimsMirror(){
   return ch;
 }
 const slClaimAt = {};   // a claim this device just made, until the server's state includes it
-function slistPushChecks(){ if (slistClaimsMirror()){ save(); if (typeof render === 'function') render(); } }
+function slistPushChecks(){ if (slistClaimsMirror()){ save('app'); if (typeof render === 'function') render(); } }
 // invite links: ?join=CODE is kept through sign-in, then asked about once you're in
 (function(){ try { const q = new URLSearchParams(location.search), c = q.get('join'); if (PAGES && c && /^[A-Za-z0-9]{6}$/.test(c)){ localStorage.setItem(PARTY_JOIN, c.toUpperCase()); q.delete('join'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch(e){} })();
 let partyAsk = null;
@@ -5399,7 +5433,7 @@ function huntReconcile(){ let ch = false; const me = sbUser && sbUser.id; if (!m
       if (!g){ S.hunts[h.id] = {id: h.id, kind: h.kind, start: h.start, me, shares: h.shares, lines: {}, names: h.names || {}, status: h.status, won: h.won_on || null}; ch = true; }
       else { if (JSON.stringify(g.shares) !== JSON.stringify(h.shares)){ g.shares = h.shares; ch = true; } if (h.status === 'won' && g.status !== 'won'){ g.status = 'won'; g.won = h.won_on; ch = true; } if (h.won_at && Date.parse(h.won_at) > 0 && g.wonAt !== Date.parse(h.won_at)){ g.wonAt = Date.parse(h.won_at); ch = true; }
         if (h.status === 'active' && g.status === 'won'){ g.status = 'active'; g.won = null; ch = true; } } } }   // eodhunt-v1: the server can reopen a hunt (Dec 11: the Moth's early win was undone)
-  if (ch) save(); }
+  if (ch) save('app'); }   // syncnewest-v1
 function huntMerge(h, r){ let ch = false; const set = (o, k, v) => { if (JSON.stringify(o[k]) !== JSON.stringify(v)){ o[k] = v; ch = true; } };
   set(h, 'shares', r.shares || {}); set(h, 'names', r.names || {});
   for (const ln of (r.days || [])){ if (ln.u === h.me) continue; h.lines[ln.u] = h.lines[ln.u] || {}; set(h.lines[ln.u], ln.d, {dmg: ln.dmg | 0, missed: ln.missed | 0, inn: !!ln.inn, done: !!ln.done, x: huntX(ln.x), ...(ln.da && Date.parse(ln.da) > 0 ? {da: Date.parse(ln.da)} : {})}); }
@@ -18751,7 +18785,7 @@ function pfNightInfo(a, f){
 const POP_MS = 5200;
 let popQ = [], popCur = null, popT = 0;
 const popSeen = (k, v) => S.settings.dismissed[k] === v;
-function popMark(k, v){ S.settings.dismissed = Object.fromEntries(Object.entries(S.settings.dismissed).filter(([kk, vv]) => dismissKeep(kk, vv))); S.settings.dismissed[k] = v; save(); }
+function popMark(k, v){ S.settings.dismissed = Object.fromEntries(Object.entries(S.settings.dismissed).filter(([kk, vv]) => dismissKeep(kk, vv))); S.settings.dismissed[k] = v; save('app'); }
 const popCut = (s, n = 92) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 function todayPopList(){
   const L = [], add = (key, val, o) => { if (DISMISS_KEY.test(key) && !popSeen(key, val)) L.push({key, val, ...o}); }, f = D.cur, today = D.today;
@@ -21602,6 +21636,7 @@ function showRecovery(){
 }
 function render(){
   if (recoveryMode){ showRecovery(); return; }
+  try { chgSnap(); } catch(e){}   // syncnewest-v1
   try { todoSnap(); } catch(e){}   // todosync-v1: the baseline the next save compares against
   try { renderInner(); plateFrameDraw(); musicSync(); try { huntCvDraw(); } catch(e){} try { walkMaybe(); } catch(e){} }
   catch(err){ console.error(err); enterRecovery(String(err && err.message || err)); showRecovery(); }
