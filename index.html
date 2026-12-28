@@ -2024,7 +2024,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'efa7193106';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '1598b2573b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16183,7 +16183,7 @@ function heroPal(acc, drained){
   SET_HEX.forEach((h, i) => put(SET0 + i, ...hex(h)));   // seasonset-v1
   HERO.palKey = key; HERO.pal = pal; HERO.pxKey = ''; return pal;
 }
-function heroPanel(){   // the bosses' panel, built the same way if no boss tile has made it yet
+function heroPanel(){ HERO.bgm = null;   // the bosses' panel, built the same way if no boss tile has made it yet
   if (!panelCv){ const N = 128; panelCv = document.createElement('canvas'); panelCv.width = N; panelCv.height = N; const pg = panelCv.getContext('2d'); pg.fillStyle = '#2f2b28';
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
       const dx = (x + 0.5 - N / 2) / (N / 2), dy = (y + 0.5 - N / 2) / (N / 2), r = Math.hypot(dx, dy), e = Math.max(Math.abs(dx), Math.abs(dy)), u = (Math.max(r * 0.78, e) - 0.5) / 0.48;
@@ -16616,19 +16616,19 @@ const FX3 = {
       for (let j = 0; j < 6; j++){ const a = (t - 27 + j * 3) % 16, e = t - a, X = hgx + 17 + a * 1.1 + 5 * RN3(j + 40); if (e < 29 || e > 69 || X > 125) continue; P3(front, X, hgy + 20 + a * (1.5 - RN3(j) * 2), R[a < 6 ? 4 : a < 11 ? 3 : 2]); } }
     if (fire && t > 32 && t < 104){   // the breath catches: its glow runs through the backdrop's own grey dither, from where it lands, holds, then dies away from the bottom up. Nothing between those pixels changes
       const ns = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, f = (a, c) => RN3(a * 57 + c * 131 + 7), e = u * u * (3 - 2 * u), g = v * v * (3 - 2 * v); return (f(i, j) * (1 - e) + f(i + 1, j) * e) * (1 - g) + (f(i, j + 1) * (1 - e) + f(i + 1, j + 1) * e) * g; };
-      const PG = heroPanelDither(), DK = mx(HX[0], '#000000', 0.5), rad = (t - 32) * 9, F = [DK, mx(HX[0], '#000000', 0.22), R[0], mx(HX[0], HX[1], 0.45), R[1], R[2]];
+      const PG = HERO.bgm ? HERO.bgm.m : heroPanelDither(), DK = mx(HX[0], '#000000', 0.5), rad = (t - 32) * 9, F = [DK, mx(HX[0], '#000000', 0.22), R[0], mx(HX[0], HX[1], 0.45), R[1], R[2]];
       for (let y = 0; y < W; y++) for (let x = 0; x < W; x++){ const i = y * W + x; if (back[i] || !PG[i]) continue; const n = ns(x * 0.075 + 9, y * 0.05 + t * 0.16) * 0.6 + ns(x * 0.17 + 30, y * 0.11 + t * 0.34) * 0.4, dd = Math.hypot(x - 122, y - 62) - (n - 0.5) * 50, lead = rad - dd; if (lead <= 0) continue;
         const out = t < 74 ? 0 : (t - 74) / 30 * 1.9 - (1 - y / W) * 0.5;
         const h = Math.min(1, lead / 10) * (0.34 + (n - 0.35) * 0.9 + 0.22 * y / W) + Math.max(0, 1 - lead / 22) * 0.45 - Math.max(0, out), c = Math.floor(h * 5 + (BAY8[y & 7][x & 7] + 0.5) / 64 - 0.5); if (c >= 0) back[i] = F[Math.min(lead < 9 ? 5 : 4, c + (lead < 9 ? 1 : 0))]; } }
   },
   // a black sun behind the head and shoulders: hard rim, streaming corona, a light behind the disc that breaks over its edge as it travels round
   eclipse(k, R, b, back, front, G, HX){
-    const cx = 64, cy = 41, r = 23, N = 120, ph = TAU3 * k / N, DISC = hfxABGR(hfxMix(HX[0], '#000000', 0.5)), DISC2 = hfxABGR(hfxMix(HX[0], '#000000', 0.28));
+    const M = HERO.bgm && HERO.bgm.m, cx = 64, cy = 41, r = 23, N = 120, ph = TAU3 * k / N, DISC = hfxABGR(hfxMix(HX[0], '#000000', 0.5)), DISC2 = hfxABGR(hfxMix(HX[0], '#000000', 0.28));
     for (let y = 0; y < 104; y++) for (let x = 0; x < 128; x++){ const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
       if (d < r - 0.5){ back[y * 128 + x] = 0xff000000; continue; }
       const nz = (q, m, sh) => { const w = ((q / TAU3 + sh) % 1 + 1) % 1 * m, i = Math.floor(w), f = w - i, g = f * f * (3 - 2 * f); return RN3(i % m + m * 7) * (1 - g) + RN3((i + 1) % m + m * 7) * g; };
       const f1 = nz(a, 13, k / N), f2 = nz(a, 37, -k / N), fl = 0.5 + 0.5 * Math.sin(TAU3 * k / 40 + a * 3), len = 4 + 15 * f1 * f1 * (0.45 + 0.55 * f2) * (0.75 + 0.25 * fl) + 4 * f2, u = (d - r) / len;
-      if (u >= 1){ const h = (d - r) / 32; if (h < 1 && (BAY8[y & 7][x & 7] + 0.5) / 64 < 0.36 * (1 - h)) back[y * 128 + x] = R[0]; continue; }
+      if (u >= 1){ const h = (d - r) / 32, i = y * 128 + x; if (h < 1 && M && M[i] && !HBG_PAN[i]) back[i] = R[h < 0.6 ? 2 : 1]; else if (h < 1 && (!M || M[i]) && (BAY8[y & 7][x & 7] + 0.5) / 64 < 0.36 * (1 - h)) back[i] = R[0]; continue; }   // fxbg-v1: with a background on, the glow falls on it: only its light pixels are tinted, and its stars, rain and meteors catch the light
       back[y * 128 + x] = d < r + 1.2 ? R[4] : u < 0.22 ? R[3] : u < 0.48 ? R[2] : u < 0.78 ? R[1] : R[0]; }
     // horizon-v1: the light sits behind the disc, so only the part past the edge shows, a bright sliver with a glow round it that runs thin along the rim to both sides
     const ba = ph - 0.9, IX = new Map(R.map((c, i) => [c, i])); for (let y = 0; y < 104; y++) for (let x = 0; x < 128; x++){ const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); if (d < r - 0.5 || d > r + 14) continue;
@@ -16754,7 +16754,7 @@ function petFrames(id){
 const hfx3On = () => { const mk = hfxMask(), pt = HFX_PETS.find(k => hfxMode(k)); return HFX3_IDS.map(k => HFX_MASKS.includes(k) && k !== mk || HFX_PETS.includes(k) && k !== pt ? '' : hfxMode(k)); };
 function hfx3Layers(o){
   const on = hfx3On(); if (!on.some(Boolean)) return null;
-  const b = heroBuild(), k = o.motion ? HERO.tick % 1200 : HERO.fxTile ? 50 : 110, key = [on.join(','), heroAcc(), b, k, HERO.loop40 ? 1 : 0].join('|'); if (HFX3.key === key) return HFX3;
+  const b = heroBuild(), k = o.motion ? HERO.tick % 1200 : HERO.fxTile ? 50 : 110, key = [on.join(','), heroAcc(), b, k, HERO.loop40 ? 1 : 0, HERO.bgm && (on[HFX3_IDS.indexOf('eclipse')] || on[HFX3_IDS.indexOf('wyrm')]) ? HERO.bgm.key : ''].join('|'); if (HFX3.key === key) return HFX3;
   const back = new Uint32Array(128 * 128), front = new Uint32Array(128 * 128), G = heroPal(popId(), false);
   HFX3_IDS.forEach((id, i) => { if (!on[i]) return; const kk = !HERO.loop40 ? k : id === 'eclipse' ? k * 3 : k % 40, H = on[i] !== 'pop' && NAT3[id] || hfxRamp(on[i]); FX3[id](kk, H.map(hfxABGR), b, back, front, G, H); });
   const cv = HFX3.cv || (HFX3.cv = document.createElement('canvas')); cv.width = cv.height = 128; const cg = cv.getContext('2d'), im = cg.createImageData(128, 128); new Uint32Array(im.data.buffer).set(back); cg.putImageData(im, 0, 0);
@@ -17488,10 +17488,10 @@ function heroBgMask(id, k){
 const HBG_CACHE = {};
 function heroBgCanvas(id, k){
   const g = HERO_BG.gen[id], nf = g === 'clouds' ? HBG_CLOUD_NF : HBG_NF; k = ((k % nf) + nf) % nf;
-  const key = g === 'clouds' ? id : id + '|' + k, c0 = HBG_CACHE[key]; if (c0 && (g !== 'clouds' || c0.k === k)) return c0.cv;
+  const key = g === 'clouds' ? id : id + '|' + k, c0 = HBG_CACHE[key]; if (c0 && (g !== 'clouds' || c0.k === k)){ HERO.bgm = {m: c0.m, key: id + k}; return c0.cv; }
   const cv = c0 ? c0.cv : document.createElement('canvas'); cv.width = 128; cv.height = 128; const cg = cv.getContext('2d'), im = cg.createImageData(128, 128), d = new Uint32Array(im.data.buffer), m = heroBgMask(id, k);
   for (let q = 0; q < 16384; q++) d[q] = m[q] ? 0xff282b2f : 0xff121314;   // #2f2b28 / #141312 (little-endian RGBA)
-  cg.putImageData(im, 0, 0); HBG_CACHE[key] = {cv, k}; return cv;
+  cg.putImageData(im, 0, 0); HBG_CACHE[key] = {cv, k, m}; HERO.bgm = {m, key: id + k}; return cv;   // fxbg-v1: effects that light the backdrop read these, so the background still shows
 }
 // the equipped background (none = the plain panel); Try on and the shop preview can show another
 const heroBg = () => { if (HERO.forceBg !== undefined) return HERO.forceBg && HERO_BG.gen[HERO.forceBg] ? HERO.forceBg : '';   /* partyscene-v1: a party-mate's background */
