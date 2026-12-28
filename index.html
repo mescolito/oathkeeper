@@ -2024,7 +2024,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'b8b52feaaf';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '809a3ab519';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2338,12 +2338,12 @@ const POTIONS = [
   {id:'pot_hp',     name:'Health Potion', price:25,  text:'Restores 40% of your max HP'},
   {id:'pot_mp',     name:'Mana Potion',   price:25,  text:'Restores 50% of your max MP'},
   {id:'pot_anti',   name:'Antidote',      price:20,  text:'Cures poison'},
-  {id:'pot_remedy', name:'Remedy',        price:20,  text:'Cures paralysis'},
+  {id:'pot_remedy', name:'Remedy',        price:20,  text:'Thaws you out when you’re frozen'},
   {id:'pot_elixir', name:'Elixir',        price:120, lvl:6, text:'Full HP and MP, and cures everything'},
   {id:'pot_agi',    name:'Agility Potion', price:40,  text:'Run from a mini-boss with an 80% chance'}
 ];
 const POTION_BY = Object.assign(Object.create(null), Object.fromEntries(POTIONS.map(p => [p.id, p])));
-const STATUS = {poison:{name:'Poisoned', text:'Loses 6% max HP at the start of each day', cure:'pot_anti'}, para:{name:'Paralyzed', text:'Your tasks deal half damage', cure:'pot_remedy'}};
+const STATUS = {poison:{name:'Poisoned', text:'Loses 6% max HP at the start of each day', cure:'pot_anti'}, para:{name:'Frozen', text:'Your tasks deal half damage', cure:'pot_remedy'}};
 function gearName(it){ return it.name; }
 function fxText(f){
   const p = [];
@@ -2501,7 +2501,7 @@ const SKILLS = [
   {id:'wave',    branch:'cast', name:'Tidal Wave',       kind:'dmg',    unlock:10, cost:l => 80 - 6*(l-1),  power:l => 140 + 45*(l-1),
     text:l => `Crash a wave on the boss for ${140 + 45*(l-1)} damage.`},
   {id:'resto',   branch:'cast', name:'Restoration',      kind:'heal',   unlock:8,  cost:l => 60 - 4*(l-1),
-    text:l => `Heal ${pctTxt(RESTO_PCT(l))} of your max HP and cure poison and paralysis. In a hunt it heals party-mates half as much and cures them too. Once a day.`},
+    text:l => `Heal ${pctTxt(RESTO_PCT(l))} of your max HP and cure poison and freezing. In a hunt it heals party-mates half as much and cures them too. Once a day.`},
   // build skills whose damage grows with a stat (e = your stats including gear)
   {id:'cleave',  branch:'war', name:'Cleave', kind:'dmg', unlock:6, cost:l => 35 - 2*(l-1), power:(l, lv, e) => 35 + 4*e.MGT + 10*(l-1),
     text:(l, lv, e) => `A heavy swing that grows with ${STATS.MGT.name}: ${35 + 4*e.MGT + 10*(l-1)} damage right now. In a hunt it hits the monster ${Math.round((CLEAVE_HUNT - 1) * 100)}% harder.`},
@@ -2534,9 +2534,9 @@ const BOSSES = [
   {id:'deadweight', name:'Dead Weight', weak:['MGT','STA'], shape:'deadweight', atk:6, beaten:'It drops off the bar into a heap of chain. Chin over the bar.', flavor:'Hangs off your pull-ups and drags them back down.', drop:'padlock'}
 ];
 const TITANS = [
-  {id:'doldrums', name:'The Doldrums', weak:SK.slice(), shape:'titan', titan:true, atk:10, status:'para', beaten:'It keels over under its slack sail. The weathervane spins: the wind is back.', flavor:'Titan of flat days and skipped plans. Miss two dailies and it paralyzes you.', drop:'tidecrown', drop2:'anchor'},
+  {id:'doldrums', name:'The Doldrums', weak:SK.slice(), shape:'titan', titan:true, atk:10, status:'para', beaten:'It keels over under its slack sail. The weathervane spins: the wind is back.', flavor:'Titan of flat days and skipped plans. Miss two dailies and it freezes you in place.', drop:'tidecrown', drop2:'anchor'},
   {id:'undertow', name:'The Undertow', weak:SK.slice(), shape:'eel', titan:true, atk:10, status:'poison', beaten:'The drowned king sinks to the seabed, crown askew. You swam to shore.', flavor:'A drowned giant that drags at your ankles. Miss two dailies and it poisons you.', drop:'fang'},
-  {id:'colossus', name:'The Fog Colossus', weak:SK.slice(), shape:'giant', titan:true, atk:11, status:'para', beaten:'Its lantern gutters out and the cloud sinks low. Every day has its edges again.', flavor:'A wall of fog that turns days into blur. Miss two dailies and it paralyzes you.', drop:'cloak'}
+  {id:'colossus', name:'The Fog Colossus', weak:SK.slice(), shape:'giant', titan:true, atk:11, status:'para', beaten:'Its lantern gutters out and the cloud sinks low. Every day has its edges again.', flavor:'A wall of fog that turns days into blur. Miss two dailies and it freezes you in place.', drop:'cloak'}
 ];
 const TITAN = TITANS[0];
 const SEASONAL = [
@@ -4448,7 +4448,7 @@ function derive(){
   const moodWords = {great:'In a great mood', good:'In a good mood', meh:'Doing okay', bad:'Feeling low', awful:'Really down'}[moodToday];
   const parts = [night ? 'Asleep' : moodWords];
   if (statusNow.poison) parts.push(`poisoned for ${statusNow.poison.left} more day${statusNow.poison.left===1?'':'s'}`);
-  if (statusNow.para) parts.push(`paralyzed for ${statusNow.para.left} more day${statusNow.para.left===1?'':'s'}`);
+  if (statusNow.para) parts.push(`frozen for ${statusNow.para.left} more day${statusNow.para.left===1?'':'s'}`);
   if (hp < C.maxHP * 0.3) parts.push('badly hurt');
   if (innNowD()) parts.splice(0, 1, 'Resting at the Inn');
   const statusText = parts.join(', ') + '.';
@@ -8118,6 +8118,7 @@ const POP_RAMPS = {
   lilac: ['#352a63', '#6853a8', '#9a86dc', '#cdc2f2', '#f6f3fe'],
   coral: ['#5e2820', '#a84b3a', '#e07a62', '#f5b8a7', '#fff1ec'],
   curse: ['#5e2820', '#7a1f26', '#cf3f3a', '#ff8a72', '#fff1ec'],   /* aura-v1 */ // the Siren's curse on the hero (existing reds only; never a Pop choice)
+  poison: ['#23420f', '#4a7a1e', '#86c23a', '#c4ec7d', '#f6ffe4'], para: ['#2a2670', '#4a47b8', '#7f83f0', '#c0c4fa', '#ffffff'],   /* accstatus-v1 */ // poisoned: toxic green; frozen (id para): icy violet-blue (never Pop choices)
 };
 // draw one smooth shape on a scratch canvas and keep, in one flat colour, the pixels it mostly covers.
 // It tracks the shape's bounds so it only clears and reads back that small patch, not the whole canvas.
@@ -16197,16 +16198,22 @@ const HERO_Z = [[0, 0, 3, 1], [1, 1, 1, 1], [0, 2, 3, 1]], HERO_PAUSE = [[0, 0, 
 // under her curse an evil red; faint runes drift up around the hero with twinkling dots in the same colour, like a spell. Today's tile only.
 // heroAuraKind() (d_ui) says 'bless', 'curse' or ''. Looks only.
 const heroAuraK = () => HERO.forceLook ? '' : typeof heroAuraKind === 'function' ? heroAuraKind() : '';   // partyscene-v1: no aura of your own on someone else's hero
-const heroAcc = () => { const a = heroAuraK(); return a === 'bless' || a === 'boost' ? 'gold' : a === 'curse' ? 'curse' : popId(); };   // streakboost-v1: 'boost' wears gold too
+/* accstatus-v1 (Sean, Dec 28): the hero's accents and every effect set to Accent take the status color: gold while blessed, Berserk or on a Streak Boost,
+   red while cursed, violet-blue while frozen, green while poisoned, your own accent the rest of the time. Never on a party-mate's hero. Looks only. */
+const heroAilK = () => { if (HERO.forceLook || heroAuraK() || typeof heroChargeKind !== 'function' || heroChargeKind() !== 'down') return ''; const s = D.status || {}; return s.para ? 'para' : s.poison ? 'poison' : ''; };
+const heroSirenAcc = () => { const a = heroAuraK(); return a === 'bless' || a === 'boost' ? 'gold' : a === 'curse' ? 'curse' : popId(); };   // the mastery frame's: no ailments
+const heroAcc = () => heroAilK() || heroSirenAcc();   // streakboost-v1: 'boost' wears gold too
 const AURA_GLYPHS = {
   bless: [["..###..",".#.#.#.","#..#..#","#######","#..#..#",".#.#.#.","..###.."], ["..#####..",".#.....#.","#...#...#",".#.....#.","..#####.."], ["...#...","..###..",".#.#.#.","#..#..#",".#.#.#.","..###..","...#..."], ["#.....#","##...##","#.#.#.#","#..#..#","#.#.#.#","##...##","#.....#"]],
-  curse: [[".#####.","#######","#..#..#","#..#..#","###.###",".#####.",".#.#.#."], [".#.....#.","#.......#","#.......#",".#.....#.","..#####..","...#.#...","...###...","....#....","....#...."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["...#...","..#.#..",".#...#.","#.....#",".#...#.","..#.#..","...#...","..#.#..",".#...#."], ["#.....#","##...##",".#####.","##.#.##",".#####.","..#.#..","...#..."], ["#######","......#",".####.#",".#..#.#",".#.##.#",".#....#",".######"], ["...#.#...","....#....","....#....","#...#...#",".#######.","#...#...#","....#....","....#....","...#.#..."]]   /* aura-v2 */ /* aura-v3 */ /* aura-v4 */ // a skull, ox horns, the need rune, the home rune, a horned demon mask, the whirlwind and the wayfinder stave (the shop runes' own glyphs)
+  curse: [[".#####.","#######","#..#..#","#..#..#","###.###",".#####.",".#.#.#."], [".#.....#.","#.......#","#.......#",".#.....#.","..#####..","...#.#...","...###...","....#....","....#...."], ["..#..","#.#..",".##..","..#..","..##.","..#.#","..#.."], ["...#...","..#.#..",".#...#.","#.....#",".#...#.","..#.#..","...#...","..#.#..",".#...#."], ["#.....#","##...##",".#####.","##.#.##",".#####.","..#.#..","...#..."], ["#######","......#",".####.#",".#..#.#",".#.##.#",".#....#",".######"], ["...#.#...","....#....","....#....","#...#...#",".#######.","#...#...#","....#....","....#....","...#.#..."]],   /* aura-v2 */ /* aura-v3 */ /* aura-v4 */ // a skull, ox horns, the need rune, the home rune, a horned demon mask, the whirlwind and the wayfinder stave (the shop runes' own glyphs)
+  poison: [["...#...","...#...","..###..",".#####.",".#.####",".##.###","..###.."], ["..#####..",".#..#..#.",".#######.","..#.#.#..","#.......#",".##...##.","...###...",".##...##.","#.......#"], ["..###..","..#.#..","..#.#..",".#...#.","#.....#","#######","#######",".#####."], [".##.....","#..#....","#..#.##.",".##.#..#","....#..#",".#...##.","#.#.....",".#......"], ["#########",".##...##.",".##...##.","..#...#..",".........","..#......","......#..","......#.."]],   /* accstatus-v1 */ // a drop, a skull and crossbones, a flask, bubbles and dripping fangs
+  para: [["....#....",".#..#..#.","..#.#.#..","...###...","#########","...###...","..#.#.#..",".#..#..#.","....#...."], ["#########","##.###.##","##..##.##",".#..#..##",".#..#...#","....#...#","........#"], ["...#...","..#.#..",".#..##.",".#..##.",".#.###.","..###..","...#..."], ["..#####",".#...##","#####.#","#...#.#","#.#.#.#","#...##.","#####.."], ["....##..","......#.","######..","........","#######.",".......#",".....##."]]   /* accstatus-v1 */ // frozen: a snowflake, icicles, an ice crystal, an ice block and a cold wind
 };
 const AURA_LOOP = 80;   // ticks (100 ms) for a rune to rise and fade
 /* aura-v3 */  // cursed (owner: the same marks on both sides, never two alike at once): one mark drops every seventh of a fall, so seven are   /* aura-v4 */
 // falling at a time, one of each mark (an odd count); the side alternates drop by drop, so each mark falls on both sides in turn,
 // each drop at its own distance out
-function auraDrop(t, j){ const K = AURA_GLYPHS.curse.length, SP = AURA_LOOP / K, d = Math.floor(t / SP) - j, h = Math.sin(d * 78.233) * 43758.5453;
+function auraDrop(t, j, K){ const SP = AURA_LOOP / K, d = Math.floor(t / SP) - j, h = Math.sin(d * 78.233) * 43758.5453;
   return {p: (t - d * SP) / AURA_LOOP, g: ((d % K) + K) % K, side: ((d % 2) + 2) % 2 ? 1 : -1, dx: 35 + Math.floor((h - Math.floor(h)) * 10)}; }
 /* charge-v1 */  // charge lines (owner: "subtle straight lines moving upward from the circle, like charging up" for the good, shifting downward for the bad):
 // thin 1 px streaks behind the hero, rising off the power circle and speeding up as they climb, or sinking into it; faint. Siren's blessing rises gold
@@ -16214,7 +16221,7 @@ function auraDrop(t, j){ const K = AURA_GLYPHS.curse.length, SP = AURA_LOOP / K,
 const CHARGE_N = 10;
 function heroCharge(g, o, ox, oy){
   const kind = HERO.forceLook ? '' : typeof heroChargeKind === 'function' ? heroChargeKind() : heroAuraK(); if (!kind) return;   // mateview-v1: your own buffs and statuses never rise round a party-mate's hero   // 'bless' / 'up' rise, 'curse' / 'down' sink
-  const up = kind === 'bless' || kind === 'boost' || kind === 'up', A = POP_RAMPS[kind === 'bless' || kind === 'boost' ? 'gold' : kind === 'up' ? popId() : 'curse'], t = o.motion ? HERO.tick : 0, cx = 64 + ox, cy = 113 + oy;
+  const up = kind === 'bless' || kind === 'boost' || kind === 'up', A = POP_RAMPS[kind === 'bless' || kind === 'boost' ? 'gold' : kind === 'up' ? popId() : heroAilK() || 'curse'], t = o.motion ? HERO.tick : 0, cx = 64 + ox, cy = 113 + oy;
   g.save();
   for (let i = 0; i < CHARGE_N; i++){
     const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), L = 26 + Math.round(r * 14), rise = 34 + Math.round(((r * 7) % 1) * 18);
@@ -16229,22 +16236,22 @@ function heroCharge(g, o, ox, oy){
   g.restore();
 }
 function heroAura(g, o, ox, oy){
-  const kind = heroAuraK(); if (!kind || kind === 'boost') return;   // a Streak Boost wears the gold but not the Siren's runes
-  const A = POP_RAMPS[kind === 'bless' ? 'gold' : 'curse'], t = o.motion ? HERO.tick : 0, gl = AURA_GLYPHS[kind];
+  const kind = heroAuraK() || heroAilK(); if (!kind || kind === 'boost') return; const sink = kind !== 'bless';   // a Streak Boost wears the gold but not the Siren's runes
+  const A = POP_RAMPS[kind === 'bless' ? 'gold' : kind], t = o.motion ? HERO.tick : 0, gl = AURA_GLYPHS[kind];
   g.save();
-  const NR = kind === 'curse' ? gl.length : 4;   /* aura-v3 */ /* aura-v4 */
+  const NR = sink ? gl.length : 4;   /* aura-v3 */ /* aura-v4 */
   for (let i = 0; i < NR; i++){   // four runes, two each side, rising on staggered clocks (cursed: one of each mark falling, see auraDrop)
-    const cr = kind === 'curse' ? auraDrop(t, i) : null, p = cr ? cr.p : ((t / AURA_LOOP) + i / 4) % 1, a = (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1) * 0.55;
+    const cr = sink ? auraDrop(t, i, gl.length) : null, p = cr ? cr.p : ((t / AURA_LOOP) + i / 4) % 1, a = (p < 0.2 ? p / 0.2 : p > 0.7 ? (1 - p) / 0.3 : 1) * 0.55;
     const G = gl[cr ? cr.g : i % gl.length], w = G[0].length, side = cr ? cr.side : i % 2 ? 1 : -1;
-    const x = Math.round(64 + side * (cr ? cr.dx : 36 + (i > 1 ? 6 : 0)) + Math.sin(p * Math.PI * 2 + i) * 2 - w / 2) + ox, y = Math.round(kind === 'curse' ? 24 + p * 72 : 96 - p * 72) + oy;   /* aura-v2 */ // cursed runes sink
+    const x = Math.round(64 + side * (cr ? cr.dx : 36 + (i > 1 ? 6 : 0)) + Math.sin(p * Math.PI * 2 + i) * 2 - w / 2) + ox, y = Math.round(sink ? 24 + p * 72 : 96 - p * 72) + oy;   /* aura-v2 */ // cursed runes sink
     g.globalAlpha = a; g.fillStyle = A[2];
     G.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === '#') g.fillRect(x + rx, y + ry, 1, 1); });
     g.globalAlpha = a * 0.6; g.fillStyle = A[3]; g.fillRect(x + (w >> 1), y + (G.length >> 1), 1, 1);
   }
   for (let i = 0; i < 12; i++){   // dots on a slow ring round the hero, each twinkling on its own beat
     const ang = i / 12 * Math.PI * 2 + t * 0.012 * (i % 2 ? 1 : -1), tw = 0.5 + 0.5 * Math.sin(t * 0.25 + i * 1.7);
-    const q = ((t * (0.3 + (i % 3) * 0.06) + i * 6.3) % 76) / 76, fd = kind === 'curse' ? Math.min(1, q / 0.15, (1 - q) / 0.15) : 1;   /* aura-v2 */ // cursed dots drift down and fade in and out
-    const x = Math.round(kind === 'curse' ? 64 + (i % 2 ? 1 : -1) * (28 + ((i >> 1) % 6) * 3.4) : 64 + Math.cos(ang) * (40 + (i % 3) * 4)) + ox, y = Math.round(kind === 'curse' ? 24 + q * 76 : 62 + Math.sin(ang) * 38) + oy;
+    const q = ((t * (0.3 + (i % 3) * 0.06) + i * 6.3) % 76) / 76, fd = sink ? Math.min(1, q / 0.15, (1 - q) / 0.15) : 1;   /* aura-v2 */ // cursed dots drift down and fade in and out
+    const x = Math.round(sink ? 64 + (i % 2 ? 1 : -1) * (28 + ((i >> 1) % 6) * 3.4) : 64 + Math.cos(ang) * (40 + (i % 3) * 4)) + ox, y = Math.round(sink ? 24 + q * 76 : 62 + Math.sin(ang) * 38) + oy;
     g.globalAlpha = (0.25 + 0.55 * tw) * fd; g.fillStyle = tw > 0.75 ? A[4] : A[3]; g.fillRect(x, y, 1, 1);
     if (i % 4 === 0 && tw > 0.8){ g.globalAlpha = 0.35 * tw * fd; g.fillStyle = A[2]; g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1); }
   }
@@ -16263,10 +16270,10 @@ const hfxMask = () => HFX_MASKS.find(k => hfxMode(k)) || '';   // riff-fx3-v1: t
 const hfxBare = () => !!(hfxMode('cape') || hfxMode('wyrm'));   // the armor's own cloak comes off under the Ember Cape and the Spirit Wyrm
 const hfxOnlyMask = (f, k) => { for (const set of [HFX_MASKS, HFX_PETS]) if (set.includes(k)) for (const m of set) if (m !== k) delete f[m]; return f; };   // timeset-v1: one pet at a time too, they stand in the same spot
 const hfxWord = k => ({frost: 'Frost', storm: 'Storm', tide: 'Tide'})[k] || 'Fire';   // what its own colours are called, beside Accent
-const hfxRamp = mode => mode === 'pop' ? POP_RAMPS[popId()] : HFX_FIRE;
+const hfxRamp = mode => mode === 'pop' ? POP_RAMPS[heroAcc()] : HFX_FIRE;
 const hfxABGR = hex => { const n = parseInt(hex.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
 const hfxMix = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), m = s => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t); return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1); };
-const hfxKey = o => { const p = hfxMode('pyre'), v = hfxMode('veins'), s2 = hfxMode('scroll') + hfxMode('blades') + (HERO.noFx3 ? '' : hfx3On().join('')); return !p && !v && !s2 ? (HERO.noFx3 ? '|n' : '') : (HERO.noFx3 ? '|n' : '|') + p + v + s2 + popId() + (o.motion ? HERO.tick % (s2 ? 1200 : 60) : 's') + (hfxMode('blades') ? hfx2HandAt(heroBuild()).join(',') : ''); };   /* riff-fx2-v1 */
+const hfxKey = o => { const p = hfxMode('pyre'), v = hfxMode('veins'), s2 = hfxMode('scroll') + hfxMode('blades') + (HERO.noFx3 ? '' : hfx3On().join('')); return !p && !v && !s2 ? (HERO.noFx3 ? '|n' : '') : (HERO.noFx3 ? '|n' : '|') + p + v + s2 + heroAcc() + (o.motion ? HERO.tick % (s2 ? 1200 : 60) : 's') + (hfxMode('blades') ? hfx2HandAt(heroBuild()).join(',') : ''); };   /* riff-fx2-v1 */
 // the fire: five tall tongues above the mask and six small licks low on its sides, so the flames taper into it (x at the root, height, width, phase, lean, drop)
 const HFX_TONG = [[-7, 15, 3.0, 0.0, -1.6, 0], [-3, 20, 3.6, 1.3, -0.8, 0], [1, 23, 4.0, 2.6, 0.6, 0], [5, 19, 3.4, 4.0, 1.4, 0], [8, 14, 3.0, 5.2, 2.2, 0],   // the tallest stop three rows short of the mock, so the tips stay inside the Today tile
   [-10, 8, 2.0, 0.7, -2.4, 5], [10, 9, 2.0, 3.1, 2.4, 5], [-9, 6, 1.8, 4.4, -2.0, 9], [9, 6, 1.8, 2.2, 2.0, 9], [-6, 5, 1.6, 5.0, -1.6, 12], [6, 5, 1.6, 1.0, 1.6, 12]];
@@ -16393,7 +16400,7 @@ function heroCape(g, o, ox, oy){
   /* capefit-v1 (Sean, Dec 13: the cape didn't fit the different silhouettes): the cape now reads the figure it hangs behind. It starts two
      pixels under the outline of the shoulders above it, so it hangs from them on every armor, and where it shows through a gap inside
      the figure (between an arm and the body, between the legs) it is drawn in its darkest shade, as the cape's shadowed inside. */
-  const FM = CAPE_FIT ? capeFigMask(o) : null, key = m + '|' + (m === 'pop' ? popId() : '') + '|' + b + '|' + k + '|' + (FM ? FM.id : '');
+  const FM = CAPE_FIT ? capeFigMask(o) : null, key = m + '|' + (m === 'pop' ? heroAcc() : '') + '|' + b + '|' + k + '|' + (FM ? FM.id : '');
   if (HFX_CAPE.key !== key){ const cv = HFX_CAPE.cv || (HFX_CAPE.cv = document.createElement('canvas')); cv.width = cv.height = 128;
     const cg = cv.getContext('2d'), im = cg.createImageData(128, 128), d = new Uint32Array(im.data.buffer), P = hfxRamp(m), AMP = 0.55, ph = 2 * Math.PI * k / 20, y0 = 41, y1 = 110, XL = b === 'soft' ? 52 : 47, XR = b === 'soft' ? Math.max(77, FM ? FM.sR + 3 : 0) : 81;   // capefit-v4 (Sean: the female cape came out under her shoulder with a flat top): the cape's outer edge starts just past the shoulder, so it comes out from the shoulder itself
     const T = (m === 'pop' ? [hfxMix(P[0], '#000000', 0.35), P[0], hfxMix(P[0], P[1], 0.6), P[1], P[3], P[2], hfxMix(P[0], '#000000', 0.6)] : ['#5a2412', '#8f4416', '#b8601c', '#e08a24', '#ffc76c', '#e08a24', '#2e1309']).map(hfxABGR);   // crease, shade, base, ridge, rim, hem, inside (capefit-v1)
@@ -16502,7 +16509,7 @@ function hfx2Blades(k, m, b, back, front){
 // the two layers for this tick (kept until the tick, a colour, the body or the free hand's pose changes)
 function hfx2Layers(o){
   const sm = hfxMode('scroll'), bm = hfxMode('blades'); if (!sm && !bm) return null;
-  const b = heroBuild(), k = o.motion ? HERO.tick % 1200 : 100, hand = bm ? hfx2HandAt(b).join(',') : '', key = [sm, bm, popId(), b, k, hand].join('|');
+  const b = heroBuild(), k = o.motion ? HERO.tick % 1200 : 100, hand = bm ? hfx2HandAt(b).join(',') : '', key = [sm, bm, heroAcc(), b, k, hand].join('|');
   if (HFX2.key === key) return HFX2;
   const back = new Uint32Array(128 * 128), front = new Uint32Array(128 * 128), G = heroPal(popId(), false);
   if (bm) hfx2Blades(k, bm, b, back, front);
@@ -16746,7 +16753,7 @@ function petFrames(id){
 const hfx3On = () => { const mk = hfxMask(), pt = HFX_PETS.find(k => hfxMode(k)); return HFX3_IDS.map(k => HFX_MASKS.includes(k) && k !== mk || HFX_PETS.includes(k) && k !== pt ? '' : hfxMode(k)); };
 function hfx3Layers(o){
   const on = hfx3On(); if (!on.some(Boolean)) return null;
-  const b = heroBuild(), k = o.motion ? HERO.tick % 1200 : HERO.fxTile ? 50 : 110, key = [on.join(','), popId(), b, k, HERO.loop40 ? 1 : 0].join('|'); if (HFX3.key === key) return HFX3;
+  const b = heroBuild(), k = o.motion ? HERO.tick % 1200 : HERO.fxTile ? 50 : 110, key = [on.join(','), heroAcc(), b, k, HERO.loop40 ? 1 : 0].join('|'); if (HFX3.key === key) return HFX3;
   const back = new Uint32Array(128 * 128), front = new Uint32Array(128 * 128), G = heroPal(popId(), false);
   HFX3_IDS.forEach((id, i) => { if (!on[i]) return; const kk = !HERO.loop40 ? k : id === 'eclipse' ? k * 3 : k % 40, H = on[i] !== 'pop' && NAT3[id] || hfxRamp(on[i]); FX3[id](kk, H.map(hfxABGR), b, back, front, G, H); });
   const cv = HFX3.cv || (HFX3.cv = document.createElement('canvas')); cv.width = cv.height = 128; const cg = cv.getContext('2d'), im = cg.createImageData(128, 128); new Uint32Array(im.data.buffer).set(back); cg.putImageData(im, 0, 0);
@@ -16764,7 +16771,7 @@ function hfx3Under(d, fr, L3, mk){
 function drawPetTile(cv, id){
   const N = 80, px = new Uint32Array(128 * 128), [X, Y] = PET_BOX[id], F = petFrames(id)[50], w = PET_BOX[id][2]; let x0 = w, x1 = 0, y0 = 128, y1 = 0;
   F.forEach((v, i) => { if (v){ const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
-  petDraw(id, 50, hfxRamp('pop').map(hfxABGR), px); if (cv.width !== N){ cv.width = N; cv.height = N; }
+  petDraw(id, 50, POP_RAMPS[popId()].map(hfxABGR), px); if (cv.width !== N){ cv.width = N; cv.height = N; }
   const t = document.createElement('canvas'), tg = t.getContext('2d'), im = tg.createImageData(128, 128), g = cv.getContext('2d'); t.width = t.height = 128; new Uint32Array(im.data.buffer).set(px); tg.putImageData(im, 0, 0);
   g.imageSmoothingEnabled = false; g.fillStyle = PB; g.fillRect(0, 0, N, N); g.drawImage(heroPanel(), 24, 24, N, N, 0, 0, N, N);
   g.drawImage(t, X + x0, Y + y0, x1 - x0 + 1, y1 - y0 + 1, (N - (x1 - x0 + 1)) >> 1, (N - (y1 - y0 + 1)) >> 1, x1 - x0 + 1, y1 - y0 + 1);
@@ -16780,7 +16787,7 @@ function drawHeroFxPreview(cv, eff){
 }
 function heroFig(o){
   { const fxs = hfxSig(); if (HERO.fxSig !== fxs){ HERO.fxSig = fxs; HERO.figKey = ''; HERO.pxKey = ''; } }   // riff-fx-v1: an effect going on or off changes the body and the head
-  const N = 128, frames = heroFramesAll(heroBuild(), heroSt(o.lv), heroArm()), pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK()), asleep = o.state === 'sleep';
+  const N = 128, frames = heroFramesAll(heroBuild(), heroSt(o.lv), heroArm()), pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK() && !heroAilK()), asleep = o.state === 'sleep';
   let f = !o.motion || o.state === 'paused' ? 0 : o.state === 'cheer' ? 14 : HERO.tick % frames.length;
   if (asleep) f = heroLidFrame(frames, f, o.lv);   // asleep: the blink is skipped (a blink frame shows the frame before it)
   const pc = heroCv('px', N, N), key = HERO.figKey + '|' + HERO.palKey + '|' + f + '|' + asleep + hfxKey(o);
@@ -17220,7 +17227,7 @@ function heroFxRun(id, build, k, fr, body){ const e = HERO_FX[id]; if (!e || !e.
 function heroFx(g, o, ox, oy){
   if (!o.motion || o.state === 'sleep' || o.state === 'paused') return;
   const ids = [!HERO.forceLook && S && S.equip && S.equip.color === 'cosmic' ? 'cosmic' : '', heroArm(), heroHat(), heroItem('offhand'), heroFxW()].filter(id => id && HERO_FX[id]); if (!ids.length && !heroSwaps().some(id => HERO_FX[id])) return;   // openhands-v1   // legend-v1: the pet colour and the hat too
-  const b = heroBuild(), f = o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n, fA = heroFramesAll(b, heroSt(o.lv), heroArm()), fr = fA[o.state === 'cheer' ? 14 : HERO.tick % fA.length], pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK()), P0 = 1 + HERO_DATA.grey.length;
+  const b = heroBuild(), f = o.state === 'cheer' ? 14 : HERO.tick % HERO_DATA.n, fA = heroFramesAll(b, heroSt(o.lv), heroArm()), fr = fA[o.state === 'cheer' ? 14 : HERO.tick % fA.length], pal = heroPal(heroAcc(), o.state === 'sad' && !heroAuraK() && !heroAilK()), P0 = 1 + HERO_DATA.grey.length;
   const cv = heroCv('fx', 128, 128), cg = cv.getContext('2d'); if (!HERO.fxImg) HERO.fxImg = cg.createImageData(128, 128);
   const d = new Uint32Array(HERO.fxImg.data.buffer); d.fill(0);
   for (const id of ids){ const C = heroFxRun(id, b, f, fr, id === 'cosmic' ? heroFxBody(b, f, fr) : id === heroArm() ? heroFxArm(b, f, fr, id) : null); if (!C) continue;
@@ -17649,6 +17656,7 @@ const ICON = {
   book:'<path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z"/>',
   moon:'<path d="M20 14A8 8 0 1110 4a7 7 0 0010 10z"/>',
   bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  flake:'<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4 11l3.4-.9L6.5 6.7M20 13l-3.4.9.9 3.4M20 11l-3.4-.9.9-3.4M4 13l3.4.9-.9 3.4"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
   reroll:'<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
@@ -18414,7 +18422,7 @@ function myFx(){   // fxgroup-v1: every effect behind your HP card's chips, with
 function fxStack(){
   const l = myFx(); if (!l.length) return '';
   const col = {streak: 'var(--yellow)', status: '#f1c9c6', rune: 'var(--blue)'}, sc = sirenCard();
-  const ico = a => /"streak"/.test(a) ? 'calendar' : /"berserk"|"boost"/.test(a) ? 'flame' : a === 'data-sirenpill' ? (sc && sc.bless ? 'star' : 'skull') : /smog/.test(a) ? 'wind' : /slump/.test(a) ? 'sad' : /poison/.test(a) ? 'bones' : /para/.test(a) ? 'bolt' : /rune:/.test(a) ? 'sparkle' : /rally/.test(a) ? 'users' : 'buff';   /* fxicons-v1 (Sean, Dec 20) */
+  const ico = a => /"streak"/.test(a) ? 'calendar' : /"berserk"|"boost"/.test(a) ? 'flame' : a === 'data-sirenpill' ? (sc && sc.bless ? 'star' : 'skull') : /smog/.test(a) ? 'wind' : /slump/.test(a) ? 'sad' : /poison/.test(a) ? 'bones' : /para/.test(a) ? 'flake' : /rune:/.test(a) ? 'sparkle' : /rally/.test(a) ? 'users' : 'buff';   /* fxicons-v1 (Sean, Dec 20) */
   const one = l.length === 1;
   return `<div class="chips small"><button class="fxstack" ${one ? l[0].attr : 'data-fxlist'} aria-haspopup="menu" aria-label="${esc(l.map(x => x.t).join(', '))}. Show ${one ? 'details' : 'them all'}"><span class="fxs">${l.slice(0, 5).map((x, i) => `<i style="background:${col[x.c] || x.c};z-index:${9 - i}">${svg(ico(x.attr), 13, 2.6)}</i>`).join('')}</span><span class="fxl">${esc(l[0].t)}${one ? '' : ` <span>+${l.length - 1}</span>`}${svg('back', 12, 2.8).replace('<svg', '<svg style="transform:rotate(180deg)"')}</span></button></div>`;
 }
@@ -18475,7 +18483,7 @@ function pillCard(key){
   if (t === 'status'){ const s = STATUS[a], v = D.status[a]; if (!s || !v) return null; const cure = s.cure && POTION_BY[s.cure];
     return {title: s.name, what: s.text, when: left(v.left), note: cure ? `${cure.name} cures it.` : ''}; }
   if (t === 'smog'){ const sm = D.smog; if (!sm || !sm.pts || D.inn) return null; const h = smogHit(sm.pts, D.C, D.hp, D.mp, D.today);
-    return {title: `Toxic air · ${sm.pts}`, what: `Tonight −${h.hp} HP, −${h.mp} MP`, when: 'Each finished daily or to-do clears 1', note: `${Math.round(h.fx * 100)}% chance of poison or paralysis tonight. The next boss halves it. A Weather Machine clears it.`}; }
+    return {title: `Toxic air · ${sm.pts}`, what: `Tonight −${h.hp} HP, −${h.mp} MP`, when: 'Each finished daily or to-do clears 1', note: `${Math.round(h.fx * 100)}% chance of being poisoned or frozen tonight. The next boss halves it. A Weather Machine clears it.`}; }
   if (t === 'slump'){ const sl = D.slump; if (!sl || !sl.on || D.inn) return null; const n = Math.min(sl.back + (sl.todayActive ? 1 : 0), SLUMP_BACK);
     return {title: 'Slump', what: 'Each day with nothing finished it eats gold, then an item, then 15% HP', when: `Finish something ${SLUMP_BACK} days in a row to lose it: ${n}/${SLUMP_BACK}`, note: 'It blocks boss hits while attached.'}; }
   if (t === 'rune'){ const r = D.activeRunes[+a], it = r && RUNE_BY[r.id]; if (!it) return null;
@@ -18921,7 +18929,7 @@ function walkEnd(quiet){
 window.addEventListener('resize', () => { if (walkOn) walkPlace(); });
 /* party-v1 UI. Faces on Today (approved design, wiki 14): rounded squares right-aligned just above the dialogue box (never over it,
    10 px gap), a thin HP bar 7 px under each, 10 px between squares, a status badge inside the top-right corner (skull fainted,
-   lightning paralyzed, moon at the Inn, drop poisoned). A › tab folds the row into a "‹ (faces) Party" pill; the faces fly between
+   snowflake frozen, moon at the Inn, drop poisoned). A › tab folds the row into a "‹ (faces) Party" pill; the faces fly between
    the two with a slight overshoot (partyAnim). Each face is drawn from the friend's own hero (partyHead) and framed on the head. */
 const PARTY_HEADS = new Map();
 function partyHead(look){
@@ -18944,11 +18952,11 @@ function partyHead(look){
 const PARTY_IC = {};
 function partyIcon(k){
   if (PARTY_IC[k]) return PARTY_IC[k];
-  const IC = {dead: ['#e9e2d6', ['.XXXXX.','XXXXXXX','X..X..X','XXXXXXX','.XXXXX.','.X.X.X.']], para: ['#f2d982', ['....XXX','...XXX.','..XXX..','.XXXXXX','...XXX.','..XXX..','.XX....']], poison: ['#9fd17a', ['...X...','..XXX..','.XXXXX.','.XXXXX.','..XXX..']], inn: ['#b8c9ef', ['..XXX..','.XX....','XX.....','XX.....','.XX....','..XXX..']]};
+  const IC = {dead: ['#e9e2d6', ['.XXXXX.','XXXXXXX','X..X..X','XXXXXXX','.XXXXX.','.X.X.X.']], para: ['#b9bcff', ['X..X..X','.X.X.X.','..XXX..','XXXXXXX','..XXX..','.X.X.X.','X..X..X']], poison: ['#9fd17a', ['...X...','..XXX..','.XXXXX.','.XXXXX.','..XXX..']], inn: ['#b8c9ef', ['..XXX..','.XX....','XX.....','XX.....','.XX....','..XXX..']]};
   if (!IC[k]) return ''; const [col, rows] = IC[k], c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'); g.fillStyle = col; const oy = Math.floor((9 - rows.length) / 2);
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'X') g.fillRect(x + 1, y + oy, 1, 1); })); return (PARTY_IC[k] = c.toDataURL());
 }
-const PARTY_ST = {dead: () => 'Fainted', para: n => `Paralyzed${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ''}`, poison: n => `Poisoned${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ''}`, inn: () => 'At the Inn'};
+const PARTY_ST = {dead: () => 'Fainted', para: n => `Frozen${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ''}`, poison: n => `Poisoned${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ''}`, inn: () => 'At the Inn'};
 function partySeen(iso){
   if (!iso) return 'Not yet'; const t = new Date(iso), now = new Date(), mins = (now - t) / 60000; if (!(mins >= 0)) return 'Just now'; if (mins < 3) return 'Just now';
   const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), dd = Math.round((day(now) - day(t)) / 86400000);
@@ -19973,7 +19981,7 @@ function potionState(p){
   if (p.id === 'pot_hp' && D.hp >= D.C.maxHP){ useful = false; why = 'HP is full'; }
   if (p.id === 'pot_mp' && D.mp >= D.C.maxMP){ useful = false; why = 'MP is full'; }
   if (p.id === 'pot_anti' && !D.status.poison){ useful = false; why = 'Not poisoned'; }
-  if (p.id === 'pot_remedy' && !D.status.para){ useful = false; why = 'Not paralyzed'; }
+  if (p.id === 'pot_remedy' && !D.status.para){ useful = false; why = 'Not frozen'; }
   if (p.id === 'pot_agi' && !D.mini){ useful = false; why = 'No mini-boss to run from'; }
   else if (p.id === 'pot_agi' && D.ranToday){ useful = false; why = 'Already tried to run today'; }
   if (p.id === 'pot_elixir' && D.hp >= D.C.maxHP && D.mp >= D.C.maxMP && !D.status.poison && !D.status.para){ useful = false; why = 'Nothing to restore'; }
@@ -21819,7 +21827,7 @@ const PF_BM = {
 let PF_PH = 0;   // prismatic: how far its colours have travelled along the frame (0 to 1, one pass every PF_PRISM_MS)
 let PF_GEN = 0;   // bumped when fonts finish loading or the window changes size, so the plaques are measured again
 // the frame's accent follows the hero's (Sean, Dec 6: reactive to blessing and curse colours): your Pop, gold while a blessing or boost is on, the curse's red while cursed. The Testing menu can force it.
-const pfAcc = () => { if (testerOK() && TESTING.acc && TESTING.mast) return TESTING.acc; try { return heroAcc(); } catch(e){ return popId(); } };
+const pfAcc = () => { if (testerOK() && TESTING.acc && TESTING.mast) return TESTING.acc; try { return heroSirenAcc(); } catch(e){ return popId(); } };
 const pfPop = () => POP_RAMPS[pfAcc()] || POP_RAMPS[popId()] || POP_RAMPS.blush;
 const pfNum = n => n <= 399 ? roman(n) : String(n);   // numerals all the way up (Sean liked them in the mockups); plain numbers only past 399
 // each metal's five tones: body, light, highlight, dark, darkest. Obsidian is dark metal lit in the player's Pop; prismatic's colour runs along the frame (f = 0 left to 1 right)
@@ -22345,7 +22353,7 @@ function cast(id, el){
     if (id === 'mend'){ const sel = document.getElementById('sel-mend'), v = sel && sel.value, p = mendParty() || [], m = p.find(x => x.id === v);   // classes-v1: Mend on a party-mate
       if (m){ use.tgt = m.id; msg = `Mend: +${pctTxt(f)} HP to ${m.name}`; } else if (D.hp >= D.C.maxHP){ toast('HP is full'); return; } }
     if (id === 'resto' && D.cur.hunt && D.cur.status === 'now' && D.today >= CLASS_FROM) msg += ' · your party heals half as much';
-    if (id === 'resto'){ use.cure = 1; const c = [D.status.poison && 'poison', D.status.para && 'paralysis'].filter(Boolean); if (c.length) msg += ` · cured ${c.join(' and ')}`; } }
+    if (id === 'resto'){ use.cure = 1; const c = [D.status.poison && 'poison', D.status.para && 'freezing'].filter(Boolean); if (c.length) msg += ` · cured ${c.join(' and ')}`; } }
   if (sk.kind === 'rally'){ if ((D.cur.status !== 'now' && !D.mini) || D.inn) return; use.rally = {n: RALLY_N(st.l), b: RALLY_B(st.l)}; msg = `Rally: your next ${use.rally.n} tasks today hit for +${use.rally.b}`; }
   // backstop: replay the day with this cast and refuse it if MP would run short anywhere
   S.skillLog.push(use); const chk = derive(); S.skillLog.pop();
