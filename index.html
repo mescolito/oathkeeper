@@ -2038,7 +2038,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '345038ef7c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ba4550373b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -22187,6 +22187,7 @@ const traitHtml = it => { const x = traitText(it), i = x.indexOf(':'); return x 
 /* gems-v1: owning, the slot rows on a worn piece, the picker, the shop and bag tiles */
 const gemOwn = id => gemHave(id) > 0;
 const gemFree = id => Math.max(0, gemHave(id) - gemSet().filter(v => v.id === id).length);   // copies not in a slot
+const gemBack = q => Math.round(q.price * .7);   // gemsell-v1 (Sean, Dec 29): "maybe 70% back for regular shop ones", "rif gems the same"; everything else sells for half
 const gemRoom = q => gemHave(q.id) < gemMax(q);
 const gemTxt = q => { const f = q.fx, v = f.st && Object.values(f.st), every = v && v.length === SK.length; return (fxText(every ? {...f, st: {}} : f) + (every ? ` · +${v[0]} to every stat` : '') + ` · +${Math.round((q.rare ? GEM_PAY.rare : GEM_PAY.reg) * 100)}% pay between bosses`).replace(' chance', '').replace(' damage on every hit', ' hit damage'); };
 const gemArt = id => `<canvas class="icon" width="64" height="64" data-icon="gem:${id}" aria-hidden="true"></canvas>`;
@@ -22209,12 +22210,12 @@ const gemPay = id => { const c = gemCost(); S.buys.push({kind: 'gemswap', id, ts
 function gemPut(sl, id){ const set = gemSet(), cur = set.find(v => v.sl === sl); if (!GEM_BY[id] || !gemFree(id) || !gemOpen(S.gear).includes(sl) || (cur && (cur.id === id || !gemCan()))) return false;
   if (cur) gemPay(id); S.gearLog.push({ts: Date.now(), slot: sl, id}); return true; }
 function gemOut(sl){ const x = gemSet().find(v => v.sl === sl); if (!x || !gemCan()) return null; gemPay(x.id); S.gearLog.push({ts: Date.now(), slot: sl, id: null}); return x; }
-function gemTile(q, key, bag){ const have = gemHave(q.id), own = have > 0, set = gemSet(), at = set.filter(v => v.id === q.id), free = gemFree(q.id), open = gemOpen(S.gear), aff = D.balance >= q.price, half = Math.floor(q.price / 2), room = gemRoom(q), x = n => n > 1 ? ` ×${n}` : '';
+function gemTile(q, key, bag){ const have = gemHave(q.id), own = have > 0, set = gemSet(), at = set.filter(v => v.id === q.id), free = gemFree(q.id), open = gemOpen(S.gear), aff = D.balance >= q.price, back = gemBack(q), room = gemRoom(q), x = n => n > 1 ? ` ×${n}` : '';
   const put = (w, l) => { const sl = open.find(o => o[1] === w && !set.some(v => v.sl === o)); return sl ? `<button class="btn gold" data-gemset="${sl}|${q.id}">Put in ${l}</button>` : open.some(o => o[1] === w) && !at.length ? `<button class="btn" disabled>${l === 'weapon' ? 'Weapon' : 'Armor'} slots are full</button>` : ''; };
   const out = (w, l) => { const v = at.filter(o => o.sl[1] === w).pop(); return v ? `<button class="btn" data-gemout="${v.sl}" ${gemCan() ? '' : 'disabled'}>${gemArm === 'out|' + v.sl ? 'Tap again to take out' : `Take out${at.some(o => o.sl[1] !== w) ? ' of ' + l : ''} · ${gemCostTxt(gemCost())}`}</button>` : ''; };
-  const btn = (!bag && room ? `<button class="btn gold" data-gembuy="${q.id}" ${aff ? '' : 'disabled'}>${own ? 'Buy Another' : 'Buy'} · ${q.price} G</button>` : '') + (bag && free ? put('w', 'weapon') + put('a', 'armor') : '') + (bag ? out('w', 'weapon') + out('a', 'armor') : '') + (free ? `<button class="btn sm sellbtn" data-sell="${q.id}">${sellArm === q.id ? 'Tap again to sell' : `Sell${have > 1 ? ' One' : ''} · ${half} G`}</button>` : '');
+  const btn = (!bag && room ? `<button class="btn gold" data-gembuy="${q.id}" ${aff ? '' : 'disabled'}>${own ? 'Buy Another' : 'Buy'} · ${q.price} G</button>` : '') + (bag && free ? put('w', 'weapon') + put('a', 'armor') : '') + (bag ? out('w', 'weapon') + out('a', 'armor') : '') + (free ? `<button class="btn sm sellbtn" data-sell="${q.id}">${sellArm === q.id ? 'Tap again to sell' : `Sell${have > 1 ? ' One' : ''} · ${back} G`}</button>` : own ? `<button class="btn sm sellbtn" data-sell="${q.id}" disabled>Sell · ${back} G (take ${have > 1 ? 'one' : 'it'} out first)</button>` : '');
   const by = {}; for (const v of at){ const k = gemWhere(v.sl); by[k] = (by[k] || 0) + 1; } const where = Object.entries(by).map(([k, n]) => k + x(n));
-  return {key: key + q.id, art: gemArt(q.id), name: esc(q.name) + (bag ? x(have) : ''), cls: `${at.length && bag && !free ? 'eq' : ''} ${own && !bag && !room ? 'owned' : ''} ${room && !bag && !aff ? 'locked' : ''}`, foot: bag ? (at.length ? (have > 1 ? `${at.length} of ${have} in use` : gemWhere(at[0].sl)) : q.rare ? 'Rare' : '') : !own ? `${q.price} G` : gemMax(q) === 1 ? (at.length ? gemWhere(at[0].sl) : 'Owned') : room ? `${q.price} G · own ${have}` : `Own ${have}`,
+  return {key: key + q.id, art: gemArt(q.id), name: esc(q.name) + (bag ? x(have) : ''), cls: `${at.length && bag && !free ? 'eq' : ''} ${own && !bag && !room ? 'owned' : ''} ${room && !bag && !aff ? 'locked' : ''}`, foot: bag ? (at.length ? (have > 1 ? `${at.length} of ${have} in use` : gemWhere(at[0].sl)) : `Sells for ${back} G`) : !own ? `${q.price} G` : gemMax(q) === 1 ? (at.length ? gemWhere(at[0].sl) : 'Owned') : room ? `${q.price} G · own ${have}` : `Own ${have}`,
     detail: {title: q.name, secs: [`<span class="tagtier">${q.rare ? 'Rare ' + GEM_WORD.one : GEM_WORD.one}</span>${where.map(t => `<span class="tagtier">${t}</span>`).join('')}${free ? `<span class="tagtier">In your bag${x(free)}</span>` : ''}`, `<span class="qmnotetxt">${esc(gemTxt(q))}</span>`], btn}}; }
 // cmpwhy-v1 (Sean, Dec 28: why does better armor lower my pay?): the pay and trait rows count everything you wear, so a drop says where it comes from
 const TRAIT_ROWS = ['Pay between bosses', 'Long Watch days', 'Quick Hands to-dos', 'Spellcraft skills'];
@@ -24211,7 +24212,7 @@ function onClick(e){
     if (HERO_EYE_IDS.includes(v)) S.settings.heroEyes = v; else delete S.settings.heroEyes; save(); render(); return; }
   if (el.dataset.rollover !== undefined && el.dataset.rollover !== ''){ const h = int(el.dataset.rollover, 0, 5, 0); if (rolloverLocked()){ toast('You can change this after 6 AM'); return; } if (h !== S.settings.rollover){ S.settings.rollover = h; applySettings(); save(); vday = 'today'; render(); toast(h ? `New days now start at ${h} AM` : 'New days now start at midnight'); } return; }
   if (el.dataset.sell && GEM_BY[el.dataset.sell]){ const q = GEM_BY[el.dataset.sell]; if (!gemFree(q.id)) return; if (sellArm !== q.id){ sellArm = q.id; render(); if (qmCtx) renderQuick(); return; }
-    sellArm = null; S.sells.push({id: q.id, ts: Date.now(), date: D.today, cost: 0, g: Math.floor(q.price / 2)}); closeQuick(); save(); render(); gs('sell'); toast(`Sold the ${q.name} for ${Math.floor(q.price / 2)} G`); return; }
+    sellArm = null; S.sells.push({id: q.id, ts: Date.now(), date: D.today, cost: 0, g: gemBack(q)}); closeQuick(); save(); render(); gs('sell'); toast(`Sold the ${q.name} for ${gemBack(q)} G`); return; }
   if (el.dataset.sell){ const id = el.dataset.sell, it = GEAR_BY[id] || ITEM[id];
     if (!it || !(it.price > 0) || !S.owned.includes(id) || it.boss || it.legendary) return;
     if (sellArm !== id){ sellArm = id; render(); return; }
