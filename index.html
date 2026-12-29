@@ -253,7 +253,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:60
 .tile.locked canvas{filter:brightness(.42)}
 .qmitem[disabled]{opacity:.45;cursor:default}
 .qmsec .tagstyle{margin:0;align-self:auto}
-.seg.gone{visibility:hidden;pointer-events:none}
+.dsw.gone{visibility:hidden;pointer-events:none}
 .slideghost{position:fixed;overflow:hidden;pointer-events:none;z-index:1}
 html.sliding,html.sliding body{overflow-x:clip}
 /* roomier inventory and bestiary pages */
@@ -286,6 +286,9 @@ html.sliding,html.sliding body{overflow-x:clip}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .seg.wide{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
 .seg.wide button{padding:9px 6px}
+/* darksw-v1 (Sean, Dec 28: "dark switch everywhere except audio"): 34px tall, with a 44px tap area */
+.dsw{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;width:max-content;max-width:100%}
+.dsw button{position:relative;border:0;background:none;color:var(--muted);font:600 13px var(--sans);padding:0 12px;height:28px;border-radius:999px;white-space:nowrap;cursor:pointer}.dsw button::after{content:"";position:absolute;inset:-8px 0}.dsw button.on{background:var(--track);color:var(--ink)}
 /* texttabs-v1 (Sean, Dec 28: "not a big fan of the massive pull switch tabs"): plain text tabs, like the Bag's */
 .ttabs{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}.ttabs button{border:0;background:none;padding:4px 0;min-height:44px;font-family:'Fraunces',Georgia,serif;font-size:20px;font-weight:500;letter-spacing:-.02em;color:var(--muted);opacity:.5;cursor:pointer;transition:opacity .15s,color .15s}.ttabs button.on{color:var(--ink);opacity:1}
 .sheet .panel > *{flex-shrink:0}
@@ -304,7 +307,7 @@ html[data-mode="dark"] .statlv .plus{color:#b9d98a}
 .stl-sltot{font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.stl-slrow .clchev{display:flex;color:var(--muted)}
 .stl-slkey{display:flex;gap:16px;font-size:12px;color:var(--muted);padding-top:6px}.stl-slkey span{display:inline-flex;align-items:center;gap:6px}.stl-slkey i{width:14px;height:8px;border-radius:3px;background:var(--muted)}.stl-slkey span+span i{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,transparent 3px 6px)}
 .stl-sldet{display:flex;flex-direction:column;gap:8px;padding:2px 0 14px}.stl-sldet .btn{align-self:flex-start}
-.stl-slean .stl-tabs{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line)}.stl-tabs .eqtab{font-size:20px}.stl-note{font-size:12.5px;line-height:1.4;color:var(--muted);padding:4px 0}.stl-sets{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;display:flex;flex-direction:column;gap:10px}.stl-sh{font-size:15px}.stl-set{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}.stl-set>span:first-child{display:flex;align-items:center;gap:8px;font-weight:600}.stl-set>span+span{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.stl-set>span b{color:var(--ink);font-size:16px}.stl-set em{grid-column:1/-1;font-style:normal;font-size:13px;color:var(--muted)}.stl-set .bdot{width:10px;height:10px}.stl-does{font-size:14px}.stl-kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;color:var(--muted)}.stl-kv b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.stl-kv em{font-style:normal;text-align:right}
+.stl-tabs{margin:12px 0 4px}.stl-note{font-size:12.5px;line-height:1.4;color:var(--muted);padding:4px 0}.stl-sets{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;display:flex;flex-direction:column;gap:10px}.stl-sh{font-size:15px}.stl-set{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}.stl-set>span:first-child{display:flex;align-items:center;gap:8px;font-weight:600}.stl-set>span+span{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.stl-set>span b{color:var(--ink);font-size:16px}.stl-set em{grid-column:1/-1;font-style:normal;font-size:13px;color:var(--muted)}.stl-set .bdot{width:10px;height:10px}.stl-does{font-size:14px}.stl-kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;color:var(--muted)}.stl-kv b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.stl-kv em{font-style:normal;text-align:right}
 .stl-by{font-size:14px;color:var(--muted)}.stl-kv:empty{display:none}.stl-by summary b{color:var(--ink);font-variant-numeric:tabular-nums}.stl-by summary>span{display:inline-flex;align-items:center;gap:6px}.stl-by summary{display:flex;align-items:center;justify-content:space-between;min-height:32px;cursor:pointer;list-style:none}.stl-by summary::-webkit-details-marker{display:none}.stl-by[open] summary svg{transform:rotate(180deg)}
 /* statsgap-v1 */ /* Stats page: room between the level card, the combat card and each stat card */
 .statsum + *, .combat + .list, .stl-slean + .combat{margin-top:16px}.combat + .list{gap:16px}
@@ -2035,7 +2038,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '99115e9e1b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '7b61065c96';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16275,7 +16278,7 @@ function heroFramesAll0(build, st, arm){
 // Settings > Character: Body (Male / Female). bagstyle-v1 (Sean, Dec 8): hair, eyes and accent moved to the Bag's Style panel.
 const heroTile = (kind, id, on, name) => `<button data-hero${kind}="${id || (kind === 'eyes' ? 'two' : 'none')}" aria-label="${name}" aria-pressed="${on}" title="${name}" style="flex:0 0 auto;padding:0;border:0;border-radius:10px;background:#2f2b28;line-height:0;cursor:pointer;${on ? 'outline:2px solid var(--ink);outline-offset:2px' : ''}"><canvas data-herothumb="${kind}:${id}" width="28" height="26" style="width:56px;height:52px;image-rendering:pixelated;border-radius:10px"></canvas></button>`;
 function heroCharCard(){
-  return `<div class="ttabs" role="group" aria-label="Body">${[['broad', 'Male'], ['soft', 'Female']].map(([v, l]) => `<button data-herobuild="${v}" class="${heroBuild() === v ? 'on' : ''}" aria-pressed="${heroBuild() === v}">${l}</button>`).join('')}</div>`
+  return `<div class="dsw" role="group" aria-label="Body">${[['broad', 'Male'], ['soft', 'Female']].map(([v, l]) => `<button data-herobuild="${v}" class="${heroBuild() === v ? 'on' : ''}" aria-pressed="${heroBuild() === v}">${l}</button>`).join('')}</div>`
     + `<p class="how small" style="margin:0">Hair, eyes and accent are in the Bag, under Style.</p>`;
 }
 // bagstyle-v1: the Bag's third panel, after Outfit: the hair and eye styles you own (Riff sells the rest), and every accent colour
@@ -19976,8 +19979,8 @@ function renderToday(){
   ${holdHtml()}${waitHtml()}
   ${todayPopHook()}
   <div class="tdtabs" role="tablist" aria-label="Which tasks"><button role="tab" class="tdtab ${todayTab === 'day' ? 'on' : ''}" data-todaytab="day" aria-selected="${todayTab === 'day'}">Dailies</button><button role="tab" class="tdtab ${todayTab === 'week' ? 'on' : ''}" data-todaytab="week" aria-selected="${todayTab === 'week'}">Habits</button><button role="tab" class="tdtab ${todayTab === 'timer' ? 'on' : ''}" data-todaytab="timer" aria-selected="${todayTab === 'timer'}">Timers</button></div>
-  ${todayTab === 'timer' ? `<div class="row between"><span class="muted small" style="white-space:nowrap">${timersLive().filter(t => !t.done || !t.finished).length} running</span><div class="seg gone" aria-hidden="true"><button tabindex="-1" data-vday="today" class="on">Today</button><button tabindex="-1" data-vday="yest">Yesterday</button></div></div>${timersView()}` : `<div class="row between"><span class="muted small" style="white-space:nowrap">${todayTab === 'day' ? `${doneD} of ${dueD.length} done` : `${weekLeft} left · ${wkRange}`}</span>
-    <div class="seg" role="group" aria-label="Which day to log"><button data-vday="today" class="${vday==='today'?'on':''}">Today</button><button data-vday="yest" class="${vday==='yest'?'on':''}">Yesterday</button></div></div>
+  ${todayTab === 'timer' ? `<div class="row between"><span class="muted small" style="white-space:nowrap">${timersLive().filter(t => !t.done || !t.finished).length} running</span><div class="dsw gone" aria-hidden="true"><button tabindex="-1" data-vday="today" class="on">Today</button><button tabindex="-1" data-vday="yest">Yesterday</button></div></div>${timersView()}` : `<div class="row between"><span class="muted small" style="white-space:nowrap">${todayTab === 'day' ? `${doneD} of ${dueD.length} done` : `${weekLeft} left · ${wkRange}`}</span>
+    <div class="dsw" role="group" aria-label="Which day to log"><button data-vday="today" class="${vday==='today'?'on':''}">Today</button><button data-vday="yest" class="${vday==='yest'?'on':''}">Yesterday</button></div></div>
   ${todayTab === 'day'
     ? `${hide && dailiesAll.length && !dailies.length ? '<p class="how">All done here.</p>' : ''}${todGroups(dailies, 'day', k)}`
     : `${hide && weekliesAll.length && !weeklies.length ? '<p class="how">All done here.</p>' : ''}${todGroups(weeklies, 'week', k)}`}
@@ -20521,7 +20524,7 @@ function slSubSheet(){
   return `<div class="qmhead">${x ? esc(x.name) : 'New list'}<span class="small muted" style="display:block;font-weight:500">in ${esc(SL.name)}, shared with everyone on it</span></div><div class="qmsecs">
     <div class="qmsec"><form class="addrow" data-slsubsave="${esc(SL.id)}|${x ? esc(x.id) : ''}"><input type="text" id="slSubName" maxlength="30" value="${x ? esc(x.name) : ''}" placeholder="${x ? 'List name' : 'Like Groceries or Chores'}" aria-label="List name"><button class="btn primary" type="submit">${x ? 'Save' : 'Make it'}</button></form></div>
     ${x ? `<div class="qmsec"><span class="qminfo">${kind === 'plain' ? 'Simple list: items just check off, no rewards.' : 'Priority list: High, Medium and Low, and each to-do pays when it’s done.'}</span></div>`
-      : `<div class="qmsec"><div class="ttabs" role="radiogroup" aria-label="Kind of list"><button role="radio" class="${kind === 'pri' ? 'on' : ''}" aria-checked="${kind === 'pri'}" data-slsubkind="pri">Priority</button><button role="radio" class="${kind === 'plain' ? 'on' : ''}" aria-checked="${kind === 'plain'}" data-slsubkind="plain">Simple</button></div>
+      : `<div class="qmsec"><div class="dsw" role="radiogroup" aria-label="Kind of list"><button role="radio" class="${kind === 'pri' ? 'on' : ''}" aria-checked="${kind === 'pri'}" data-slsubkind="pri">Priority</button><button role="radio" class="${kind === 'plain' ? 'on' : ''}" aria-checked="${kind === 'plain'}" data-slsubkind="plain">Simple</button></div>
         <span class="qminfo" style="margin-top:8px">${kind === 'plain' ? 'Items just check off, no rewards. Good for groceries or packing.' : 'High, Medium and Low, and each to-do pays when it’s done.'}</span></div>`}
     ${x && subs.length > 1 ? `<div class="qmsec"><button class="btn danger" data-slsubdel="${esc(SL.id)}|${esc(x.id)}">${slSubArm === x.id ? `Tap again: delete it${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''} for everyone` : 'Delete list'}</button></div>` : ''}
   </div>`;
@@ -20580,7 +20583,7 @@ function renderTodoBody(){
     return `<button role="tab" class="tdtab grptab ${on ? 'on' : ''}" data-todolist="${esc(to)}" data-grptab="${esc(g.id)}" aria-selected="${on}"${on ? ' aria-haspopup="menu"' : ''}>${esc(g.name)}</button>`; };
   let tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(tabFor).join('')}${SLIST && partyOn() ? SLIST.lists.map(x => `<button role="tab" class="tdtab sltab ${todoList === 'sl:' + x.id ? 'on' : ''}" data-todolist="sl:${esc(x.id)}" aria-selected="${todoList === 'sl:' + x.id}" aria-label="${esc(x.name)}, shared list"><span class="sltabin"><span class="sltabico" aria-hidden="true">${svg('users',15,2.4)}</span>${esc(x.name)}</span></button>`).join('') : ''}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
   const newList = todoAdd === '__list' ? `<form class="card addlist" data-addlist>
-      <div class="ttabs" role="group" aria-label="List type"><button type="button" class="${newListKind !== 'plain' ? 'on' : ''}" data-newkind="pri" aria-pressed="${newListKind !== 'plain'}">To-do list</button><button type="button" class="${newListKind === 'plain' ? 'on' : ''}" data-newkind="plain" aria-pressed="${newListKind === 'plain'}">Simple list</button>${partyOn() ? `<button type="button" class="${newListKind === 'shared' ? 'on' : ''}" data-newkind="shared" aria-pressed="${newListKind === 'shared'}">Shared</button>` : ''}</div>
+      <div class="dsw" role="group" aria-label="List type"><button type="button" class="${newListKind !== 'plain' ? 'on' : ''}" data-newkind="pri" aria-pressed="${newListKind !== 'plain'}">To-do list</button><button type="button" class="${newListKind === 'plain' ? 'on' : ''}" data-newkind="plain" aria-pressed="${newListKind === 'plain'}">Simple list</button>${partyOn() ? `<button type="button" class="${newListKind === 'shared' ? 'on' : ''}" data-newkind="shared" aria-pressed="${newListKind === 'shared'}">Shared</button>` : ''}</div>
       <p class="how small">${newListKind === 'shared' ? 'To-dos and dailies you share with other players. Invite them once it’s made.' : newListKind === 'plain' ? 'No priorities or rewards, like groceries.' : 'Priorities, steps and a finish bonus.'}</p>
       <div class="addrow"><input type="text" id="newList" maxlength="40" placeholder="${newListKind === 'shared' ? 'Shared list name, like Our place' : newListKind === 'plain' ? 'Groceries' : 'New list name, like Casa Ferg'}" aria-label="New list name"><button class="btn primary" type="submit">Create</button></div></form>` : '';
   if (todoList && todoList.startsWith('sl:')){ const SL = slistFind(todoList.slice(3)); if (SL) return `${tabs}${newList}${sharedListHtml(SL)}`; }
@@ -21041,7 +21044,7 @@ function openTryFx(id, mode){
     <span class="kick">Try on</span>
     <canvas class="chestbig tocv" width="128" height="128" role="img" aria-label="${esc(S.petName)} wearing ${esc(it.name)}"></canvas>
     <b class="awn">${esc(it.name)}</b>
-    <div class="ttabs" role="group" aria-label="Colour" style="align-self:center">${sw('fire', hfxWord(it.eff))}${sw('pop', 'Accent')}</div>
+    <div class="dsw" role="group" aria-label="Colour" style="align-self:center">${sw('fire', hfxWord(it.eff))}${sw('pop', 'Accent')}</div>
     ${it.eff === 'veins' && !heroArm() ? '<p class="how small" style="margin:0">Put armor on to see it.</p>' : ''}
     <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${buy}<button class="btn" data-tryoff>Done</button></div>
   </div>`;
@@ -21524,7 +21527,7 @@ function pomoWarmLoop(){ if (pomoWarmRaf) return; pomoWarmRaf = true;
 /* ---------- settings ---------- */
 const TASK_FILTERS = [['all','All'],['daily','Daily'],['weekly','Weekly'],['roulette','Roulettes'],['archived','Archived']];
 function renderSettings(){
-  const segHtml = `<div class="ttabs" role="group" aria-label="Settings section"><button data-settab="general" class="${setTab==='general'?'on':''}">General</button><button data-settab="tasks" class="${setTab==='tasks'?'on':''}">Tasks</button>${testerOK() ? `<button data-settab="testing" class="${setTab==='testing'?'on':''}">Testing${plateState().preview ? ' •' : ''}</button>` : ''}</div>`;
+  const segHtml = `<div class="dsw" role="group" aria-label="Settings section"><button data-settab="general" class="${setTab==='general'?'on':''}">General</button><button data-settab="tasks" class="${setTab==='tasks'?'on':''}">Tasks</button>${testerOK() ? `<button data-settab="testing" class="${setTab==='testing'?'on':''}">Testing${plateState().preview ? ' •' : ''}</button>` : ''}</div>`;
   // Testing (test-v1): previews of things nobody can reach yet. ACCOUNTS: only Sean's account may see this tab (testerOK in b_logic.js).
   if (setTab === 'testing' && testerOK()){ const mOpts = [[0, 'Off'], [3, '1–4'], [7, '5–9'], [12, '10–19'], [20, '20+']], lv = D.lv, ps = plateState(), tm = TESTING.mast, tt = mastTier(tm), tMetal = tm >= 20 ? mastMetal(tm) : '', tStars = mastStars(tm), mBase = {silver: 20, gold: 45, obsidian: 70, prismatic: 95};
     return `${segHtml}
@@ -21532,15 +21535,15 @@ function renderSettings(){
     <div class="card" style="display:flex;flex-direction:column;gap:8px"><b>First start</b><p class="how small" style="margin:0">The login screen and the character builder, as a new player sees them. Nothing you pick is saved.</p><button class="btn" data-introprev>Show the login screen</button></div>
     <div class="sec-h"><h2>Mastery frame</h2></div>
     <div class="card"><div class="small muted" style="margin-bottom:8px">Mastery rank on the name plate (earned past Lv ${LV_CAP}, ${MASTERY_XP.toLocaleString('en-US')} XP a rank)</div>
-      <div class="seg wide" role="group" aria-label="Mastery frame preview">${mOpts.map(([v, l]) => `<button data-testmast="${v}" class="${mastTier(v) === tt && (v > 0) === (tm > 0) ? 'on' : ''}" aria-pressed="${mastTier(v) === tt && (v > 0) === (tm > 0)}">${l}</button>`).join('')}</div>
+      <div class="dsw" role="group" aria-label="Mastery frame preview">${mOpts.map(([v, l]) => `<button data-testmast="${v}" class="${mastTier(v) === tt && (v > 0) === (tm > 0) ? 'on' : ''}" aria-pressed="${mastTier(v) === tt && (v > 0) === (tm > 0)}">${l}</button>`).join('')}</div>
       ${tm >= 20 ? `<div class="small muted" style="margin:14px 0 8px">Metal (a new one every 25 ranks)</div>
-      <div class="seg wide" role="group" aria-label="Metal preview">${Object.keys(mBase).map(k => `<button data-testmast="${mBase[k] + tStars * 5}" class="${tMetal === k ? 'on' : ''}" aria-pressed="${tMetal === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
+      <div class="dsw" role="group" aria-label="Metal preview">${Object.keys(mBase).map(k => `<button data-testmast="${mBase[k] + tStars * 5}" class="${tMetal === k ? 'on' : ''}" aria-pressed="${tMetal === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
       <div class="small muted" style="margin:14px 0 8px">Stars (one every 5 ranks)</div>
-      <div class="seg wide" role="group" aria-label="Stars preview">${[0, 1, 2, 3, 4].map(n => `<button data-testmast="${mBase[tMetal] + n * 5}" class="${tStars === n ? 'on' : ''}" aria-pressed="${tStars === n}">${n}</button>`).join('')}</div>` : ''}
+      <div class="dsw" role="group" aria-label="Stars preview">${[0, 1, 2, 3, 4].map(n => `<button data-testmast="${mBase[tMetal] + n * 5}" class="${tStars === n ? 'on' : ''}" aria-pressed="${tStars === n}">${n}</button>`).join('')}</div>` : ''}
       ${tm > 0 ? `<div class="small muted" style="margin:14px 0 8px">Accent (the frame follows a blessing or a curse)</div>
-      <div class="seg wide" role="group" aria-label="Accent preview">${[['', 'Yours'], ['gold', 'Blessed'], ['curse', 'Cursed']].map(([v, l]) => `<button data-testacc="${v}" class="${(TESTING.acc || '') === v ? 'on' : ''}" aria-pressed="${(TESTING.acc || '') === v}">${l}</button>`).join('')}</div>` : ''}
+      <div class="dsw" role="group" aria-label="Accent preview">${[['', 'Yours'], ['gold', 'Blessed'], ['curse', 'Cursed']].map(([v, l]) => `<button data-testacc="${v}" class="${(TESTING.acc || '') === v ? 'on' : ''}" aria-pressed="${(TESTING.acc || '') === v}">${l}</button>`).join('')}</div>` : ''}
       <div class="small muted" style="margin:14px 0 8px">Tide plaque (everyone is on Tide I; later tides aren't built yet)</div>
-      <div class="seg wide" role="group" aria-label="Tide plaque preview">${[[0, 'Tide I'], [5, 'Tide V']].map(([v, l]) => `<button data-testtide="${v}" class="${TESTING.tide === v ? 'on' : ''}" aria-pressed="${TESTING.tide === v}">${l}</button>`).join('')}</div>
+      <div class="dsw" role="group" aria-label="Tide plaque preview">${[[0, 'Tide I'], [5, 'Tide V']].map(([v, l]) => `<button data-testtide="${v}" class="${TESTING.tide === v ? 'on' : ''}" aria-pressed="${TESTING.tide === v}">${l}</button>`).join('')}</div>
       <div class="game pfdemo">${plateWrap(plateDlg(esc(S.petName), `Lv ${ps.preview ? LV_CAP : lv.level} · ${ps.preview ? PET_TITLE(4, titleCls()) : PET_TITLE(stage(lv.level), titleCls())}`, esc(D.statusText)), ps)}</div>
       <p class="how" style="margin-top:12px">${ps.preview ? 'Today shows this frame too while a preview is on (your real level stays on the plate there). Set both to Off to go back.' : lv.mastery ? `Your real rank is Mastery ${pfNum(lv.mastery)}.` : 'Off: the plate shows your real rank, which is none until Lv ' + LV_CAP + '.'}</p></div>`; }
   if (setTab === 'tasks'){
@@ -21617,7 +21620,7 @@ function statLeanCard(open){
     return top.length === 5 ? 'All even' : top.length > 2 ? 'Fairly even' : top.length === 2 ? top.map(nm).join(' and ') : `${nm(top[0])}${next.length === 1 ? `, then ${nm(next[0])}` : ''}`; };
   const L = buildLean(), cls = !L ? 'None' : L.pair ? clsName(L.pair.slice().sort().join('+')) : BRANCH_STYLES.includes(L.style) ? STYLES[L.style].name : 'None';
   const w = v => (100 * Math.max(0, v) / hi).toFixed(1);
-  return `<div class="card stl-slean"><div class="stl-top"><span>Build leans</span><b>${lean('tot')}</b><span>Tasks lean</span><b>${done.n ? lean('c') : 'No tasks yet'}</b><span>Class skills</span><b>${cls}</b></div><div class="eqtabs stl-tabs" role="tablist" aria-label="What the bars show">${[['stats', 'Stat Totals'], ['tasks', 'Your Tasks']].map(([v, n]) => `<button role="tab" data-statview="${v}" class="eqtab ${statView === v ? 'on' : ''}" aria-selected="${statView === v}">${n}</button>`).join('')}</div>${tk ? taskLeanHtml(done) : all.map(x => { const on = open && statOpen === x.k;
+  return `<div class="card stl-slean"><div class="stl-top"><span>Build leans</span><b>${lean('tot')}</b><span>Tasks lean</span><b>${done.n ? lean('c') : 'No tasks yet'}</b><span>Class skills</span><b>${cls}</b></div><div class="dsw stl-tabs" role="tablist" aria-label="What the bars show">${[['stats', 'Stat Totals'], ['tasks', 'Your Tasks']].map(([v, n]) => `<button role="tab" data-statview="${v}" class="${statView === v ? 'on' : ''}" aria-selected="${statView === v}">${n}</button>`).join('')}</div>${tk ? taskLeanHtml(done) : all.map(x => { const on = open && statOpen === x.k;
     const body = `<span class="stl-slname">${nm(x)}</span><span class="stl-slbar" style="--c:${STATS[x.k].c}"><i style="width:${w(Math.min(x.t, x.tot))}%"></i>${x.b > 0 ? `<i style="width:${w(x.b)}%"></i>` : ''}</span><span class="stl-sltot">${x.tot}</span>`, lab = `${nm(x)} ${x.tot}: ${x.t} from tasks, ${x.b} from gear and boosts`;
     return open ? `<button class="stl-slrow" data-statopen="${x.k}" aria-expanded="${on}" aria-label="${lab}">${body}<span class="clchev">${svg(on ? 'up' : 'down', 14, 2.4)}</span></button>${on ? open(x.k) : ''}` : `<div class="stl-slrow" role="img" aria-label="${lab}">${body}</div>`; }).join('')}
     ${tk ? '' : '<div class="stl-slkey"><span><i></i>From tasks</span><span><i></i>From gear and boosts</span></div>'}</div>`; }
@@ -25024,14 +25027,14 @@ document.addEventListener('pointercancel', e => { if (sdrag && e.pointerId === s
     else if (pin){ pinBox = document.createElement('div'); pinBox.style.cssText = `position:absolute;top:${y0}px;left:${hr.left + pl}px;width:${hr.width - pl - pr}px;opacity:0`; pinBox.appendChild(pin); g.appendChild(pinBox); inner.style.top = `${y0 + pinBox.offsetHeight + gap}px`; }
     else inner.style.top = `${y0}px`;
     g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); try { drawIcons(inner); } catch (err){}
-    return {g, inner, pin: !!pin, pinBox, pinGone: !!(pin && pin.querySelector('.seg.gone')), pinTxt: pin && pin.querySelector('.muted') ? pin.querySelector('.muted').textContent : null};
+    return {g, inner, pin: !!pin, pinBox, pinGone: !!(pin && pin.querySelector('.dsw.gone')), pinTxt: pin && pin.querySelector('.muted') ? pin.querySelector('.muted').textContent : null};
   }
   const isPin = n => !!(n && n.matches && n.matches('.row.between') && n.querySelector('[data-vday]'));
   const names = () => { const s = strip(); return s ? [...s.querySelectorAll('.tdtab:not(.add)')] : []; };   // tabplus-v1 (Sean, Dec 12): the + after the names isn't a page, so tapping it never slides to a blank page first
   const setX = (st, x, ms) => { const tr = ms ? `transform ${ms}ms ${EASE}` : 'none', d = x < 0 ? 1 : -1;
     const act = st.panes[st.keep || d], f = Math.min(1, Math.abs(x) / W()), tr2 = ms ? `${tr}, opacity ${ms}ms linear` : 'none';
     st.cur.forEach(n => { n.style.transition = tr2; if (n === st.pinEl){ n.style.transform = ''; n.style.opacity = act && !act.pin ? String(1 - f) : '';
-        const seg = n.querySelector('.seg'), gone = seg && seg.classList.contains('gone');   // the day toggle fades where it stands when Timers is on one side
+        const seg = n.querySelector('.dsw'), gone = seg && seg.classList.contains('gone');   // the day toggle fades where it stands when Timers is on one side
         if (seg){ seg.style.transition = ms ? `opacity ${ms}ms linear` : 'none'; if (act && act.pin && act.pinGone !== gone){ seg.style.visibility = 'visible'; seg.style.opacity = String(gone ? f : 1 - f); } else { seg.style.visibility = ''; seg.style.opacity = ''; } } }
       else n.style.transform = `translateX(${x}px)`; });
     if (act && act.pinBox){ act.pinBox.style.transition = tr2; act.pinBox.style.opacity = String(f); }
