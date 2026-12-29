@@ -286,6 +286,8 @@ html.sliding,html.sliding body{overflow-x:clip}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .seg.wide{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
 .seg.wide button{padding:9px 6px}
+/* texttabs-v1 (Sean, Dec 28: "not a big fan of the massive pull switch tabs"): plain text tabs, like the Bag's */
+.ttabs{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}.ttabs button{border:0;background:none;padding:4px 0;min-height:44px;font-family:'Fraunces',Georgia,serif;font-size:20px;font-weight:500;letter-spacing:-.02em;color:var(--muted);opacity:.5;cursor:pointer;transition:opacity .15s,color .15s}.ttabs button.on{color:var(--ink);opacity:1}
 .sheet .panel > *{flex-shrink:0}
 .statcard{background:var(--card);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 0 var(--line)}
 .statcard.editing{box-shadow:inset 0 0 0 2px var(--ink)}
@@ -295,8 +297,17 @@ html.sliding,html.sliding body{overflow-x:clip}
 html[data-mode="dark"] .statlv .plus{color:#b9d98a}
 .statlv span{font-size:11px;color:var(--muted);font-weight:600}
 .statsum{display:flex;flex-direction:column;gap:10px}
+/* statlean-v1 */ /* the five stat totals side by side: solid is trained, striped is gear and boosts */
+.stl-slean{display:flex;flex-direction:column;gap:2px;padding:14px 16px 10px}.stl-top{display:grid;grid-template-columns:84px minmax(0,1fr);gap:3px 10px;align-items:baseline;font-size:14px;color:var(--muted);margin-bottom:6px}.stl-top b{color:var(--ink);font-size:15px}
+.stl-slrow{display:grid;grid-template-columns:78px minmax(0,1fr) 34px;gap:10px;align-items:center;width:100%;min-height:30px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left}button.stl-slrow{grid-template-columns:78px minmax(0,1fr) 34px 14px;min-height:38px;cursor:pointer}
+.stl-slname{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stl-slbar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--track)}.stl-slbar i{display:block;background:var(--c)}.stl-slbar i+i{background:repeating-linear-gradient(135deg,var(--c) 0 3px,transparent 3px 6px)}
+.stl-sltot{font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.stl-slrow .clchev{display:flex;color:var(--muted)}
+.stl-slkey{display:flex;gap:16px;font-size:12px;color:var(--muted);padding-top:6px}.stl-slkey span{display:inline-flex;align-items:center;gap:6px}.stl-slkey i{width:14px;height:8px;border-radius:3px;background:var(--muted)}.stl-slkey span+span i{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,transparent 3px 6px)}
+.stl-sldet{display:flex;flex-direction:column;gap:8px;padding:2px 0 14px}.stl-sldet .btn{align-self:flex-start}
+.stl-slean .stl-tabs{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line)}.stl-tabs .eqtab{font-size:20px}.stl-note{font-size:12.5px;line-height:1.4;color:var(--muted);padding:4px 0}.stl-sets{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;display:flex;flex-direction:column;gap:10px}.stl-sh{font-size:15px}.stl-set{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}.stl-set>span:first-child{display:flex;align-items:center;gap:8px;font-weight:600}.stl-set>span+span{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.stl-set>span b{color:var(--ink);font-size:16px}.stl-set em{grid-column:1/-1;font-style:normal;font-size:13px;color:var(--muted)}.stl-set .bdot{width:10px;height:10px}.stl-does{font-size:14px}.stl-kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;color:var(--muted)}.stl-kv b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.stl-kv em{font-style:normal;text-align:right}
+.stl-by{font-size:14px;color:var(--muted)}.stl-kv:empty{display:none}.stl-by summary b{color:var(--ink);font-variant-numeric:tabular-nums}.stl-by summary>span{display:inline-flex;align-items:center;gap:6px}.stl-by summary{display:flex;align-items:center;justify-content:space-between;min-height:32px;cursor:pointer;list-style:none}.stl-by summary::-webkit-details-marker{display:none}.stl-by[open] summary svg{transform:rotate(180deg)}
 /* statsgap-v1 */ /* Stats page: room between the level card, the combat card and each stat card */
-.statsum + *, .combat + .list{margin-top:16px}.combat + .list{gap:16px}
+.statsum + *, .combat + .list, .stl-slean + .combat{margin-top:16px}.combat + .list{gap:16px}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
 .swatch{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer}
 .swatch.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
@@ -2024,7 +2035,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = 'ac3d7de7ab';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '99115e9e1b';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -16264,7 +16275,7 @@ function heroFramesAll0(build, st, arm){
 // Settings > Character: Body (Male / Female). bagstyle-v1 (Sean, Dec 8): hair, eyes and accent moved to the Bag's Style panel.
 const heroTile = (kind, id, on, name) => `<button data-hero${kind}="${id || (kind === 'eyes' ? 'two' : 'none')}" aria-label="${name}" aria-pressed="${on}" title="${name}" style="flex:0 0 auto;padding:0;border:0;border-radius:10px;background:#2f2b28;line-height:0;cursor:pointer;${on ? 'outline:2px solid var(--ink);outline-offset:2px' : ''}"><canvas data-herothumb="${kind}:${id}" width="28" height="26" style="width:56px;height:52px;image-rendering:pixelated;border-radius:10px"></canvas></button>`;
 function heroCharCard(){
-  return `<div class="seg wide" role="group" aria-label="Body">${[['broad', 'Male'], ['soft', 'Female']].map(([v, l]) => `<button data-herobuild="${v}" class="${heroBuild() === v ? 'on' : ''}" aria-pressed="${heroBuild() === v}">${l}</button>`).join('')}</div>`
+  return `<div class="ttabs" role="group" aria-label="Body">${[['broad', 'Male'], ['soft', 'Female']].map(([v, l]) => `<button data-herobuild="${v}" class="${heroBuild() === v ? 'on' : ''}" aria-pressed="${heroBuild() === v}">${l}</button>`).join('')}</div>`
     + `<p class="how small" style="margin:0">Hair, eyes and accent are in the Bag, under Style.</p>`;
 }
 // bagstyle-v1: the Bag's third panel, after Outfit: the hair and eye styles you own (Riff sells the rest), and every accent colour
@@ -20510,7 +20521,7 @@ function slSubSheet(){
   return `<div class="qmhead">${x ? esc(x.name) : 'New list'}<span class="small muted" style="display:block;font-weight:500">in ${esc(SL.name)}, shared with everyone on it</span></div><div class="qmsecs">
     <div class="qmsec"><form class="addrow" data-slsubsave="${esc(SL.id)}|${x ? esc(x.id) : ''}"><input type="text" id="slSubName" maxlength="30" value="${x ? esc(x.name) : ''}" placeholder="${x ? 'List name' : 'Like Groceries or Chores'}" aria-label="List name"><button class="btn primary" type="submit">${x ? 'Save' : 'Make it'}</button></form></div>
     ${x ? `<div class="qmsec"><span class="qminfo">${kind === 'plain' ? 'Simple list: items just check off, no rewards.' : 'Priority list: High, Medium and Low, and each to-do pays when it’s done.'}</span></div>`
-      : `<div class="qmsec"><div class="seg" role="radiogroup" aria-label="Kind of list"><button role="radio" class="${kind === 'pri' ? 'on' : ''}" aria-checked="${kind === 'pri'}" data-slsubkind="pri">Priority</button><button role="radio" class="${kind === 'plain' ? 'on' : ''}" aria-checked="${kind === 'plain'}" data-slsubkind="plain">Simple</button></div>
+      : `<div class="qmsec"><div class="ttabs" role="radiogroup" aria-label="Kind of list"><button role="radio" class="${kind === 'pri' ? 'on' : ''}" aria-checked="${kind === 'pri'}" data-slsubkind="pri">Priority</button><button role="radio" class="${kind === 'plain' ? 'on' : ''}" aria-checked="${kind === 'plain'}" data-slsubkind="plain">Simple</button></div>
         <span class="qminfo" style="margin-top:8px">${kind === 'plain' ? 'Items just check off, no rewards. Good for groceries or packing.' : 'High, Medium and Low, and each to-do pays when it’s done.'}</span></div>`}
     ${x && subs.length > 1 ? `<div class="qmsec"><button class="btn danger" data-slsubdel="${esc(SL.id)}|${esc(x.id)}">${slSubArm === x.id ? `Tap again: delete it${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''} for everyone` : 'Delete list'}</button></div>` : ''}
   </div>`;
@@ -20569,7 +20580,7 @@ function renderTodoBody(){
     return `<button role="tab" class="tdtab grptab ${on ? 'on' : ''}" data-todolist="${esc(to)}" data-grptab="${esc(g.id)}" aria-selected="${on}"${on ? ' aria-haspopup="menu"' : ''}>${esc(g.name)}</button>`; };
   let tabs = `<div class="tdtabs" role="tablist" aria-label="Your lists">${vis.map(tabFor).join('')}${SLIST && partyOn() ? SLIST.lists.map(x => `<button role="tab" class="tdtab sltab ${todoList === 'sl:' + x.id ? 'on' : ''}" data-todolist="sl:${esc(x.id)}" aria-selected="${todoList === 'sl:' + x.id}" aria-label="${esc(x.name)}, shared list"><span class="sltabin"><span class="sltabico" aria-hidden="true">${svg('users',15,2.4)}</span>${esc(x.name)}</span></button>`).join('') : ''}<button class="tdtab add" data-todoadd="__list" aria-label="New list">${svg('plus',22,2.2)}</button></div>`;
   const newList = todoAdd === '__list' ? `<form class="card addlist" data-addlist>
-      <div class="seg wide" role="group" aria-label="List type"><button type="button" class="${newListKind !== 'plain' ? 'on' : ''}" data-newkind="pri" aria-pressed="${newListKind !== 'plain'}">To-do list</button><button type="button" class="${newListKind === 'plain' ? 'on' : ''}" data-newkind="plain" aria-pressed="${newListKind === 'plain'}">Simple list</button>${partyOn() ? `<button type="button" class="${newListKind === 'shared' ? 'on' : ''}" data-newkind="shared" aria-pressed="${newListKind === 'shared'}">Shared</button>` : ''}</div>
+      <div class="ttabs" role="group" aria-label="List type"><button type="button" class="${newListKind !== 'plain' ? 'on' : ''}" data-newkind="pri" aria-pressed="${newListKind !== 'plain'}">To-do list</button><button type="button" class="${newListKind === 'plain' ? 'on' : ''}" data-newkind="plain" aria-pressed="${newListKind === 'plain'}">Simple list</button>${partyOn() ? `<button type="button" class="${newListKind === 'shared' ? 'on' : ''}" data-newkind="shared" aria-pressed="${newListKind === 'shared'}">Shared</button>` : ''}</div>
       <p class="how small">${newListKind === 'shared' ? 'To-dos and dailies you share with other players. Invite them once it’s made.' : newListKind === 'plain' ? 'No priorities or rewards, like groceries.' : 'Priorities, steps and a finish bonus.'}</p>
       <div class="addrow"><input type="text" id="newList" maxlength="40" placeholder="${newListKind === 'shared' ? 'Shared list name, like Our place' : newListKind === 'plain' ? 'Groceries' : 'New list name, like Casa Ferg'}" aria-label="New list name"><button class="btn primary" type="submit">Create</button></div></form>` : '';
   if (todoList && todoList.startsWith('sl:')){ const SL = slistFind(todoList.slice(3)); if (SL) return `${tabs}${newList}${sharedListHtml(SL)}`; }
@@ -21030,7 +21041,7 @@ function openTryFx(id, mode){
     <span class="kick">Try on</span>
     <canvas class="chestbig tocv" width="128" height="128" role="img" aria-label="${esc(S.petName)} wearing ${esc(it.name)}"></canvas>
     <b class="awn">${esc(it.name)}</b>
-    <div class="seg" role="group" aria-label="Colour" style="align-self:center">${sw('fire', hfxWord(it.eff))}${sw('pop', 'Accent')}</div>
+    <div class="ttabs" role="group" aria-label="Colour" style="align-self:center">${sw('fire', hfxWord(it.eff))}${sw('pop', 'Accent')}</div>
     ${it.eff === 'veins' && !heroArm() ? '<p class="how small" style="margin:0">Put armor on to see it.</p>' : ''}
     <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${buy}<button class="btn" data-tryoff>Done</button></div>
   </div>`;
@@ -21444,7 +21455,7 @@ function renderBreath(){
 // the Audio sheet (drawn inside the app's bottom sheet)
 function breathSheetHtml(){
   const cfg = breathCfg(), cap = s => s[0].toUpperCase() + s.slice(1);
-  const seg = (key, list, cur, label) => `<div class="seg wide" role="group" aria-label="${label}">${list.map(v => `<button class="${v === cur ? 'on' : ''}" data-breath="${key}:${v}" aria-pressed="${v === cur}">${cap(v)}</button>`).join('')}</div>`;
+  const seg = (key, list, cur, label) => `<div class="ttabs" role="group" aria-label="${label}">${list.map(v => `<button class="${v === cur ? 'on' : ''}" data-breath="${key}:${v}" aria-pressed="${v === cur}">${cap(v)}</button>`).join('')}</div>`;
   return `<div class="qmhead">${svg('music', 17, 2.2)} Audio</div><div class="brsheet">
     <h3>Breath tone</h3>${seg('tone', BREATH_TONES, cfg.tone, 'Breath tone')}
     <h3>Soundscape</h3>${seg('scape', BREATH_SCAPES, cfg.scape, 'Soundscape')}
@@ -21513,7 +21524,7 @@ function pomoWarmLoop(){ if (pomoWarmRaf) return; pomoWarmRaf = true;
 /* ---------- settings ---------- */
 const TASK_FILTERS = [['all','All'],['daily','Daily'],['weekly','Weekly'],['roulette','Roulettes'],['archived','Archived']];
 function renderSettings(){
-  const segHtml = `<div class="seg wide" role="group" aria-label="Settings section"><button data-settab="general" class="${setTab==='general'?'on':''}">General</button><button data-settab="tasks" class="${setTab==='tasks'?'on':''}">Tasks</button>${testerOK() ? `<button data-settab="testing" class="${setTab==='testing'?'on':''}">Testing${plateState().preview ? ' •' : ''}</button>` : ''}</div>`;
+  const segHtml = `<div class="ttabs" role="group" aria-label="Settings section"><button data-settab="general" class="${setTab==='general'?'on':''}">General</button><button data-settab="tasks" class="${setTab==='tasks'?'on':''}">Tasks</button>${testerOK() ? `<button data-settab="testing" class="${setTab==='testing'?'on':''}">Testing${plateState().preview ? ' •' : ''}</button>` : ''}</div>`;
   // Testing (test-v1): previews of things nobody can reach yet. ACCOUNTS: only Sean's account may see this tab (testerOK in b_logic.js).
   if (setTab === 'testing' && testerOK()){ const mOpts = [[0, 'Off'], [3, '1–4'], [7, '5–9'], [12, '10–19'], [20, '20+']], lv = D.lv, ps = plateState(), tm = TESTING.mast, tt = mastTier(tm), tMetal = tm >= 20 ? mastMetal(tm) : '', tStars = mastStars(tm), mBase = {silver: 20, gold: 45, obsidian: 70, prismatic: 95};
     return `${segHtml}
@@ -21596,16 +21607,67 @@ function statXp(k){ const x = D.stat[k], L = statLevel(x), lo = 15*(L-1)**2, hi 
 const STAT_POWERS = {MGT:'Attack and crit chance', STA:'Max HP', MOB:'Dodge chance', ARM:'How much boss damage you block', HRT:'Max MP'};
 let statsSec = 'stats';
 const skText = (sk, l) => sk.text(l, D.weakLv, effStats(D.statLv, D.fx));
+/* statlean-v1 (Sean, Dec 28: "I actually don't know which way my total leans"): every stat's total, highest first, on one scale */
+function statLeanCard(open){
+  const done = taskSplit(), tk = statView === 'tasks';
+  const all = SK.map(k => { const t = statXp(k).L, b = (D.statBonus || {})[k] || 0; return {k, t, b, tot: t + b, c: done.by[k].n}; }).sort((x, y) => y.tot - x.tot || y.t - x.t);
+  const hi = Math.max(1, ...all.map(x => x.tot), ...all.map(x => x.t)), nm = x => esc(STATS[x.k].name);
+  // the lean on the whole number, and on what your tasks trained alone
+  const lean = f => { const o = all.slice().sort((x, y) => y[f] - x[f]), top = o.filter(x => x[f] === o[0][f]), next = o.filter(x => x[f] === (o[top.length] || {})[f]);
+    return top.length === 5 ? 'All even' : top.length > 2 ? 'Fairly even' : top.length === 2 ? top.map(nm).join(' and ') : `${nm(top[0])}${next.length === 1 ? `, then ${nm(next[0])}` : ''}`; };
+  const L = buildLean(), cls = !L ? 'None' : L.pair ? clsName(L.pair.slice().sort().join('+')) : BRANCH_STYLES.includes(L.style) ? STYLES[L.style].name : 'None';
+  const w = v => (100 * Math.max(0, v) / hi).toFixed(1);
+  return `<div class="card stl-slean"><div class="stl-top"><span>Build leans</span><b>${lean('tot')}</b><span>Tasks lean</span><b>${done.n ? lean('c') : 'No tasks yet'}</b><span>Class skills</span><b>${cls}</b></div><div class="eqtabs stl-tabs" role="tablist" aria-label="What the bars show">${[['stats', 'Stat Totals'], ['tasks', 'Your Tasks']].map(([v, n]) => `<button role="tab" data-statview="${v}" class="eqtab ${statView === v ? 'on' : ''}" aria-selected="${statView === v}">${n}</button>`).join('')}</div>${tk ? taskLeanHtml(done) : all.map(x => { const on = open && statOpen === x.k;
+    const body = `<span class="stl-slname">${nm(x)}</span><span class="stl-slbar" style="--c:${STATS[x.k].c}"><i style="width:${w(Math.min(x.t, x.tot))}%"></i>${x.b > 0 ? `<i style="width:${w(x.b)}%"></i>` : ''}</span><span class="stl-sltot">${x.tot}</span>`, lab = `${nm(x)} ${x.tot}: ${x.t} from tasks, ${x.b} from gear and boosts`;
+    return open ? `<button class="stl-slrow" data-statopen="${x.k}" aria-expanded="${on}" aria-label="${lab}">${body}<span class="clchev">${svg(on ? 'up' : 'down', 14, 2.4)}</span></button>${on ? open(x.k) : ''}` : `<div class="stl-slrow" role="img" aria-label="${lab}">${body}</div>`; }).join('')}
+    ${tk ? '' : '<div class="stl-slkey"><span><i></i>From tasks</span><span><i></i>From gear and boosts</span></div>'}</div>`; }
+/* taskgear-v1 (Sean, Dec 28: "an overview of tasks so you could determine your weapon armor build strategy"): what you really did, by each task's main stat (the one gear bonuses use) */
+let statView = 'stats';
+const SPLIT_DAYS = 28;
+function taskSplit(){ const by = Object.fromEntries(SK.map(k => [k, {n: 0, t: {}}])), perDay = []; let n = 0;
+  for (let i = 0; i < SPLIT_DAYS; i++){ const d = addDays(D.today, -i); let c = 0;
+    for (const id of Object.keys(S.log[d] || {})){ const t = D.T[id]; if (!t) continue; const sn = (S.snap[d] || {})[id], k = (sn ? sn.s : statsFor(t, d))[0]; if (!by[k]) continue; by[k].n++; by[k].t[id] = (by[k].t[id] || 0) + 1; c++; }
+    if (c){ perDay.push(c); n += c; } }
+  return {n, by, ramp: n ? perDay.reduce((a, c) => a + Math.floor(c / RAMPAGE_EVERY), 0) / n : 0}; }
+// the average hit your own mix of tasks lands in this gear: the boss damage sum in derive, crits averaged in, a Warrior's Rampage too; no weakness, mood or skills
+function gearHit(g, sp){ const now = Date.now(), fx = fxOf(g, runesAt(now, D.today), buffsAt(now, D.today), now); for (const h of habitFxAt(now)) addFx(fx, h.fx);
+  const C = combatOf(D.statLv, D.lv.level, fx), e = effStats(D.statLv, fx), one = k => (10 + 2 * e[k] + C.atk + (fx.flat || 0)) * (1 + fx.all + (fx.pct[k] || 0));
+  const avg = SK.reduce((a, k) => a + sp.by[k].n * one(k), 0) / (sp.n || 1) * (1 + C.crit * (C.critX - 1)) * (fx.lean === 'war' && !fx.pair ? 1 + sp.ramp : 1);
+  return {hit: avg, def: C.def}; }
+// for each class, its strongest weapon and armor you can wear today (owned or in the shop), with your own helmet and gems
+function classSets(sp){ const ok = it => owns(it.id) ? meetsReq(it, D.statLv) : !it.boss && !it.legendary && !it.retired && !it.pair && it.price > 0 && meetsReq(it, D.statLv);
+  const keep = {hat: S.equip.hat, ...gemLogNow()}, out = [];
+  for (const c of BRANCH_STYLES){ const of = sl => GEAR.filter(x => x.slot === sl && x.style === c && ok(x)); let best = null;
+    for (const w of of('weapon')) for (const o of [null, ...of('offhand'), ...of('weapon').filter(x => oneHand(x) && x !== w)]){ if (o && offhandBlock(w.id, o.id)) continue;
+      for (const a of of('armor')){ const g = {...keep, weapon: w.id, offhand: o ? o.id : null, armor: a.id}, L = buildLean(g); if (!L || L.style !== c) continue; const h = gearHit(g, sp);
+        if (!best || h.hit > best.hit + .01 || (h.hit > best.hit - .01 && h.def > best.def)) best = {c, ...h, its: [w, o, a].filter(Boolean)}; } }
+    if (best) out.push({...best, cost: best.its.filter(x => !owns(x.id)).reduce((n, x) => n + x.price, 0)}); }
+  return out.sort((x, y) => y.hit - x.hit); }
+function taskLeanHtml(sp){ if (!sp.n) return '<p class="how">Finish some tasks and they show up here.</p>';
+  const hi = Math.max(...SK.map(k => sp.by[k].n)), rows = SK.slice().sort((a, b) => sp.by[b].n - sp.by[a].n).map(k => { const v = sp.by[k], on = statOpen === k, nm = esc(STATS[k].name), pc = Math.round(100 * v.n / sp.n);
+    return `<button class="stl-slrow" data-statopen="${k}" aria-expanded="${on}" aria-label="${nm}: ${v.n} ${nOf(v.n, 'task', 'tasks')} done, ${pc}%"><span class="stl-slname">${nm}</span><span class="stl-slbar" style="--c:${STATS[k].c}"><i style="width:${(100 * v.n / hi).toFixed(1)}%"></i></span><span class="stl-sltot">${pc}%</span><span class="clchev">${svg(on ? 'up' : 'down', 14, 2.4)}</span></button>${on ? `<div class="stl-sldet"><div class="stl-kv">${Object.entries(v.t).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<span>${esc(D.T[id].name)}</span><b>×${n}</b>`).join('') || '<span>None done</span>'}</div></div>` : ''}`; }).join('');
+  const now = gearHit({...S.gear, hat: S.equip.hat, ...gemLogNow()}, sp), sets = classSets(sp), pctNote = SK.map(k => { const x = statSources().find(q => q.fx && q.fx.pct && q.fx.pct[k]); return x ? `${esc(x.n)}’s +${Math.round(x.fx.pct[k] * 100)}% helps only ${esc(STATS[k].name)} tasks, ${Math.round(100 * sp.by[k].n / sp.n)}% of yours` : ''; }).filter(Boolean).join('. '), num = h => `<b>${Math.round(h.hit)}</b> a hit · blocks ${pctTxt(h.def)}`;
+  return `${rows}<div class="stl-note">${sp.n} tasks done in ${SPLIT_DAYS / 7} weeks, by main stat</div>
+    <div class="stl-sets"><b class="stl-sh">Gear for These Tasks</b><div class="stl-set"><span>Now</span><span>${num(now)}</span>${pctNote ? `<em>${pctNote}</em>` : ''}</div>
+    ${sets.map(x => `<div class="stl-set"><span><span class="bdot" style="--bc:${STYLES[x.c].c}"></span>${STYLES[x.c].name}</span><span>${num(x)}</span><em>${esc(x.its.map(gearName).join(' + '))} · ${x.cost ? x.cost.toLocaleString('en-US') + ' G' : 'owned'}</em></div>`).join('')}
+    <div class="stl-note">The strongest set you can wear now for each class. A hit is the average boss damage from one of your tasks. Skills aren’t counted.</div></div>`; }
+let statOpen = null;   // the stat opened in that card
+const STAT_DOES = {MGT: C => `Adds ${C.atk} to your attacks, ${pctTxt(C.crit)} crit chance`, STA: C => `Gives you ${C.maxHP} max HP`, MOB: C => `Dodges ${pctTxt(C.dodge)} of boss hits`, ARM: C => `Blocks ${pctTxt(C.def)} of boss damage`, HRT: C => `Gives you ${C.maxMP} max MP`};
+// what each thing you wear or have running adds right now, by the game's own rules (grown prizes, half for an off-hand weapon, gems), so it adds up to the total
+function statSources(){ const now = Date.now(), g = {...S.gear, hat: S.equip.hat}, out = [];
+  for (const [sl, id] of Object.entries(g)){ const it = id && (GEAR_BY[id] || LEGACY_RUNES[id] || LRUNE_BY[id] || ITEM[id]); if (!it || !it.fx) continue; const f = legScaled(it, fxPick(it, now), now); out.push({n: gearName(it), fx: sl === 'offhand' && it.slot === 'weapon' ? halfFx(f) : f}); }
+  for (const q of gemsIn({...S.gear, ...gemLogNow()})) out.push({n: GEM_BY[q.id].name, fx: GEM_BY[q.id].fx});
+  for (const r of runesAt(now, D.today)){ const q = RUNE_BY[r.id]; if (q) out.push({n: runeName(q), fx: q.fx}); }
+  for (const u of buffsAt(now, D.today)) out.push({n: (SKILL_BY[u.id] || {name: 'Skill'}).name, fx: u.buff});
+  for (const h of habitFxAt(now)) out.push({n: D.T[h.tid] ? `Mastered ${D.T[h.tid].name}` : 'Mastered habit', fx: h.fx});
+  return out; }
+const statParts = k => statSources().map(x => ({n: x.n, v: ((x.fx || {}).st || {})[k] || 0})).filter(x => x.v).sort((a, b) => b.v - a.v);
+const statPerks = k => statSources().flatMap(x => [[(x.fx || {}).pct, 'task damage'], [(x.fx || {}).sxp, 'XP']].filter(([o]) => o && o[k]).map(([o, w]) => ({n: x.n, t: `+${Math.round(o[k] * 100)}% ${w}`})));
 function renderStatsPanel(page){   // page: Stats and Skills are separate pages, so no level card or switch on the skills page
   const lv = D.lv, C = D.C;
-  const cards = SK.map(k => {
+  const statCard = k => {
     const s = STATS[k], xp = statXp(k);
     const feeders = active().filter(t => (t.pool && t.pool.length ? t.pool.some(o => o.stats.includes(k)) : t.stats.includes(k))).map(t => t.name);
-    const bonus = (D.statBonus || {})[k] || 0;
-    const boosts = [...[...Object.values(S.gear), S.equip.hat].filter(Boolean).map(id => GEAR_BY[id] || ITEM[id]).filter(g => g && g.fx && ((g.fx.sxp && g.fx.sxp[k]) || (g.fx.pct && g.fx.pct[k]) || (g.fx.st && g.fx.st[k]))).map(g => g.fx.st && g.fx.st[k] ? `${gearName(g)} (+${g.fx.st[k]})` : gearName(g)),
-      ...D.activeRunes.map(r => RUNE_BY[r.id]).filter(r => r && ((r.fx.st && r.fx.st[k]) || (r.fx.sxp && r.fx.sxp[k]))).map(r => r.fx.st && r.fx.st[k] ? `${runeName(r)} (+${r.fx.st[k]})` : runeName(r)),
-      ...D.activeBuffs.filter(u => u.buff.st[k]).map(u => `${SKILL_BY[u.id].name} (+${u.buff.st[k]})`),
-      ...habitFxAt(Date.now()).filter(h => h.fx.st[k] && D.T[h.tid]).map(h => `mastered ${D.T[h.tid].name} (+${h.fx.st[k]})`)];
     if (statEdit === k){
       const e = statDraft || s;
       return `<div class="statcard editing">
@@ -21617,17 +21679,12 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
         <div class="row between"><button class="btn" data-statreset>Reset to default</button><button class="btn primary" data-statsave>Save</button></div>
       </div>`;
     }
-    return `<div class="statcard">
-      <div class="row" style="gap:12px">
-        <span class="ticon" style="background:${s.c}">${sIcon(k)}</span>
-        <span class="tbody"><span class="tname">${esc(s.name)} <span class="chip-s" style="background:${s.c}">${esc(s.abbr)}</span></span><span class="small muted">${esc(s.blurb)} · boosts ${STAT_POWERS[k].toLowerCase()}</span></span>
-        <span class="statlv"><b>${xp.L}${bonus ? `<em class="plus">+${bonus}</em>` : ''}</b><span>${bonus ? 'level + gear' : 'level'}</span></span>
-      </div>
+    return `<div class="stl-sldet"><span class="stl-does">${STAT_DOES[k](C)}</span><span class="small muted" style="margin-top:-6px">${esc(s.blurb)}</span>
+      ${feeders.length ? `<details class="stl-by"><summary><span>From ${feeders.length} ${nOf(feeders.length, 'task', 'tasks')} ${svg('down', 14, 2.4)}</span><b>${xp.L}</b></summary><span>${feeders.map(esc).join(', ')}</span></details>` : `<div class="stl-kv"><span>From tasks (none train this yet)</span><b>${xp.L}</b></div>`}
       <div class="wk">${bar(100*xp.into/xp.need, s.c)}<span class="wkn"><b>${xp.into}</b> of ${xp.need} xp</span></div>
-      <span class="small muted">${feeders.length ? 'Trained by ' + feeders.map(esc).join(', ') : 'No tasks train this yet'}${boosts.length ? ' · boosted by ' + boosts.map(esc).join(', ') : ''}</span>
-      <button class="btn" data-statedit="${k}">Customize</button>
-    </div>`;
-  }).join('');
+      <div class="stl-kv">${statParts(k).map(x => `<span>${esc(x.n)}</span><b>${x.v > 0 ? '+' : ''}${x.v}</b>`).join('')}${statPerks(k).map(x => `<span>${esc(x.n)}</span><em>${x.t}</em>`).join('')}</div>
+      <button class="btn sm" data-statedit="${k}">Customize</button></div>`;
+  };
   const pts = D.points;
   const row = sk => { const l = S.skills[sk.id] || 0, statOk = skillStatOk(sk, D.statLv), chainOk = !!l || skillChainOk(sk.id), prevSk = skillPrev(sk.id), locked = !l && (!chainOk || !statOk);   // skills3-v1: the chain gates, not your level
     let pips = ''; for (let i=0;i<SKILL_MAX;i++) pips += `<i class="${i<l?'on':''}"></i>`;
@@ -21655,6 +21712,7 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
     return `<div class="card leancard" style="--bc:${hy ? STYLES.mon.c : STYLES[lean.style].c}"><span class="bdot"></span><span><b>${hy ? `Your build is a ${nm}` : `Your build leans ${nm}`}</b>${lines.map(t => `<span class="small muted" style="display:block">${esc(t)}</span>`).join('')}</span></div>`; })() : ''}
   <div class="tree">${skillRows}</div>
   <button class="btn" data-gobattle style="align-self:flex-start">Use skills in Battle ›</button></div>` : `
+  ${statLeanCard(statCard)}
   <div class="card kv2 combat">
     ${kvs('Max HP', C.maxHP, `From ${esc(STATS.STA.name)}.`)}
     ${kvs('Max MP', C.maxMP, `From ${esc(STATS.HRT.name)}.`)}
@@ -21665,7 +21723,6 @@ function renderStatsPanel(page){   // page: Stats and Skills are separate pages,
     ${kvs('Crit damage', '×' + C.critX.toFixed(2), D.fx.lean === 'rogue' ? 'Your Assassin build adds crit chance past 50% to this.' : 'An Assassin build turns crit chance past 50% into more of this.')}
     ${D.fx.lean === 'rogue' ? kvs('Counterattack', pctTxt(C.counter), `Of dodged hits strike back for ${C.counterDmg}.`) : ''}
   </div>
-  <div class="list">${cards}</div>
   `}`;
 }
 
@@ -24383,6 +24440,8 @@ function onClick(e){
     openQuickAdd('task|day|any'); return; }
   if (el.dataset.plus){ if ('gopts' in el.dataset) statsSec = 'skills'; if (el.dataset.plus === 'stats' || el.dataset.plus === 'inv'){ if (!PAGE_TABS.includes(tab)) prevTab = tab; tab = el.dataset.plus === 'inv' ? 'inv' : ('gopts' in el.dataset ? 'skills' : 'stats'); render(); window.scrollTo(0, 0); return; } openPlus(el.dataset.plus); return; }
   if (el.dataset.sheetmode){ if (sheetMode === 'task') readEditorFields(); sheetMode = el.dataset.sheetmode; statEdit = null; statDraft = null; if (sheetMode === 'task' && !draft) { openEditor(null, false, true); return; } renderSheet(); return; }
+  if (el.dataset.statview){ statView = el.dataset.statview; statOpen = null; if (!document.getElementById('sheet').hidden && sheetMode === 'stats') renderSheet(); else render(); return; }
+  if (el.dataset.statopen){ statOpen = statOpen === el.dataset.statopen ? null : el.dataset.statopen; const inSheet = !document.getElementById('sheet').hidden && sheetMode === 'stats'; if (inSheet) renderSheet(); else render(); return; }
   if (el.dataset.statedit){ statEdit = el.dataset.statedit; const s = STATS[statEdit]; statDraft = {name:s.name, blurb:s.blurb, c:s.c, icon:s.icon}; renderSheet(); return; }
   if ('statcancel' in el.dataset){ statEdit = null; statDraft = null; renderSheet(); return; }
   if (el.dataset.stcolor && statDraft){ readStatFields(); statDraft.c = el.dataset.stcolor; renderSheet(); return; }
