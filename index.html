@@ -1562,6 +1562,7 @@ html[data-mode="dark"] .edpill:not(.primary){background:var(--track)}
 .cmpab{color:var(--muted)} .cmpab b{color:var(--ink);font-weight:600}
 .cmpup{color:var(--sage);font-weight:700;text-align:right} .cmpdn{color:var(--hpc);font-weight:700;text-align:right}
 .cmpnote{color:var(--muted);font-size:13px}
+.cmpwhy{grid-column:1/-1;color:var(--muted);font-size:13px;margin-top:-4px} .cmpcl{grid-column:2/-1;text-align:right}   /* cmpwhy-v1 */
 .qmsec:has(.cmp){max-height:none}
 /* invbag-v1: the Bag four across (smaller tiles), and room between the gear slots and the rune slots */
 .invbag .tilegrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -2023,7 +2024,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '1fdb5963e0';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'ac3d7de7ab';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3666,7 +3667,7 @@ const looksGear = () => { const L = looks(); return {weapon: L.weapon, offhand: 
 function setHat(id){ id = id || null; if (S.equip.hat === id) return; S.equip.hat = id; S.gearLog.push({ts: Date.now(), slot:'hat', id}); }
 /* Build-based skills: stat levels gate learning; your build's lean decides which branch skills you can use in battle.
    Learned skills are never lost: change your gear and a different branch opens up. */
-function buildLean(){ const n = {}; for (const id of [...Object.values(S.gear), S.equip.hat]){ const it = id && (GEAR_BY[id] || ITEM[id]); if (it && it.style) n[it.style] = (n[it.style] || 0) + 1; }
+function buildLean(g){ const n = {}; for (const id of g ? ['weapon', 'offhand', 'armor', 'hat'].map(k => g[k]) : [...Object.values(S.gear), S.equip.hat]){ const it = id && (GEAR_BY[id] || ITEM[id]); if (it && it.style) n[it.style] = (n[it.style] || 0) + 1; }
   const best = Object.entries(n).sort((a, b) => b[1] - a[1]); if (!best.length || best[0][1] < 2) return null;
   // Master of None: two pieces each of two class styles. Both branches' skills work (for MON_TAX more MP); no class perks.
   if (best[1] && best[1][1] === best[0][1]){ const two = [best[0][0], best[1][0]]; return best[0][1] === 2 && !best[2] && two.every(st => BRANCH_STYLES.includes(st)) ? {style:'mon', pair: two, n: 2} : null; }
@@ -22144,6 +22145,14 @@ function gemTile(q, key, bag){ const own = gemOwn(q.id), at = own && gemSet().fi
   const btn = !own ? `<button class="btn gold" data-gembuy="${q.id}" ${aff ? '' : 'disabled'}>Buy · ${q.price} G</button>` : at ? (bag ? `<button class="btn" data-gemout="${at.sl}" ${gemCan() ? '' : 'disabled'}>${gemArm === 'out|' + at.sl ? 'Tap again to take out' : `Take out · ${gemCostTxt(gemCost())}`}</button>` : '') : (bag ? put('w', 'weapon') + put('a', 'armor') : '') + `<button class="btn sm sellbtn" data-sell="${q.id}">${sellArm === q.id ? 'Tap again to sell' : `Sell · ${half} G`}</button>`;
   return {key: key + q.id, art: gemArt(q.id), name: esc(q.name), cls: `${at && bag ? 'eq' : ''} ${own && !bag ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: at ? gemWhere(at.sl) : own ? (bag ? (q.rare ? 'Rare' : '') : 'Owned') : `${q.price} G`,
     detail: {title: q.name, secs: [`<span class="tagtier">${q.rare ? 'Rare ' + GEM_WORD.one : GEM_WORD.one}</span>${at ? `<span class="tagtier">${gemWhere(at.sl)}</span>` : own ? '<span class="tagtier">In your bag</span>' : ''}`, `<span class="qmnotetxt">${esc(gemTxt(q))}</span>`], btn}}; }
+// cmpwhy-v1 (Sean, Dec 28: why does better armor lower my pay?): the pay and trait rows count everything you wear, so a drop says where it comes from
+const TRAIT_ROWS = ['Pay between bosses', 'Long Watch days', 'Quick Hands to-dos', 'Spellcraft skills'];
+function traitWhy(row, g0, g1){
+  const a = GEAR_BY[g0.weapon], b = GEAR_BY[g1.weapon], t = traitOf(b), pay = row.name === TRAIT_ROWS[0];
+  const paired = (g, w) => ['weapon', 'offhand', 'armor', 'hat'].filter(k => { const x = g[k] && (GEAR_BY[g[k]] || ITEM[g[k]]); return x && x.style === w.style; }).length >= 2;
+  const pays = t && (t.k === 'spoils' || t.sp[traitIx(b)] > 0);
+  if (pay ? pays : t && t === traitOf(a)) return !paired(g1, b) && traitOf(a) && paired(g0, a) ? `${a === b ? 'Your' : 'This'} weapon needs 2 ${STYLES[b.style].name} pieces` : '';
+  return a !== b && traitOf(a) ? `This came from your ${a.name}` : ''; }
 function gearCmpRows(it){
   const slot = it.kind === 'hat' ? 'hat' : it.slot; if (!slot) return null;
   const g0 = {...S.gear, hat: S.equip.hat, ...gemLogNow()}; if (g0[slot] === it.id || (oneHand(it) && handOf(g0, it.id))) return {eq: true};   // openhands-v1
@@ -22161,6 +22170,8 @@ function gearCmpRows(it){
   const f0 = fxg(g0), f1 = fxg(g1), C0 = combatOf(D.statLv, D.lv.level, f0), C1 = combatOf(D.statLv, D.lv.level, f1);
   const e0 = effStats(D.statLv, f0), e1 = effStats(D.statLv, f1), rows = [], pc = v => Math.round(v * 100);
   const add = (name, a, b, unit = '') => { if (a !== b) rows.push({name, a, b, d: b - a, unit}); };
+  const cl = g => { const L = buildLean(g); return !L ? 'Core only' : L.pair ? clsName(L.pair.slice().sort().join('+')) : BRANCH_STYLES.includes(L.style) ? STYLES[L.style].name : 'Core only'; }, c0 = cl(g0), c1 = cl(g1);
+  if (c0 !== c1) rows.push({name: 'Class skills', a: c0, b: c1, d: 0, unit: ''});   // cmpwhy-v1
   for (const k of SK) add(STATS[k].name, e0[k], e1[k]);
   add('Max HP', C0.maxHP, C1.maxHP); add('Max MP', C0.maxMP, C1.maxMP);
   add('Crit', pc(C0.crit), pc(C1.crit), '%'); add('Dodge', pc(C0.dodge), pc(C1.dodge), '%'); add('Block', pc(C0.def), pc(C1.def), '%');
@@ -22168,10 +22179,12 @@ function gearCmpRows(it){
   add('Skill damage', pc(f0.spell), pc(f1.spell), '%');
   for (const k of SK) add(`${STATS[k].name} task damage`, pc(f0.pct[k] || 0), pc(f1.pct[k] || 0), '%');
   add('MP per task', f0.mpTask, f1.mpTask); add('Gold', pc(f0.gold), pc(f1.gold), '%'); add('Level XP', pc(f0.xp), pc(f1.xp), '%');
-  if (slot !== 'hat') add('Gem slots', gemOpen(g0).length, gemOpen(g1).length);   // gems-v1
-  add('Pay between bosses', pc(f0.spoils), pc(f1.spoils), '%'); add('Long Watch days', f0.watch, f1.watch); add('Quick Hands to-dos', f0.quickn, f1.quickn); add('Spellcraft skills', f0.spellpay, f1.spellpay);   // traits-v1
-  add('Boss healing cut', pc(Math.min(1, f0.antiheal)), pc(Math.min(1, f1.antiheal)), '%');
   const cur = g0[slot] && (GEAR_BY[g0[slot]] || ITEM[g0[slot]]);
+  if (slot === 'weapon' || slot === 'armor') add('Gem slots', gemSlotsOf(cur), gemSlotsOf(it));   // gems-v1; cmpwhy-v1: this item's own, not the total
+  add('Pay between bosses', pc(f0.spoils), pc(f1.spoils), '%'); add('Long Watch days', f0.watch, f1.watch); add('Quick Hands to-dos', f0.quickn, f1.quickn); add('Spellcraft skills', f0.spellpay, f1.spellpay);   // traits-v1
+  for (const x of rows) if (x.d < 0 && TRAIT_ROWS.includes(x.name)) x.why = traitWhy(x, g0, g1);
+  rows.forEach((x, i) => { if (x.why && rows[i + 1] && rows[i + 1].why === x.why) x.why = ''; });   // cmpwhy-v1
+  add('Boss healing cut', pc(Math.min(1, f0.antiheal)), pc(Math.min(1, f1.antiheal)), '%');
   if (main) return {rows, vs: (GEAR_BY[g0.weapon] || {}).name, off, main};   // cmp2h-v1
   return {rows, vs: cur ? cur.name : 'empty slot', off};
 }
@@ -22182,7 +22195,7 @@ function gearCmpHtml(it){
   if (r.block) return `<div class="cmp">${head}<span class="cmpnote">${esc(r.block)}</span></div>`;
   const sg = n => (n > 0 ? '+' : '−') + Math.abs(n), ar = n => n > 0 ? '▲' : '▼';
   const body = !r.rows.length ? '<span class="cmpnote">No change</span>'
-    : `<div class="cmprows">${r.rows.map(x => `<span>${esc(x.name)}</span><span class="cmpab">${x.a}${x.unit} → <b>${x.b}${x.unit}</b></span><span class="${x.d > 0 ? 'cmpup' : 'cmpdn'}">${ar(x.d)} ${sg(x.d)}${x.unit}</span>`).join('')}</div>`;
+    : `<div class="cmprows">${r.rows.map(x => `<span>${esc(x.name)}</span><span class="cmpab${x.d ? '' : ' cmpcl'}">${x.a}${x.unit} → <b>${x.b}${x.unit}</b></span>${x.d ? `<span class="${x.d > 0 ? 'cmpup' : 'cmpdn'}">${ar(x.d)} ${sg(x.d)}${x.unit}</span>` : ''}${x.why ? `<span class="cmpwhy">${esc(x.why)}</span>` : ''}`).join('')}</div>`;
   return `<div class="cmp">${head}${body}${r.off.length ? `<span class="cmpnote">Takes your ${esc(r.off[0])} off</span>` : ''}${r.main ? `<span class="cmpnote">With ${esc(r.main.name)}${r.main.own ? '' : ' (not owned)'} in your main hand</span>` : ''}</div>`;   // cmp2h-v1
 }
 document.addEventListener('change', e => { if (!e.target || e.target.id !== 'cmpTog') return; cmpOn = !!e.target.checked; render(); if (qmCtx) renderQuick(); });   // the item menus are built with the page
