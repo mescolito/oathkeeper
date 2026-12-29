@@ -2038,7 +2038,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '7b61065c96';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = '345038ef7c';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -3642,8 +3642,14 @@ const thruDay = to => { const n = dayIdx(to) - dayIdx(D.today); return n <= 0 ? 
 // how many slots a piece has: none on starter gear, 1 Early, 2 Mid, 3 from Late up; prizes and legendaries by your level
 const gemSlotsOf = it => !it || it.tier === 'novice' ? 0 : [1, 2, 3, 3, 3][traitIx(it)];
 const gemOpen = g => GEM_SLOTS.filter(sl => +sl[2] < gemSlotsOf(GEAR_BY[g[sl[1] === 'w' ? 'weapon' : 'armor']]));
-// the gems at work in this gear: one of each, in slots the gear really has
-function gemsIn(g){ const seen = new Set(), out = []; for (const sl of gemOpen(g)){ const q = GEM_BY[g[sl]]; if (q && !seen.has(q.id)){ seen.add(q.id); out.push({sl, id: q.id}); } } return out; }
+/* gemstack-v1 (Sean, Dec 29: "I'd need to stack" to make up for a stat the tasks don't train): from STACK_TS you can own and set several of one gem, up to one per slot, but only one Leviathan.
+   A copy only counts if you own that many (two devices can each put the same copy somewhere), and before STACK_TS one of each counts, as it did then */
+const STACK_TS = 1798570358000, gemMax = q => q.id === 'gem_leviathan' ? 1 : GEM_SLOTS.length;
+const gemHave = (id, ts = Infinity) => Math.max(0, (S.buys || []).filter(b => b.kind === 'gem' && b.id === id && b.ts <= ts).length - (S.sells || []).filter(x => x.id === id && x.ts <= ts).length);
+const gemCap = (id, ts) => ts < STACK_TS ? 1 : Math.max(1, Math.min(gemMax(GEM_BY[id]), gemHave(id, ts)));
+function gemPlaced(g, slots, ts){ const n = {}, out = []; for (const sl of slots){ const q = GEM_BY[g[sl]]; if (!q || (n[q.id] && n[q.id] >= gemCap(q.id, ts))) continue; n[q.id] = (n[q.id] || 0) + 1; out.push({sl, id: q.id}); } return out; }
+// the gems at work in this gear, in slots the gear really has
+const gemsIn = (g, ts) => gemPlaced(g, gemOpen(g), ts == null ? Date.now() : ts);
 const gemLogNow = () => { const g = gearAt(Date.now()); return Object.fromEntries(GEM_SLOTS.map(sl => [sl, g[sl] || null])); };
 const traitOf = it => it && it.slot === 'weapon' && TRAITS[it.style] || null;
 const traitIx = it => it.tier ? Math.max(0, TIER_BY[it.tier].i - 1) : (L => L >= 80 ? 4 : L >= 45 ? 3 : L >= 30 ? 2 : L >= 15 ? 1 : 0)(LEG_LVL_FN ? LEG_LVL_FN() : 1);
@@ -3659,7 +3665,7 @@ function fxOf(g, runes, buffs, ts){
     const b = Object.entries(lean).filter(([k]) => BRANCH_STYLES.includes(k)).sort((x, y) => y[1] - x[1]);
     if (b.length === 2 && b[0][1] === 2 && b[1][1] === 2 && Object.keys(lean).length === 2){ fx.all += 0.10; fx.pair = [b[0][0], b[1][0]]; }   // Hybrid (was called Master of None); classes-v1: its pair, for the hunt auras
     else if (ts >= RESPEC_TS && !(b.length && b[0][1] >= 2)) fx.all += 0.10; }   // skills2-v1: Master of None (no class: core skills only) gets +10% damage from Dec 4
-  for (const q of gemsIn(g)){ addFx(fx, GEM_BY[q.id].fx); fx.spoils += GEM_BY[q.id].rare ? GEM_PAY.rare : GEM_PAY.reg; }   // gems-v1
+  for (const q of gemsIn(g, ts)){ addFx(fx, GEM_BY[q.id].fx); fx.spoils += GEM_BY[q.id].rare ? GEM_PAY.rare : GEM_PAY.reg; }   // gems-v1
   for (const r of (runes || [])){ const rr = RUNE_BY[r.id]; if (rr) addFx(fx, rr.fx); }
   for (const u of (buffs || [])) addFx(fx, u.buff);
   return fx;
@@ -20737,7 +20743,7 @@ function renderRiff(){
     return {key: 'r:' + it.id, art: itemArt(it), name: esc(it.name), cls: `${on ? 'eq' : ''} ${own ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: own ? (on ? 'Wearing' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [own ? `<span class="tagtier">${on ? 'Wearing' : 'Owned'}</span>` : '', `<span class="qmnotetxt">${esc(it.note)} Looks only. ${hfxWord(it.eff)} colours or your accent: pick in your Bag, under Looks.</span>`], btn: `<button class="btn ghost" data-tryon="${it.id}">Try on</button>` + (own ? '' : `<button class="btn gold" data-buy="${it.id}" ${aff ? '' : 'disabled'}>Buy · ${it.price} G</button>`)}}; }));
   /* riffstock-v2 (Sean, Dec 13): nothing you already own comes back; a section with nothing left is left out, and if he has nothing for you at all, he says so */
-  const gems = tileGrid(riffPick(GEMS.filter(q => q.rare && (!gemOwn(q.id) || S.buys.some(b => b.kind === 'gem' && b.id === q.id && b.date === D.today))), 'gem', 2).map(q => gemTile(q, 'r:')));   // gems-v1: two rare gems a visit
+  const gems = tileGrid(riffPick(GEMS.filter(q => q.rare && (gemRoom(q) || S.buys.some(b => b.kind === 'gem' && b.id === q.id && b.date === D.today))), 'gem', 2).map(q => gemTile(q, 'r:')));   // gems-v1: two rare gems a visit
   const secs = [['Rare Gems', gems], ['Songs', songs], ['Backgrounds', looks('hbg')], ['Effects', effects()], ['Hair', styles('hair')], ['Eyes', styles('eyes')]].filter(([, h]) => h.includes('<button class="tile '));
   return `${hero}
     ${secs.length ? secs.map(([t, h]) => `<h3 class="riffh">${t}</h3>${h}`).join('') : `<p class="muted" style="margin:18px 4px">You own everything Riff has. He’ll bring new things another time.</p>`}
@@ -20772,7 +20778,7 @@ function renderShop(){
       foot: own ? (s.eq ? 'Equipped' : 'Owned') : `${it.price} G`,
       detail: {title: it.name, secs: [`${styleTag(it)}${tierTag(it)}${it.gear ? gemPill(it) : ''}${own ? `<span class="tagtier">${s.eq ? 'Equipped' : 'Owned'}</span>` : ''}${have ? `<span class="tagtier">${have} in bag</span>` : ''}${seasonTag(it)}`, `<span class="qmnotetxt">${esc(it.text)}${it.gear ? traitHtml(it) : ''}</span>`, it.gear ? gemRows(it) : '', it.gear || it.kind === 'hat' ? gearCmpHtml(it) : ''], btn}};
   });
-  if ((shopCat === 'all' || shopCat === 'gem') && shopStyle === 'all' && shopTier === 'all') cards.push(...GEMS.filter(q => !q.rare && !(shopAfford && (gemOwn(q.id) || D.balance < q.price))).map(q => gemTile(q, 's:')));   // gems-v1
+  if ((shopCat === 'all' || shopCat === 'gem') && shopStyle === 'all' && shopTier === 'all') cards.push(...GEMS.filter(q => !q.rare && !(shopAfford && (!gemRoom(q) || D.balance < q.price))).map(q => gemTile(q, 's:')));   // gems-v1
   // the Weather Machine is a shop item like any other: it sits with the potions
   const sm = D.smog;
   if (sm && (shopCat === 'all' || shopCat === 'potion') && shopStyle === 'all' && shopTier === 'all' && !(shopAfford && (sm.owned || D.balance < sm.price))){
@@ -20888,7 +20894,7 @@ function renderInventory(){
       row(it, 'Effect · Looks only', b('fire', hfxWord(it.eff)) + b('pop', 'Accent') + b('', 'Off'), 0, !!cur, cur === 'pop' ? 'Accent' : hfxWord(it.eff)); }
     if (!hbgs.length && !hfxs.length) list = `<p class="how">Nothing here yet.</p>`;
   }
-  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gem' ? GEMS.filter(q => gemOwn(q.id)).length : v === 'gear' ? GEAR.filter(x => owns(x.id)).length + ITEMS.filter(i => i.kind === 'hat' && owns(i.id)).length : (v === 'looks' ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
+  const nBag = v => v === 'potion' ? POTIONS.reduce((a, x) => a + (D.bag[x.id] || 0), 0) : v === 'rune' ? RUNES.reduce((a, x) => a + (D.bag[x.id] || 0), 0) + D.altar.got.length : v === 'gem' ? GEMS.reduce((a, q) => a + gemHave(q.id), 0) : v === 'gear' ? GEAR.filter(x => owns(x.id)).length + ITEMS.filter(i => i.kind === 'hat' && owns(i.id)).length : (v === 'looks' ? ITEMS.filter(i => i.kind === 'hbg' && owns(i.id)).length : 0);   /* backgrounds-v1 */
   return `<div class="invpage">${altarCard()}${chestCard()}
   <section>${eqHead}<div class="eqdeck"><div class="eqpage">${eqHtml}</div><div class="eqpage">${outHtml}</div><div class="eqpage">${heroStyleCard()}</div></div></section>
   <section class="invbag"><div class="invhead"><h2 class="eyebrow">${OUT && invTab === 'gear' ? 'Bag · equips to Outfit' : 'Bag'}</h2>${D.huntTokens ? `<button class="htokpill" data-gohunts aria-label="${D.huntTokens.have} hunt tokens, open the Bounty Board">${huntTokIco(14)}<b>${D.huntTokens.have}</b><span>hunt token${D.huntTokens.have === 1 ? '' : 's'}${D.huntTokens.shards ? ` · ${D.huntTokens.shards} of ${SHARD_PER_TOKEN} shards` : ''}</span></button>` : ''}</div>
@@ -21659,7 +21665,8 @@ const STAT_DOES = {MGT: C => `Adds ${C.atk} to your attacks, ${pctTxt(C.crit)} c
 // what each thing you wear or have running adds right now, by the game's own rules (grown prizes, half for an off-hand weapon, gems), so it adds up to the total
 function statSources(){ const now = Date.now(), g = {...S.gear, hat: S.equip.hat}, out = [];
   for (const [sl, id] of Object.entries(g)){ const it = id && (GEAR_BY[id] || LEGACY_RUNES[id] || LRUNE_BY[id] || ITEM[id]); if (!it || !it.fx) continue; const f = legScaled(it, fxPick(it, now), now); out.push({n: gearName(it), fx: sl === 'offhand' && it.slot === 'weapon' ? halfFx(f) : f}); }
-  for (const q of gemsIn({...S.gear, ...gemLogNow()})) out.push({n: GEM_BY[q.id].name, fx: GEM_BY[q.id].fx});
+  const gc = {}; for (const q of gemsIn({...S.gear, ...gemLogNow()})) gc[q.id] = (gc[q.id] || 0) + 1;
+  for (const [id, n] of Object.entries(gc)){ const f = GEM_BY[id].fx; out.push({n: GEM_BY[id].name + (n > 1 ? ` ×${n}` : ''), fx: n > 1 && f.st ? {...f, st: Object.fromEntries(Object.entries(f.st).map(([k, v]) => [k, v * n]))} : f}); }   // gemstack-v1
   for (const r of runesAt(now, D.today)){ const q = RUNE_BY[r.id]; if (q) out.push({n: runeName(q), fx: q.fx}); }
   for (const u of buffsAt(now, D.today)) out.push({n: (SKILL_BY[u.id] || {name: 'Skill'}).name, fx: u.buff});
   for (const h of habitFxAt(now)) out.push({n: D.T[h.tid] ? `Mastered ${D.T[h.tid].name}` : 'Mastered habit', fx: h.fx});
@@ -22178,10 +22185,12 @@ function traitText(it){ const w = GEAR_BY[it.id], t = traitOf(w); if (!t) return
   return t.name + ': ' + t.text(n) + (sf ? ` · ${pc(f.spoils)} pay between bosses` : '') + (part ? ` (2 pieces: ${t.num(full)}${sf ? ', ' + pc(sf) : ''})` : ''); }
 const traitHtml = it => { const x = traitText(it), i = x.indexOf(':'); return x ? `\n<b class="trn">${x.slice(0, i)}</b>${esc(x.slice(i))}` : ''; };
 /* gems-v1: owning, the slot rows on a worn piece, the picker, the shop and bag tiles */
-const gemOwn = id => (S.buys || []).filter(b => b.kind === 'gem' && b.id === id).length > (S.sells || []).filter(x => x.id === id).length;
+const gemOwn = id => gemHave(id) > 0;
+const gemFree = id => Math.max(0, gemHave(id) - gemSet().filter(v => v.id === id).length);   // copies not in a slot
+const gemRoom = q => gemHave(q.id) < gemMax(q);
 const gemTxt = q => { const f = q.fx, v = f.st && Object.values(f.st), every = v && v.length === SK.length; return (fxText(every ? {...f, st: {}} : f) + (every ? ` · +${v[0]} to every stat` : '') + ` · +${Math.round((q.rare ? GEM_PAY.rare : GEM_PAY.reg) * 100)}% pay between bosses`).replace(' chance', '').replace(' damage on every hit', ' hit damage'); };
 const gemArt = id => `<canvas class="icon" width="64" height="64" data-icon="gem:${id}" aria-hidden="true"></canvas>`;
-const gemSet = () => { const seen = new Set(), l = gemLogNow(); return GEM_SLOTS.filter(sl => GEM_BY[l[sl]] && !seen.has(l[sl]) && seen.add(l[sl])).map(sl => ({sl, id: l[sl]})); };   // every gem that has a place, waiting ones too
+const gemSet = () => { const o = gemOpen(S.gear); return gemPlaced(gemLogNow(), [...o, ...GEM_SLOTS.filter(sl => !o.includes(sl))], Date.now()).sort((a, b) => GEM_SLOTS.indexOf(a.sl) - GEM_SLOTS.indexOf(b.sl)); };   // every gem that has a place, waiting ones too
 const gemWhere = sl => (sl[1] === 'w' ? 'In weapon' : 'In armor') + (gemOpen(S.gear).includes(sl) ? '' : ', waiting');
 const gemCost = () => ({g: GEM_SWAP.g, hp: Math.ceil(D.C.maxHP * GEM_SWAP.hp), mp: Math.ceil(D.C.maxMP * GEM_SWAP.mp)});
 const gemCostTxt = c => `${c.g} G, ${c.hp} HP and ${c.mp} MP`;
@@ -22192,19 +22201,21 @@ function gemRows(it){ const w = S.gear.weapon === it.id ? 'w' : S.gear.armor ===
     return `<button class="gemr" data-gempick="${sl}" aria-label="${q ? `${esc(q.name)}, tap to change` : 'Empty gem slot, tap to fill'}">${q ? `${gemArt(q.id)}<span>${esc(gemTxt(q))}</span>` : '<i></i><span class="gopen">Empty slot</span>'}${svg('fwd', 15, 2.4)}</button>`; }).join(''); }
 const gemPips = w => { const set = gemSet(), o = gemOpen(S.gear).filter(sl => sl[1] === w); return o.length ? `<span class="gpips" aria-hidden="true">${o.map(sl => { const x = set.find(v => v.sl === sl); return x ? gemArt(x.id) : '<i></i>'; }).join('')}</span>` : ''; };
 let gemArm = '';   // the swap or take-out tapped once
-function gemSheet(){ const sl = qmCtx.key; if (!gemOpen(S.gear).includes(sl)) return ''; const set = gemSet(), cur = set.find(v => v.sl === sl), own = GEMS.filter(q => gemOwn(q.id) && !set.some(v => v.id === q.id)).sort((a, b) => !!b.rare - !!a.rare), can = gemCan();
-  const line = (q, btn) => `<div class="qmsec"><span class="gpk">${gemArt(q.id)}<span><b>${esc(q.name)}</b><span>${esc(gemTxt(q))}</span></span>${btn}</span></div>`, sure = k => gemArm === k;
-  return `<div class="qmhead">${cur ? 'Change' : 'Choose'} a ${GEM_WORD.one}</div><div class="qmsecs gemsheet">${cur ? `<div class="qmsec"><span class="qmnotetxt">Swapping or taking out a gem costs ${gemCostTxt(gemCost())}.${can ? '' : ' You don’t have enough right now.'}</span></div>${line(GEM_BY[cur.id], `<button class="btn sm ${sure('out|' + sl) ? 'gold' : ''}" data-gemout="${sl}" ${can ? '' : 'disabled'}>${sure('out|' + sl) ? 'Tap again' : 'Take out'}</button>`)}` : ''}${own.map(q => line(q, `<button class="btn sm ${cur && !sure(sl + '|' + q.id) ? '' : 'gold'}" data-gemset="${sl}|${q.id}" ${!cur || can ? '' : 'disabled'}>${!cur ? 'Put in' : sure(sl + '|' + q.id) ? 'Tap again' : 'Swap'}</button>`)).join('')}${own.length ? '' : `<div class="qmsec"><span class="qmnotetxt">No ${cur || set.length ? 'other ' : ''}gems in your bag.</span></div>`}</div>${own.length ? '' : `<button class="qmitem" data-gemshop="1">${svg('bag', 19, 2)}<span>See gems in the shop</span></button>`}`; }
+function gemSheet(){ const sl = qmCtx.key; if (!gemOpen(S.gear).includes(sl)) return ''; const set = gemSet(), cur = set.find(v => v.sl === sl), own = GEMS.filter(q => gemFree(q.id) && !(cur && cur.id === q.id)).sort((a, b) => !!b.rare - !!a.rare), can = gemCan();
+  const line = (q, btn, n) => `<div class="qmsec"><span class="gpk">${gemArt(q.id)}<span><b>${esc(q.name)}${n > 1 ? ` ×${n}` : ''}</b><span>${esc(gemTxt(q))}</span></span>${btn}</span></div>`, sure = k => gemArm === k;
+  return `<div class="qmhead">${cur ? 'Change' : 'Choose'} a ${GEM_WORD.one}</div><div class="qmsecs gemsheet">${cur ? `<div class="qmsec"><span class="qmnotetxt">Swapping or taking out a gem costs ${gemCostTxt(gemCost())}.${can ? '' : ' You don’t have enough right now.'}</span></div>${line(GEM_BY[cur.id], `<button class="btn sm ${sure('out|' + sl) ? 'gold' : ''}" data-gemout="${sl}" ${can ? '' : 'disabled'}>${sure('out|' + sl) ? 'Tap again' : 'Take out'}</button>`)}` : ''}${own.map(q => line(q, `<button class="btn sm ${cur && !sure(sl + '|' + q.id) ? '' : 'gold'}" data-gemset="${sl}|${q.id}" ${!cur || can ? '' : 'disabled'}>${!cur ? 'Put in' : sure(sl + '|' + q.id) ? 'Tap again' : 'Swap'}</button>`, gemFree(q.id))).join('')}${own.length ? '' : `<div class="qmsec"><span class="qmnotetxt">No ${cur || set.length ? 'other ' : ''}gems in your bag.</span></div>`}</div>${own.length ? '' : `<button class="qmitem" data-gemshop="1">${svg('bag', 19, 2)}<span>See gems in the shop</span></button>`}`; }
 const gemPay = id => { const c = gemCost(); S.buys.push({kind: 'gemswap', id, ts: Date.now(), g: c.g, date: D.today, hp: c.hp, mp: c.mp}); };
 // free into an empty slot; into a filled one it replaces what's there, for the cost
-function gemPut(sl, id){ const set = gemSet(), cur = set.find(v => v.sl === sl); if (!GEM_BY[id] || !gemOwn(id) || !gemOpen(S.gear).includes(sl) || set.some(v => v.id === id) || (cur && !gemCan())) return false;
+function gemPut(sl, id){ const set = gemSet(), cur = set.find(v => v.sl === sl); if (!GEM_BY[id] || !gemFree(id) || !gemOpen(S.gear).includes(sl) || (cur && (cur.id === id || !gemCan()))) return false;
   if (cur) gemPay(id); S.gearLog.push({ts: Date.now(), slot: sl, id}); return true; }
 function gemOut(sl){ const x = gemSet().find(v => v.sl === sl); if (!x || !gemCan()) return null; gemPay(x.id); S.gearLog.push({ts: Date.now(), slot: sl, id: null}); return x; }
-function gemTile(q, key, bag){ const own = gemOwn(q.id), at = own && gemSet().find(v => v.id === q.id), open = gemOpen(S.gear), set = gemSet(), aff = D.balance >= q.price, half = Math.floor(q.price / 2);
-  const put = (w, l) => { const sl = open.find(o => o[1] === w && !set.some(v => v.sl === o)); return sl ? `<button class="btn gold" data-gemset="${sl}|${q.id}">Put in ${l}</button>` : open.some(o => o[1] === w) ? `<button class="btn" disabled>${l === 'weapon' ? 'Weapon' : 'Armor'} slots are full</button>` : ''; };
-  const btn = !own ? `<button class="btn gold" data-gembuy="${q.id}" ${aff ? '' : 'disabled'}>Buy · ${q.price} G</button>` : at ? (bag ? `<button class="btn" data-gemout="${at.sl}" ${gemCan() ? '' : 'disabled'}>${gemArm === 'out|' + at.sl ? 'Tap again to take out' : `Take out · ${gemCostTxt(gemCost())}`}</button>` : '') : (bag ? put('w', 'weapon') + put('a', 'armor') : '') + `<button class="btn sm sellbtn" data-sell="${q.id}">${sellArm === q.id ? 'Tap again to sell' : `Sell · ${half} G`}</button>`;
-  return {key: key + q.id, art: gemArt(q.id), name: esc(q.name), cls: `${at && bag ? 'eq' : ''} ${own && !bag ? 'owned' : ''} ${!own && !aff ? 'locked' : ''}`, foot: at ? gemWhere(at.sl) : own ? (bag ? (q.rare ? 'Rare' : '') : 'Owned') : `${q.price} G`,
-    detail: {title: q.name, secs: [`<span class="tagtier">${q.rare ? 'Rare ' + GEM_WORD.one : GEM_WORD.one}</span>${at ? `<span class="tagtier">${gemWhere(at.sl)}</span>` : own ? '<span class="tagtier">In your bag</span>' : ''}`, `<span class="qmnotetxt">${esc(gemTxt(q))}</span>`], btn}}; }
+function gemTile(q, key, bag){ const have = gemHave(q.id), own = have > 0, set = gemSet(), at = set.filter(v => v.id === q.id), free = gemFree(q.id), open = gemOpen(S.gear), aff = D.balance >= q.price, half = Math.floor(q.price / 2), room = gemRoom(q), x = n => n > 1 ? ` ×${n}` : '';
+  const put = (w, l) => { const sl = open.find(o => o[1] === w && !set.some(v => v.sl === o)); return sl ? `<button class="btn gold" data-gemset="${sl}|${q.id}">Put in ${l}</button>` : open.some(o => o[1] === w) && !at.length ? `<button class="btn" disabled>${l === 'weapon' ? 'Weapon' : 'Armor'} slots are full</button>` : ''; };
+  const out = (w, l) => { const v = at.filter(o => o.sl[1] === w).pop(); return v ? `<button class="btn" data-gemout="${v.sl}" ${gemCan() ? '' : 'disabled'}>${gemArm === 'out|' + v.sl ? 'Tap again to take out' : `Take out${at.some(o => o.sl[1] !== w) ? ' of ' + l : ''} · ${gemCostTxt(gemCost())}`}</button>` : ''; };
+  const btn = (!bag && room ? `<button class="btn gold" data-gembuy="${q.id}" ${aff ? '' : 'disabled'}>${own ? 'Buy Another' : 'Buy'} · ${q.price} G</button>` : '') + (bag && free ? put('w', 'weapon') + put('a', 'armor') : '') + (bag ? out('w', 'weapon') + out('a', 'armor') : '') + (free ? `<button class="btn sm sellbtn" data-sell="${q.id}">${sellArm === q.id ? 'Tap again to sell' : `Sell${have > 1 ? ' One' : ''} · ${half} G`}</button>` : '');
+  const by = {}; for (const v of at){ const k = gemWhere(v.sl); by[k] = (by[k] || 0) + 1; } const where = Object.entries(by).map(([k, n]) => k + x(n));
+  return {key: key + q.id, art: gemArt(q.id), name: esc(q.name) + (bag ? x(have) : ''), cls: `${at.length && bag && !free ? 'eq' : ''} ${own && !bag && !room ? 'owned' : ''} ${room && !bag && !aff ? 'locked' : ''}`, foot: bag ? (at.length ? (have > 1 ? `${at.length} of ${have} in use` : gemWhere(at[0].sl)) : q.rare ? 'Rare' : '') : !own ? `${q.price} G` : gemMax(q) === 1 ? (at.length ? gemWhere(at[0].sl) : 'Owned') : room ? `${q.price} G · own ${have}` : `Own ${have}`,
+    detail: {title: q.name, secs: [`<span class="tagtier">${q.rare ? 'Rare ' + GEM_WORD.one : GEM_WORD.one}</span>${where.map(t => `<span class="tagtier">${t}</span>`).join('')}${free ? `<span class="tagtier">In your bag${x(free)}</span>` : ''}`, `<span class="qmnotetxt">${esc(gemTxt(q))}</span>`], btn}}; }
 // cmpwhy-v1 (Sean, Dec 28: why does better armor lower my pay?): the pay and trait rows count everything you wear, so a drop says where it comes from
 const TRAIT_ROWS = ['Pay between bosses', 'Long Watch days', 'Quick Hands to-dos', 'Spellcraft skills'];
 function traitWhy(row, g0, g1){
@@ -24199,7 +24210,7 @@ function onClick(e){
   if (el.dataset.heroeyes){ const v = el.dataset.heroeyes; if (HERO_EYE_IDS.includes(v) && !styleOwned('eyes', v)){ toast(`Riff sells ${HERO_EYE_NAME[v]} · ${LOOK_STYLE_PRICE} G`); return; }   // looks-v1
     if (HERO_EYE_IDS.includes(v)) S.settings.heroEyes = v; else delete S.settings.heroEyes; save(); render(); return; }
   if (el.dataset.rollover !== undefined && el.dataset.rollover !== ''){ const h = int(el.dataset.rollover, 0, 5, 0); if (rolloverLocked()){ toast('You can change this after 6 AM'); return; } if (h !== S.settings.rollover){ S.settings.rollover = h; applySettings(); save(); vday = 'today'; render(); toast(h ? `New days now start at ${h} AM` : 'New days now start at midnight'); } return; }
-  if (el.dataset.sell && GEM_BY[el.dataset.sell]){ const q = GEM_BY[el.dataset.sell]; if (!gemOwn(q.id) || gemSet().some(v => v.id === q.id)) return; if (sellArm !== q.id){ sellArm = q.id; render(); if (qmCtx) renderQuick(); return; }
+  if (el.dataset.sell && GEM_BY[el.dataset.sell]){ const q = GEM_BY[el.dataset.sell]; if (!gemFree(q.id)) return; if (sellArm !== q.id){ sellArm = q.id; render(); if (qmCtx) renderQuick(); return; }
     sellArm = null; S.sells.push({id: q.id, ts: Date.now(), date: D.today, cost: 0, g: Math.floor(q.price / 2)}); closeQuick(); save(); render(); gs('sell'); toast(`Sold the ${q.name} for ${Math.floor(q.price / 2)} G`); return; }
   if (el.dataset.sell){ const id = el.dataset.sell, it = GEAR_BY[id] || ITEM[id];
     if (!it || !(it.price > 0) || !S.owned.includes(id) || it.boss || it.legendary) return;
@@ -24457,7 +24468,7 @@ function onClick(e){
     applyStatMeta(); const nmShown = STATS[statEdit].name; statEdit = null; statDraft = null; save(); render(); renderSheet(); toast(`${nmShown} updated`); return; }
   if (el.dataset.gempick){ gemArm = ''; qmCtx = {kind: 'gempick', key: el.dataset.gempick}; renderQuick(); return; }   // gems-v1
   if (el.dataset.gemshop){ closeQuick(); shopCat = 'gem'; shopStyle = shopTier = 'all'; tab = 'shop'; render(); return; }
-  if (el.dataset.gembuy){ const q = GEM_BY[el.dataset.gembuy]; if (!q || gemOwn(q.id) || D.balance < q.price || (q.rare && !riffHere())) return;
+  if (el.dataset.gembuy){ const q = GEM_BY[el.dataset.gembuy]; if (!q || !gemRoom(q) || D.balance < q.price || (q.rare && !riffHere())) return;
     S.buys.push({kind: 'gem', id: q.id, ts: Date.now(), g: q.price, date: D.today}); closeQuick(); save(); render(); gs('buy'); toast(`Bought the ${q.name}. Put it in a slot from your Bag.`); return; }
   if (el.dataset.gemset){ const k = el.dataset.gemset, [sl, id] = k.split('|'); if (gemSet().some(v => v.sl === sl) && gemArm !== k){ gemArm = k; renderQuick(); return; }
     gemArm = ''; if (!gemPut(sl, id)) return; closeQuick(); save(); render(); gs('equip'); toast(`${GEM_BY[id].name} is in your ${sl[1] === 'w' ? 'weapon' : 'armor'}`); return; }
