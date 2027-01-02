@@ -139,6 +139,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width
 .check[disabled]{opacity:.3;cursor:default}
 .trow.rested{opacity:.7}
 .trow.rested .check{border-style:dashed}
+.trow.rested.restopt{opacity:1}
 .optsel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.optpill{display:flex;align-items:center;gap:6px;min-width:0;min-height:40px;padding:8px 11px;border:0;border-radius:999px;background:var(--track);color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer}.optpill span{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.optpill.off{color:var(--muted)}
 .opttrash{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:#c4495a;cursor:pointer}.opttrash:disabled{opacity:.3;cursor:default}html[data-mode="dark"] .opttrash{color:#f0939d}
 .tlen{font-size:.82em;font-weight:500;color:var(--muted);white-space:nowrap}   /* timerlen-v1 */
@@ -2038,7 +2039,7 @@ const CYCLE = 14;                       // days per boss
 /* partyboss-v1 (Sean, Dec 8-9; wiki 14): the shared party fight, from the Dec 14 boss day. Rules tested in sketches_party/sim_mech155.mjs. */
 const PARTY_FROM = '9999-12-31'   /* party fights off (Sean, Dec 9): being rebuilt as opt-in hunts */, PARTY_HP = 1.55, PARTY_ATK = 1.6, PARTY_SHARE = 0.8, PARTY_SPECIAL = 1 / 3, PARTY_GOLD = 1.5, PARTY_CAP = 0.5;
 const PAGES = /*PAGES*/true;
-const BUILD = '179a591a4d';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
+const BUILD = 'a301780f38';            // the Pages build stamps its version here, so an open app can tell when a newer one is out      // the GitHub Pages build: saves sync through your own GitHub gist
 const PREVIEW = /*PREVIEW*/false;   // the preview build flips this on: test gold only exists there
 const STATS = {
   MGT:{name:'Might',   c:'#f2d982', blurb:'Lifting and strength work'},
@@ -2502,7 +2503,7 @@ const SKILLS = [
   {id:'rally',   branch:'core', name:'Rally',            kind:'rally',  unlock:5,  cost:l => 30 - 2*(l-1),
     text:l => `The next ${RALLY_N(l)} tasks you finish today each hit for +${RALLY_B(l)} damage. Once a day.`},
   {id:'sanct',   branch:'war', name:'Sanctuary',         kind:'relief', unlock:8,  cost:l => 100 - 8*(l-1),
-    text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you.${l > 1 ? ` Heals ${10 * (l - 1)}% of your max HP.` : ''} Once a week.`},
+    text:l => `Declare a rest day. Every daily today counts as rested, and the boss can't heal or hit you. You can still check things off for the usual rewards.${l > 1 ? ` Heals ${10 * (l - 1)}% of your max HP.` : ''} Once a week.`},
   // boosts: temporary stat points, like a short rune you cast with MP
   {id:'bulwark', branch:'guard', name:'Bulwark',          kind:'buff',   unlock:2,  cost:l => 30 - 2*(l-1),  stat:'ARM', amt:l => 1 + l, days:2,
     text:l => `+${1 + l} ${STATS.ARM.name} for 2 days. In a hunt, your party-mates get it too.`},
@@ -3854,6 +3855,7 @@ const startOf = (t, k) => { if (t.archived) return null; const c = t.created || 
 const dailyOn = (t, k) => schedAt(t,k).cad === 'day' && (t.created || S.created) <= k && !offOn(t,k) && isDue(t,k);
 const done = (k, id) => !!(S.log[k] && S.log[k][id]);
 const waived = (k, id) => !!(S.waives[k] && (S.waives[k][id] || S.waives[k]['*'])) || !!(S.slCover && S.slCover[k] && S.slCover[k][id]) || !!pushFrom(k, id);
+const restLock = (k, id) => S.waives[k] && S.waives[k]['*'] ? slCovered(k, id) || !!pushFrom(k, id) : waived(k, id);   /* sanctopen-v1 */ // can't be checked off: under Sanctuary only a pushed daily or one someone else on the list did
 const slCovered = (k, id) => !!(S.slCover && S.slCover[k] && S.slCover[k][id]);   /* shared-lists-v2 */
 const covered = (k, id) => done(k,id) || waived(k,id);
 /* Reschedule ("push", push-v1): a daily due today that won't come up again tomorrow can be pushed to a later day, up to the
@@ -18672,10 +18674,11 @@ function taskRow(t, k){
   const cad = schedAt(t,k).cad;
   // pf: pushed away from this day (waits in Not today); pt: the pushed copy, due here once for half
   const isD = done(k, t.id), pf = cad === 'day' && !isD ? pushFrom(k, t.id) : null, pt = cad === 'day' && !pf && pushHalf(t, k) !== 1;
-  const r0 = rewardOf(t, cad), r = pt ? {xp: Math.round(r0.xp * PUSH_MUL), gold: Math.round(r0.gold * PUSH_MUL)} : r0, rested = cad === 'day' && !isD && !pf && waived(k, t.id);
+  const r0 = rewardOf(t, cad), r = pt ? {xp: Math.round(r0.xp * PUSH_MUL), gold: Math.round(r0.gold * PUSH_MUL)} : r0, rested = cad === 'day' && !isD && !pf && waived(k, t.id), opt = rested && !restLock(k, t.id) && isDue(t, k);   // opt: rested by Sanctuary, still open to check off
   let meta = '', disabled = false, wk = '', thru = '';
   if (cad === 'day' && pf){ disabled = true; meta = thru = `Pushed to ${pushLabel(pf.to, k)}`; }
   else if (cad === 'day' && rested && t.shared && slCovered(k, t.id)){ disabled = true; meta = slCoverText(t, k); }   /* shared-lists-v2 */
+  else if (cad === 'day' && opt) meta = `Optional today · streak holds · +${r.xp} xp` + (pt ? ` · +${r.gold} G` : '');   // sanctopen-v1
   else if (cad === 'day' && rested){ disabled = true; meta = S.waives[k] && S.waives[k][t.id] === 'wx' ? 'Rested for bad weather · streak holds' : 'Rested with a skill · streak holds'; }   // wxrest-v1
   else if (cad === 'day'){
     if (!isDue(t,k)){ disabled = !isD; meta = 'Rest day'; }
@@ -18705,11 +18708,11 @@ function taskRow(t, k){
     const ro = clOpen.has('rr:' + t.id);
     rr = `<div class="rr"><button class="rrbtn" data-reroll="${esc(t.id)}" ${canRoll ? '' : 'disabled'} aria-label="Reroll for ${price} gold">${svg('reroll',14,2.4)} Reroll · ${price} G</button><button class="rrmore" data-clopen="rr:${esc(t.id)}" aria-expanded="${ro}">1 of ${t.pool.length} routines<span class="clchev">${svg(ro ? 'up' : 'down',14,2.4)}</span></button>${ro ? `<span class="rrlist">${t.pool.map(o => esc(o.name)).join(' · ')}</span>` : ''}</div>`;
   }
-  return `<div class="trow ${isD?'done':''} ${rested?'rested':''} ${closed?'closed':''}" data-qm="t|${esc(t.id)}">
+  return `<div class="trow ${isD?'done':''} ${rested?'rested':''} ${opt?'restopt':''} ${closed?'closed':''}" data-qm="t|${esc(t.id)}">
     <span class="ticon" style="background:${STATS[prim].c}">${tIcon(t, prim)}</span>
     <div class="tbody">${isPool || t.archived ? `<span class="tkick">${isPool ? esc(t.name) : ''}${t.archived ? (isPool ? ' · ' : '') + (k === D.today ? 'Archived · last day today' : 'Archived') : ''}</span>` : ''}<span class="tname">${esc(name)}${tlenTag(taskTimerId(t, k))}${sirenTag('t', t.id)}${pt && !sw ? ' <span class="tagtier tpush">Pushed</span>' : ''}${thru ? ` <span class="tthru">${thru}</span>` : ''}${rowIcons({shared: t.shared, outdoor: t.outdoor, note: t.note, url: taskUrl(t, k)})}</span>${isD ? '' : wk}
       <span class="tmeta">${isD ? `<span>Done${cad === 'week' ? ` · ${weekCount(t.id,k)} of ${effTarget(t,k)} this week` : ''}</span>` : `${stats.map(chipS).join('')}${weak ? `<span class="chip-weak">${weakX(D.today, !!(D.cur && D.cur.hunt)) === 2 ? '2×' : '+25%'} dmg</span>` : ''}<span>${esc(meta)}</span>`}</span>${rr}</div>
-    ${(() => { const lt = !isD && !disabled && !closed && !rested && k === D.today && linkTimer(taskTimerId(t, k));   /* tasktimer-v1 */ // linked to a timer: the circle plays it
+    ${(() => { const lt = !isD && !disabled && !closed && (!rested || opt) && k === D.today && linkTimer(taskTimerId(t, k));   /* tasktimer-v1 */ // linked to a timer: the circle plays it
       return lt ? `<button class="check playc" data-tplay="t|${esc(t.id)}" aria-label="Start ${esc(lt.name)} for ${esc(name)}">${svg('playc',20,0)}</button>`
         : `<button class="check" data-toggle="${esc(t.id)}" aria-pressed="${isD}" aria-label="${isD ? 'Undo' : 'Complete'} ${esc(name)}" ${disabled?'disabled':''}>${svg('check',18,2.8)}</button>`; })()}
     ${checklistBlock(t, k, disabled || closed)}
@@ -22502,7 +22505,7 @@ function toggle(id, el){
       return;
     }
   } else {
-    if (!task || offOn(task, k) || !isDue(task, k) || waived(k, id)) return;   // closed, rested or retired today
+    if (!task || offOn(task, k) || !isDue(task, k) || restLock(k, id)) return;   // closed, rested or retired today
     completing = true;
     const first = (S.firstTs[k] || {})[id];
     // a yesterday task on the day you checked in lands after check-in, so it can't skip past the Inn
@@ -24410,7 +24413,7 @@ function onClick(e){
   if (el.dataset.clitem){
     const [tid, cid] = el.dataset.clitem.split('|'), k = vday === 'today' ? D.today : D.yest;
     const t = S.tasks.find(x => x.id === tid); if (!t || !t.checklist || !t.checklist.some(c => c.id === cid)) return;
-    if (offOn(t, k) || !isDue(t, k) || waived(k, tid)) return;
+    if (offOn(t, k) || !isDue(t, k) || restLock(k, tid)) return;
     const day = S.checks[k] || (S.checks[k] = {}), cur = day[tid] || [];
     const on = !cur.includes(cid);
     day[tid] = on ? [...cur, cid] : cur.filter(x => x !== cid);
